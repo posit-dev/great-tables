@@ -57,6 +57,7 @@ from tests.utils import (
     assert_frame_equal,
     cast_to_categorical,
     native_backend,
+    older_than,
 )
 
 params_pl_container_dtypes = [
@@ -128,9 +129,11 @@ def _is_na_or_error(df: Any, x: Any) -> bool | str:
 
 def _describe(value: Any) -> str:
     # Type name and `str()` hold across library versions, unlike reprs. numpy 2 names its bool
-    # scalar "bool", so numpy types get a prefix to tell them from Python's.
-    prefix = "np." if isinstance(value, np.generic) else ""
-    return f"{prefix}{type(value).__name__}: {value}"
+    # scalar "bool" (numpy 1: "bool_"), so numpy types get a prefix to tell them from Python's.
+    name = type(value).__name__
+    if isinstance(value, np.generic):
+        name = f"np.{name.removesuffix('_')}"
+    return f"{name}: {value}"
 
 
 def _describe_column(
@@ -405,7 +408,12 @@ def test_is_numeric_dtype_parameterized_dtypes(make_frame: Callable[[], DataFram
     [
         pytest.param(lambda: pa.table({"x": pa.array([1], pa.uint8())}), id="pyarrow-uint8"),
         pytest.param(
-            lambda: pa.table({"x": pa.array([1.5], pa.float16())}), id="pyarrow-halffloat"
+            lambda: pa.table({"x": pa.array([1.5], pa.float16())}),
+            id="pyarrow-halffloat",
+            marks=pytest.mark.skipif(
+                older_than("pyarrow", "21.0.0"),
+                reason="pyarrow < 21 can't build a float16 array from Python floats",
+            ),
         ),
         pytest.param(lambda: pl.DataFrame({"x": [1]}, schema={"x": pl.UInt64}), id="polars-uint64"),
         pytest.param(lambda: pd.DataFrame({"x": [1.5]}, dtype="float32"), id="pandas-float32"),
@@ -725,6 +733,12 @@ def test_group_splits_null_keys(
 ):
     df = frame_constructor({"g": keys})
     if categorical:
+        if (
+            keys == [None, None]
+            and native_backend(df) == "polars"
+            and older_than("polars", "1.20.0")
+        ):
+            pytest.skip("polars < 1.20 can't cast a Null column to Categorical")
         df = cast_to_categorical(df, "g", ordered=False)
 
     assert group_splits(df, "g") == expected
@@ -786,12 +800,11 @@ def test_group_splits_offset_index(offset_index_df: pd.DataFrame):
     assert group_splits(offset_index_df, "col2") == {"a": [0], "b": [1], "c": [2]}
 
 
-def test_validate_selector_list_strict_raises():
-    with pytest.raises(TypeError) as exc_info:
-        _validate_selector_list([pl.col("a")])
+def test_validate_selector_list_accepts_exprs_and_rejects_other_entries():
+    _validate_selector_list([pl.selectors.by_name("a"), pl.col("a")])
 
-    msg = "entry 0 is a polars Expr, which is only supported for polars versions >= 0.20.30."
-    assert msg in str(exc_info.value.args[0])
+    with pytest.raises(TypeError, match="entry 1 is type: <class 'str'>"):
+        _validate_selector_list([pl.col("a"), "a"])
 
 
 @pytest.mark.parametrize("row_count", [3, 0])
@@ -950,6 +963,9 @@ def test_cast_frame_to_string_list_col(frame_constructor: DataFrameConstructor):
 def test_cast_frame_to_string_dtype_matrix(matrix_df: DataFrameLike, snapshot: SnapshotAssertion):
     # Only body cells still missing at render time get these strings; unformatted cells already
     # hold `str()` of their value
+    if native_backend(matrix_df) == "polars" and older_than("polars", "1.14.0"):
+        pytest.skip("polars < 1.14 casts time-zone-aware datetimes to strings without the offset")
+
     res = cast_frame_to_string(matrix_df)
 
     assert snapshot == {col: to_list(res[col]) for col in get_column_names(res)}
@@ -1047,6 +1063,8 @@ def test_copy_keeps_dtypes(
     matrix_df: DataFrameLike, copy: Callable[[DataFrameLike], DataFrameLike]
 ):
     if copy is copy_frame and isinstance(matrix_df, pa.Table):
+        if older_than("pyarrow", "25.0.0"):
+            pytest.skip("pyarrow < 25 drops the ordered flag of a rebuilt dictionary column")
         # pa.array() can't rebuild a chunked list column holding a null.
         # NOTE: GT never calls copy_frame()
         with pytest.raises(TypeError):
@@ -1267,15 +1285,32 @@ _TOKYO = ZoneInfo("Asia/Tokyo")
     "vals, dtype",
     [
         ([1, 2], pl.Int64),
-        ([1, 2.5], pl.Float64),
+        pytest.param(
+            [1, 2.5],
+            pl.Float64,
+            marks=pytest.mark.skipif(
+                older_than("polars", "1.0.0"), reason="polars < 1 infers Object for ints and floats"
+            ),
+        ),
         ([1.0, float("nan")], pl.Float64),
         ([1.5, None], pl.Float64),
-        ([2**64], pl.Int128),
+        pytest.param(
+            [2**64],
+            getattr(pl, "Int128", None),
+            marks=pytest.mark.skipif(older_than("polars", "1.18.0"), reason="needs pl.Int128"),
+        ),
         (["a", None], pl.String),
         ([date(2000, 2, 29)], pl.Date),
         ([datetime(2000, 2, 29, 23, 30)], pl.Datetime("us")),
         ([datetime(2000, 2, 29, 23, 30, tzinfo=timezone.utc)], pl.Datetime("us", "UTC")),
-        ([datetime(2000, 2, 29, 23, 30, tzinfo=_NEW_YORK)], pl.Datetime("us", "America/New_York")),
+        pytest.param(
+            [datetime(2000, 2, 29, 23, 30, tzinfo=_NEW_YORK)],
+            pl.Datetime("us", "America/New_York"),
+            marks=pytest.mark.skipif(
+                older_than("polars", "1.22.0"),
+                reason="polars < 1.22 infers Object for datetimes in a named time zone",
+            ),
+        ),
         ([time(14, 35)], pl.Time),
     ],
 )

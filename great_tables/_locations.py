@@ -1212,13 +1212,8 @@ def resolve_rows_i(
 
     elif isinstance(expr, PlExpr):
         # TODO: decide later on the name supplied to `name`
-        # with_row_index supersedes with_row_count
         frame: PlDataFrame = data._tbl_data
-        meth_row_number = getattr(frame, "with_row_index", None)
-        if not meth_row_number:
-            meth_row_number = frame.with_row_count
-
-        result = meth_row_number(name="__row_number__").filter(expr)
+        result = frame.with_row_index(name="__row_number__").filter(expr)
         return [(row_names[ii], ii) for ii in result["__row_number__"]]
 
     elif callable(expr):
@@ -1251,6 +1246,8 @@ def resolve_mask(
     excl_group: bool = True,
 ) -> list[tuple[int, int, str]]:
     """Return data for creating `CellPos`, based on expr"""
+    import narwhals.stable.v2 as nw
+
     if not isinstance(expr, PlExpr):
         raise ValueError("Only Polars expressions can be passed to the `mask` argument.")
 
@@ -1262,7 +1259,8 @@ def resolve_mask(
     cols_excl = [*(stub_var if excl_stub else []), *(group_var if excl_group else [])]
 
     # `df.select()` raises `ColumnNotFoundError` if columns are missing from the original DataFrame.
-    masked = frame.select(expr).drop(cols_excl, strict=False)
+    # (polars < 1.0 has no `drop(strict=)`)
+    masked = nw.from_native(frame.select(expr)).drop(cols_excl, strict=False).to_native()
 
     # Validate that `masked.columns` exist in the `frame_cols`
     missing = set(masked.columns) - set(frame_cols)

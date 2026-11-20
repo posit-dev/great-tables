@@ -23,7 +23,7 @@ from great_tables._gti._render import (
 )
 from great_tables._render_checks import RenderWarning
 from great_tables._tbl_data import _get_column_kind, _get_column_ranks
-from tests.utils import cast_to_categorical
+from tests.utils import cast_to_categorical, older_than
 
 
 def spec_of(gt: GT) -> dict:
@@ -605,6 +605,8 @@ def test_ranks_ordered_categorical(frame_constructor):
 
 
 def test_ranks_unordered_categorical(frame_constructor):
+    if frame_constructor.__name__.startswith("polars_") and older_than("polars", "1.32.0"):
+        pytest.skip("polars < 1.32 sorts unordered categoricals by their physical order")
     ranks = ranks_of(frame_constructor, ["lo", "hi", None, "mid", "hi"], ordered=False)
 
     if is_pandas(frame_constructor):

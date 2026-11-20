@@ -45,7 +45,8 @@ dependencies = [
     "nokap>=0.1.0",
     "typing_extensions>=3.10.0.0",
     "Babel>=2.13.1",
-    "importlib-resources"
+    "importlib-resources",
+    "narwhals>=2.25",
 ]
 requires-python = ">=3.10"
 
@@ -68,7 +69,7 @@ widget = [
 
 dev = [
     "great_tables[dev-no-pandas]",
-    "pandas",
+    "pandas>=2.1.0",
     "plotnine",
     "numpy>=1.22.4",
 
@@ -80,10 +81,9 @@ dev-no-pandas = [
     "jupyter",
     "gt-extras>=0.0.7",
     "hypothesis",
-    "narwhals",
-    "polars",
+    "polars>=0.20.31",
     "pre-commit>=3.2.0",
-    "pyarrow",
+    "pyarrow>=14.0.0",
     "pyright>=1.1.244",
     "pytest>=3",
     "pytest-cov",

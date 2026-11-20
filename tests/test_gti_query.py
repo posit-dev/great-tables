@@ -42,6 +42,7 @@ from great_tables._gti._query import (
 )
 from great_tables._gti._render import render_gti_html, render_parts
 from great_tables._tbl_data import _get_column_kind
+from tests.utils import older_than
 
 nw = pytest.importorskip("narwhals")
 pl = pytest.importorskip("polars")
@@ -2288,7 +2289,14 @@ def test_random_views(engine: Callable[[GT], dict], backend: str, data: Any):
 # without row groups, which the code doesn't keep rows within)
 
 CODE_BACKENDS = [
-    ("polars", "polars"),
+    pytest.param(
+        "polars",
+        "polars",
+        marks=pytest.mark.skipif(
+            older_than("polars", "1.38.0"),
+            reason="polars < 1.38 reverses tied nulls in a descending sort with maintain_order",
+        ),
+    ),
     ("pandas", "pandas"),
     ("narwhals", "pandas"),
     ("narwhals", "polars"),

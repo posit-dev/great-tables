@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from great_tables._tbl_data import DataFrameLike, SeriesLike, _re_version
+from great_tables._tbl_data import DataFrameLike, SeriesLike
 from tests.utils import DataFrameConstructor, DataLike, SeriesConstructor
 
 
@@ -111,16 +111,10 @@ if is_pandas_installed:
 
     frame_constructors.append(pandas_constructor)
     series_constructors.append(pandas_series_constructor)
+    frame_constructors.append(pandas_nullable_constructor)
+    series_constructors.append(pandas_nullable_series_constructor)
 
-    pandas_ge_v2 = _re_version(pd.__version__) >= (2, 0, 0)
-
-    if pandas_ge_v2:
-        frame_constructors.append(pandas_nullable_constructor)
-        series_constructors.append(pandas_nullable_series_constructor)
-
-    if pandas_ge_v2 and is_pyarrow_installed:
-        # pandas 2.0+ supports pyarrow dtype backend
-        # https://pandas.pydata.org/docs/whatsnew/v2.0.0.html#new-dtype-backends
+    if is_pyarrow_installed:
         frame_constructors.append(pandas_pyarrow_constructor)
         series_constructors.append(pandas_pyarrow_series_constructor)
 
