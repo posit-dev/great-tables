@@ -4312,7 +4312,9 @@ def test_drop_trailing_zeros_keeps_integer_zeros(fn, x_in, kwargs: dict, x_out: 
         (vals.fmt_number, [-0.001, -0.006, -0.0], dict(decimals=2), ["0.00", "−0.01", "0.00"]),
         (vals.fmt_number, [-0.001, -0.006], dict(decimals=2, accounting=True), ["0.00", "(0.01)"]),
         (vals.fmt_number, [0.001, -0.001], dict(decimals=2, force_sign=True), ["0.00", "0.00"]),
-        (vals.fmt_number, [-0.001], dict(decimals=2, compact=True), ["0.00"]),
+        # A nonzero value now keeps its digits under `compact` via an SI submultiple suffix, so a
+        # sub-femtounit value is used here to still exercise the rounds-to-zero case
+        (vals.fmt_number, [-1e-20], dict(decimals=2, compact=True), ["0.00f"]),
         # With significant figures, a nonzero value never rounds to zero
         (vals.fmt_number, [-0.001], dict(n_sigfig=2), ["−0.0010"]),
         (vals.fmt_currency, [-0.001], dict(currency="USD"), ["$0.00"]),
@@ -5158,6 +5160,65 @@ def test_fmt_compact_rounding_carries_into_next_suffix(fn, x_in, kwargs: dict, x
     ],
 )
 def test_format_number_compactly_rounding_carries_into_next_suffix(value, kwargs, x_out):
+    result = _format_number_compactly(
+        value=value,
+        n_sigfig=kwargs.get("n_sigfig"),
+        decimals=kwargs["decimals"],
+        drop_trailing_zeros=False,
+        drop_trailing_dec_mark=True,
+        use_seps=True,
+        sep_mark=",",
+        dec_mark=".",
+        force_sign=False,
+    )
+    assert result == x_out
+
+
+@pytest.mark.parametrize(
+    "fn,x_in,kwargs,x_out",
+    [
+        # Values below 1 use SI submultiple suffixes (milli down to femto) instead of rounding to 0
+        (
+            vals.fmt_number,
+            [0.5, 0.0012, 3.4e-07, 2.5e-14],
+            dict(decimals=2),
+            ["500.00m", "1.20m", "340.00n", "25.00f"],
+        ),
+        # Negatives keep their sign; a value below a femtounit clamps to the femto suffix
+        (vals.fmt_number, [-0.0012, 1e-20], dict(decimals=2), ["−1.20m", "0.00f"]),
+        # n_sigfig and drop_trailing_zeros behave as they do for the large-number suffixes
+        (vals.fmt_number, [0.0012], dict(n_sigfig=2), ["1.2m"]),
+        (vals.fmt_number, [0.0012], dict(decimals=2, drop_trailing_zeros=True), ["1.2m"]),
+        # The Indian system shares the same submultiple suffixes below 1
+        (vals.fmt_number, [0.0012], dict(decimals=2, system="ind"), ["1.20m"]),
+    ],
+)
+def test_fmt_compact_small_numbers_use_si_submultiples(fn, x_in, kwargs: dict, x_out: list[str]):
+    # Small values keep their significant digits instead of rounding away to 0 (gh #807)
+    assert fn(x_in, compact=True, **kwargs) == x_out
+
+
+def test_fmt_compact_large_suffixes_unchanged():
+    # Adding small-number suffixes must not change the existing large-number output
+    assert vals.fmt_number([1234, 1_234_567, 1.5e9, 2e12, 3e15], compact=True, decimals=2) == [
+        "1.23K",
+        "1.23M",
+        "1.50B",
+        "2.00T",
+        "3.00Q",
+    ]
+
+
+@pytest.mark.parametrize(
+    "value,kwargs,x_out",
+    [
+        # Rounding at a submultiple boundary carries up to the next (larger) suffix
+        (0.000999999, dict(decimals=2), "1.00m"),
+        # No carry: the suffix stays the same
+        (0.0009994, dict(decimals=2), "999.40µ"),
+    ],
+)
+def test_format_number_compactly_small_rounding_carries(value, kwargs, x_out):
     result = _format_number_compactly(
         value=value,
         n_sigfig=kwargs.get("n_sigfig"),

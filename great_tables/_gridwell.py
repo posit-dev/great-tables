@@ -1103,7 +1103,7 @@ _NUMBER = re.compile(
 _SIGNS = "-\u2212+"
 # What a mark after the number scales it by (a power of ten).
 _PER = {"%": -2, "\u2030": -3, "\u2031": -4}
-_COMPACT = {"K": 3, "M": 6, "B": 9, "T": 12}
+_COMPACT = {"K": 3, "M": 6, "B": 9, "T": 12, "m": -3, "µ": -6, "n": -9, "p": -12, "f": -15}
 
 
 def _grouped(int_part: str, mark: str) -> str | None:

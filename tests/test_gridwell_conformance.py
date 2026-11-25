@@ -520,7 +520,9 @@ def test_shown_numbers_are_xlsx_numbers_formatted_as_shown():
         "E": ("-5", '"$"0.00;"($"0.00")"'),
         "F": ("-5", '"€"0.00;"−€"0.00'),
         "G": "text",
-        "H": ("0.5", "0.00"),
+        # A compact submultiple (`500.00m`) can't be an Excel number format (formats scale down
+        # by thousands, not up), so it stays as the shown text
+        "H": "text",
         "I": ("-2", '0.00;"−"0.00'),
         "J": ("2", '0.00" kg"'),
         "K": ("-5", '0;"−"0'),

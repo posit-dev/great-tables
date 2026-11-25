@@ -8376,10 +8376,28 @@ def _rounds_up_to(
     return float(formatted) >= threshold
 
 
-# The power of ten and the suffix of each unit used by `compact=True`, for each number system
+# The power of ten and the suffix of each unit used by `compact=True`, for each number system.
+# Below `1`, both systems use the standard SI submultiple prefixes (milli down to femto), so that
+# a small value keeps its significant digits instead of rounding away to `0` (e.g., `0.0012`
+# becomes `1.20m` rather than `0.00`). The large-number suffixes are left as they were.
+_COMPACT_SI_SUBMULTIPLES: list[tuple[int, str]] = [
+    (-15, "f"),
+    (-12, "p"),
+    (-9, "n"),
+    (-6, "µ"),
+    (-3, "m"),
+]
 _COMPACT_SUFFIXES: dict[str, list[tuple[int, str]]] = {
-    "intl": [(0, ""), (3, "K"), (6, "M"), (9, "B"), (12, "T"), (15, "Q")],
-    "ind": [(0, ""), (5, " Lac"), (7, " Cr")],
+    "intl": [
+        *_COMPACT_SI_SUBMULTIPLES,
+        (0, ""),
+        (3, "K"),
+        (6, "M"),
+        (9, "B"),
+        (12, "T"),
+        (15, "Q"),
+    ],
+    "ind": [*_COMPACT_SI_SUBMULTIPLES, (0, ""), (5, " Lac"), (7, " Cr")],
 }
 
 
@@ -8412,7 +8430,9 @@ def _format_number_compactly(
     # system leaves thousands unsuffixed and expresses anything from a crore up in crores
     powers_and_suffixes = _COMPACT_SUFFIXES[system]
 
-    # Use the largest power that doesn't exceed the value's own power of ten
+    # Use the largest power that doesn't exceed the value's own power of ten. For a value smaller
+    # than the smallest suffix (below a femtounit), no power qualifies, so clamp to that smallest
+    # suffix (index 0) rather than falling back to no suffix and rounding the value away to `0`.
     exponent = _decimal_exponent(value)
     num_power_idx = max(
         (i for i, (power, _) in enumerate(powers_and_suffixes) if power <= exponent), default=0

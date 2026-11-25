@@ -147,10 +147,11 @@ class TestCompactInd:
             "10,00,00,000.00 Cr",
         ]
 
-    def test_values_below_a_lakh_have_no_suffix(self):
+    def test_values_from_one_up_to_a_lakh_have_no_suffix(self):
+        # Between 1 and a lakh there is no suffix; below 1, the shared SI submultiples apply
         assert vals.fmt_number([0, 0.5, 999, 99999.99], system="ind", compact=True) == [
             "0",
-            "0.50",
+            "500.00m",
             "999.00",
             "99,999.99",
         ]
@@ -199,7 +200,7 @@ class TestCompactInd:
     def test_intl_suffixes_are_unchanged(self):
         values = [0.5, 999, 999999, 1234567, 1.5e9, -1e16, 1e20]
         assert vals.fmt_number(values, compact=True) == [
-            "0.50",
+            "500.00m",
             "999.00",
             "1.00M",
             "1.23M",
