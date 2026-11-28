@@ -8,7 +8,8 @@ import { ready } from "./helpers";
 // then char, go first). All in a monospace font.
 
 const el = (page: Page) => page.locator("gt-table");
-const row = (page: Page, label: string) => el(page).locator("tbody tr", { has: page.locator(`th.gt_stub:text-is("${label}")`) }).first();
+// (A row by its label's whole text, which may be in the box that cuts it at the row's last line)
+const row = (page: Page, label: string) => el(page).locator("tbody tr", { has: page.locator("th.gt_stub", { hasText: new RegExp(`^${label}$`) }) }).first();
 const button = (page: Page, label: string) => row(page, label).locator(".gt-i-expand");
 const details = (page: Page, label: string) => row(page, label).locator("+ tr.gt-i-details");
 // (Playwright's locators go into open shadow roots)
