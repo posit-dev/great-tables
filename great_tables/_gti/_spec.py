@@ -38,13 +38,15 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   that leave `bar` out get the latter.
 - `pagination`: whether rows are split into pages, how many to a page, and the page controls
 - `display`: how body rows look: highlighted under the pointer (or when tapped), compact (already
-  in the table's CSS, as smaller row padding), and whether cell text wraps; whether the column
-  labels and cells are in a monospaced font (`monospace`); whether the parts GTI adds are named
-  over the table from the start, for good, as on a docs page (`parts`); and whether each data row
-  has its number (its place in the data, counted from `row_start`, 0 or 1) before its cells
-  (`row_numbers`), and the number of rows and columns is above the table (`dimensions`), after
-  what the data is (`data_kind`, such as `"Polars DataFrame"`; `null` to say nothing of it).
-  Producers that leave these out have none of them (and rows numbered from 1).
+  in the table's CSS, as smaller row padding), and whether cell text wraps (`wrap`: `true`,
+  `false` for one line, a number of lines at most, every data row that tall, or `"auto"` for as
+  many as the data needs, in a table with pages); whether the column labels and cells are in a
+  monospaced font (`monospace`); whether the parts GTI adds are named over the table from the
+  start, for good, as on a docs page (`parts`); and whether each data row has its number (its
+  place in the data, counted from `row_start`, 0 or 1) before its cells (`row_numbers`), and the
+  number of rows and columns is above the table (`dimensions`), after what the data is
+  (`data_kind`, such as `"Polars DataFrame"`; `null` to say nothing of it). Producers that leave
+  these out have none of them (and rows numbered from 1).
 - `layout`: how the table fits its space: the most it can take up before its body scrolls
   vertically (a CSS length; `null` to grow with its content), and what it does when it's wider
   than its container (`"scroll"`: scroll sideways with the stub pinned; `null`: as GT's table
@@ -274,7 +276,7 @@ def row_start_of(settings: Settings) -> int:
 class DisplaySpec(TypedDict):
     highlight: bool
     compact: bool
-    wrap: bool
+    wrap: bool | int | Literal["auto"]
     monospace: bool
     parts: bool
     row_numbers: bool
