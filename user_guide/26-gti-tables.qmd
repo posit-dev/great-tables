@@ -738,8 +738,13 @@ frame of its own).
   screen
 - `compact=True` gives the rows half of their usual padding above and below, for more of them in
   view
-- `wrap=False` keeps each cell's text on one line, cut short with an ellipsis if it doesn't fit, so
-  that every row is the same height
+- `wrap=` sets how the cells' text wraps. By default (`"auto"`), in a table with pages, every data
+  row is as many lines tall as the data needs, up to 4: the fewest that leave no more than one row
+  in 20 with its text cut short (with an ellipsis at the end of its last line, and a tooltip showing
+  the whole of it). Every page is then as tall as the others, so the control bar stays put as you
+  page through the table. A number (such as `wrap=2`) makes every data row that many lines tall,
+  `wrap=True` lets the text wrap freely, and `wrap=False` keeps each cell's text on one line, cut
+  short if it doesn't fit
 - `monospace=True` puts the column labels and the cells in a monospaced font, for a table that's a
   look at data more than a presentation of it (the title, the notes and the controls keep the
   table's font)
