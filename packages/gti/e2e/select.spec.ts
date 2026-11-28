@@ -7,8 +7,9 @@ import { dataRows, ready, shown, tab, visible } from "./helpers";
 // and resizable columns.
 
 const el = (page: Page) => page.locator("gt-table");
+// (A row by its label's whole text, which may be in the box that cuts it at the row's last line)
 const row = (page: Page, index: number) =>
-  el(page).locator("tbody.gt_table_body > tr").filter({ has: page.locator(`th.gt_stub:text-is("row_${index + 1}")`) });
+  el(page).locator("tbody.gt_table_body > tr").filter({ has: page.locator("th.gt_stub", { hasText: new RegExp(`^row_${index + 1}$`) }) });
 const box = (page: Page, index: number) => row(page, index).locator("> .gt-i-select > input");
 const selectAll = (page: Page) => el(page).locator("thead .gt-i-select input");
 const selection = (page: Page): Promise<number[]> => el(page).evaluate((node) => (node as any).selection);
