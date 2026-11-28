@@ -1455,6 +1455,89 @@ describe("padding short pages", () => {
   });
 });
 
+describe("rows as many lines tall", () => {
+  // (happy-dom has no layout, nor a canvas: every cell is 100px wide and a character 10px wide, so
+  // that 10 fit on a line)
+  const layOut = () => {
+    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(() => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 20));
+    const measurer = { font: "", measureText: (text: string) => ({ width: text.length * 10 }) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => measurer) as never);
+  };
+  // Pages of 2 rows, y's text in row 2 (on page 2) `text`, wrapped as `wrap` says
+  const paged = (text: string, wrap: DisplaySpec["wrap"] = "auto", pagination: Partial<PaginationSpec> = { enabled: true }) => {
+    layOut();
+    const { html, spec } = gtTable([0, 1, 2, 3, 4], { display: { wrap }, pagination });
+    return mount(`<gt-table>${html.replace(">c</td>", `>${text}</td>`)}${specScript(spec)}</gt-table>`);
+  };
+  const lines = (el: GtTable) => (el.hasAttribute("data-gti-lines") ? el.style.getPropertyValue("--gt-i-lines") : null);
+  // The cells of a row whose text is in the box that cuts it
+  const boxed = (el: GtTable, row: number) =>
+    Array.from(el.rowElement(row)?.cells ?? [], (cell) => cell.querySelector(":scope > .gt-i-lines")?.textContent ?? null);
+
+  it("has its rows as many lines tall as the longest text needs, a word at a time", async () => {
+    // (Two lines: "aaaa bbbb" and "cccc dddd")
+    const el = await paged("aaaa bbbb cccc dddd");
+    expect(lines(el)).toBe("2");
+    // Every text cell of the rows shown is in a box (and of the rows on another page, once shown)
+    expect(boxed(el, 0)).toEqual(["row_1", "20", "b"]);
+    el.page = 2;
+    expect(boxed(el, 2)).toEqual(["row_3", "10", "aaaa bbbb cccc dddd"]);
+    // (Once)
+    el.page = 1;
+    el.page = 2;
+    expect(el.querySelectorAll(".gt-i-lines .gt-i-lines")).toHaveLength(0);
+    // Its text still the cell's
+    expect(el.rowElement(2)?.cells[2]?.textContent).toBe("aaaa bbbb cccc dddd");
+
+    expect(lines(await paged("aaaa bbbb cccc dddd eeee"))).toBe("3");
+    // (A hyphen breaks a word, but not before a number: "xxxxx aaa-" and "bb yyyyy", but
+    // "xxxxx", "aaa-12" and "yyyyy")
+    expect(lines(await paged("xxxxx aaa-bb yyyyy"))).toBe("2");
+    expect(lines(await paged("xxxxx aaa-12 yyyyy"))).toBe("3");
+    expect(lines(await paged("short"))).toBe("1");
+  });
+
+  it("has its rows no more than 4 lines tall", async () => {
+    expect(lines(await paged(Array(20).fill("aaaa bbbb").join(" ")))).toBe("4");
+  });
+
+  it("has its rows as many lines tall as it's given, whatever the text", async () => {
+    const el = await paged("short", 3);
+    expect(lines(el)).toBe("3");
+    expect(boxed(el, 0)).toEqual(["row_1", "20", "b"]);
+    expect(lines(await paged("aaaa bbbb cccc dddd eeee", 1))).toBe("1");
+  });
+
+  it("has its rows as tall as their text when it wraps freely, or doesn't wrap", async () => {
+    for (const wrap of [true, false]) {
+      const el = await paged("aaaa bbbb cccc dddd", wrap);
+      expect(lines(el)).toBeNull();
+      expect(el.style.getPropertyValue("--gt-i-lines")).toBe("");
+      expect(el.querySelector(".gt-i-lines")).toBeNull();
+      expect(el.hasAttribute("data-gti-nowrap")).toBe(!wrap);
+    }
+  });
+
+  it("has its rows as tall as their text without pages, or once there are none", async () => {
+    expect(lines(await paged("aaaa bbbb cccc dddd", "auto", { enabled: false }))).toBeNull();
+    const el = await paged("aaaa bbbb cccc dddd");
+    el.pageSize = null;
+    expect(lines(el)).toBeNull();
+    // (And as many lines tall as it needs again, once there are pages)
+    el.pageSize = 2;
+    expect(lines(el)).toBe("2");
+  });
+
+  it("leaves a cell with more than text out of the box", async () => {
+    const el = await paged('aaaa bbbb cccc dddd <img alt="" src="">');
+    el.page = 2;
+    expect(boxed(el, 2)).toEqual(["row_3", "10", null]);
+    // (Its text counted as none)
+    expect(lines(el)).toBe("1");
+  });
+});
+
 describe("the page controls", () => {
   const pager = (el: GtTable) => el.querySelector(".gt-i-pager") as HTMLElement;
   const info = (el: GtTable) => el.querySelector(".gt-i-page-info")?.textContent;
