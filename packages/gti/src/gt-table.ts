@@ -668,12 +668,15 @@ function paintCopy(cell: HTMLElement, value: HTMLElement): void {
   value.classList.toggle("gt-i-tinted", cell.style.backgroundColor !== "");
 }
 
-// A copy of a cell, without its footnote marks (or the button showing a row's dropped columns)
+// A copy of a cell, without its footnote marks (or the button showing a row's dropped columns),
+// nor the box cutting its text at its row's last line (see `clampCells()`)
 function withoutMarks(cell: Element): Element {
   const clone = cell.cloneNode(true) as Element;
   for (const mark of clone.querySelectorAll(".gt_footnote_marks, .gt-i-expand, .gt-i-profile, .gt-i-dtype, .gt-i-about")) {
     mark.remove();
   }
+  const box = clone.querySelector(":scope > .gt-i-lines");
+  box?.replaceWith(...box.childNodes);
   return clone;
 }
 
@@ -940,6 +943,14 @@ const WIDE_ROWS = 5;
 const NOT_TEXT = "img, picture, video, canvas, iframe, object, embed, svg:not(.gt-i-icon), input, select, textarea, meter, progress, button:not(.gt-i-expand)";
 // The most of a cut cell's text its tooltip shows (in characters, before a "…")
 const CELL_TIP_CHARS = 150;
+// As many lines as the data needs are the fewest, up to this many, that leave no more than this
+// share of the rows with text cut (see `chooseLines()`)
+const MAX_LINES = 4;
+const CUT_ROWS = 0.05;
+
+// The font a canvas measures text in, as an element's style has it (not every browser has the
+// shorthand)
+const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
 
 // Each column's label of its own (not one spanning several columns), by the column's position
 // among the body cells
@@ -1251,11 +1262,18 @@ export class GtTable extends HTMLElement {
   /** Whether text doesn't wrap, so that the columns fitted to it are capped (see `textCaps()`). */
   private capsText = false;
   /**
+   * The lines text wraps to, every data row that tall: as many as the spec says, -1 for as many as
+   * the data needs (`chooseLines()`), or 0 for any.
+   */
+  private linesWanted = 0;
+  /** The lines the data rows have (`data-gti-lines`), or 0. */
+  private lines = 0;
+  /**
    * Whether we made the table's layout fixed (with a width), to keep the author's column widths,
    * or to cap ours.
    */
   private tableFitted = false;
-  /** What measures text, for `textCaps()` (`null` where there isn't a canvas). */
+  /** What measures text (`textMeasurer()`): `null` where there isn't a canvas. */
   private measurer: CanvasRenderingContext2D | null | undefined = undefined;
   /** The element's width when the column widths were measured. */
   private fittedWidth = 0;
@@ -1285,6 +1303,8 @@ export class GtTable extends HTMLElement {
   private padKey = "";
   private padHeight = 0;
   private rowHeight = 0;
+  /** While the page counter is dragged, the tallest the table has been since (see `hold()`), or -1. */
+  private held = -1;
   private live: HTMLElement | null = null;
   private resizers: Resizer[] = [];
   /**
@@ -3469,18 +3489,21 @@ export class GtTable extends HTMLElement {
   // Row highlighting and text wrapping, which gti.css styles by the element's attributes
   private setDisplay(spec: Spec): void {
     const { highlight, wrap, monospace, parts } = spec.display;
-    this.toggleAttribute("data-gti-nowrap", !wrap);
+    const nowrap = wrap === false;
+    this.toggleAttribute("data-gti-nowrap", nowrap);
     this.toggleAttribute("data-gti-monospace", monospace === true);
     this.toggleAttribute("data-gti-parts", parts === true);
     this.toggleAttribute("data-gti-highlight", highlight);
-    this.cutsText = !wrap && this.table?.querySelector(":scope > colgroup") != null;
-    this.capsText = !wrap;
+    this.cutsText = nowrap && this.table?.querySelector(":scope > colgroup") != null;
+    this.capsText = nowrap;
     if (this.cutsText) {
       this.fixWidths();
       this.observeLayout();
     }
+    this.linesWanted = wrap === "auto" ? -1 : typeof wrap === "number" ? wrap : 0;
+    this.setLines(Math.max(0, this.linesWanted));
     const tbody = this.tbody;
-    if (!wrap && tbody !== null) {
+    if ((nowrap || this.linesWanted !== 0) && tbody !== null) {
       this.addCellTips(tbody);
     }
     if (!highlight || tbody === null) {
@@ -5958,9 +5981,11 @@ export class GtTable extends HTMLElement {
     let pressed: Element | null = null;
     let touch = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // (Cut at its width, or at its last line)
     const cutCell = (event: Event) => {
       const cell = (event.target as Element).closest(".gt_row");
-      return cell !== null && cell.scrollWidth > cell.clientWidth + 1 ? cell : null;
+      const box = cell?.querySelector(":scope > .gt-i-lines");
+      return cell != null && (cell.scrollWidth > cell.clientWidth + 1 || (box != null && box.scrollHeight > box.clientHeight + 1)) ? cell : null;
     };
     const listen = (on: boolean) => {
       for (const type of ["pointerdown", "scroll", "keydown"]) {
@@ -9236,6 +9261,8 @@ export class GtTable extends HTMLElement {
       }
       scrub = panel;
       begun = true;
+      // (A remote table's pages come once it's let go)
+      this.held = this.remote ? -1 : this.rect(this.table as HTMLTableElement).height;
       this.setAttribute("data-gti-scrubbing", "");
       readout.setAttribute("data-gti-active", "");
       doc.addEventListener("keydown", key, true);
@@ -9292,6 +9319,8 @@ export class GtTable extends HTMLElement {
       this.removeAttribute("data-gti-scrubbing");
       readout.removeAttribute("data-gti-active");
       doc.removeEventListener("keydown", key, true);
+      this.held = -1;
+      this.hold();
       const page = go ? target : start;
       if (this.remote) {
         this.userPage(page);
@@ -10189,6 +10218,12 @@ export class GtTable extends HTMLElement {
       this.fixWidths();
     }
     const pads = this.pads(size);
+    // (A table without pages, which doesn't jump from one to another, wraps as its text does; as
+    // many lines as the data needs are chosen again once it has pages)
+    if (this.linesWanted < 0 && !pads && this.lines > 0) {
+      this.setLines(0);
+      this.padKey = "";
+    }
     if (pads) {
       this.measurePage(size);
     }
@@ -10197,6 +10232,7 @@ export class GtTable extends HTMLElement {
     this.pageValue = page;
     this.view = { start, end: start + shown.length, total };
 
+    this.clampCells(shown);
     this.restripe(shown);
     this.showEmpty(this.matched !== null && total === 0);
     this.drawBorders();
@@ -10204,6 +10240,7 @@ export class GtTable extends HTMLElement {
       // (The row saying that nothing matches is one of the page's)
       this.pad(size - Math.max(1, shown.length));
     }
+    this.hold();
     // Other rows (a new page, or search results) are shown from the top
     if (this.scroller !== null && (start !== before.start || total !== before.total)) {
       this.scroller.scrollTop = 0;
@@ -10302,8 +10339,8 @@ export class GtTable extends HTMLElement {
       if (rank === null || cell === undefined) {
         th.textContent = "(Missing)";
       } else {
-        th.append(...Array.from(cell.childNodes, (node) => node.cloneNode(true)));
-        // (Not the row's button)
+        // (Out of the box cutting its text; not the row's button)
+        th.append(...Array.from((cell.querySelector(":scope > .gt-i-lines") ?? cell).childNodes, (node) => node.cloneNode(true)));
         th.querySelector(".gt-i-expand")?.remove();
       }
       const count = element(doc, "span", "gt-i-group-count");
@@ -10850,10 +10887,7 @@ export class GtTable extends HTMLElement {
     if (widths.table > widths.columns.reduce((sum, width) => sum + width, 0) + 1) {
       return null;
     }
-    if (this.measurer === undefined) {
-      this.measurer = this.ownerDocument.createElement("canvas").getContext?.("2d") ?? null;
-    }
-    const measurer = this.measurer;
+    const measurer = this.textMeasurer();
     if (measurer === null) {
       return null;
     }
@@ -10872,8 +10906,7 @@ export class GtTable extends HTMLElement {
       const keep = lengths[Math.max(0, Math.ceil((1 - CAP_CUT) * lengths.length) - 1)] ?? 0;
       const longest = texts.find((text) => text.length === lengths[lengths.length - 1]) ?? "";
       const style = getComputedStyle(first.cells[i] as HTMLTableCellElement);
-      // (Not every browser has the shorthand)
-      measurer.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      measurer.font = fontOf(style);
       // (The average over a sample of the text to be kept, evenly spaced)
       const kept = texts.filter((text) => text.length <= keep);
       const step = Math.ceil(kept.length / 200);
@@ -11001,7 +11034,8 @@ export class GtTable extends HTMLElement {
 
   /**
    * Measure the body's height on the first page of every row, which shorter pages are padded to,
-   * and the average height of its data rows; again for each page size and table width.
+   * and the average height of its data rows (with as many lines as the data needs, if it's those
+   * the rows have, chosen first); again for each page size and table width.
    */
   private measurePage(size: number): void {
     const key = this.padKeyNow(size);
@@ -11020,6 +11054,10 @@ export class GtTable extends HTMLElement {
     this.measuring = true;
     const { shown } = this.place(null, size, 1);
     this.measuring = false;
+    if (this.linesWanted < 0) {
+      this.setLines(this.chooseLines(shown));
+    }
+    this.clampCells(shown);
     this.borders?.redraw();
     this.padHeight = this.bodyHeight();
     const heights = shown.map((tr) => this.rect(tr).height);
@@ -11035,6 +11073,147 @@ export class GtTable extends HTMLElement {
       }
     }
     return height;
+  }
+
+  // What measures text (`null` where there isn't a canvas)
+  private textMeasurer(): CanvasRenderingContext2D | null {
+    if (this.measurer === undefined) {
+      this.measurer = this.ownerDocument.createElement("canvas").getContext?.("2d") ?? null;
+    }
+    return this.measurer;
+  }
+
+  // Every data row `n` lines tall (`--gt-i-lines`), its text cut at the last, or as tall as its
+  // text, for 0
+  private setLines(n: number): void {
+    this.lines = n;
+    this.toggleAttribute("data-gti-lines", n > 0);
+    if (n > 0) {
+      this.style.setProperty("--gt-i-lines", String(n));
+    } else {
+      this.style.removeProperty("--gt-i-lines");
+    }
+  }
+
+  /**
+   * The fewest lines, up to `MAX_LINES`, that leave no more than `CUT_ROWS` of the rows with text
+   * cut: a row takes as many lines as its cells' text does at the widths of the columns, as the
+   * rows shown (`shown`) have them, wrapped a word at a time (each text and word measured once).
+   * One, with nothing to measure.
+   */
+  private chooseLines(shown: HTMLTableRowElement[]): number {
+    const columns = Math.max(0, ...shown.map((tr) => tr.cells.length));
+    const model = shown.find((tr) => tr.cells.length === columns && Array.from(tr.cells).every((cell) => cell.colSpan === 1));
+    const measurer = this.textMeasurer();
+    if (model === undefined || measurer === null) {
+      return 1;
+    }
+    const { rows, texts } = this.columnTexts(columns);
+    const most = new Uint8Array(rows.length).fill(1);
+    texts.forEach((all, i) => {
+      const cell = model.cells[i] as HTMLTableCellElement;
+      const style = getComputedStyle(cell);
+      // (Not in a column hidden, nor one whose text doesn't wrap)
+      if (all === null || cell.getClientRects().length === 0 || style.whiteSpace === "nowrap") {
+        return;
+      }
+      const room = this.rect(cell).width - sideWidths(style);
+      const breaks = style.overflowWrap !== "normal" || style.wordBreak === "break-word";
+      measurer.font = fontOf(style);
+      const widths = new Map<string, number>();
+      const width = (word: string) => {
+        let w = widths.get(word);
+        if (w === undefined) {
+          w = measurer.measureText(word).width;
+          widths.set(word, w);
+        }
+        return w;
+      };
+      const space = width(" ");
+      // (The lines a text takes: the line so far is `line` wide, -1 before its first word; a word
+      // breaks after a hyphen, but not one before a number. One word of text that doesn't break
+      // is one line, unmeasured.)
+      const count = (text: string) => {
+        text = text.replace(/-+(?=[^\d -])/g, "$&\n");
+        if (!breaks && !/[ \n]/.test(text)) {
+          return 1;
+        }
+        let n = 1;
+        let line = -1;
+        for (const word of text.split(" ")) {
+          let gap = space;
+          for (const part of word.split("\n")) {
+            const w = width(part);
+            if (line >= 0 && line + gap + w <= room) {
+              line += gap + w;
+            } else {
+              n += Number(line >= 0);
+              line = w;
+              // (A word wider than the column is broken, where words may be)
+              if (breaks && w > room && room > 0) {
+                const more = Math.ceil(w / room) - 1;
+                n += more;
+                line = w - more * room;
+              }
+            }
+            gap = 0;
+          }
+        }
+        return n;
+      };
+      const counts = new Map<string, number>();
+      all.forEach((text, j) => {
+        let n = counts.get(text);
+        if (n === undefined) {
+          n = count(text);
+          counts.set(text, n);
+        }
+        most[j] = Math.max(most[j] as number, Math.min(n, MAX_LINES + 1));
+      });
+    });
+    let n = 1;
+    while (n < MAX_LINES && most.reduce((cut, m) => cut + Number(m > n), 0) > CUT_ROWS * rows.length) {
+      n++;
+    }
+    return n;
+  }
+
+  // Put the text of the cells of data rows (`trs`) in a box that cuts it at the last of the rows'
+  // lines (once): not a cell with more than text, or with the button that opens its row
+  private clampCells(trs: HTMLTableRowElement[]): void {
+    if (this.lines === 0 || this.stacked) {
+      return;
+    }
+    for (const tr of trs) {
+      for (const cell of tr.cells) {
+        // (Nor one kept in view, across the table)
+        if (
+          !cell.classList.contains("gt_row") ||
+          cell.firstChild === null ||
+          (cell.firstElementChild !== null && cell.querySelector(`${NOT_TEXT}, .gt-i-expand, :scope > :is(.gt-i-lines, .gt-i-inview)`) !== null)
+        ) {
+          continue;
+        }
+        const box = element(this.ownerDocument, "div", "gt-i-lines");
+        box.append(...cell.childNodes);
+        cell.append(box);
+      }
+    }
+  }
+
+  // While the page counter is dragged, the table is kept as tall as it's been since (with room
+  // below it), so that what's below doesn't move up and down as pages differ in height
+  private hold(): void {
+    const table = this.table as HTMLTableElement;
+    table.style.removeProperty("margin-bottom");
+    if (this.held < 0) {
+      return;
+    }
+    const height = this.rect(table).height;
+    this.held = Math.max(this.held, height);
+    if (this.held > height) {
+      table.style.marginBottom = `${this.held - height}px`;
+    }
   }
 
   /**
@@ -11622,6 +11801,8 @@ export class GtTable extends HTMLElement {
     this.padKey = "";
     this.padHeight = 0;
     this.rowHeight = 0;
+    this.linesWanted = 0;
+    this.held = -1;
     this.live = null;
     this.marked = null;
     this.touched = false;

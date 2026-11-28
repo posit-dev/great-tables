@@ -109,7 +109,8 @@ class Settings:
     priorities: tuple[tuple[str, int], ...] = ()
     highlight: bool = True
     compact: bool = False
-    wrap: bool = True
+    # (`True`, `False`, a number of lines, or `"auto"`: see `i_display()`)
+    wrap: bool | int | Literal["auto"] = "auto"
     # (The column labels and the cells in a monospaced font, as `i_display()` set it)
     monospace: bool = False
     # (The parts GTI adds named over the table, for good, as `i_display()` set it: for a docs page)
@@ -205,7 +206,8 @@ class Settings:
             height=None if height in (None, "auto") else str(height),
             highlight=bool(options.ihtml_use_highlight.value),
             compact=bool(options.ihtml_use_compact_mode.value),
-            wrap=bool(options.ihtml_use_text_wrapping.value),
+            # (Wrapping, as many lines as the data needs, so the pages keep their height)
+            wrap="auto" if options.ihtml_use_text_wrapping.value else False,
             # (A published table keeps its columns, scrolling sideways in a narrow container, as
             # R gt's interactive tables do)
             responsive="scroll",

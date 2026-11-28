@@ -882,6 +882,24 @@ gt-table[data-gti-nowrap] .gt_row::after {
   display: block;
 }
 
+/*
+ * Text wrapped to so many lines (`--gt-i-lines`): every data row that tall, a cell's text cut at
+ * the last (in the box `clampCells()` puts it in); not on paper, which has room for all of it (nor
+ * in cards, which are as tall as their contents: see stack.css)
+ */
+@media screen {
+  gt-table[data-gti-lines] .gt_table > tbody > tr:not(.gt-i-filler, .gt-i-empty, .gt-i-details, .gt_group_heading_row) > .gt_row:not(.gt_summary_row, .gt_grand_summary_row) {
+    height: calc(var(--gt-i-lines) * 1lh);
+  }
+
+  gt-table[data-gti-lines] .gt-i-lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--gt-i-lines);
+    overflow: hidden;
+  }
+}
+
 /* The column labels and the cells in a monospaced font (`i_display(monospace=True)`), as the dtypes are */
 gt-table[data-gti-monospace] :is(.gt_row, .gt_col_heading, .gt_column_spanner, .gt_group_heading, .gt-i-rownum) {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

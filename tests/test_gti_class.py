@@ -55,7 +55,7 @@ GTI_DEFAULTS = {
     "display": {
         "highlight": True,
         "compact": False,
-        "wrap": True,
+        "wrap": "auto",
         "monospace": False,
         "parts": False,
         "row_numbers": False,
@@ -435,6 +435,33 @@ def test_i_display():
     assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-nowrap data-gti-stack>")
 
 
+@pytest.mark.parametrize("data", [DF, pl.from_pandas(DF)], ids=["pandas", "polars"])
+def test_i_display_wrap_lines(data):
+    # As many lines as the data needs (chosen by the runtime), by default
+    assert spec_of(GTI(data))["display"]["wrap"] == "auto"
+    assert GTI(data).as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+    # A number of lines, set on the element too (before the runtime runs)
+    gti = GTI(data).i_display(wrap=2)
+    assert interactive_of(gti) == with_changes(
+        display={"wrap": 2, "data_kind": interactive_of(GTI(data))["display"]["data_kind"]}
+    )
+    assert gti.as_raw_html().startswith(
+        '<gt-table data-gti-bar data-gti-stack data-gti-lines style="--gt-i-lines: 2">'
+    )
+    # (NumPy's too)
+    assert spec_of(GTI(data).i_display(wrap=np.int64(3)))["display"]["wrap"] == 3
+    # Text that wraps freely
+    gti = GTI(data).i_display(wrap=True)
+    assert spec_of(gti)["display"]["wrap"] is True
+    assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+
+
+@pytest.mark.parametrize("wrap", [0, -1, 1.5, "x", None])
+def test_i_display_wrap_takes_lines(wrap: object):
+    with pytest.raises(ValueError, match='`wrap=` must be `True`, `False`, `"auto"`'):
+        GTI(DF).i_display(wrap=wrap)  # type: ignore[arg-type]
+
+
 def test_i_display_monospace():
     gti = GTI(DF).i_display(monospace=True)
     assert interactive_of(gti) == with_changes(display={"monospace": True})
@@ -515,7 +542,7 @@ def test_i_display_compact_halves_row_padding():
     assert row_padding(GTI(DF, id="t").i_display(compact=True)) == "4px"
 
 
-@pytest.mark.parametrize("option", ["highlight", "compact", "wrap", "monospace", "parts"])
+@pytest.mark.parametrize("option", ["highlight", "compact", "monospace", "parts"])
 def test_i_display_takes_bools(option: str):
     with pytest.raises(TypeError, match=f"`{option}=` must be `True` or `False`"):
         GTI(DF).i_display(**{option: "yes"})

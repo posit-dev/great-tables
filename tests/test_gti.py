@@ -457,7 +457,7 @@ def test_spec_display_default():
     assert spec_of(GT(DF))["display"] == {
         "highlight": False,
         "compact": False,
-        "wrap": True,
+        "wrap": "auto",
         "monospace": False,
         "parts": False,
         "row_numbers": False,

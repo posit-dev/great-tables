@@ -690,7 +690,7 @@ class GTI(GT):
         *,
         highlight: bool = True,
         compact: bool = False,
-        wrap: bool = True,
+        wrap: bool | int | Literal["auto"] = "auto",
         monospace: bool = False,
         parts: bool = False,
     ) -> Self:
@@ -705,11 +705,19 @@ class GTI(GT):
             Whether the rows are compact, with half of their usual padding above and below (where
             it hasn't been set, as with `tab_options(data_row_padding=)`).
         wrap
-            Whether the text in cells wraps. Without wrapping, the text is on one line, cut short
-            (with an ellipsis) if it doesn't fit, so that every row is the same height. A column of
-            text is then only as wide as all but the longest tenth of its cells' text needs (and
-            its label), and no wider than 20 times the font size, with a tooltip showing a cut
-            cell's text (its first 150 characters) as the pointer rests on it, or as it's tapped.
+            How the text in cells wraps. With `"auto"` (the default), in a table with pages, every
+            data row is as many lines tall as the data needs (up to 4): the fewest that leave no
+            more than one row in 20 with text cut short, at the end of its last line (with an
+            ellipsis). Every page is then as tall as the others, so the table doesn't change height
+            as readers page through it. The lines are chosen again as the table's width changes; a
+            table without pages wraps its text freely. With a number of lines (such as `2`), every
+            data row is that many lines tall, with or without pages. With `True`, text wraps freely
+            and rows are as tall as their text. With `False`, the text is on one line, cut short if
+            it doesn't fit, and a column of text is then only as wide as all but the longest tenth
+            of its cells' text needs (and its label), and no wider than 20 times the font size.
+            Wherever text is cut short, a tooltip shows it (its first 150 characters) as the
+            pointer rests on the cell, or as it's tapped. Only text is cut: a cell with an image or
+            a plot keeps its height.
         monospace
             Whether the column labels and the cells are in a monospaced font, for a table that's a
             look at data more than a presentation of it (as in `GTI(preset="explorer")`). The
@@ -757,7 +765,7 @@ class GTI(GT):
         return self._set_interactive(
             highlight=_flag(highlight, "highlight"),
             compact=_flag(compact, "compact"),
-            wrap=_flag(wrap, "wrap"),
+            wrap=_wrap(wrap),
             monospace=_flag(monospace, "monospace"),
             parts=_flag(parts, "parts"),
         )
@@ -2396,6 +2404,17 @@ def _flag(value: object, name: str) -> bool:
     if not isinstance(value, bool):
         raise TypeError(f"`{name}=` must be `True` or `False`, not {value!r}.")
     return value
+
+
+def _wrap(value: object) -> bool | int | Literal["auto"]:
+    # (A number of lines, e.g. NumPy's, but not a bool, which says whether text wraps)
+    if isinstance(value, bool) or (isinstance(value, str) and value == "auto"):
+        return value  # type: ignore[return-value]
+    if isinstance(value, numbers.Integral) and value >= 1:
+        return int(value)
+    raise ValueError(
+        f'`wrap=` must be `True`, `False`, `"auto"`, or a positive number of lines, not {value!r}.'
+    )
 
 
 def _optional_flag(value: object, name: str) -> bool | None:

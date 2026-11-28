@@ -166,6 +166,30 @@ def scrub_html(table_id: str) -> str:
         return render_gti_html(GTI(data, id=table_id).i_pagination(page_size=2), runtime="none")
 
 
+def lines_html(table_id: str, wrap: object = "auto", **pagination) -> str:
+    # The first 240 films in competition at Cannes, 8 to a page (30 pages): their titles (the
+    # second's made longer than any other's), directors and countries, some long enough to wrap to
+    # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages.
+    from great_tables import data
+
+    films = data.films.head(240)
+    titles = films["title"].copy()
+    titles[1] = "The Captive Heart, a title long enough to wrap to more lines than any other film's"
+    films = pd.DataFrame(
+        {
+            "year": films["year"],
+            "title": titles,
+            "director": films["director"],
+            "countries": films["countries_of_origin"].str.replace(",", ", "),
+            "length": films["run_time"],
+        }
+    )
+    return render_gti_html(
+        GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination),
+        runtime="none",
+    )
+
+
 def display_html(table_id: str, groups_as_column: bool = False, **options) -> str:
     # The table to sort, on one page, with a filled cell in row 0 and a long value in row 2 (in a
     # narrow column, with the column widths set).
@@ -1251,6 +1275,23 @@ def main() -> None:
             '<div dir="rtl">' + bar_html("c") + "</div>\n" + runtime_src, head=styles
         ),
         "scrub-many.html": page(scrub_html("s") + "\n" + runtime_src, head=styles),
+        # Rows as many lines tall as the data needs (`wrap="auto"`), in a container up to 560px
+        # wide; two lines tall; wrapped freely; and without pages
+        **{
+            f"lines{suffix}.html": page(
+                '<div style="max-width: 560px">'
+                + lines_html("f", **options)
+                + '</div>\n<p id="after">After the table</p>\n'
+                + runtime_src,
+                head=styles,
+            )
+            for suffix, options in [
+                ("", {}),
+                ("-two", {"wrap": 2}),
+                ("-free", {"wrap": True}),
+                ("-unpaged", {"enabled": False}),
+            ]
+        },
         # On one page, in a body that scrolls within 300px, its view kept in the URL
         "bar-scroll.html": page(
             bar_html("c", enabled=False, height="300px") + "\n" + runtime_src, head=styles
