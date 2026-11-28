@@ -63,6 +63,15 @@ gt-table[data-gti-stack]:not([data-gti-stack-off]) #gt-i-table {
     white-space: normal !important;
     overflow-wrap: anywhere;
     text-align: start;
+    /* (Not so many lines tall, as `--gt-i-lines` makes a table's rows) */
+    height: auto;
+  }
+
+  /* (Nor the text cut at the last) */
+  gt-table:not([data-gti-stack-off]) #gt-i-table .gt-i-lines {
+    display: block;
+    -webkit-line-clamp: none;
+    overflow: visible;
   }
 
   gt-table:not([data-gti-stack-off]) #gt-i-table tbody > tr > th.gt_stub {
