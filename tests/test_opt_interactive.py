@@ -192,7 +192,7 @@ class TestAsRawHtml:
         assert spec["display"] == {
             "highlight": True,
             "compact": True,
-            "wrap": True,
+            "wrap": "auto",
             "monospace": False,
             "parts": False,
             "row_numbers": False,
