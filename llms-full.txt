@@ -13627,7 +13627,7 @@ from great_tables import GTI, exibble
 GTI(exibble[["num", "char", "fctr"]]).i_selection("single")
 ```
 
-i_display(self, *, highlight: bool = True, compact: bool = False, wrap: bool = True, monospace: bool = False, parts: bool = False) -> Self
+i_display(self, *, highlight: bool = True, compact: bool = False, wrap: bool | int | Literal['auto'] = 'auto', monospace: bool = False, parts: bool = False) -> Self
 
 Set how the table's rows look, and whether its parts are named.
 
@@ -13643,13 +13643,21 @@ Set how the table's rows look, and whether its parts are named.
 :   Whether the rows are compact, with half of their usual padding above and below (where
     it hasn't been set, as with `tab_options(data_row_padding=)`).
 
-<code>[wrap]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+<code>[wrap]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool | int | Literal[[&quot;auto&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
-:   Whether the text in cells wraps. Without wrapping, the text is on one line, cut short
-    (with an ellipsis) if it doesn't fit, so that every row is the same height. A column of
-    text is then only as wide as all but the longest tenth of its cells' text needs (and
-    its label), and no wider than 20 times the font size, with a tooltip showing a cut
-    cell's text (its first 150 characters) as the pointer rests on it, or as it's tapped.
+:   How the text in cells wraps. With `"auto"` (the default), in a table with pages, every
+    data row is as many lines tall as the data needs (up to 4): the fewest that leave no
+    more than one row in 20 with text cut short, at the end of its last line (with an
+    ellipsis). Every page is then as tall as the others, so the table doesn't change height
+    as readers page through it. The lines are chosen again as the table's width changes; a
+    table without pages wraps its text freely. With a number of lines (such as `2`), every
+    data row is that many lines tall, with or without pages. With `True`, text wraps freely
+    and rows are as tall as their text. With `False`, the text is on one line, cut short if
+    it doesn't fit, and a column of text is then only as wide as all but the longest tenth
+    of its cells' text needs (and its label), and no wider than 20 times the font size.
+    Wherever text is cut short, a tooltip shows it (its first 150 characters) as the
+    pointer rests on the cell, or as it's tapped. Only text is cut: a cell with an image or
+    a plot keeps its height.
 
 <code>[monospace]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -26428,8 +26436,13 @@ frame of its own).
   screen
 - `compact=True` gives the rows half of their usual padding above and below, for more of them in
   view
-- `wrap=False` keeps each cell's text on one line, cut short with an ellipsis if it doesn't fit, so
-  that every row is the same height
+- `wrap=` sets how the cells' text wraps. By default (`"auto"`), in a table with pages, every data
+  row is as many lines tall as the data needs, up to 4: the fewest that leave no more than one row
+  in 20 with its text cut short (with an ellipsis at the end of its last line, and a tooltip showing
+  the whole of it). Every page is then as tall as the others, so the control bar stays put as you
+  page through the table. A number (such as `wrap=2`) makes every data row that many lines tall,
+  `wrap=True` lets the text wrap freely, and `wrap=False` keeps each cell's text on one line, cut
+  short if it doesn't fit
 - `monospace=True` puts the column labels and the cells in a monospaced font, for a table that's a
   look at data more than a presentation of it (the title, the notes and the controls keep the
   table's font)

@@ -4,14 +4,14 @@ Set how the table's rows look, and whether its parts are named.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L688-L763)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L688-L771)
 
 ``` python
 GTI.i_display(
     *,
     highlight=True,
     compact=False,
-    wrap=True,
+    wrap="auto",
     monospace=False,
     parts=False,
 )
@@ -25,8 +25,8 @@ Whether the row under the pointer (or the row tapped, on a touch screen) is high
 `compact: bool = False`  
 Whether the rows are compact, with half of their usual padding above and below (where it hasn't been set, as with `tab_options(data_row_padding=)`).
 
-`wrap: bool = True`  
-Whether the text in cells wraps. Without wrapping, the text is on one line, cut short (with an ellipsis) if it doesn't fit, so that every row is the same height. A column of text is then only as wide as all but the longest tenth of its cells' text needs (and its label), and no wider than 20 times the font size, with a tooltip showing a cut cell's text (its first 150 characters) as the pointer rests on it, or as it's tapped.
+`wrap: bool | int | Literal["auto"] = "auto"`  
+How the text in cells wraps. With `"auto"` (the default), in a table with pages, every data row is as many lines tall as the data needs (up to 4): the fewest that leave no more than one row in 20 with text cut short, at the end of its last line (with an ellipsis). Every page is then as tall as the others, so the table doesn't change height as readers page through it. The lines are chosen again as the table's width changes; a table without pages wraps its text freely. With a number of lines (such as `2`), every data row is that many lines tall, with or without pages. With `True`, text wraps freely and rows are as tall as their text. With `False`, the text is on one line, cut short if it doesn't fit, and a column of text is then only as wide as all but the longest tenth of its cells' text needs (and its label), and no wider than 20 times the font size. Wherever text is cut short, a tooltip shows it (its first 150 characters) as the pointer rests on the cell, or as it's tapped. Only text is cut: a cell with an image or a plot keeps its height.
 
 `monospace: bool = False`  
 Whether the column labels and the cells are in a monospaced font, for a table that's a look at data more than a presentation of it (as in `GTI(preset="explorer")`). The title, the notes and the controls keep the table's font.
