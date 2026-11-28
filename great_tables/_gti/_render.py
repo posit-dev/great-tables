@@ -207,7 +207,8 @@ def gti_element(
     attrs += " data-gti-bar" if _has_bar(spec) else ""
     if _has_bar(spec) and _has_tokens(spec):
         attrs += " data-gti-tokens"
-    if not spec["display"]["wrap"]:
+    wrap = spec["display"]["wrap"]
+    if wrap is False:
         attrs += " data-gti-nowrap"
     if spec["display"]["monospace"]:
         attrs += " data-gti-monospace"
@@ -225,6 +226,9 @@ def gti_element(
     table_html += "".join(details_template(row, html) for row, html in details.items())
     # (The controls are outside the table's own element, so the theme's accent is set here)
     style = []
+    if type(wrap) is int:
+        attrs += " data-gti-lines"
+        style.append(f"--gt-i-lines: {wrap}")
     if height is not None:
         attrs += " data-gti-scroll"
         style.append(f"--gt-i-height: {escape(height)}")
