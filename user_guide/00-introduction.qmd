@@ -49,6 +49,8 @@ DataFrame libraries themselves. These are the oldest versions it supports:
 | Polars   | 0.20.31         |
 | PyArrow  | 14.0.0          |
 
+An interactive table (`GTI`) of a Polars LazyFrame needs Polars 1.20.
+
 ## A Basic Table using **Great Tables**
 
 Let’s use a subset of the `countrypops` dataset available within `great_tables.data`, keeping the

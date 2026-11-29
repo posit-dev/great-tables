@@ -1300,3 +1300,9 @@ def test_rows_past_the_first_page_written_beside_the_page(
 def test_i_scale_rows_rejects_other_values():
     with pytest.raises(ValueError, match='`rows=` must be "inline" or "asset"'):
         GTI(DF).i_scale(rows="file")  # type: ignore[arg-type]
+
+
+@pytest.mark.skipif(not older_than("polars", "1.20.0"), reason="for Polars before 1.20")
+def test_polars_lazyframe_needs_polars_1_20():
+    with pytest.raises(ImportError, match="needs Polars 1.20 or later"):
+        GTI(pl.DataFrame({"x": [1]}).lazy())

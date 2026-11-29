@@ -100,6 +100,16 @@ def lazy_table(
     of, and the LazyFrame, with what `GTI()` was given (`init`), and the order of its rows (by the
     columns of `order_by=`, then the rest: see the module's notes)."""
     lf = nw.from_native(frame)
+    if lf.implementation.is_polars():
+        import polars as pl
+
+        from .._tbl_data import _re_version
+
+        # (For `str.normalize()`, which the search folds text with)
+        if _re_version(pl.__version__) < (1, 20, 0):
+            raise ImportError(
+                f"A `GTI` table of a Polars LazyFrame needs Polars 1.20 or later, not {pl.__version__}."
+            )
     schema = lf.collect_schema()
     keys = [order_by] if isinstance(order_by, str) else list(order_by or [])
     unknown = [key for key in keys if key not in schema]
