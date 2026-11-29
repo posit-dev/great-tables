@@ -885,10 +885,13 @@ gt-table[data-gti-nowrap] .gt_row::after {
 /*
  * Text wrapped to so many lines (`--gt-i-lines`): every data row that tall, a cell's text cut at
  * the last (in the box `clampCells()` puts it in); not on paper, which has room for all of it (nor
- * in cards, which are as tall as their contents: see stack.css)
+ * in cards, which are as tall as their contents: see stack.css). The height is the content's,
+ * also on a page that makes every element border-box (as Bootstrap does), where it would have the
+ * padding in it.
  */
 @media screen {
   gt-table[data-gti-lines] .gt_table > tbody > tr:not(.gt-i-filler, .gt-i-empty, .gt-i-details, .gt_group_heading_row) > .gt_row:not(.gt_summary_row, .gt_grand_summary_row) {
+    box-sizing: content-box;
     height: calc(var(--gt-i-lines) * 1lh);
   }
 
