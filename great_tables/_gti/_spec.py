@@ -38,10 +38,15 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   that leave `bar` out get the latter.
 - `pagination`: whether rows are split into pages, how many to a page, and the page controls
 - `display`: how body rows look: highlighted under the pointer (or when tapped), compact (already
-  in the table's CSS, as smaller row padding), and whether cell text wraps; and whether each data
-  row has its number (its place in the data, from 1) before its cells (`row_numbers`), and the
-  number of rows and columns is above the table (`dimensions`). Producers that leave these two out
-  have neither.
+  in the table's CSS, as smaller row padding), and whether cell text wraps (`wrap`: `true`,
+  `false` for one line, a number of lines at most, every data row that tall, or `"auto"` for as
+  many as the data needs, in a table with pages); whether the column labels and cells are in a
+  monospaced font (`monospace`); whether the parts GTI adds are named over the table from the
+  start, for good, as on a docs page (`parts`); and whether each data row has its number (its
+  place in the data, counted from `row_start`, 0 or 1) before its cells (`row_numbers`), and the
+  number of rows and columns is above the table (`dimensions`), after what the data is
+  (`data_kind`, such as `"Polars DataFrame"`; `null` to say nothing of it). Producers that leave
+  these out have none of them (and rows numbered from 1).
 - `layout`: how the table fits its space: the most it can take up before its body scrolls
   vertically (a CSS length; `null` to grow with its content), and what it does when it's wider
   than its container (`"scroll"`: scroll sideways with the stub pinned; `null`: as GT's table
@@ -65,9 +70,10 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
 - `profiles`: the table's columns with a profile under their label, in column order: a plot of
   the values in the rows the search and filters keep, with the share of them missing. A
   `"histogram"` (of a column of numbers, dates, or dates and times) has the column's distinct
-  values (`values`), as a facet does, which the runtime bins over the column's range; `"top"`
-  (bars for its most common values, by the column's `ranks`) has `null`. Each needs the column's
-  ranks. Producers that leave `profiles` out have none.
+  values (`values`), as a facet does, which the runtime bins over the column's range (`null` when
+  the column's filter has the same `values`, which it takes); `"top"` (bars for its most common
+  values, by the column's `ranks`) has `null`. Each needs the column's ranks. Producers that
+  leave `profiles` out have none.
 - `view`: how the table is first shown: filtered by a query (as `<gt-table>`'s `filter` property
   takes, or `null`), sorted by columns (as its `sort` property takes), without the hideable
   columns in `hidden` (in column order; producers that leave it out hide none), and with its rows
@@ -106,6 +112,15 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   `text` is `null`. The rows in `fixed` keep their colors (a later style colors their cells), but
   count for the range. With every row kept, the cells have their colors as the table's HTML gives
   them. Producers that leave `colors` out have none.
+- `remote`: for a table whose rows are kept elsewhere (as a widget's, in Python, with
+  `i_scale()`), which the runtime asks for a page at a time (from its `source`): how many rows
+  the view (as `view` has it) keeps (`count`), and those in `body` (its first page). Its `ranks`
+  have every column, but none of the rows, and its columns' and filters' `missing` only some (a
+  column's, those in `body`); a facet or bool filter has its values' `labels`, by rank (the
+  runtime would read them from the rows). A range or date filter's `values` may be only some of
+  its values, in order: its first and last, and for a column of dates and times, any with a time
+  other than midnight, or with seconds, that its fields need (as the runtime has them from its
+  values). Producers that leave `remote` out have every row.
 
 Data rows are numbered by their position in the input data, as `ranks` are.
 """
@@ -115,13 +130,14 @@ from __future__ import annotations
 import datetime as dt
 import math
 from decimal import Decimal
-from typing import TYPE_CHECKING, Any, Literal, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict
 
 from .._gt_data import ColInfoTypeEnum
 from .._locations import LocBody
 from .._styles import CellStyleFill, CellStyleText
 from .._tbl_data import (
     ColumnKind,
+    PlDataFrame,
     _get_cell,
     _get_column_dtype_name,
     _get_column_kind,
@@ -145,6 +161,7 @@ from ._settings import (
     PaginationType,
     ProfilePlot,
     SelectionMode,
+    Settings,
     settings_of,
 )
 
@@ -244,12 +261,28 @@ class PaginationSpec(TypedDict):
     type: PaginationType
 
 
+# (The kinds of data whose rows are numbered from 1, as a database numbers them (`ROW_NUMBER()`):
+# a DataFrame's are numbered from 0, as its index is)
+NUMBERED_FROM_1 = ("DuckDB relation", "Ibis table")
+
+
+def row_start_of(settings: Settings) -> int:
+    """The first row's number: as `i_inspect()` set it, or as the data numbers its rows."""
+    if settings.row_start is not None:
+        return settings.row_start
+    return 1 if settings.data_kind in NUMBERED_FROM_1 else 0
+
+
 class DisplaySpec(TypedDict):
     highlight: bool
     compact: bool
-    wrap: bool
+    wrap: bool | int | Literal["auto"]
+    monospace: bool
+    parts: bool
     row_numbers: bool
+    row_start: int
     dimensions: bool
+    data_kind: str | None
 
 
 class LayoutSpec(TypedDict):
@@ -259,7 +292,7 @@ class LayoutSpec(TypedDict):
     stack_below: int | float
 
 
-class FilterSpec(TypedDict):
+class _FilterSpec(TypedDict):
     column: str
     type: Literal["text", "facet", "range", "date", "bool"]
     # A facet, range, date or bool filter column's distinct values, by rank
@@ -268,10 +301,16 @@ class FilterSpec(TypedDict):
     missing: list[int]
 
 
+class FilterSpec(_FilterSpec, total=False):
+    # A remote table's facet or bool filter's values' labels, by rank
+    labels: list[str]
+
+
 class ProfileSpec(TypedDict):
     column: str
     plot: Literal["histogram", "top"]
-    # A histogram's distinct values, by rank (None for "top")
+    # A histogram's distinct values, by rank (None for "top", or for a histogram whose column's
+    # filter has them)
     values: list[Any] | None
 
 
@@ -291,9 +330,9 @@ CodeBackend = Literal["polars", "pandas", "narwhals"]
 
 
 class CodeColumnSpec(TypedDict):
-    # (What the code goes by: a column of strings, of floats, of categories, of dates, of dates
-    # and times, or of another type)
-    dtype: Literal["string", "float", "categorical", "date", "datetime", "other"]
+    # (What the code goes by: a column of strings, of floats, of integers, of categories, of dates,
+    # of dates and times, or of another type)
+    dtype: Literal["string", "float", "integer", "categorical", "date", "datetime", "other"]
     nullable: bool  # a pandas nullable dtype, whose comparisons can be missing
     literals: list[str | None] | None  # a facet's values as Python (`None` where it can't be)
 
@@ -337,7 +376,12 @@ class ColorSpec(TypedDict):
     fixed: list[int]  # the rows whose cells a later style colors
 
 
-class Spec(TypedDict):
+class RemoteSpec(TypedDict):
+    count: int  # the data rows the view keeps
+    rows: list[int]  # those in the table's body (its first page), in order
+
+
+class _Spec(TypedDict):
     version: int
     nrows: int
     columns: list[ColumnSpec]
@@ -362,9 +406,39 @@ class Spec(TypedDict):
     colors: list[ColorSpec]
 
 
-def build_spec(data: GTData, details: list[int] | None = None) -> Spec:
+class Spec(_Spec, total=False):
+    remote: RemoteSpec
+
+
+class FilterRows(Protocol):
+    """What a table's filters need of rows that its data doesn't have (a LazyFrame's, whose
+    table's data has none: see `_lazy.py`)."""
+
+    nrows: int
+
+    def distinct(self, column: str) -> int:
+        """How many distinct values (not missing) a column has."""
+        ...
+
+    def values(self, column: str, type: str) -> list[Any]:
+        """A filter's values (of a `type` other than "text"), as `FilterSpec` has them: a
+        range's or a date filter's may be only some (see `remote`)."""
+        ...
+
+    def missing(self, column: str) -> list[int]:
+        """The first data row whose value in a column is missing (none, if there isn't one)."""
+        ...
+
+
+def build_spec(
+    data: GTData, details: list[int] | None = None, rows: FilterRows | None = None
+) -> Spec:
     """Make the spec of a built table (`GT._build_data(context="html")`): with the data rows
-    that have details (as `render_details()` has them, which makes them, if they're not given)."""
+    that have details (as `render_details()` has them, which makes them, if they're not given).
+
+    (With `rows`, the table's rows aren't in its data, which has none: the spec has their count,
+    and its filters are theirs, but it's otherwise as for a table without rows.)
+    """
 
     boxhead = data._boxhead
     has_summary_rows = bool(data._summary_rows or data._summary_rows_grand)
@@ -492,7 +566,8 @@ def build_spec(data: GTData, details: list[int] | None = None) -> Spec:
         )
 
     groups_as_column = "group_label" in stub_layout
-    nrows = n_rows(tbl_data)
+    data_rows = n_rows(tbl_data)
+    nrows = data_rows if rows is None else rows.nrows
 
     chosen = dict(settings.filters)
     filters: list[FilterSpec] = []
@@ -502,11 +577,17 @@ def build_spec(data: GTData, details: list[int] | None = None) -> Spec:
             continue
         column_ranks = ranks.get(var)
         zoned = kind == "datetime" and _has_time_zone(tbl_data, var)
-        filter_type = _filter_type(chosen[var], kind, column_ranks, nrows, zoned)
+        distinct = None
+        if rows is not None and kind == "string" and column_ranks is not None:
+            distinct = rows.distinct(var) if chosen[var] == "auto" else None
+        filter_type = _filter_type(chosen[var], kind, column_ranks, nrows, zoned, distinct)
         values = None
         if filter_type != "text":
-            values = _filter_values(tbl_data, var, column_ranks or [])
-        missing = _get_column_missing(tbl_data, var)
+            if rows is None:
+                values = _filter_values(tbl_data, var, column_ranks or [])
+            else:
+                values = rows.values(var, filter_type)
+        missing = _get_column_missing(tbl_data, var) if rows is None else rows.missing(var)
         filters.append(FilterSpec(column=var, type=filter_type, values=values, missing=missing))
 
     plots = dict(settings.profiles)
@@ -519,6 +600,11 @@ def build_spec(data: GTData, details: list[int] | None = None) -> Spec:
         plot = _profile_plot(plots[var], kind)
         if plot is not None:
             values = _filter_values(tbl_data, var, ranks[var]) if plot == "histogram" else None
+            # (Not again, when the column's filter has them)
+            if values is not None and any(
+                f["column"] == var and f["values"] == values for f in filters
+            ):
+                values = None
             profiles.append(ProfileSpec(column=var, plot=plot, values=values))
 
     # (Imported here, as `_query` imports from this module)
@@ -532,7 +618,7 @@ def build_spec(data: GTData, details: list[int] | None = None) -> Spec:
         for info in query_infos:
             texts = None
             if types.get(info.var) in ("text", "facet", "bool"):
-                cells = [str(_get_cell(body, row, info.var)) for row in range(nrows)]
+                cells = [str(_get_cell(body, row, info.var)) for row in range(data_rows)]
                 texts = [
                     match_text(cell) if types[info.var] == "text" else label_text(cell)
                     for cell in cells
@@ -628,8 +714,12 @@ def build_spec(data: GTData, details: list[int] | None = None) -> Spec:
             highlight=settings.highlight,
             compact=settings.compact,
             wrap=settings.wrap,
+            monospace=settings.monospace,
+            parts=settings.parts,
             row_numbers=settings.row_numbers,
+            row_start=row_start_of(settings),
             dimensions=settings.dimensions,
+            data_kind=settings.data_kind,
         ),
         layout=LayoutSpec(
             height=settings.height,
@@ -750,10 +840,12 @@ def _filter_type(
     ranks: list[int | None] | None,
     nrows: int,
     zoned: bool = False,
+    distinct: int | None = None,
 ) -> Literal["text", "facet", "range", "date", "bool"]:
     """How a column is filtered: as chosen, or (for "auto") as its kind and values suggest.
 
-    (A column of dates and times with a time zone, `zoned`, can't have a date filter yet.)
+    (A column of dates and times with a time zone, `zoned`, can't have a date filter yet. A
+    column of text has `distinct` values, if they aren't counted from its ranks.)
     """
     # (Facets, ranges, date and bool filters go by the column's ranks, which a column the backend
     # can't sort lacks)
@@ -770,7 +862,8 @@ def _filter_type(
     if kind == "category":
         return "facet"
     if kind == "string":
-        distinct = max((rank for rank in ranks if rank is not None), default=-1) + 1
+        if distinct is None:
+            distinct = max((rank for rank in ranks if rank is not None), default=-1) + 1
         if distinct <= FACET_MAX_VALUES and distinct * 2 <= nrows:
             return "facet"
     return "text"
@@ -787,6 +880,9 @@ def _profile_plot(chosen: ProfilePlot, kind: ColumnKind) -> Literal["histogram",
 
 def _has_time_zone(data: Any, column: str) -> bool:
     """Whether a column of dates and times has any with a time zone."""
+    if isinstance(data, PlDataFrame):
+        # (As its dtype has it: so too without rows)
+        return getattr(data.schema[column], "time_zone", None) is not None
     return any(
         getattr(value, "tzinfo", None) is not None for value in _get_column_values(data, column)
     )

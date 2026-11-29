@@ -6,6 +6,7 @@ JupyterLab (packages/gti/e2e/hosts.spec.ts).
 
 from __future__ import annotations
 
+import json
 import sys
 
 import pandas as pd
@@ -15,9 +16,10 @@ import pytest
 
 pytest.importorskip("anywidget")
 
-from great_tables import GTI  # noqa: E402
+from great_tables import GT, GTI  # noqa: E402
 from great_tables._gti._render import JS_DIR, _load_runtime, render_gti_element  # noqa: E402
-from great_tables._gti._widget import GTIWidget, _esm  # noqa: E402
+from great_tables._gti._widget import GTIWidget, _esm, render_widget_table  # noqa: E402
+from tests.utils import DEMOS, docs_code  # noqa: E402
 
 DATA = {
     "char": ["apricot", "banana", "coconut", "durian", "fig"],
@@ -229,8 +231,103 @@ def test_on_change_calls_back():
         widget.on_change(3)  # type: ignore[arg-type]
 
 
+def test_widget_of_an_opt_interactive_table():
+    # (As Solara's `GTITable` makes one: its rows are only known once it's shown)
+    widget = GTIWidget(GT(pd.DataFrame(DATA)).opt_interactive(use_filters=True))
+    assert widget._html.startswith("<gt-table") and widget._kernel is False
+    assert widget.query == "" and widget.sort == []
+    with pytest.raises(RuntimeError, match="aren't known before it's shown"):
+        widget.rows
+    widget.sort = "-num"
+    show(widget, sort=[{"column": "num", "descending": True}], rows=[3, 0, 4, 1, 2])
+    assert widget.rows == [3, 0, 4, 1, 2]
+
+
+def test_widget_made_with_its_first_state():
+    gti = GTI(pd.DataFrame(DATA)).i_cols_filter("fctr", type="facet").i_selection("multiple")
+    rendered = render_widget_table(gti)
+    view = {**VIEW, "filter": {"and": [{"col": "fctr", "op": "in", "value": ["one"]}]}}
+    widget = GTIWidget(gti, rendered, {"_view": view, "_selection": [2]})
+    assert widget._html == rendered[0]
+    assert widget.query == 'fctr in ("one")' and widget.selection == [2]
+    assert widget.rows == [0, 2]
+
+
 def test_needs_anywidget(monkeypatch):
     monkeypatch.setitem(sys.modules, "anywidget", None)
     monkeypatch.delitem(sys.modules, "great_tables._gti._widget")
     with pytest.raises(ImportError, match="pip install anywidget"):
         GTI(pd.DataFrame(DATA)).i_as_widget()
+
+
+def test_needs_narwhals(monkeypatch):
+    # (Which the `widget`, `streamlit` and `panel` extras install, for finding a view's rows and
+    # keeping a table's rows in Python; and the "code" export needs it too)
+    widget = make_widget()
+    monkeypatch.setitem(sys.modules, "narwhals", None)
+    with pytest.raises(ImportError, match=r"Finding a view's rows .* `pip install narwhals`"):
+        widget.rows
+    with pytest.raises(ImportError, match=r"Keeping a table's rows in Python .* narwhals"):
+        GTI(pd.DataFrame(DATA)).i_scale(engine="kernel").i_as_widget()
+    with pytest.raises(ImportError, match=r'The "code" export .* narwhals'):
+        GTI(pd.DataFrame(DATA)).i_export("code")
+    # (Without them, a table needs only what Great Tables does)
+    GTI(pd.DataFrame(DATA)).i_export("csv").i_view(sort="num").i_as_widget()
+
+
+@pytest.mark.parametrize("extra", ["widget", "streamlit", "panel", "solara", "marimo"])
+def test_extras_install_narwhals(extra):
+    tomllib = pytest.importorskip("tomllib")
+    from pathlib import Path
+
+    pyproject = Path(__file__).parent.parent / "pyproject.toml"
+    extras = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"][
+        "optional-dependencies"
+    ]
+    assert "narwhals" in extras[extra]
+
+
+NOTEBOOK = DEMOS / "widget" / "cars.ipynb"
+
+
+def notebook_code() -> list[str]:
+    """The docs' notebook's code cells, after the one that installs Great Tables."""
+    cells = json.loads(NOTEBOOK.read_text(encoding="utf-8"))["cells"]
+    code = ["".join(cell["source"]) for cell in cells if cell["cell_type"] == "code"]
+    assert code[0].startswith("%pip install")
+    return code[1:]
+
+
+def run_cell(code: str, namespace: dict):
+    """Run a cell, as a notebook does, giving its last line's value (or `None`, for a statement)."""
+    *body, last = code.splitlines()
+    exec("\n".join(body), namespace)
+    try:
+        return eval(last, namespace)
+    except SyntaxError:
+        exec(last, namespace)
+
+
+def test_demo_notebook(capsys):
+    # (Its cells run in turn, with two cars selected after the table is shown)
+    table, chosen, set_view = notebook_code()
+    namespace = {}
+    widget = run_cell(table, namespace)
+    assert isinstance(widget, GTIWidget) and len(widget.rows) == 47
+    show(widget, rows=list(range(47)), selection=[0, 2])
+    shown = run_cell(chosen, namespace)
+    assert capsys.readouterr().out == "2 of 47 cars selected\n"
+    assert isinstance(shown, GT)
+    html = shown.as_raw_html()
+    assert "Ford" in html and "458 Spider" in html and "$447,000" in html
+    assert run_cell(set_view, namespace) is None
+    assert widget.query == 'mfr in ("Ferrari", "Lamborghini")'
+    assert widget._view["sort"] == [{"column": "hp", "descending": True}]
+    assert widget.selection == []
+
+
+def test_demo_notebook_is_the_docs():
+    # (The code shown is the notebook's, which the docs run in JupyterLite)
+    assert [code + "\n" for code in notebook_code()] == docs_code(
+        "27-gti-in-python-and-apps.qmd", "Using the table from Python"
+    )

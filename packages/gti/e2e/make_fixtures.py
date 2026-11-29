@@ -8,15 +8,16 @@ root).
 from __future__ import annotations
 
 import json
+import warnings
 from pathlib import Path
 
 import pandas as pd
 import polars as pl
 
 from great_tables import GT, GTI, exibble, loc, md, style
-from great_tables._gti import render_gti_html
+from great_tables._gti import _render, render_gti_html
 from great_tables._gti._query import query_code, view_rows
-from great_tables._gti._render import render_parts
+from great_tables._gti._render import GTISizeWarning, render_gti_asset, render_parts
 from great_tables._styles import CellStyleFill, CellStyleText
 
 HERE = Path(__file__).parent
@@ -76,15 +77,120 @@ def search_html(table_id: str, groups_as_column: bool = False) -> str:
     return render_gti_html(gt.opt_interactive(use_search=True), runtime="none")
 
 
-def pages_html(
-    table_id: str, groups_as_column: bool = False, widths: bool = False, **options
-) -> str:
+def pages_gt(table_id: str, groups_as_column: bool = False, widths: bool = False, **options) -> GT:
     # The table to sort, searchable, 3 rows to a page, so that groups run across pages.
     gt = sort_gt(table_id, groups_as_column)
     if widths:
         gt = gt.cols_width({"char": "180px"})
-    gt = gt.opt_interactive(use_search=True, page_size_default=3, **options)
-    return render_gti_html(gt, runtime="none")
+    return gt.opt_interactive(use_search=True, page_size_default=3, **options)
+
+
+def pages_html(
+    table_id: str, groups_as_column: bool = False, widths: bool = False, **options
+) -> str:
+    return render_gti_html(pages_gt(table_id, groups_as_column, widths, **options), runtime="none")
+
+
+def hidden_pages_html(table_id: str, **options) -> str:
+    # The table to page, with the rows past its first page hidden in its HTML, as a table of
+    # more than `MAX_ROWS` rows has them.
+    max_rows = _render.MAX_ROWS
+    _render.MAX_ROWS = 0
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            return pages_html(table_id, **options)
+    finally:
+        _render.MAX_ROWS = max_rows
+
+
+def asset_pages_html(table_id: str, rows_src: str) -> tuple[str, str]:
+    # The table to page, as `hidden_pages_html()` has it, with the rows past its first page as data
+    # in a file of their own, at `rows_src`, and that file's JSON; with the runtime, so that the page
+    # can be served alone.
+    max_rows = _render.MAX_ROWS
+    _render.MAX_ROWS = 0
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            html, rows = render_gti_asset(pages_gt(table_id), rows_src)
+    finally:
+        _render.MAX_ROWS = max_rows
+    assert rows is not None
+    return html, rows
+
+
+def many_pages_html(table_id: str, **options) -> str:
+    # 1,200 rows, 10 to a page, so that the columns are measured by the rows that set their widths
+    # (rows past 1,000): the name in row 700 and the note in row 1,100 longer than the others'.
+    n = 1200
+    name = [f"Name {i}" for i in range(n)]
+    name[700] = "A much longer name than any other"
+    note = ["A note"] * n
+    note[1100] = "A note, longer than all the others, and by far"
+    data = pl.DataFrame({"name": name, "num": [i * 1.5 for i in range(n)], "note": note})
+    gt = GT(data, id=table_id).fmt_number(columns="num", decimals=1)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTISizeWarning)
+        return render_gti_html(
+            gt.opt_interactive(use_search=True, page_size_default=10, **options), runtime="none"
+        )
+
+
+def wide_pages_html(table_id: str) -> str:
+    # 400 rows of 26 columns, 10 to a page: more than `MAX_CELLS` cells, so the rows past the first
+    # page are data, and the columns are measured by the rows that set their widths (though not
+    # past 1,000 rows): the name in row 300 and the note in row 350 longer than the others'.
+    n = 400
+    name = [f"Name {i}" for i in range(n)]
+    name[300] = "A much longer name than any other"
+    note = ["A note"] * n
+    note[350] = "A note, longer than all the others, and by far"
+    columns = {"name": name, "num": [i * 1.5 for i in range(n)], "note": note}
+    columns.update({f"x{k}": [(i * (k + 3) * 7919) % 1009 for i in range(n)] for k in range(23)})
+    gt = GT(pl.DataFrame(columns), id=table_id).fmt_number(columns="num", decimals=1)
+    html = render_gti_html(
+        gt.opt_interactive(use_search=True, page_size_default=10), runtime="none"
+    )
+    assert n * len(columns) > _render.MAX_CELLS and "data-gti-rows" in html
+    return html
+
+
+def scrub_html(table_id: str) -> str:
+    # 9,000 rows, 2 to a page (4,500 pages, more than fit along the bar one to a dot), with the
+    # rows past the first page as data.
+    n = 9000
+    data = pl.DataFrame({"row": list(range(1, n + 1)), "name": [f"Name {i + 1}" for i in range(n)]})
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTISizeWarning)
+        return render_gti_html(GTI(data, id=table_id).i_pagination(page_size=2), runtime="none")
+
+
+def lines_html(
+    table_id: str, wrap: object = "auto", group_by: str | None = None, **pagination
+) -> str:
+    # The first 240 films in competition at Cannes, 8 to a page (30 pages): their titles (the
+    # second's made longer than any other's), directors and countries, some long enough to wrap to
+    # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages;
+    # grouped by a column, if given.
+    from great_tables import data
+
+    films = data.films.head(240)
+    titles = films["title"].copy()
+    titles[1] = "The Captive Heart, a title long enough to wrap to more lines than any other film's"
+    films = pd.DataFrame(
+        {
+            "year": films["year"],
+            "title": titles,
+            "director": films["director"],
+            "countries": films["countries_of_origin"].str.replace(",", ", "),
+            "length": films["run_time"],
+        }
+    )
+    gti = GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination)
+    if group_by is not None:
+        gti = gti.i_cols_controls(columns=group_by, groupable=True).i_view(group_by=group_by)
+    return render_gti_html(gti, runtime="none")
 
 
 def display_html(table_id: str, groups_as_column: bool = False, **options) -> str:
@@ -98,6 +204,37 @@ def display_html(table_id: str, groups_as_column: bool = False, **options) -> st
     gt = gt.cols_width({"char": "90px"})
     gt = gt.opt_interactive(use_pagination=False, **options)
     return render_gti_html(gt, runtime="none")
+
+
+def caps_html(table_id: str) -> str:
+    # 20 rows (row_1...) on one page, resizable, without text wrapping: title's text short but for two rows'
+    # (row_19's, 200 characters, and row_20's, 40), so that those two (10% of them) are cut; code's
+    # all as long (under a longer label); wide's all as long, and 30 characters, under a profile;
+    # and an image 400px wide in each of picture's cells
+    n = 20
+    title = [f"Title {i + 1}" for i in range(n)]
+    title[18] = " ".join(["a very long title"] * 12)[:200]
+    title[19] = "A title of forty characters, or so, here"
+    image = '<img alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="400" height="8">'
+    data = pl.DataFrame(
+        {
+            "row": [f"row_{i + 1}" for i in range(n)],
+            "title": title,
+            "code": [f"C-{i:03d}" for i in range(n)],
+            "wide": [f"{i:02d} wide text, as long as the rest" for i in range(n)],
+            "picture": [""] * n,
+        }
+    )
+    gti = (
+        GTI(data, rowname_col="row", id=table_id)
+        .cols_label(code="a code, all as long")
+        .fmt(lambda _: image, columns="picture")
+        .i_pagination(False)
+        .i_display(wrap=False)
+        .i_resizing()
+        .i_cols_profile(columns="wide")
+    )
+    return render_gti_html(gti, runtime="none")
 
 
 def resize_html(table_id: str, groups_as_column: bool = False) -> str:
@@ -191,12 +328,13 @@ def bar_html(
     columns: list[str] | None = None,
     selection: str | None = None,
     height: str | None = None,
+    parts: bool = False,
     **pagination,
 ) -> str:
     # A GTI table (with GTI's control bar): exibble three times over (24 rows, in two groups),
     # 2 rows to a page (so 12 pages), or with only the columns given; or without pages. Rows can
     # be selected, with `selection`; its body scrolls within `height`, if given, and its view is
-    # kept in the URL.
+    # kept in the URL; its parts are named for good, with `parts`.
     data = pd.concat([exibble] * 3, ignore_index=True)
     data = data.assign(row=[f"row_{i + 1}" for i in range(len(data))])
     if columns is None:
@@ -210,6 +348,8 @@ def bar_html(
         gti = gti.i_pagination(False)
     if height is not None:
         gti = gti.i_scroll(height).i_view_state()
+    if parts:
+        gti = gti.i_display(parts=True)
     return render_gti_html(gti, runtime="none")
 
 
@@ -345,11 +485,14 @@ def export_html(table_id: str) -> str:
     return render_gti_html(gti, runtime="none")
 
 
-def pin_html(table_id: str, groups_as_column: bool = False, height: str | None = None) -> str:
+def pin_html(
+    table_id: str, groups_as_column: bool = False, height: str | None = None, filters: bool = False
+) -> str:
     # A GTI table of exibble three times over (24 rows, in two groups), on one page, selectable,
     # with every column: char moved to the start and pinned there, and fctr moved to the end and
     # pinned there, under a spanner across its edge (with currency); with group and grand summary
-    # rows, a footnote and a source note. Wider than its container.
+    # rows, a footnote and a source note (and, with `filters`, a filter on every column). Wider
+    # than its container.
     data = pd.concat([exibble] * 3, ignore_index=True)
     data = data.assign(row=[f"row_{i + 1}" for i in range(len(data))])
     gti = (
@@ -371,6 +514,27 @@ def pin_html(table_id: str, groups_as_column: bool = False, height: str | None =
         .i_scroll(height)
         .i_cols_pin("char")
         .i_cols_pin("fctr", side="right")
+    )
+    if filters:
+        gti = gti.i_cols_filter()
+    return render_gti_html(gti, runtime="none")
+
+
+def pin_pages_html(table_id: str) -> str:
+    # A GTI table of exibble five times over (40 rows), 5 rows to a page, with char moved to the
+    # start and pinned there, and text that doesn't wrap: datetime's value in the rows of the last
+    # page alone is long (in more of the rows than may be cut, but not too long, so that the column
+    # is as wide as it). Wider than its container.
+    data = pd.concat([exibble] * 5, ignore_index=True).drop(columns="group")
+    data = data.assign(row=[f"row_{i + 1}" for i in range(len(data))])
+    data.loc[len(data) - 5 :, "datetime"] = "2018-08-08 08:08, the last page's"
+    gti = (
+        GTI(data, rowname_col="row", id=table_id)
+        .cols_move_to_start("char")
+        .opt_row_striping()
+        .i_pagination(page_size=5)
+        .i_display(wrap=False)
+        .i_cols_pin("char")
     )
     return render_gti_html(gti, runtime="none")
 
@@ -477,12 +641,16 @@ def group_html(table_id: str, height: str | None = None) -> str:
 
 
 def stack_html(
-    table_id: str, mode: str = "stack", columns: list[str] | None = None, dark: bool = False
+    table_id: str,
+    mode: str = "stack",
+    columns: list[str] | None = None,
+    dark: bool = False,
+    container_width: str | None = None,
 ) -> str:
     # exibble (8 rows, grp_b then grp_a, each with a summary row, then a grand summary row), with
     # a title, a spanner, a stub, a filter on fctr and selectable rows, 5 to a page: shown as
     # cards in a container narrower than 420px. Its columns can be hidden; with `dark=True`, it's
-    # light text on a dark background.
+    # light text on a dark background; with `container_width`, GT's own container is that wide.
     columns = columns or ["num", "char", "fctr", "currency"]
     gti = (
         GTI(
@@ -512,6 +680,8 @@ def stack_html(
             column_labels_background_color="#1e1e1e",
             row_group_background_color="#2a2a2a",
         )
+    if container_width is not None:
+        gti = gti.tab_options(container_width=container_width)
     return render_gti_html(gti, runtime="none")
 
 
@@ -609,12 +779,14 @@ def details_html(table_id: str, mode: str = "scroll", search: bool = True) -> st
 
 def profile_html(table_id: str, mode: str = "scroll") -> str:
     # exibble (8 rows, grp_b then grp_a), searchable and filtered by fctr (a facet), with
-    # profiles: num's histogram (with a NaN), char's most common values (with a missing value),
-    # fctr's (5 and the 3 others) and date's histogram (of datetimes), and none for currency.
-    # Optionally stacked in a narrow container
+    # profiles: num's histogram (with a NaN), char's most common values (each in one row, with a
+    # missing value), fctr's (each in one row), date's histogram (of datetimes), and kind's most
+    # common values (red in 2 rows, 6 others in 1 each), and none for currency. Optionally
+    # stacked in a narrow container
     data = exibble[["num", "char", "fctr", "date", "currency", "row", "group"]].assign(
-        date=lambda df: pd.to_datetime(df["date"])
-    )
+        date=lambda df: pd.to_datetime(df["date"]),
+        kind=["red", "red", "blue", "green", "gold", "pink", "teal", "gray"],
+    )[["num", "char", "fctr", "date", "kind", "currency", "row", "group"]]
     gti = (
         GTI(data, rowname_col="row", groupname_col="group", id=table_id)
         .fmt_number(columns="num", decimals=2)
@@ -623,7 +795,7 @@ def profile_html(table_id: str, mode: str = "scroll") -> str:
         .row_group_order(["grp_b", "grp_a"])
         .opt_table_font(font="monospace", add=False)
         .i_cols_filter("fctr", type="facet")
-        .i_cols_profile(["num", "char", "fctr", "date"])
+        .i_cols_profile(["num", "char", "fctr", "date", "kind"])
         .i_responsive(mode)  # type: ignore[arg-type]
     )
     return render_gti_html(gti, runtime="none")
@@ -647,6 +819,19 @@ def explorer_html(table_id: str, mode: str = "scroll", select: bool = False) -> 
         .i_cols_priority("char")
     )
     return render_gti_html(gti.i_selection("multiple") if select else gti, runtime="none")
+
+
+def explorer_page_html(table_id: str, scroll: bool = False) -> str:
+    # exibble's num, char, fctr and date as an explorer in the table's own font (so the cells and
+    # labels are monospaced by the preset), 3 rows to a page or in a body that scrolls
+    gti = GTI(
+        exibble[["num", "char", "fctr", "date", "row"]],
+        rowname_col="row",
+        id=table_id,
+        preset="explorer",
+    )
+    gti = gti.i_scroll(150) if scroll else gti.i_pagination(page_size=3)
+    return render_gti_html(gti, runtime="none")
 
 
 def link_html() -> str:
@@ -688,11 +873,12 @@ def n_colors(gt: GT, rows: list[int]) -> dict[str, list[str | None]]:
     return found
 
 
-def colors_html() -> str:
+def colors_html(collapse: bool = False) -> str:
     # Fruits (apple, avocado, banana, blueberry, cherry, date; date's n is missing), whose n and m
     # are colored blue, and apple's n red; n's colors made again from the rows a search keeps,
     # m's left as they are. Then, as JSON, n's colors (as `n_colors()` has them) with every row
-    # shown, and with each search, as `data_color()` makes them from the rows kept
+    # shown, and with each search, as `data_color()` makes them from the rows kept. Optionally
+    # dropping n to fit a narrow container (m has priority), in a monospace font
     gti = (
         GTI(COLOR_DF, rowname_col="fruit", id="c")
         .data_color(columns=["n", "m"], palette="Blues")
@@ -700,6 +886,12 @@ def colors_html() -> str:
         .i_cols_controls("n", data_color="recompute")
         .i_pagination(False)
     )
+    if collapse:
+        gti = (
+            gti.opt_table_font(font="monospace", add=False)
+            .i_cols_priority("m")
+            .i_responsive("collapse")
+        )
     first = n_colors(gti, list(range(len(COLOR_DF))))
     expected = {"": first}
     for search, kept in COLOR_SEARCHES.items():
@@ -717,7 +909,7 @@ def colors_html() -> str:
 def query_only_gti(table_id: str, filter: str | None = None, sort: str | None = None) -> GTI:
     # Exibble three times over (24 rows, in two groups), on one page, showing num and char; and
     # left out for querying, fctr (as a facet, of its text in capitals), date (as text, by the
-    # text of its dates) and currency (as a range), each labelled. With a search, CSV and code
+    # text of its dates) and currency (as a range), each labeled. With a search, CSV and code
     # export, and the view kept in the URL
     data = pd.concat([exibble] * 3, ignore_index=True)
     data = data.assign(row=[f"row_{i + 1}" for i in range(len(data))])
@@ -747,6 +939,23 @@ QUERY_ONLY_VIEWS = [
     ('fctr in ("one", "five") and currency >= 10', "-currency"),
     (None, "-currency"),
 ]
+
+
+def labels_html(table_id: str) -> str:
+    # Exibble (8 rows), on one page, whose columns with filters are labeled other than their
+    # names: num ("Amount (€)", a range), char ("Café", text), and fctr and currency both "Kind"
+    # (a facet, and a range left out for querying)
+    gti = (
+        GTI(exibble[["num", "char", "fctr", "currency", "row"]], rowname_col="row", id=table_id)
+        .cols_label(num="Amount (€)", char="Café", fctr="Kind", currency="Kind")
+        .i_pagination(enabled=False)
+        .i_cols_filter(columns="num")
+        .i_cols_filter(columns="char", type="text")
+        .i_cols_filter(columns="fctr", type="facet")
+        .i_cols_filter(columns="currency", type="range")
+        .i_cols_controls(columns="currency", display=False)
+    )
+    return render_gti_html(gti, runtime="none")
 
 
 def query_only_cases() -> list[dict]:
@@ -850,6 +1059,12 @@ def main() -> None:
             sort_html("s", groups_as_column=True, summaries=False) + "\n" + runtime_src,
             head=styles,
         ),
+        # The table to sort on a page with styles of its own (as Bootstrap's, for one, sizes
+        # boxes), in a container that scrolls (as a Quarto page's cell output does).
+        "sort-page-styles.html": page(
+            '<div style="overflow: auto">\n' + sort_html("s") + "\n</div>\n" + runtime_src,
+            head=styles + "<style>*, ::before, ::after { box-sizing: border-box; }</style>\n",
+        ),
         # Tables to search, likewise.
         "search.html": page(search_html("q") + "\n" + runtime_src, head=styles),
         "search-column.html": page(
@@ -870,6 +1085,26 @@ def main() -> None:
             pages_html("p", pagination_type="jump") + "\n" + runtime_src, head=styles
         ),
         "pages-widths.html": page(pages_html("p", widths=True) + "\n" + runtime_src, head=styles),
+        # The table to page with the rows past its first page hidden in its HTML; and with every
+        # row on one page, as set before it's hydrated.
+        "pages-hidden.html": page(
+            hidden_pages_html("p", use_page_size_select=True, page_size_values=[3, 5])
+            + "\n"
+            + runtime_src,
+            head=styles,
+        ),
+        "pages-hidden-all.html": page(
+            hidden_pages_html("p")
+            + '\n<script>document.querySelector("gt-table").pageSize = null;</script>',
+            head=styles + runtime_src,
+        ),
+        # A table of 1,200 rows to page, as it is and without text wrapping
+        "pages-many.html": page(many_pages_html("p") + "\n" + runtime_src, head=styles),
+        "pages-many-nowrap.html": page(
+            many_pages_html("p", use_text_wrapping=False) + "\n" + runtime_src, head=styles
+        ),
+        # A table of 400 rows and 26 columns to page, with the rows past its first page as data
+        "pages-wide.html": page(wide_pages_html("p") + "\n" + runtime_src, head=styles),
         # Tables with highlighted rows (with group headings, or groups shown as a column); as they
         # are, compact, and without text wrapping.
         "display.html": page(display_html("d") + "\n" + runtime_src, head=styles),
@@ -886,6 +1121,7 @@ def main() -> None:
         "display-nowrap.html": page(
             display_html("d", use_text_wrapping=False) + "\n" + runtime_src, head=styles
         ),
+        "display-caps.html": page(caps_html("cp") + "\n" + runtime_src, head=styles),
         # Tables with resizable columns: with a spanner (and groups shown as a column), and
         # without text wrapping, with column widths set by the author.
         "resize.html": page(resize_html("r") + "\n" + runtime_src, head=styles),
@@ -921,6 +1157,15 @@ def main() -> None:
             + "\n"
             + runtime_src,
             head=styles,
+        ),
+        # The first, on a page that scrolls (above and below it), whose styles give the table
+        # margins (as a Quarto page's do)
+        "scroll-page.html": page(
+            '<div style="height: 600px"></div>\n'
+            + scroll_html("v", use_pagination=False, use_search=True)
+            + '\n<div style="height: 1500px"></div>\n'
+            + runtime_src,
+            head=styles + "<style>table { margin-block: 8.5px; }</style>\n",
         ),
         "scroll-column.html": page(
             scroll_html("v", groups_as_column=True, use_pagination=False) + "\n" + runtime_src,
@@ -1016,10 +1261,56 @@ def main() -> None:
             bar_html("c", enabled=False) + '\n<div style="height: 1500px"></div>\n' + runtime_src,
             head=styles,
         ),
+        # Its parts named for good, as on a docs page: in a container that scrolls sideways, as
+        # Quarto's for a table is
+        "parts.html": page(
+            '<div style="overflow-x: auto">' + bar_html("c", parts=True) + "</div>\n" + runtime_src,
+            head=styles,
+        ),
         "bar-late.html": page(bar_html("c") + '\n<p id="after">After the table</p>', head=styles),
+        # Pages to drag through: 4 pages (6 rows to a page), in a container 600px wide; 12, right to
+        # left; and 4,500
+        "scrub-few.html": page(
+            '<div style="width: 600px">' + bar_html("c", page_size=6) + "</div>\n" + runtime_src,
+            head=styles,
+        ),
+        "scrub-rtl.html": page(
+            '<div dir="rtl">' + bar_html("c") + "</div>\n" + runtime_src, head=styles
+        ),
+        "scrub-many.html": page(scrub_html("s") + "\n" + runtime_src, head=styles),
+        # Rows as many lines tall as the data needs (`wrap="auto"`), in a container up to 560px
+        # wide; two lines tall; wrapped freely; without pages; and grouped by year
+        **{
+            f"lines{suffix}.html": page(
+                '<div style="max-width: 560px">'
+                + lines_html("f", **options)
+                + '</div>\n<p id="after">After the table</p>\n'
+                + runtime_src,
+                head=styles,
+            )
+            for suffix, options in [
+                ("", {}),
+                ("-two", {"wrap": 2}),
+                ("-free", {"wrap": True}),
+                ("-unpaged", {"enabled": False}),
+                ("-groups", {"group_by": "year"}),
+            ]
+        },
+        # Two lines tall, on a page whose elements are all border-box (as Bootstrap's are)
+        "lines-border-box.html": page(
+            '<div style="max-width: 560px">'
+            + lines_html("f", wrap=2)
+            + '</div>\n<p id="after">After the table</p>\n'
+            + runtime_src,
+            head=styles + "<style>*, ::before, ::after { box-sizing: border-box; }</style>\n",
+        ),
         # On one page, in a body that scrolls within 300px, its view kept in the URL
         "bar-scroll.html": page(
             bar_html("c", enabled=False, height="300px") + "\n" + runtime_src, head=styles
+        ),
+        # 10 rows to a page (3 pages), in a body that scrolls within 250px
+        "bar-scroll-pages.html": page(
+            bar_html("c", height="250px", page_size=10) + "\n" + runtime_src, head=styles
         ),
         # The info panel: of a GTI table whose rows can be selected, with page sizes of 2 and 5
         # (below room for the panel above it); and of one in a container 300px wide
@@ -1071,7 +1362,9 @@ def main() -> None:
         "controls.html": page(controls_html("cc") + "\n" + runtime_src, head=styles),
         # Pinned columns (at the start and the end), in a container 480px wide: with group
         # headings; with groups shown as a column, in a body that scrolls (in one 640px wide, with
-        # room for that column); and right to left
+        # room for that column); in a body that scrolls, with the group headings stuck (with no
+        # background of their own, from the page's CSS); right to left; with a filter on every
+        # column; and (char at the start alone) on pages, with a long value on the last
         "pin.html": page(
             '<div style="width: 480px">' + pin_html("pn") + "</div>\n" + runtime_src,
             head=styles,
@@ -1083,10 +1376,37 @@ def main() -> None:
             + runtime_src,
             head=styles,
         ),
+        "pin-scroll.html": page(
+            '<div style="width: 480px; --gt-row-group-background-color: transparent">'
+            + pin_html("pn", height="300px")
+            + "</div>\n"
+            + runtime_src,
+            head=styles,
+        ),
         "pin-rtl.html": page(
             '<div dir="rtl" style="width: 480px">' + pin_html("pn") + "</div>\n" + runtime_src,
             head=styles,
         ),
+        "pin-filters.html": page(
+            '<div style="width: 480px">' + pin_html("pn", filters=True) + "</div>\n" + runtime_src,
+            head=styles,
+        ),
+        "pin-pages.html": page(
+            '<div style="width: 480px">' + pin_pages_html("pp") + "</div>\n" + runtime_src,
+            head=styles,
+        ),
+        # Tables under a CSS zoom of 1.25: with the control bar; with the pinned columns, in a
+        # container 480px wide; and with resize handles
+        **{
+            f"{name}-zoom.html": page(
+                f'<div style="zoom: 1.25">{table}</div>\n' + runtime_src, head=styles
+            )
+            for name, table in [
+                ("bar", bar_html("c")),
+                ("pin", '<div style="width: 480px">' + pin_html("pn") + "</div>"),
+                ("resize", resize_html("r")),
+            ]
+        },
         # Hiding columns: of the pinned columns' table, in a container 480px wide, and right to
         # left; and of a table without a stub, whose last column shown can't be hidden
         "hide.html": page(
@@ -1145,6 +1465,8 @@ def main() -> None:
             + runtime_src,
             head=styles,
         ),
+        # Columns labeled other than their names, for the query box
+        "labels.html": page(labels_html("l") + "\n" + runtime_src, head=styles),
         # Columns only for querying: in a GTI table that shows two of exibble's columns
         "query-only.html": page(
             render_gti_html(query_only_gti("q"), runtime="none") + "\n" + runtime_src,
@@ -1188,6 +1510,18 @@ def main() -> None:
                 mode="auto",
                 columns=["num", "char", "fctr", "date", "time", "datetime", "currency"],
             )
+            + "</div>\n"
+            + runtime_src,
+            head=styles,
+        ),
+        # Stacked tables in GT's own container 360px wide (`container_width=`), in the page: by
+        # itself, and in an inline block
+        "stack-container.html": page(
+            stack_html("k", container_width="360px") + "\n" + runtime_src, head=styles
+        ),
+        "stack-container-inline.html": page(
+            '<div style="display: inline-block">'
+            + stack_html("k", container_width="360px")
             + "</div>\n"
             + runtime_src,
             head=styles,
@@ -1272,6 +1606,18 @@ def main() -> None:
                 ("-stack", "360px", {"mode": "stack"}),
             ]
         },
+        # Explorers paged and in a body that scrolls, between paragraphs on a page whose styles
+        # give the table margins (as a Quarto page's do)
+        **{
+            f"explorer-page{suffix}.html": page(
+                '<p id="before">Before.</p>\n'
+                + explorer_page_html("e", scroll=scroll)
+                + '\n<p id="after">After.</p>\n'
+                + runtime_src,
+                head=styles + "<style>table { margin-block: 8.5px; } p { margin: 0; }</style>\n",
+            )
+            for suffix, scroll in [("", False), ("-scroll", True)]
+        },
         # Explorers (`preset="explorer"`): in a wide container, with rows to select, and stacked or
         # dropping columns in narrow ones
         **{
@@ -1293,6 +1639,11 @@ def main() -> None:
         "link.html": page(link_html() + "\n" + runtime_src, head=styles),
         # A table whose colors are made again from the rows a search keeps
         "colors.html": page(colors_html() + "\n" + runtime_src, head=styles),
+        # (Dropping n, which a row open shows under it, in those colors)
+        "colors-collapse.html": page(
+            '<div style="width: 160px">' + colors_html(collapse=True) + "</div>\n" + runtime_src,
+            head=styles,
+        ),
         "collapse-nostub.html": page(
             '<div style="width: 240px">'
             + render_gti_html(
@@ -1307,6 +1658,10 @@ def main() -> None:
             head=styles,
         ),
     }
+    # The table to page with the rows past its first page in a file beside it
+    asset_html, asset_rows = asset_pages_html("p", "pages-asset.gti.json")
+    fixtures["pages-asset.html"] = page(asset_html)
+    (OUT / "pages-asset.gti.json").write_text(asset_rows, encoding="utf-8")
     for name, html in fixtures.items():
         (OUT / name).write_text(html, encoding="utf-8")
     (OUT / "code-cases.json").write_text(json.dumps(code_cases(), indent=1), encoding="utf-8")

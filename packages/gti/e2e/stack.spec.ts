@@ -55,8 +55,8 @@ test.describe("a table in a narrow container", () => {
     await expect(values).toHaveText(["5,550.00", "$1,325.81", "None", "five"]);
     const labels = await values.evaluateAll((cells) => cells.map((td) => getComputedStyle(td, "::before").content));
     expect(labels.map((text) => text.replace(/ \/ ""$/, ""))).toEqual([
-      '"Numbers · num"',
-      '"Numbers · currency"',
+      '"Numbers – num"',
+      '"Numbers – currency"',
       '"char"',
       '"fctr"',
     ]);
@@ -98,12 +98,12 @@ test.describe("a table in a narrow container", () => {
       .evaluateAll((cells) =>
         cells
           .map((th) => ({ text: th.textContent ?? "", box: th.getBoundingClientRect() }))
-          // (By line, then along it: chips with buttons are taller, centred on their line)
+          // (By line, then along it: chips with buttons are taller, centered on their line)
           .sort((a, b) => a.box.top + a.box.bottom - b.box.top - b.box.bottom > 10 ? 1 : a.box.top + a.box.bottom - b.box.top - b.box.bottom < -10 ? -1 : a.box.left - b.box.left)
           .map(({ text }) => text),
       );
     expect(chips).toEqual(["", "num", "currency", "char", "fctr"]);
-    expect(await chip(page, "num").evaluate((th) => getComputedStyle(th, "::before").content)).toBe('"Numbers · "');
+    expect(await chip(page, "num").evaluate((th) => getComputedStyle(th, "::before").content)).toBe('"Numbers – "');
     expect(await chip(page, "char").evaluate((th) => getComputedStyle(th, "::before").content)).toBe("none");
     await expect(chip(page, "num")).toHaveCSS("border-radius", "999px");
     const first = await rect(card(page, "row_5"));
@@ -175,10 +175,34 @@ test.describe("a table that can be stacked, without JavaScript", () => {
     await expect(card(page, "row_5")).toHaveCSS("display", "flex");
     await expect(el(page).locator("thead tr.gt_col_headings:visible")).toHaveCount(0);
     await expect(el(page).locator("thead .gt_title")).toHaveText("exibble");
-    expect(await label(cell(page, "num").first())).toBe('"Numbers · num"');
+    expect(await label(cell(page, "num").first())).toBe('"Numbers – num"');
     expect(await label(cell(page, "fctr").first())).toBe('"fctr"');
     const container = await rect(page.locator("body > div"));
     expect((await rect(table(page))).right).toBeLessThanOrEqual(container.right + 0.5);
+  });
+
+  test("is stacked in GT's own container, narrowed by `container_width=`", async ({ page }) => {
+    await open(page, "stack-container.html");
+    await expect(card(page, "row_5")).toHaveCSS("display", "flex");
+  });
+});
+
+test.describe("a table in GT's own container, 360px wide (`container_width=`), in a wide page", () => {
+  test("is stacked in it, by itself or in an inline block", async ({ page }) => {
+    for (const name of ["stack-container.html", "stack-container-inline.html"]) {
+      const errors = await ready(page, name);
+      await expect(el(page)).toHaveAttribute("data-gti-stacked", "");
+      await expect(el(page)).not.toHaveAttribute("data-gti-stack-off");
+      await expect(el(page)).not.toHaveAttribute("data-gti-wide");
+      await expect(card(page, "row_5")).toHaveCSS("display", "flex");
+      // (The cards fit GT's container, which doesn't scroll sideways)
+      const container = el(page).locator("#k");
+      const box = await rect(container);
+      expect(box.right - box.left).toBeCloseTo(360, 0);
+      expect((await rect(table(page))).right).toBeLessThanOrEqual(box.right + 0.5);
+      expect(await container.evaluate((div) => div.scrollWidth - div.clientWidth)).toBeLessThanOrEqual(1);
+      expect(errors).toEqual([]);
+    }
   });
 });
 
@@ -195,11 +219,11 @@ test.describe("a table that can be stacked, on a phone", () => {
   });
 });
 
-test("a stacked table with light text on a dark background keeps its colours", async ({ page }) => {
+test("a stacked table with light text on a dark background keeps its colors", async ({ page }) => {
   const errors = await ready(page, "stack-dark.html");
   await expect(el(page)).toHaveAttribute("data-gti-stacked", "");
-  // (The labels in the values' light colour, a little fainter, and the chips' and cards' borders
-  // grey, on either)
+  // (The labels in the values' light color, a little fainter, and the chips' and cards' borders
+  // gray, on either)
   const { value, before } = await cell(page, "char")
     .first()
     .evaluate((td) => ({ value: getComputedStyle(td).color, before: getComputedStyle(td, "::before").color }));

@@ -13,7 +13,7 @@ import pytest
 import sys
 from babel.dates import format_datetime
 from great_tables import GT, _locale, vals
-from great_tables._data_color.base import _html_color
+from great_tables._data_color.utils import _html_color
 from great_tables._formats import (
     FmtImage,
     _apply_value_pattern,
@@ -1815,6 +1815,9 @@ FMT_CURRENCY_CASES: list[tuple[dict[str, Any], list[str]]] = [
     (dict(currency="LSL"), ["M1,234,567.00", "−M5,432.37"]),
     (dict(currency="CRC"), ["&#8353;1,234,567.00", "−&#8353;5,432.37"]),
     (dict(currency="BGN"), ["&#1083;&#1074;1,234,567.00", "−&#1083;&#1074;5,432.37"]),
+    (dict(currency="BOB"), ["Bs1,234,567.00", "−Bs5,432.37"]),
+    (dict(currency="PKR"), ["Rs1,234,567.00", "−Rs5,432.37"]),
+    (dict(currency="UZS"), ["so&#699;m1,234,567.00", "−so&#699;m5,432.37"]),
     (dict(currency="BYN"), ["Br1,234,567.00", "−Br5,432.37"]),
     (dict(currency="MRU"), ["UM1,234,567.00", "−UM5,432.37"]),
     (dict(currency="STN"), ["Db1,234,567.00", "−Db5,432.37"]),
@@ -1854,6 +1857,7 @@ def test_fmt_currency_force_sign():
         ("JPY", ["¥1,234", "-¥2"]),
         ("BRL", ["R\\$1,234.50", "-R\\$2.00"]),
         ("CHF", ["SFr.1,234.50", "-SFr.2.00"]),
+        ("UZS", ["soʻm1,234.50", "-soʻm2.00"]),
         ("BGN", ["лв1,234.50", "-лв2.00"]),
     ],
 )
@@ -4886,6 +4890,16 @@ def test_fmt_markdown_na_value_returns_na():
     assert result[1] is None or str(result[1]) in ("None", "null", "")
 
 
+def test_fmt_markdown_table():
+    # a Markdown table in a cell is rendered as an HTML table
+    df = pl.DataFrame({"text": ["| A | B |\n|---|---|\n| 1 | 2 |"]})
+    gt = GT(df).fmt_markdown(columns="text")
+    result = _get_column_of_values(gt, column_name="text", context="html")
+    assert result[0].startswith("<table>")
+    assert "<th>A</th>" in result[0]
+    assert "<td>1</td>" in result[0]
+
+
 def test_fmt_markdown_latex_context():
     # return _md_latex(str(x)) when context == "latex"
     df = pl.DataFrame({"text": ["**bold**"]})
@@ -4893,6 +4907,19 @@ def test_fmt_markdown_latex_context():
     result = _get_column_of_values(gt, column_name="text", context="latex")
     assert isinstance(result[0], str)
     assert len(result[0]) > 0
+
+
+def test_fmt_markdown_link_with_space_in_url(frame_constructor: DataFrameConstructor):
+    # A link whose URL has a space is still a link (#788)
+    df = frame_constructor({"text": ["[map](http://x.com/?q=1&spaced attr=True)"]})
+    gt = GT(df).fmt_markdown(columns="text")
+
+    assert _get_column_of_values(gt, column_name="text", context="html") == [
+        '<a href="http://x.com/?q=1&amp;spaced%20attr=True">map</a>'
+    ]
+    assert _get_column_of_values(gt, column_name="text", context="latex") == [
+        "\\href{http://x.com/?q=1\\&spaced\\%20attr=True}{map}"
+    ]
 
 
 def test_format_number_compactly_zero_returns_zero_string():
@@ -6042,7 +6069,7 @@ def test_fmt_number_min_sep_threshold_invalid(min_sep_threshold: Any):
         ([-0.5, 0.4], "colon-sep", dict(force_sign=True), ["00:00:00", "00:00:00"]),
         ([-3661, 5], "colon-sep", dict(force_sign=True), ["−01:01:01", "+00:00:05"]),
         # The narrow and wide styles show such a duration as less than a second, keeping the sign
-        ([-0.5], "narrow", dict(), ["−<1s"]),
+        ([-0.5], "narrow", dict(), ["−&lt;1s"]),
     ],
 )
 def test_fmt_duration_iso_and_zero_signs(x_in, duration_style: str, kwargs: dict, x_out: list[str]):

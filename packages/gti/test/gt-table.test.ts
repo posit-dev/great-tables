@@ -5,16 +5,20 @@ import {
   type ColorSpec,
   type ColumnSpec,
   type ControlsSpec,
+  type DataSource,
   type DisplaySpec,
   define,
   EXPORT_EVENT,
   type ExportEventDetail,
   type ExportFormat,
+  type FacetCounts,
   FILTER_EVENT,
   type FilterEventDetail,
   type FilterQuery,
   type FilterSpec,
   GtTable,
+  type PageAnswer,
+  type PageQuery,
   type LayoutSpec,
   PAGE_EVENT,
   type PageEventDetail,
@@ -22,6 +26,8 @@ import {
   type ProfileSpec,
   type QueryColumnSpec,
   RESIZE_EVENT,
+  type RowAnswer,
+  type RowQuery,
   type ResizeEventDetail,
   SEARCH_EVENT,
   type SearchEventDetail,
@@ -40,6 +46,7 @@ import { TableBorders } from "../src/borders";
 import { ramp, textColor } from "../src/color";
 import { Profile } from "../src/profile";
 import widget, {
+  KernelSource,
   type Model,
   SELECT_EVENT as WIDGET_SELECT_EVENT,
   VIEW_EVENT as WIDGET_VIEW_EVENT,
@@ -47,14 +54,18 @@ import widget, {
 } from "../src/widget";
 import type { HostView } from "../src/host";
 import {
+  ROWS_TYPE as SHINY_ROWS_TYPE,
   MESSAGE as SHINY_MESSAGE,
   VIEW_TYPE as SHINY_VIEW_TYPE,
   outputOf,
+  ShinySource,
   type ShinyLike,
   start as startShiny,
   tableIn,
   type Update,
 } from "../src/shiny";
+import renderStreamlit, { type Data as StreamlitData, StreamlitSource } from "../src/streamlit";
+import { modelOf, type PanelModel, render as renderPanel } from "../src/panel";
 
 // Let mutation observers run.
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -429,6 +440,28 @@ describe("sorting", () => {
     ]);
     expect(header(el, "x").hasAttribute("aria-sort")).toBe(false);
     expect(header(el, "x").classList.contains("gt-i-sortable")).toBe(true);
+  });
+
+  it("names each label by its text, not with its controls'", async () => {
+    const el = await mountTable(GROUPED, {
+      yLabel: 'y (<span>units</span>)<span class="gt_footnote_marks">1</span>',
+      columns: { x: { dtype: "f64" } },
+      filters: [{ column: "x", type: "range", values: [5, 10, 20] }],
+    });
+    expect(header(el, "x").getAttribute("aria-label")).toBe("x");
+    expect(header(el, "y").getAttribute("aria-label")).toBe("y (units)");
+    // (A label without controls is named by its text already)
+    const plain = await mountTable(GROUPED, { controls: { sorting: false } });
+    expect(header(plain, "x").hasAttribute("aria-label")).toBe(false);
+    // (And the stubhead, with a resize handle, by its text too)
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 20));
+    const stub = await mountTable(GROUPED, {
+      controls: { resizing: true },
+      thead:
+        `<tr class="gt_col_headings"><th class="gt_col_heading">Row</th>` +
+        `<th class="gt_col_heading gt_right" id="t-x">x</th><th class="gt_col_heading gt_left" id="t-y">y</th></tr>`,
+    });
+    expect(stub.querySelector("thead th:not([id])")?.getAttribute("aria-label")).toBe("Row");
   });
 
   it("leaves the label's markup as it is", async () => {
@@ -937,7 +970,7 @@ describe("the search box", () => {
     return { el, input: searchBox(el) as HTMLInputElement, events };
   }
 
-  it("is a labelled search field in a toolbar before the table", async () => {
+  it("is a labeled search field in a toolbar before the table", async () => {
     const { el, input } = await mountSearch();
     const toolbar = el.firstElementChild as HTMLElement;
 
@@ -1404,6 +1437,27 @@ describe("padding short pages", () => {
     expect(visible(el)).toEqual([4, "?", "?", "?", "grand:Max"]);
   });
 
+  it("pads every page with groups, full or not, to the tallest one's height", async () => {
+    const el = await paged(GROUPED);
+    const body = () => (el.querySelector("tbody") as HTMLElement).getBoundingClientRect().height;
+    // (The tallest, the second, has both groups' headings and the first's summary row)
+    expect(visible(el)).toEqual(["group:b", 3, 0, "?", "grand:Max"]);
+    expect(fillers(el).map((tr) => tr.style.height)).toEqual(["40px"]);
+    expect(body()).toBe(120);
+    el.page = 2;
+    expect(visible(el)).toEqual(["group:b", 4, "summary:Total", "group:a", 1, "grand:Max"]);
+    expect(fillers(el)).toEqual([]);
+    expect(body()).toBe(120);
+    el.page = 3;
+    expect(visible(el)).toEqual(["group:a", 2, "?", "grand:Max"]);
+    expect(body()).toBe(120);
+
+    // (Groups shown as a column have no headings)
+    const column = await paged(GROUPED, { groupsAsColumn: true });
+    expect(visible(column)).toEqual([3, 0, "?", "grand:Max"]);
+    expect(fillers(column).map((tr) => tr.style.height)).toEqual(["20px"]);
+  });
+
   it("has a cell in the selection column and the row group column, without a checkbox", async () => {
     const el = await paged(GROUPED, { groupsAsColumn: true, controls: { selection: "multiple" } });
     el.page = 3;
@@ -1419,6 +1473,89 @@ describe("padding short pages", () => {
     // Clicking it selects nothing
     (tr.cells[3] as HTMLElement).click();
     expect(el.selection).toEqual([]);
+  });
+});
+
+describe("rows as many lines tall", () => {
+  // (happy-dom has no layout, nor a canvas: every cell is 100px wide and a character 10px wide, so
+  // that 10 fit on a line)
+  const layOut = () => {
+    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(() => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList);
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 100, 20));
+    const measurer = { font: "", measureText: (text: string) => ({ width: text.length * 10 }) };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation((() => measurer) as never);
+  };
+  // Pages of 2 rows, y's text in row 2 (on page 2) `text`, wrapped as `wrap` says
+  const paged = (text: string, wrap: DisplaySpec["wrap"] = "auto", pagination: Partial<PaginationSpec> = { enabled: true }) => {
+    layOut();
+    const { html, spec } = gtTable([0, 1, 2, 3, 4], { display: { wrap }, pagination });
+    return mount(`<gt-table>${html.replace(">c</td>", `>${text}</td>`)}${specScript(spec)}</gt-table>`);
+  };
+  const lines = (el: GtTable) => (el.hasAttribute("data-gti-lines") ? el.style.getPropertyValue("--gt-i-lines") : null);
+  // The cells of a row whose text is in the box that cuts it
+  const boxed = (el: GtTable, row: number) =>
+    Array.from(el.rowElement(row)?.cells ?? [], (cell) => cell.querySelector(":scope > .gt-i-lines")?.textContent ?? null);
+
+  it("has its rows as many lines tall as the longest text needs, a word at a time", async () => {
+    // (Two lines: "aaaa bbbb" and "cccc dddd")
+    const el = await paged("aaaa bbbb cccc dddd");
+    expect(lines(el)).toBe("2");
+    // Every text cell of the rows shown is in a box (and of the rows on another page, once shown)
+    expect(boxed(el, 0)).toEqual(["row_1", "20", "b"]);
+    el.page = 2;
+    expect(boxed(el, 2)).toEqual(["row_3", "10", "aaaa bbbb cccc dddd"]);
+    // (Once)
+    el.page = 1;
+    el.page = 2;
+    expect(el.querySelectorAll(".gt-i-lines .gt-i-lines")).toHaveLength(0);
+    // Its text still the cell's
+    expect(el.rowElement(2)?.cells[2]?.textContent).toBe("aaaa bbbb cccc dddd");
+
+    expect(lines(await paged("aaaa bbbb cccc dddd eeee"))).toBe("3");
+    // (A hyphen breaks a word, but not before a number: "xxxxx aaa-" and "bb yyyyy", but
+    // "xxxxx", "aaa-12" and "yyyyy")
+    expect(lines(await paged("xxxxx aaa-bb yyyyy"))).toBe("2");
+    expect(lines(await paged("xxxxx aaa-12 yyyyy"))).toBe("3");
+    expect(lines(await paged("short"))).toBe("1");
+  });
+
+  it("has its rows no more than 4 lines tall", async () => {
+    expect(lines(await paged(Array(20).fill("aaaa bbbb").join(" ")))).toBe("4");
+  });
+
+  it("has its rows as many lines tall as it's given, whatever the text", async () => {
+    const el = await paged("short", 3);
+    expect(lines(el)).toBe("3");
+    expect(boxed(el, 0)).toEqual(["row_1", "20", "b"]);
+    expect(lines(await paged("aaaa bbbb cccc dddd eeee", 1))).toBe("1");
+  });
+
+  it("has its rows as tall as their text when it wraps freely, or doesn't wrap", async () => {
+    for (const wrap of [true, false]) {
+      const el = await paged("aaaa bbbb cccc dddd", wrap);
+      expect(lines(el)).toBeNull();
+      expect(el.style.getPropertyValue("--gt-i-lines")).toBe("");
+      expect(el.querySelector(".gt-i-lines")).toBeNull();
+      expect(el.hasAttribute("data-gti-nowrap")).toBe(!wrap);
+    }
+  });
+
+  it("has its rows as tall as their text without pages, or once there are none", async () => {
+    expect(lines(await paged("aaaa bbbb cccc dddd", "auto", { enabled: false }))).toBeNull();
+    const el = await paged("aaaa bbbb cccc dddd");
+    el.pageSize = null;
+    expect(lines(el)).toBeNull();
+    // (And as many lines tall as it needs again, once there are pages)
+    el.pageSize = 2;
+    expect(lines(el)).toBe("2");
+  });
+
+  it("leaves a cell with more than text out of the box", async () => {
+    const el = await paged('aaaa bbbb cccc dddd <img alt="" src="">');
+    el.page = 2;
+    expect(boxed(el, 2)).toEqual(["row_3", "10", null]);
+    // (Its text counted as none)
+    expect(lines(el)).toBe("1");
   });
 });
 
@@ -1446,7 +1583,7 @@ describe("the page controls", () => {
     return { el, events };
   }
 
-  it("is a labelled nav below the table, in the table's font", async () => {
+  it("is a labeled nav below the table, in the table's font", async () => {
     const { el } = await mountPager();
     const nav = pager(el);
     expect(nav.tagName).toBe("NAV");
@@ -1652,6 +1789,21 @@ describe("the control bar", () => {
     return { el, events };
   }
 
+  it("is close below the table, with the table's space below it instead", async () => {
+    const { html, spec } = gtTable(GROUPED, {
+      controls: { search: false, bar: true },
+      pagination: { enabled: true },
+      display: { dimensions: true },
+    });
+    const styled = html.replace('<div id="t">', '<div id="t" style="padding: 10px">');
+    const el = await mount(`<gt-table>${styled}${specScript(spec)}</gt-table>`);
+    const div = el.querySelector("#t") as HTMLElement;
+    // (GT's padding, around the table, is moved out past the status line and the bar)
+    expect([div.style.paddingTop, div.style.paddingBottom]).toEqual(["0px", "0px"]);
+    expect([el.style.paddingTop, el.style.paddingBottom]).toEqual(["10px", "10px"]);
+    expect(div.style.paddingLeft).toBe("10px");
+  });
+
   it("is one bar below the table, in the table's font, instead of a toolbar and pager", async () => {
     const { el } = await mountBar();
     expect(bar(el).previousElementSibling).toBe(el.querySelector("#t"));
@@ -1840,11 +1992,42 @@ describe("the control bar", () => {
     const { el } = await mountBar();
     expect(readout(el).textContent).toBe("1/3");
     expect(readout(el).getAttribute("aria-label")).toBe("Page 1 of 3");
-    expect(readout(el).dataset.gtiTip).toBe("Go to a page");
+    expect(readout(el).dataset.gtiTip).toBe("Go to a page (or drag)");
     expect(el.querySelector<HTMLElement>(".gt-i-bar-pages")?.style.getPropertyValue("--gt-i-digits")).toBe("1");
 
     el.search = "a";
     expect(readout(el).textContent).toBe("1/2");
+  });
+
+  it("groups the digits of a large page count, as the page's language does", async () => {
+    const n = 2345;
+    const rows = Array.from({ length: n }, (_, i) => i);
+    const trs = rows.map((i) => `<tr><td class="gt_row gt_right">${i}</td></tr>`).join("");
+    const html =
+      `<div id="t"><table class="gt_table"><thead><tr class="gt_col_headings">` +
+      `<th class="gt_col_heading gt_right" id="t-x">x</th></tr></thead>` +
+      `<tbody class="gt_table_body">${trs}</tbody></table></div>`;
+    const { spec } = gtTable([0]);
+    const big = {
+      ...spec,
+      nrows: n,
+      columns: [{ id: "x", role: "data", kind: "number", align: "right", header: "t-x" }],
+      stub: { columns: [], groups_as_column: false },
+      groups: [],
+      body: rows,
+      ranks: { x: rows },
+      controls: { ...spec.controls, bar: true },
+      pagination: { ...spec.pagination, enabled: true, page_size: 1 },
+    };
+    const el = await mount(`<gt-table lang="en">${html}${specScript(big)}</gt-table>`);
+    expect(readout(el).textContent).toBe("1/2,345");
+    expect(readout(el).getAttribute("aria-label")).toBe("Page 1 of 2,345");
+    expect(el.querySelector<HTMLElement>(".gt-i-bar-pages")?.style.getPropertyValue("--gt-i-digits")).toBe("5");
+    el.page = 1234;
+    expect(readout(el).textContent).toBe("1,234/2,345");
+    el.setAttribute("lang", "de");
+    el.page = 1235;
+    expect(readout(el).textContent).toBe("1.235/2.345");
   });
 
   it("changes the page with its arrows, with an event and an announcement", async () => {
@@ -1907,6 +2090,24 @@ describe("the control bar", () => {
     expect(el.page).toBe(1);
   });
 
+  it("pages with the keys from anywhere in the table, as from a click in it", async () => {
+    const { el, events } = await mountBar();
+    expect(el.tabIndex).toBe(-1);
+    expect(press(el, "ArrowRight").defaultPrevented).toBe(true);
+    press(el.querySelector("tbody td") as HTMLElement, "End");
+    press(el.querySelector("thead th") as HTMLElement, "Home");
+    expect(events.map((event) => (event as PageEventDetail).page)).toEqual([2, 3, 1]);
+
+    // Not on a control that took the key, or in a panel
+    const handled = new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true });
+    handled.preventDefault();
+    el.querySelector("tbody td")?.dispatchEvent(handled);
+    part(el, "info").click();
+    const panel = el.querySelector(`#${part(el, "info").getAttribute("aria-controls")}`) as HTMLElement;
+    expect(press(panel, "End").defaultPrevented).toBe(false);
+    expect(el.page).toBe(1);
+  });
+
   it("turns the readout into an input for the page to go to", async () => {
     const { el, events } = await mountBar();
     readout(el).click();
@@ -1958,6 +2159,59 @@ describe("the control bar", () => {
     expect(jump(el).hidden).toBe(true);
   });
 
+  // A drag along the bar from the readout, with the mouse (at the bar's end, as the page has no layout)
+  const drag = (el: GtTable, type: string, clientX: number, clientY = 0) =>
+    readout(el).dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse", clientX, clientY }));
+  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+  it("goes through the pages as its readout is dragged along the bar, the page changed once let go", async () => {
+    const { el, events } = await mountBar();
+    drag(el, "pointerdown", 0);
+    drag(el, "pointermove", 3);
+    expect(el.querySelector(".gt-i-scrub")).toBeNull();
+    drag(el, "pointermove", 100);
+    expect(el.querySelector(".gt-i-scrub")?.getAttribute("aria-hidden")).toBe("true");
+    expect(el.querySelector(".gt-i-scrub-page")?.textContent).toBe("3+2");
+    // (The table follows, a frame on)
+    await frame();
+    expect(el.page).toBe(3);
+    expect(events).toEqual([]);
+    drag(el, "pointerup", 100);
+    expect(el.querySelector(".gt-i-scrub")).toBeNull();
+    expect(el.page).toBe(3);
+    expect(events).toEqual([{ page: 3, pageSize: 2, pageCount: 3 }]);
+    expect(live(el)).toBe("Page 3 of 3");
+    // (Not the click that ends it, which would open the jump; the next one does)
+    readout(el).click();
+    expect(jump(el).hidden).toBe(true);
+    await tick();
+    readout(el).click();
+    expect(jump(el).hidden).toBe(false);
+  });
+
+  it("goes back to the page a drag of its readout started at on Escape, and isn't dragged down", async () => {
+    const { el, events } = await mountBar();
+    drag(el, "pointerdown", 0);
+    drag(el, "pointermove", 100);
+    await frame();
+    expect(el.page).toBe(3);
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    document.body.dispatchEvent(escape);
+    expect(escape.defaultPrevented).toBe(true);
+    expect(el.querySelector(".gt-i-scrub")).toBeNull();
+    expect(el.page).toBe(1);
+    drag(el, "pointerup", 100);
+    expect(el.page).toBe(1);
+
+    drag(el, "pointerdown", 0);
+    drag(el, "pointermove", 2, 10);
+    drag(el, "pointermove", 100, 10);
+    drag(el, "pointerup", 100, 10);
+    expect(el.querySelector(".gt-i-scrub")).toBeNull();
+    expect(el.page).toBe(1);
+    expect(events).toEqual([]);
+  });
+
   it("has no pages, and sticks to the bottom of the view, when every row fits on a page", async () => {
     const { el } = await mountBar({ pagination: { enabled: false } });
     expect(bar(el).hidden).toBe(false);
@@ -1995,7 +2249,7 @@ describe("the control bar", () => {
     expect(bar(el)).toBeNull();
   });
 
-  it("is at least 300px wide, centred under a narrower table, within the element", async () => {
+  it("is at least 300px wide, centered under a narrower table, within the element", async () => {
     vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       if (this instanceof GtTable) {
         return new DOMRect(0, 0, 800, 200);
@@ -2041,6 +2295,58 @@ describe("the control bar", () => {
     expect(bar(el)).toBeNull();
     expect(el.querySelector(".gt-i-toolbar")).toBeNull();
     expect(press(el.querySelector("tbody td") as HTMLElement, "/").defaultPrevented).toBe(false);
+  });
+});
+
+describe("a table in a shadow root", () => {
+  // (As Panel shows one: there, the document's focused element is the shadow root's host)
+  async function mountShadow(options: TableOptions = {}) {
+    const { html, spec } = gtTable(GROUPED, {
+      ...options,
+      controls: { search: true, bar: true, ...options.controls },
+      pagination: { enabled: true, ...options.pagination },
+    });
+    document.body.innerHTML = "<div></div>";
+    const root = (document.body.firstElementChild as HTMLElement).attachShadow({ mode: "open" });
+    root.innerHTML = `<gt-table>${html}${specScript(spec)}</gt-table>`;
+    await tick();
+    return { el: root.querySelector(TAG_NAME) as GtTable, root };
+  }
+  const part = (el: GtTable, name: string) =>
+    el.querySelector(`.gt-i-bar [data-gti-bar="${name}"]`) as HTMLButtonElement;
+  const press = (target: Element, key: string) =>
+    target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+
+  it("keeps the bar's search open when `search` is emptied while it has focus", async () => {
+    const { el, root } = await mountShadow();
+    part(el, "search").click();
+    el.search = "a";
+    el.search = "";
+    expect((el.querySelector(".gt-i-search-field") as HTMLElement).hidden).toBe(false);
+    expect(root.activeElement).toBe(searchBox(el));
+  });
+
+  it("puts focus back on the readout after a jump to a page", async () => {
+    const { el, root } = await mountShadow();
+    const readout = el.querySelector(".gt-i-readout") as HTMLButtonElement;
+    readout.click();
+    const input = el.querySelector(".gt-i-readout-jump input") as HTMLInputElement;
+    expect(root.activeElement).toBe(input);
+    input.value = "3";
+    press(input, "Enter");
+    expect(el.page).toBe(3);
+    expect(root.activeElement).toBe(readout);
+  });
+
+  it("keeps focus on the current page number as the numbers change", async () => {
+    const { el, root } = await mountShadow({ controls: { search: false, bar: false } });
+    const page = (target: string) =>
+      el.querySelector(`.gt-i-pager button[data-gti-page="${target}"]`) as HTMLButtonElement;
+    page("2").focus();
+    page("2").click();
+    expect(el.page).toBe(2);
+    expect(root.activeElement).toBe(page("2"));
+    expect(root.activeElement?.getAttribute("aria-current")).toBe("page");
   });
 });
 
@@ -2172,15 +2478,16 @@ describe("the info panel", () => {
     expect(el.querySelector<HTMLElement>(".gt-i-bar-pages")?.hidden).toBe(true);
     expect(item(el, "size")?.hidden).toBe(false);
     // (Nor are there keys for paging, without pages)
-    expect(keys(el)).toEqual(["Shift + click: Sort by more than one column"]);
+    expect(keys(el)).toEqual(["Shift + click: Sort by more than one column", "?: Name the table's parts"]);
 
     select(el).value = "2";
     select(el).dispatchEvent(new Event("change", { bubbles: true }));
     expect(el.querySelector<HTMLElement>(".gt-i-bar-pages")?.hidden).toBe(false);
     expect(keys(el)).toEqual([
-      "← →: Previous or next page, in the bar",
-      "Home End: First or last page, in the bar",
+      "← →: Previous or next page",
+      "Home End: First or last page",
       "Shift + click: Sort by more than one column",
+      "?: Name the table's parts",
     ]);
   });
 
@@ -2226,12 +2533,13 @@ describe("the info panel", () => {
     expect(keys(el)).toEqual([
       "/: Search",
       "Esc: Clear the search, then close it",
-      "← →: Previous or next page, in the bar",
-      "Home End: First or last page, in the bar",
+      "← →: Previous or next page",
+      "Home End: First or last page",
       "Shift + click: Sort by more than one column",
       "Shift + click: Select a range of rows",
+      "?: Name the table's parts",
     ]);
-    expect(el.querySelectorAll(".gt-i-info-keys kbd")).toHaveLength(8);
+    expect(el.querySelectorAll(".gt-i-info-keys kbd")).toHaveLength(9);
   });
 
   it("has no shortcuts to list without any", async () => {
@@ -2434,6 +2742,31 @@ describe("the bar's reset, shortcuts and tooltips", () => {
     expect(pagedOpen.hidden).toBe(true);
   });
 
+  it("closes the shortcuts opened from the info panel as their button would close them", async () => {
+    // (As the search opens)
+    const el = await mountBar();
+    const info = part(el, "info");
+    info.click();
+    (panelOf(el, "info").querySelector('[data-gti-info="keys"]') as HTMLButtonElement).click();
+    expect(panelOf(el, "keys").hidden).toBe(false);
+    part(el, "search").click();
+    expect(panelOf(el, "keys").hidden).toBe(true);
+    expect(info.getAttribute("aria-expanded")).toBe("false");
+
+    // (As the shortcuts go)
+    const paged = await mountTable(GROUPED, {
+      controls: { search: false, sorting: false, bar: true },
+      pagination: { enabled: true },
+    });
+    const pagedInfo = part(paged, "info");
+    pagedInfo.click();
+    (panelOf(paged, "info").querySelector('[data-gti-info="keys"]') as HTMLButtonElement).click();
+    expect(panelOf(paged, "keys").hidden).toBe(false);
+    paged.pageSize = 10;
+    expect(panelOf(paged, "keys").hidden).toBe(true);
+    expect(pagedInfo.getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("keeps a panel open as a press in it that focuses nothing there focuses the table", async () => {
     const el = await mountBar();
     const info = part(el, "info");
@@ -2449,9 +2782,89 @@ describe("the bar's reset, shortcuts and tooltips", () => {
     expect(panelOf(el, "info").hidden).toBe(true);
   });
 
+  it("names its parts on `?` from within it, but not while typing, until `?` or Escape", async () => {
+    const el = await mountBar();
+    const layer = () => el.querySelector(".gt-i-parts");
+    const press = (target: Element, key: string) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+      target.dispatchEvent(event);
+      return event;
+    };
+    const cell = el.querySelector("tbody td") as HTMLElement;
+    expect(press(cell, "?").defaultPrevented).toBe(true);
+    expect(layer()?.getAttribute("aria-hidden")).toBe("true");
+    expect(live(el)).toBe("The table's parts are named, until Escape");
+    // (Over the table, which it's the last of)
+    expect(el.lastElementChild).toBe(layer());
+    press(cell, "?");
+    expect(layer()).toBeNull();
+
+    // (Not from the search, nor with Ctrl, Alt or ⌘)
+    part(el, "search").click();
+    const input = el.querySelector("input.gt-i-search") as HTMLInputElement;
+    expect(press(input, "?").defaultPrevented).toBe(false);
+    cell.dispatchEvent(new KeyboardEvent("keydown", { key: "?", ctrlKey: true, bubbles: true }));
+    expect(layer()).toBeNull();
+
+    // Escape, wherever focus is, stops it first (before the search would close)
+    press(cell, "?");
+    expect(press(input, "Escape").defaultPrevented).toBe(true);
+    expect(layer()).toBeNull();
+    expect(input.isConnected && !(el.querySelector(".gt-i-search-field") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("names its parts from the info panel too, until a press outside it, or it's taken apart", async () => {
+    const el = await mountBar();
+    const button = el.querySelector('.gt-i-info > [data-gti-info="parts"]') as HTMLButtonElement;
+    expect(button.textContent).toBe("Name the table's parts");
+    part(el, "info").click();
+    button.click();
+    expect(panelOf(el, "info").hidden).toBe(true);
+    expect(el.querySelector(".gt-i-parts")).not.toBeNull();
+    expect(button.textContent).toBe("Stop naming the parts");
+    // (A press in the table leaves it)
+    pointer(el.querySelector("tbody td") as HTMLElement, "pointerdown");
+    expect(el.querySelector(".gt-i-parts")).not.toBeNull();
+    pointer(document.body, "pointerdown");
+    expect(el.querySelector(".gt-i-parts")).toBeNull();
+    expect(button.textContent).toBe("Name the table's parts");
+
+    part(el, "info").click();
+    button.click();
+    el.remove();
+    expect(el.querySelector(".gt-i-parts")).toBeNull();
+    document.body.append(el);
+    await tick();
+    expect(el.querySelector(".gt-i-parts")).toBeNull();
+  });
+
+  it("names its parts from the start, for good, with `display.parts` (as on a docs page)", async () => {
+    const el = await mountBar({ display: { parts: true } });
+    const layer = () => el.querySelector(".gt-i-parts");
+    expect(layer()?.getAttribute("aria-hidden")).toBe("true");
+    // (Marked, for the room its names take below it: see gti.css)
+    expect(el.hasAttribute("data-gti-parts")).toBe(true);
+    // (Without the button, or the key, that would name them, nor saying so)
+    expect(el.querySelector('[data-gti-info="parts"], [data-gti-key="parts"]')).toBeNull();
+    expect(live(el)).toBe("");
+    const cell = el.querySelector("tbody td") as HTMLElement;
+    for (const key of ["?", "Escape"]) {
+      cell.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+    }
+    pointer(document.body, "pointerdown");
+    expect(layer()).not.toBeNull();
+    // (And again, once moved)
+    el.remove();
+    expect(layer()).toBeNull();
+    document.body.append(el);
+    expect(layer()).not.toBeNull();
+  });
+
   it("can be focused by a click in it, for its shortcuts, unless it has a tabindex of its own", async () => {
     const el = await mountBar();
     expect(el.getAttribute("tabindex")).toBe("-1");
+    // (Marked for the bar's outline to show the focus: see gti.css)
+    expect(el.hasAttribute("data-gti-keys")).toBe(true);
     // (Gone with the shortcuts)
     const { html, spec } = gtTable(GROUPED, { controls: { search: false, sorting: false } });
     el.remove();
@@ -2459,12 +2872,14 @@ describe("the bar's reset, shortcuts and tooltips", () => {
     document.body.append(el);
     await tick();
     expect(el.hasAttribute("tabindex")).toBe(false);
+    expect(el.hasAttribute("data-gti-keys")).toBe(false);
 
     const { html: own, spec: ownSpec } = gtTable(GROUPED, { controls: { search: true, bar: true } });
     document.body.innerHTML = `<gt-table tabindex="0">${own}${specScript(ownSpec)}</gt-table>`;
     await tick();
     const other = document.querySelector(TAG_NAME) as GtTable;
     expect(other.getAttribute("tabindex")).toBe("0");
+    expect(other.hasAttribute("data-gti-keys")).toBe(true);
     other.remove();
     other.innerHTML = html + specScript(spec);
     document.body.append(other);
@@ -2651,14 +3066,49 @@ describe("the handle under the rows", () => {
     expect(el.pageSize).toBe(2);
   });
 
-  it("works on a search's rows, up to every row of the table", async () => {
+  it("goes from the rows a search shows to one short of every row, past which its page isn't padded", async () => {
+    // (3 of the 5 rows match: on pages of 2, then 3 and 4, padded to them)
+    const el = await mountRows();
+    const rows = handle(el) as HTMLElement;
+    el.search = "a";
+    press(rows, "ArrowDown");
+    press(rows, "ArrowDown");
+    expect(el.pageSize).toBe(4);
+    press(rows, "ArrowDown");
+    press(rows, "PageDown");
+    expect(el.pageSize).toBe(4);
+
+    // (On a page of every row, the foot is at the 3 shown)
+    el.pageSize = 5;
+    press(rows, "ArrowUp");
+    expect(el.pageSize).toBe(2);
+    el.pageSize = 5;
+    press(rows, "ArrowDown");
+    expect(el.pageSize).toBe(4);
+    el.pageSize = 5;
+    pointer(rows, "pointerdown", { clientY: 100 });
+    pointer(rows, "pointermove", { clientY: 105 });
+    expect(el.pageSize).toBe(5);
+    pointer(rows, "pointermove", { clientY: 76 });
+    expect(el.pageSize).toBe(2);
+    pointer(rows, "pointermove", { clientY: 1000 });
+    expect(el.pageSize).toBe(4);
+    pointer(rows, "pointerup", { clientY: 1000 });
+
+    // (Every row, with no search)
+    el.search = "";
+    press(rows, "ArrowDown");
+    expect(el.pageSize).toBe(5);
+  });
+
+  it("works on a search's rows, up to one short of every row of the table", async () => {
     const el = await mountRows();
     const rows = handle(el) as HTMLElement;
     el.search = "row_1";
     press(rows, "ArrowDown");
     expect(el.pageSize).toBe(3);
     press(rows, "PageDown");
-    expect(el.pageSize).toBe(5);
+    expect(el.pageSize).toBe(4);
   });
 
   it("is a size a kept view can have", async () => {
@@ -3159,7 +3609,7 @@ describe("export", () => {
       ["a", "row_3", "10", "c"],
     ]);
     expect(table.querySelectorAll("thead th")).toHaveLength(4);
-    expect(table.querySelectorAll("[class], [id], [rowspan], [headers]")).toHaveLength(0);
+    expect(table.querySelectorAll("[class], [id], [rowspan], [headers], [aria-label], [aria-describedby]")).toHaveLength(0);
     // (The stub's cells are still header cells)
     const row1 = table.rows[2] as HTMLTableRowElement;
     expect(Array.from(row1.cells, (cell) => cell.tagName)).toEqual(["TD", "TH", "TD", "TD"]);
@@ -4194,7 +4644,7 @@ describe("date filters", () => {
     (el.querySelector('[data-gti-bar="query"]') as HTMLButtonElement).click();
     const input = el.querySelector(".gt-i-query input") as HTMLInputElement;
     const options = () =>
-      Array.from(el.querySelectorAll('.gt-i-query [role="listbox"] li'), (li) => (li.firstChild as Text).data);
+      Array.from(el.querySelectorAll('.gt-i-query [role="listbox"] li'), (li) => li.firstChild?.textContent);
     const press = (key: string) =>
       input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
     input.value = "x ";
@@ -4343,7 +4793,7 @@ describe("bool filters", () => {
     (el.querySelector('[data-gti-bar="query"]') as HTMLButtonElement).click();
     const input = el.querySelector(".gt-i-query input") as HTMLInputElement;
     const suggestions = () =>
-      Array.from(el.querySelectorAll('.gt-i-query [role="listbox"] li'), (li) => (li.firstChild as Text).data);
+      Array.from(el.querySelectorAll('.gt-i-query [role="listbox"] li'), (li) => li.firstChild?.textContent);
     const type = (text: string) => {
       input.value = text;
       input.setSelectionRange(text.length, text.length);
@@ -4383,7 +4833,7 @@ describe("the query box", () => {
   const list = (el: GtTable) => root(el).querySelector('[role="listbox"]') as HTMLElement;
   const error = (el: GtTable) => root(el).querySelector(".gt-i-query-error") as HTMLElement;
   const options = (el: GtTable) =>
-    Array.from(list(el).querySelectorAll("li"), (li) => (li.firstChild as Text).data);
+    Array.from(list(el).querySelectorAll("li"), (li) => li.firstChild?.textContent);
   const press = (target: Element, key: string, init: KeyboardEventInit = {}) => {
     const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...init });
     target.dispatchEvent(event);
@@ -4452,7 +4902,7 @@ describe("the query box", () => {
     expect(field.getAttribute("aria-controls")).toBe(list(el).id);
     expect(field.getAttribute("enterkeyhint")).toBe("go");
     expect(field.getAttribute("spellcheck")).toBe("false");
-    expect(field.placeholder).toBe("x >= …");
+    expect(field.placeholder).toBe("x >= … · Tab or ↓ for columns");
     expect(list(el).getAttribute("aria-label")).toBe("Suggestions");
     expect(root(el).querySelector('[aria-label="Apply the filters"]')).not.toBeNull();
   });
@@ -4558,13 +5008,13 @@ describe("the query box", () => {
   it("suggests columns, then their ops, then a facet's values, as text is typed", async () => {
     const { el } = await mountQuery();
     toggle(el).click();
-    input(el).value = "";
-    // (Not as it opens; with ArrowDown)
-    expect(list(el).hidden).toBe(true);
-    press(input(el), "ArrowDown");
+    // (As it opens empty, with none chosen until ArrowDown)
     expect(list(el).hidden).toBe(false);
     expect(options(el)).toEqual(["x", "y"]);
     expect(input(el).getAttribute("aria-expanded")).toBe("true");
+    expect(list(el).querySelector('[aria-selected="true"]')).toBeNull();
+    expect(input(el).hasAttribute("aria-activedescendant")).toBe(false);
+    press(input(el), "ArrowDown");
     const first = list(el).querySelector("li") as HTMLElement;
     expect(first.getAttribute("role")).toBe("option");
     expect(first.getAttribute("aria-selected")).toBe("true");
@@ -4627,6 +5077,106 @@ describe("the query box", () => {
     replace(el, "ki");
     expect(options(el)).toEqual(["y"]);
     expect(list(el).querySelector(".gt-i-query-detail")?.textContent).toBe("Kind");
+  });
+
+  it("puts a column's name in place of its label, as the label's typed, pasted or applied", async () => {
+    const { el } = await mountQuery({ yLabel: "Kind of y" });
+    toggle(el).click();
+    // Type text at the end as a browser does, with what kind of input it is
+    const enter = (text: string, inputType = "insertText") => {
+      const field = input(el);
+      field.dispatchEvent(new InputEvent("beforeinput", { inputType, bubbles: true, cancelable: true }));
+      field.value += text;
+      field.setSelectionRange(field.value.length, field.value.length);
+      field.dispatchEvent(new InputEvent("input", { inputType, bubbles: true }));
+    };
+    // (Not as it's typed, but once it ends)
+    enter("kind_of");
+    enter("_y");
+    expect(input(el).value).toBe("kind_of_y");
+    enter(" ");
+    expect(input(el).value).toBe("y ");
+    expect(input(el).selectionStart).toBe(2);
+    expect(live(el)).toBe("Kind of y is y");
+    expect(options(el)).toEqual(["in (…)", "not in (…)", "is null", "is not null"]);
+
+    // As it's pasted, as it is in backticks
+    replace(el, "");
+    enter('`Kind of y` in ("a") and x >= 5', "insertFromPaste");
+    expect(input(el).value).toBe('y in ("a") and x >= 5');
+    // (And not as it's taken out)
+    replace(el, "kind_of_y");
+    enter("", "deleteContentBackward");
+    expect(input(el).value).toBe("kind_of_y");
+
+    // And as it's applied
+    replace(el, 'x >= 5 and kind_of_y in ("b")');
+    press(input(el), "Enter");
+    expect(el.filter).toEqual({
+      and: [
+        { col: "x", op: "gte", value: 5 },
+        { col: "y", op: "in", value: ["b"] },
+      ],
+    });
+    toggle(el).click();
+    expect(input(el).value).toBe('x >= 5 and y in ("b")');
+  });
+
+  it("opens the columns on Tab where a column goes, and leaves on a second Tab", async () => {
+    const { el } = await mountQuery();
+    toggle(el).click();
+    press(input(el), "Escape");
+    expect(list(el).hidden).toBe(true);
+    expect(press(input(el), "Tab").defaultPrevented).toBe(true);
+    expect(options(el)).toEqual(["x", "y"]);
+    expect(list(el).querySelector('[aria-selected="true"]')).toBeNull();
+    expect(press(input(el), "Tab").defaultPrevented).toBe(false);
+
+    // (Not where a column doesn't go)
+    replace(el, "x >= 5 ");
+    press(input(el), "Escape");
+    expect(press(input(el), "Tab").defaultPrevented).toBe(false);
+    expect(list(el).hidden).toBe(true);
+  });
+
+  it("has the columns' names in code, and their labels in the table's font", async () => {
+    const { el } = await mountQuery({ yLabel: "Kind" });
+    toggle(el).click();
+    const items = Array.from(list(el).querySelectorAll("li"));
+    expect(items.map((li) => li.querySelector(".gt-i-query-code")?.textContent)).toEqual(["x", "y"]);
+    expect(items[1]?.querySelector(".gt-i-query-detail:not(.gt-i-query-code)")?.textContent).toBe("Kind");
+    // (And a facet's values, beside what they are)
+    replace(el, "y in (");
+    expect(list(el).querySelector(".gt-i-query-code")?.classList.contains("gt-i-query-detail")).toBe(true);
+  });
+
+  it("shows the columns' names over the table as it's open, to put in at the caret", async () => {
+    const { el } = await mountQuery({ yLabel: "Kind" });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      const at = this.id === "t-x" ? 0 : this.id === "t-y" ? 100 : -1;
+      return at < 0 ? new DOMRect(0, 0, 400, 300) : new DOMRect(at, 50, 100, 20);
+    });
+    toggle(el).click();
+    const layer = el.querySelector(".gt-i-names") as HTMLElement;
+    expect(layer.getAttribute("aria-hidden")).toBe("true");
+    const names = Array.from(layer.querySelectorAll<HTMLElement>(".gt-i-names-name"));
+    expect(names.map((name) => name.textContent)).toEqual(["x", "y"]);
+    replace(el, "x >= 5 and");
+    names[1]?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    names[1]?.click();
+    expect(input(el).value).toBe("x >= 5 and y ");
+    expect(input(el).selectionStart).toBe(13);
+    expect(document.activeElement).toBe(input(el));
+    expect(options(el)).toEqual(["in (…)", "not in (…)", "is null", "is not null"]);
+    // (In place of a column being typed)
+    replace(el, "x >= 5 or k");
+    input(el).setSelectionRange(11, 11);
+    names[1]?.click();
+    expect(input(el).value).toBe("x >= 5 or y ");
+
+    press(input(el), "Escape");
+    press(input(el), "Escape");
+    expect(el.querySelector(".gt-i-names")).toBeNull();
   });
 
   it("doesn't suggest as text is deleted, or for none", async () => {
@@ -5773,6 +6323,16 @@ describe("row display", () => {
     expect(el.hasAttribute("data-gti-nowrap")).toBe(false);
   });
 
+  it("marks the element when the labels and cells are monospaced", async () => {
+    expect((await mountTable(GROUPED, { display: { monospace: true } })).hasAttribute("data-gti-monospace")).toBe(
+      true,
+    );
+    const { html, spec } = gtTable(GROUPED);
+    // (The spec decides, whatever the producer wrote)
+    const el = await mount(`<gt-table data-gti-monospace>${html}${specScript(spec)}</gt-table>`);
+    expect(el.hasAttribute("data-gti-monospace")).toBe(false);
+  });
+
   it("marks the data rows when rows are highlighted", async () => {
     const el = await mountTable(GROUPED, { display: { highlight: true } });
     expect(el.hasAttribute("data-gti-highlight")).toBe(true);
@@ -5849,7 +6409,7 @@ describe("column resizing", () => {
     expect(el.querySelector(".gt-i-resizable")).toBeNull();
   });
 
-  it("puts a labelled, focusable splitter at the end of each column label", async () => {
+  it("puts a labeled, focusable splitter at the end of each column label", async () => {
     const el = await resizable();
     const all = handles(el);
     expect(all.map((handle) => handle.getAttribute("aria-label"))).toEqual([
@@ -5863,10 +6423,26 @@ describe("column resizing", () => {
       expect(handle.getAttribute("aria-valuenow")).toBe("100");
       expect(handle.getAttribute("aria-valuetext")).toBe("100 pixels");
       expect(handle.tabIndex).toBe(0);
+      expect(handle.getAttribute("aria-valuemin")).toBe("32");
       // (Beside the sort button, not in it)
       expect(handle.parentElement?.classList.contains("gt-i-resizable")).toBe(true);
       expect(handle.closest("button")).toBeNull();
     }
+  });
+
+  it("says how narrow and how wide a column can be made", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(600);
+    const el = await resizable();
+    const handle = handles(el)[1] as HTMLElement;
+    const range = () => ["aria-valuemin", "aria-valuenow", "aria-valuemax"].map((name) => handle.getAttribute(name));
+    // (From 2em to the table's width, and wider as it's made so)
+    expect(range()).toEqual(["32", "100", "600"]);
+    for (let i = 0; i < 60; i++) {
+      press(handle, "ArrowRight", true);
+    }
+    expect(range()).toEqual(["32", "3100", "3100"]);
+    press(handle, "Home");
+    expect(range()).toEqual(["32", "32", "600"]);
   });
 
   it("resizes a column with the arrow keys, fixing every column's width", async () => {
@@ -6228,7 +6804,7 @@ describe("row selection", () => {
     el.selection = [];
   });
 
-  it("puts a labelled checkbox before each data row's cells", async () => {
+  it("puts a labeled checkbox before each data row's cells", async () => {
     const el = await selectable();
     for (const row of [0, 1, 2, 3, 4]) {
       const tr = el.rowElement(row) as HTMLTableRowElement;
@@ -6615,6 +7191,13 @@ describe("inspecting the data", () => {
     expect(Array.from(el.querySelectorAll("tbody .gt-i-rownum"), (span) => span.textContent)).toEqual(["3", "1", "2", "4", "5"]);
   });
 
+  it("numbers the rows from 0 or 1, as the spec says (from 1 without it)", async () => {
+    const el = await numbered({ display: { row_numbers: true, row_start: 0 } });
+    expect([0, 1, 2, 3, 4].map((row) => number(el, row))).toEqual(["0", "1", "2", "3", "4"]);
+    const one = await numbered({ display: { row_numbers: true, row_start: 1 } });
+    expect(number(one, 0)).toBe("1");
+  });
+
   it("puts the number before the checkbox when rows can be selected", async () => {
     const el = await numbered({ controls: { selection: "multiple" } });
     const cell = el.rowElement(2)?.cells[0] as HTMLTableCellElement;
@@ -6684,6 +7267,15 @@ describe("inspecting the data", () => {
     expect(dimensions(el)).toBe("1 of 5 rows × 3 columns");
     el.hiddenColumns = ["y"];
     expect(dimensions(el)).toBe("1 of 5 rows × 2 of 3 columns");
+  });
+
+  it("starts with what the data is, where the producer knows", async () => {
+    const el = await mountTable(GROUPED, { display: { dimensions: true, data_kind: "Polars DataFrame" } });
+    expect(dimensions(el)).toBe("Polars DataFrame · 5 rows × 3 columns");
+    el.search = "a";
+    expect(dimensions(el)).toBe("Polars DataFrame · 3 of 5 rows × 3 columns");
+    const unknown = await mountTable(GROUPED, { display: { dimensions: true, data_kind: null } });
+    expect(dimensions(unknown)).toBe("5 rows × 3 columns");
   });
 
   it("says so in a toolbar of its own, without a search box there", async () => {
@@ -7160,16 +7752,19 @@ describe("a table that can be stacked", () => {
   });
 
   it("isn't stacked in a container as wide as what's in it", async () => {
-    // (Shown, and widened by a width for what's in it, as it would be in a table's cell)
+    // (Shown, and GT's <div> around the table, the container queried, widened by a width for
+    // what's in it, as it would be in a table's cell)
     vi.spyOn(HTMLElement.prototype, "getClientRects").mockImplementation(() => [{}] as unknown as DOMRectList);
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
-      return this.style.getPropertyValue("contain-intrinsic-inline-size") === "" ? 0 : 400;
+      const sized = this.style.getPropertyValue("contain-intrinsic-inline-size") !== "";
+      return sized && this.querySelector(":scope > table") !== null ? 400 : 0;
     });
     for (const responsive of ["stack", "auto"] as const) {
       const el = await stackable({ layout: { responsive }, columns: { y: { hideable: true } } });
       expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
       expect(el.hasAttribute("data-gti-stacked")).toBe(false);
-      expect(el.style.getPropertyValue("contain-intrinsic-inline-size")).toBe("");
+      const div = el.querySelector("table")?.parentElement as HTMLElement;
+      expect(div.style.getPropertyValue("contain-intrinsic-inline-size")).toBe("");
       // (And still not, as it shows fewer columns)
       el.hiddenColumns = ["y"];
       expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
@@ -7276,7 +7871,7 @@ describe("hiding columns", () => {
     expect([spanner.hidden, heading.colSpan]).toEqual([true, 1]);
     el.hiddenColumns = [];
     expect([spanner.colSpan, spanner.hidden, heading.colSpan]).toEqual([2, false, 3]);
-    // (Each labelled after its spanners)
+    // (Each labeled after its spanners)
     expect(Array.from(panel(el).querySelectorAll("label"), (label) => label.textContent)).toEqual([
       "Values – x",
       "Values – y",
@@ -7922,6 +8517,14 @@ describe("the filter & sort sheet", () => {
     expect(sheet(el).open).toBe(true);
   });
 
+  it("doesn't open on a long press of a column's profile, along which a finger reads its bars", async () => {
+    const el = await mountSheet({ profiles: [{ column: "y", plot: "top", values: null }] });
+    vi.useFakeTimers();
+    pointer(header(el, "y").querySelector(".gt-i-profile svg") as Element, "pointerdown", { clientX: 10, clientY: 10 });
+    vi.advanceTimersByTime(600);
+    expect(el.querySelector("dialog")).toBeNull();
+  });
+
   it("can't hide a column that's the only one shown", async () => {
     const el = await mountSheet({ columns: { x: { hideable: true } } });
     vi.useFakeTimers();
@@ -8124,12 +8727,26 @@ describe("column profiles", () => {
   const mountProfiles = (options: TableOptions = {}) => mountTable(GROUPED, { profiles: PROFILES, ...options });
   const profile = (th: Element) => th.querySelector<HTMLElement>(":scope > .gt-i-profile");
   const caption = (el: GtTable, column: string) => profile(header(el, column))?.querySelector(".gt-i-profile-text")?.textContent;
-  const titles = (el: GtTable, column: string) =>
-    Array.from(profile(header(el, column))?.querySelectorAll("title") ?? [], (title) => title.textContent);
-  const heights = (el: GtTable, column: string) =>
-    Array.from(profile(header(el, column))?.querySelectorAll("rect:not(.gt-i-profile-hit)") ?? [], (rect) =>
-      Number(rect.getAttribute("height")),
-    );
+  // (A strip's parts' tracks aside)
+  const rects = (el: GtTable, column: string) =>
+    Array.from(profile(header(el, column))?.querySelectorAll("rect:not(.gt-i-profile-track)") ?? []);
+  const heights = (el: GtTable, column: string) => rects(el, column).map((rect) => Number(rect.getAttribute("height")));
+  const pointer = (target: Element, type: string, init: PointerEventInit = {}) =>
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerType: "mouse", ...init }));
+  const shownTip = (el: GtTable) => {
+    const tip = el.querySelector<HTMLElement>(":scope > .gt-i-profile-tip");
+    return tip === null || tip.hidden ? null : `${tip.firstChild?.textContent}: ${tip.lastChild?.textContent}`;
+  };
+  // (The mouse over the middle of a column's bar `i`, of a plot 1000px wide)
+  const hover = (el: GtTable, column: string, i: number, init: PointerEventInit = {}) => {
+    const svg = profile(header(el, column))?.querySelector("svg") as SVGSVGElement;
+    const rect = rects(el, column)[i] as SVGRectElement;
+    vi.spyOn(svg, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 10));
+    pointer(svg, "pointermove", { clientX: 1000 * (Number(rect.getAttribute("x")) + Number(rect.getAttribute("width")) / 2), ...init });
+    return shownTip(el);
+  };
+  // Each bar's tooltip
+  const titles = (el: GtTable, column: string) => heights(el, column).map((_, i) => hover(el, column, i));
 
   it("draws a profile under each profiled column's label (after its controls), and room for one under the others", async () => {
     const el = await mountProfiles();
@@ -8138,15 +8755,25 @@ describe("column profiles", () => {
       expect(th.classList.contains("gt-i-profiled")).toBe(true);
       expect(th.lastElementChild).toBe(profile(th));
       expect(profile(th)?.previousElementSibling?.classList.contains("gt-i-head-controls")).toBe(true);
-      expect(profile(th)?.getAttribute("aria-hidden")).toBe("true");
+      // (A button opening its larger view, whose plot and caption are hidden)
+      expect(profile(th)?.hasAttribute("aria-hidden")).toBe(false);
+      expect(profile(th)?.getAttribute("role")).toBe("button");
+      expect(profile(th)?.getAttribute("aria-label")).toBe(`Show the profile of ${column}`);
+      expect(profile(th)?.getAttribute("aria-expanded")).toBe("false");
+      expect(profile(th)?.tabIndex).toBe(0);
+      expect(profile(th)?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      expect(profile(th)?.querySelector(".gt-i-profile-text")?.getAttribute("aria-hidden")).toBe("true");
+      expect(profile(th)?.querySelector("title")).toBeNull();
     }
     expect(profile(header(el, "x"))?.classList.contains("gt-i-profile-histogram")).toBe(true);
     expect(profile(header(el, "y"))?.classList.contains("gt-i-profile-top")).toBe(true);
-    // (A bar per whole number from 5 to 20, and one per value of y)
-    expect(heights(el, "x")).toHaveLength(16);
+    // (A bar per whole number from 5 to 20, and x's missing values', and one per value of y)
+    expect(heights(el, "x")).toHaveLength(17);
+    expect(rects(el, "x")[16]?.getAttribute("class")).toBe("gt-i-profile-missing");
     expect(heights(el, "y")).toHaveLength(3);
     const stubhead = el.querySelector("thead th:not([id])") as HTMLTableCellElement;
     expect(profile(stubhead)?.childElementCount).toBe(0);
+    expect(profile(stubhead)?.getAttribute("aria-hidden")).toBe("true");
     expect(stubhead.classList.contains("gt-i-profiled")).toBe(false);
   });
 
@@ -8158,18 +8785,105 @@ describe("column profiles", () => {
   it("names each bar's values and rows, and says the range shown and the share missing", async () => {
     const el = await mountProfiles();
     const x = titles(el, "x");
-    expect(x[0]).toBe("5: 1 row");
+    expect(x[0]).toBe("5: 1 row (20%)");
     expect(x[1]).toBe("6: 0 rows");
-    expect(x[5]).toBe("10: 1 row");
-    expect(x[15]).toBe("20: 2 rows");
+    expect(x[5]).toBe("10: 1 row (20%)");
+    expect(x[15]).toBe("20: 2 rows (40%)");
+    expect(x[16]).toBe("Missing: 1 row (20%)");
     expect(caption(el, "x")).toBe("5 – 20 · 20% missing");
     // (The bars go up to the most rows, a few rows' still seen)
     expect(heights(el, "x")[15]).toBe(1);
     expect(heights(el, "x")[0]).toBe(0.5);
     expect(heights(el, "x")[1]).toBe(0);
+    expect(heights(el, "x")[16]).toBe(0.5);
     // (y's values, as its cells show them, most rows' first)
-    expect(titles(el, "y")).toEqual(["a: 3 rows", "b: 1 row", "c: 1 row"]);
+    expect(titles(el, "y")).toEqual(["a: 3 rows (60%)", "b: 1 row (20%)", "c: 1 row (20%)"]);
     expect(caption(el, "y")).toBe("3 values");
+  });
+
+  it("draws a histogram's bins side by side, its missing values' bar apart, marked under it", async () => {
+    const el = await mountProfiles();
+    const root = profile(header(el, "x")) as HTMLElement;
+    expect(root.querySelector("svg")?.getAttribute("viewBox")).toBe("0 0 1 1");
+    // (17.5 bars wide: 16 bins, half a bin, then the missing values' bar; each 80% of its slot)
+    const boxes = rects(el, "x").map((rect) => [Number(rect.getAttribute("x")) * 17.5, Number(rect.getAttribute("width")) * 17.5]);
+    expect(boxes[0]?.[0]).toBeCloseTo(0.1);
+    expect(boxes[15]?.[0]).toBeCloseTo(15.1);
+    expect(boxes[16]?.[0]).toBeCloseTo(16.6);
+    expect(boxes.every(([, width]) => Math.abs((width as number) - 0.8) < 1e-9)).toBe(true);
+    const mark = root.querySelector<HTMLElement>(".gt-i-profile-null");
+    expect(mark?.textContent).toBe("∅");
+    expect(mark?.getAttribute("aria-hidden")).toBe("true");
+    expect(parseFloat(mark?.style.left ?? "")).toBeCloseTo((17 / 17.5) * 100);
+    // (The caption keeps clear of it)
+    expect((root.querySelector(".gt-i-profile-text") as HTMLElement).style.paddingRight).toMatch(/^calc\(/);
+    expect(root.querySelector(".gt-i-profile-names")).toBeNull();
+    // Not without missing values
+    const full = await mountTable(GROUPED, { profiles: [{ column: "x", plot: "histogram", values: [5, 10, 20] }], queryRanks: { x: [2, 0, 1, 0, 2] } });
+    expect(rects(full, "x")).toHaveLength(16);
+    expect(profile(header(full, "x"))?.querySelector(".gt-i-profile-null")).toBeNull();
+  });
+
+  it("draws the most common values as a strip, each part as wide as its share of the column, with its name in it", async () => {
+    // (x's too, with its missing value)
+    const el = await mountTable(GROUPED, { profiles: [{ column: "x", plot: "top", values: null }, PROFILES[1] as ProfileSpec] });
+    const spans = (column: string) =>
+      rects(el, column).map((rect) => {
+        const x = Number(rect.getAttribute("x"));
+        return [x, x + Number(rect.getAttribute("width"))].map((end) => Math.round(end * 1000) / 1000);
+      });
+    // (A sliver apart)
+    expect(spans("y")).toEqual([
+      [0.004, 0.596],
+      [0.604, 0.796],
+      [0.804, 0.996],
+    ]);
+    expect(heights(el, "y")).toEqual([1, 1, 1]);
+    // (Each over a track of its own)
+    const tracks = profile(header(el, "y"))?.querySelectorAll("rect.gt-i-profile-track") ?? [];
+    expect(Array.from(tracks, (track) => [track.getAttribute("x"), track.getAttribute("height")])).toEqual(
+      rects(el, "y").map((rect) => [rect.getAttribute("x"), "1"]),
+    );
+    const names = (column: string) =>
+      Array.from(profile(header(el, column))?.querySelectorAll<HTMLElement>(".gt-i-profile-names > span") ?? [], (name) => [
+        name.textContent,
+        Math.round(parseFloat(name.style.left)),
+        Math.round(parseFloat(name.style.width)),
+      ]);
+    expect(names("y")).toEqual([
+      ["a", 0, 59],
+      ["b", 60, 19],
+      ["c", 80, 19],
+    ]);
+    expect(profile(header(el, "y"))?.querySelector(".gt-i-profile-names")?.getAttribute("aria-hidden")).toBe("true");
+    // x's 20, 5 and 10, then its missing value, red, marked "∅"
+    expect(titles(el, "x")).toEqual(["20: 2 rows (40%)", "5: 1 row (20%)", "10: 1 row (20%)", "Missing: 1 row (20%)"]);
+    expect(rects(el, "x")[3]?.classList.contains("gt-i-profile-missing")).toBe(true);
+    expect(names("x").map(([name]) => name)).toEqual(["20", "5", "10", "∅"]);
+    expect(profile(header(el, "x"))?.querySelector(".gt-i-profile-null")).toBeNull();
+    // A part is filled as high as its share of its rows the rows kept have
+    el.search = "a";
+    expect(heights(el, "y")).toEqual([1, 0, 0]);
+    expect(heights(el, "x")).toEqual([0.5, 1, 0, 1]);
+  });
+
+  it("leaves out a name that wouldn't fit in its part", async () => {
+    const el = await mountTable(GROUPED, { profiles: [{ column: "y", plot: "top", values: null }], queryRanks: { y: [0, 0, 0, 0, 1] } });
+    expect(heights(el, "y")).toHaveLength(2);
+    expect(Array.from(profile(header(el, "y"))?.querySelectorAll(".gt-i-profile-names > span") ?? [], (name) => name.textContent)).toEqual([
+      "b",
+      "a",
+    ]);
+  });
+
+  it("names a histogram's bins of times in a time zone by its clock, as its cells show them", async () => {
+    // (x's values, in Tokyo: midnight, 5am and 10am, written as the cells show them)
+    const zoned = ["2015-06-15T00:00:00+09:00", "2015-06-15T05:00:00+09:00", "2015-06-15T10:00:00+09:00"];
+    const el = await mountTable(GROUPED, { profiles: [{ column: "x", plot: "histogram", values: zoned }] });
+    const x = titles(el, "x");
+    expect(x).toHaveLength(21);
+    expect(x[0]).toBe("Jun 15, 2015, 12:00 AM – Jun 15, 2015, 12:30 AM: 1 row (20%)");
+    expect(x[19]).toBe("Jun 15, 2015, 9:30 AM – Jun 15, 2015, 10:00 AM: 2 rows (40%)");
   });
 
   it("counts the rows the search and filters keep, with the same bars", async () => {
@@ -8177,8 +8891,9 @@ describe("column profiles", () => {
     el.search = "a";
     // (Rows 1, 3 and 4: 5, a missing value and 20)
     expect(caption(el, "x")).toBe("5 – 20 · 33% missing");
-    expect(titles(el, "x")[15]).toBe("20: 1 row");
-    expect(heights(el, "x")).toHaveLength(16);
+    expect(titles(el, "x")[15]).toBe("20: 1 row (33%)");
+    expect(titles(el, "x")[16]).toBe("Missing: 1 row (33%)");
+    expect(heights(el, "x")).toHaveLength(17);
     expect(caption(el, "y")).toBe("1 value");
     expect(heights(el, "y")).toEqual([1, 0, 0]);
     el.search = "zzz";
@@ -8188,15 +8903,40 @@ describe("column profiles", () => {
     expect(caption(el, "y")).toBe("3 values");
   });
 
+  it("describes each profiled label by its dtype and summary, which a screen reader reads", async () => {
+    const el = await mountProfiles({ columns: { x: { dtype: "f64" } }, export: { formats: ["csv"] } });
+    const about = (column: string) => {
+      const th = header(el, column);
+      const found = el.ownerDocument.getElementById(th.getAttribute("aria-describedby") ?? "");
+      expect(found?.parentElement).toBe(th);
+      expect(found?.hidden).toBe(true);
+      return found?.textContent;
+    };
+    expect(about("x")).toBe("f64, 5 to 20, 20% missing");
+    expect(about("y")).toBe("3 values");
+    el.search = "zzz";
+    expect(about("x")).toBe("f64, No rows");
+    el.search = "a";
+    expect(about("y")).toBe("1 value");
+    // (Not part of the label's text)
+    expect(header(el, "x").getAttribute("aria-label")).toBe("x");
+    expect(el.toCSV().split("\r\n")[0]).toBe(",row,x,y");
+    // (And a dtype without a profile is described too)
+    const plain = await mountTable(GROUPED, { columns: { y: { dtype: "str" } } });
+    expect(plain.ownerDocument.getElementById(header(plain, "y").getAttribute("aria-describedby") ?? "")?.textContent).toBe("str");
+    expect(header(plain, "x").hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("counts again only when other rows are kept, not when the table is sorted or paged", async () => {
     const count = vi.spyOn(Profile.prototype, "count");
     const el = await mountProfiles({ pagination: { enabled: true } });
-    expect(count).toHaveBeenCalledTimes(2);
+    // (Each profile's whole column, then the rows kept)
+    expect(count).toHaveBeenCalledTimes(4);
     click(el, "x");
     el.page = 2;
-    expect(count).toHaveBeenCalledTimes(2);
-    el.search = "a";
     expect(count).toHaveBeenCalledTimes(4);
+    el.search = "a";
+    expect(count).toHaveBeenCalledTimes(6);
   });
 
   it("isn't part of a label's text, and doesn't sort the column when clicked", async () => {
@@ -8210,6 +8950,243 @@ describe("column profiles", () => {
     const el = await mountProfiles({ controls: { sorting: false } });
     expect(el.querySelector(".gt-i-head-controls")).toBeNull();
     expect(caption(el, "x")).toBe("5 – 20 · 20% missing");
+  });
+
+  // (The element, x's label and its plot (16 bins and the missing values' bar, in slots of 5px, the
+  // last half a slot apart), and the tooltip, where they are)
+  const place = (host: DOMRect, th: DOMRect) => {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return this.matches("gt-table")
+        ? host
+        : this.matches("th")
+          ? th
+          : this.matches("svg")
+            ? new DOMRect(th.x + 5, th.bottom - 30, 87.5, 20)
+            : this.matches(".gt-i-profile-tip")
+              ? new DOMRect(0, 0, 60, 30)
+              : new DOMRect();
+    });
+  };
+  const tipBox = (el: GtTable) => {
+    const tip = el.querySelector(":scope > .gt-i-profile-tip") as HTMLElement;
+    const lead = el.querySelector(":scope > .gt-i-profile-lead") as HTMLElement;
+    const { left, top, width, transform } = lead.style;
+    return { tip: [tip.style.left, tip.style.top], lead: { left, top, width, transform }, hidden: tip.hidden || lead.hidden };
+  };
+
+  it("shows the tooltip of the bar nearest the pointer, over the label, with a line down to the bar", async () => {
+    const el = await mountProfiles();
+    place(new DOMRect(0, 0, 400, 300), new DOMRect(100, 50, 100, 60));
+    const svg = profile(header(el, "x"))?.querySelector("svg") as SVGSVGElement;
+    // (Past the plot's end, the last bar's: the missing values')
+    pointer(svg, "pointermove", { clientX: 199 });
+    expect(shownTip(el)).toBe("Missing: 1 row (20%)");
+    // (Between it and the last bin, the nearer: 20, the bar of the most rows, its top at the plot's)
+    pointer(svg, "pointermove", { clientX: 186 });
+    expect(shownTip(el)).toBe("20: 2 rows (40%)");
+    expect(tipBox(el)).toEqual({
+      tip: ["152.5px", "14px"],
+      lead: { left: "182.5px", top: "44px", width: "36px", transform: `rotate(${Math.PI / 2}rad)` },
+      hidden: false,
+    });
+    expect(svg.querySelectorAll("rect")[15]?.classList.contains("gt-i-profile-on")).toBe(true);
+    expect(el.querySelector(".gt-i-profile-tip")?.getAttribute("aria-hidden")).toBe("true");
+    // (The mouse leaving, it goes)
+    pointer(profile(header(el, "x")) as HTMLElement, "pointerleave");
+    expect(shownTip(el)).toBeNull();
+    expect(tipBox(el).hidden).toBe(true);
+    expect(svg.querySelector(".gt-i-profile-on")).toBeNull();
+  });
+
+  it("keeps the tooltip within the element, the line going aslant, and under the label without room over it", async () => {
+    const el = await mountProfiles();
+    place(new DOMRect(150, 20, 250, 300), new DOMRect(100, 20, 100, 60));
+    const svg = profile(header(el, "x"))?.querySelector("svg") as SVGSVGElement;
+    pointer(svg, "pointermove", { clientX: 106 });
+    expect(shownTip(el)).toBe("5: 1 row (20%)");
+    const { tip, lead } = tipBox(el);
+    // (At the element's start, under the label; the line from near its corner up to the bar's foot)
+    expect(tip).toEqual(["0px", "66px"]);
+    expect([lead.left, lead.top]).toEqual(["6px", "66px"]);
+    const [dx, dy] = [107.5 - 156, 70 - 86];
+    expect(parseFloat(lead.width)).toBeCloseTo(Math.hypot(dx, dy), 4);
+    expect(lead.transform).toBe(`rotate(${Math.atan2(dy, dx)}rad)`);
+  });
+
+  it("shows a bar's tooltip as a finger slides along the profile, for a moment after it lifts", async () => {
+    const el = await mountProfiles();
+    vi.useFakeTimers();
+    try {
+      const root = profile(header(el, "x")) as HTMLElement;
+      const svg = root.querySelector("svg") as SVGSVGElement;
+      vi.spyOn(svg, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 175, 10));
+      pointer(svg, "pointerdown", { pointerType: "touch", clientX: 2 });
+      expect(shownTip(el)).toBe("5: 1 row (20%)");
+      pointer(svg, "pointermove", { pointerType: "touch", clientX: 55 });
+      expect(shownTip(el)).toBe("10: 1 row (20%)");
+      pointer(root, "pointerleave", { pointerType: "touch" });
+      vi.advanceTimersByTime(1000);
+      expect(shownTip(el)).toBe("10: 1 row (20%)");
+      vi.advanceTimersByTime(500);
+      expect(shownTip(el)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("hides the tooltip on Escape, a scroll, a press elsewhere, or new counts, and not over the caption", async () => {
+    const el = await mountProfiles();
+    const outside = document.body.appendChild(document.createElement("button"));
+    for (const away of [
+      () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })),
+      () => outside.dispatchEvent(new Event("scroll")),
+      () => pointer(outside, "pointerdown"),
+      () => (el.search = "a"),
+    ]) {
+      el.search = "";
+      expect(hover(el, "x", 0)).not.toBeNull();
+      away();
+      expect(shownTip(el)).toBeNull();
+    }
+    // (Nor a press on its own profile)
+    expect(hover(el, "x", 0)).not.toBeNull();
+    pointer(profile(header(el, "x")) as HTMLElement, "pointerdown", { clientX: 5 });
+    expect(shownTip(el)).not.toBeNull();
+    // (By the mouse, the caption has its own tooltip)
+    pointer(profile(header(el, "x"))?.querySelector(".gt-i-profile-text") as Element, "pointermove");
+    expect(shownTip(el)).toBeNull();
+  });
+
+  const view = (el: GtTable) => el.querySelector<HTMLElement>(":scope > .gt-i-profile-panel");
+  const texts = (root: Element | null | undefined, selector: string) =>
+    Array.from(root?.querySelectorAll(selector) ?? [], (part) => part.textContent);
+
+  it("opens a larger view of a histogram on a double click: its whole caption, and its plot with axes", async () => {
+    const el = await mountProfiles();
+    const root = profile(header(el, "x")) as HTMLElement;
+    root.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    const panel = view(el) as HTMLElement;
+    expect(panel.hidden).toBe(false);
+    expect(panel.getAttribute("role")).toBe("group");
+    expect(panel.getAttribute("aria-label")).toBe("Profile of x");
+    expect(root.getAttribute("aria-expanded")).toBe("true");
+    expect(root.getAttribute("aria-controls")).toBe(panel.id);
+    expect(panel.querySelector(".gt-i-filter-title")?.textContent).toBe("x");
+    expect(document.activeElement?.textContent).toBe("Close");
+    expect(panel.querySelector(".gt-i-profile-sum")?.textContent).toBe("5 rows · 5 – 20 · 20% missing");
+    // (The most rows a bar has, beside it, and the first and last bins' values under it)
+    expect(texts(panel, ".gt-i-profile-y > span")).toEqual(["2", "0"]);
+    expect(texts(panel, ".gt-i-profile-x > span")).toEqual(["5", "", "20"]);
+    const plot = panel.querySelector(".gt-i-profile-plot") as HTMLElement;
+    expect(plot.children).toHaveLength(16);
+    expect((plot.children[1] as HTMLElement).style.height).toBe("0px");
+    expect(plot.getAttribute("role")).toBe("img");
+    expect(plot.getAttribute("aria-label")).toBe("Histogram of x");
+    // (Its missing values' bar apart, after it, marked under it)
+    expect(panel.querySelector(".gt-i-profile-chart")?.classList.contains("gt-i-profile-apart")).toBe(true);
+    const apart = panel.querySelectorAll(".gt-i-profile-plot")[1] as HTMLElement;
+    expect(Array.from(apart.children, (bar) => bar.className)).toEqual(["gt-i-profile-missing"]);
+    expect(apart.hasAttribute("tabindex")).toBe(false);
+    expect(texts(panel, ".gt-i-profile-chart > .gt-i-profile-null")).toEqual(["∅"]);
+    // (Its bins, for assistive technology)
+    const bins = texts(panel, "ul.gt-i-hidden > li");
+    expect(bins).toHaveLength(17);
+    expect([bins[0], bins[15], bins[16]]).toEqual(["5: 1 row (20%)", "20: 2 rows (40%)", "Missing: 1 row (20%)"]);
+
+    // Its readout, of the bar the pointer is over, or the arrow keys move to
+    const readout = () => panel.querySelector(".gt-i-profile-read")?.textContent;
+    expect(readout()).toBe("");
+    vi.spyOn(plot, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 160, 100));
+    pointer(plot, "pointermove", { clientX: 52 });
+    expect(readout()).toBe("10: 1 row (20%)");
+    expect(plot.children[5]?.classList.contains("gt-i-profile-on")).toBe(true);
+    const key = (name: string) => {
+      const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+      plot.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(key("ArrowRight")).toBe(true);
+    expect(readout()).toBe("11: 0 rows");
+    key("End");
+    key("ArrowRight");
+    expect(readout()).toBe("Missing: 1 row (20%)");
+    key("ArrowLeft");
+    expect(readout()).toBe("20: 2 rows (40%)");
+    pointer(apart, "pointermove");
+    expect(readout()).toBe("Missing: 1 row (20%)");
+    expect(apart.firstElementChild?.classList.contains("gt-i-profile-on")).toBe(true);
+    key("Home");
+    key("ArrowLeft");
+    expect(readout()).toBe("5: 1 row (20%)");
+    expect(plot.children[5]?.classList.contains("gt-i-profile-on")).toBe(false);
+
+    // It's drawn again as the rows kept change, the plot keeping focus and its bar
+    plot.focus();
+    el.search = "a";
+    const again = panel.querySelector(".gt-i-profile-plot") as HTMLElement;
+    expect(document.activeElement).toBe(again);
+    expect(readout()).toBe("5: 1 row (33%)");
+    expect(panel.querySelector(".gt-i-profile-sum")?.textContent).toBe("3 rows · 5 – 20 · 33% missing");
+    el.search = "zzz";
+    expect(panel.querySelector(".gt-i-profile-sum")?.textContent).toBe("No rows");
+  });
+
+  it("opens a larger view of the most common values, with their bars and rows", async () => {
+    const el = await mountProfiles();
+    profile(header(el, "y"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    const panel = view(el);
+    expect(panel?.querySelector(".gt-i-profile-sum")?.textContent).toBe("5 rows · 3 values");
+    expect(texts(panel, ".gt-i-profile-rows > *")).toEqual(["a", "", "3 rows (60%)", "b", "", "1 row (20%)", "c", "", "1 row (20%)"]);
+    const meters = Array.from(panel?.querySelectorAll<HTMLElement>(".gt-i-profile-meter > i") ?? [], (bar) => bar.style.width);
+    expect(meters.map((width) => Math.round(parseFloat(width)))).toEqual([100, 33, 33]);
+    expect(panel?.querySelector(".gt-i-profile-plot")).toBeNull();
+  });
+
+  it("opens the larger view on Enter or a double tap, and closes it on Escape, its button, or a press elsewhere", async () => {
+    const el = await mountProfiles();
+    const root = profile(header(el, "x")) as HTMLElement;
+    const key = (target: Element, name: string) => target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true }));
+    root.focus();
+    key(root, "Enter");
+    expect(view(el)?.hidden).toBe(false);
+    key(document.activeElement as Element, "Escape");
+    expect(view(el)?.hidden).toBe(true);
+    expect(root.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(root);
+
+    key(root, " ");
+    expect(view(el)?.hidden).toBe(false);
+    (view(el)?.querySelector("button") as HTMLButtonElement).click();
+    expect(view(el)?.hidden).toBe(true);
+    expect(document.activeElement).toBe(root);
+
+    // (A tap doesn't, two do)
+    pointer(root, "pointerup", { pointerType: "touch", clientX: 10 });
+    expect(view(el)?.hidden).toBe(true);
+    pointer(root, "pointerup", { pointerType: "touch", clientX: 14 });
+    expect(view(el)?.hidden).toBe(false);
+    // (A press in it or on its profile keeps it; elsewhere, even another profile, closes it)
+    pointer(view(el) as HTMLElement, "pointerdown");
+    pointer(root, "pointerdown");
+    expect(view(el)?.hidden).toBe(false);
+    pointer(profile(header(el, "y")) as HTMLElement, "pointerdown");
+    expect(view(el)?.hidden).toBe(true);
+    // (Tab out of either end closes it, back to its profile)
+    key(root, "Enter");
+    const stops = Array.from(view(el)?.querySelectorAll<HTMLElement>("button, [tabindex]") ?? []);
+    expect(stops.map((stop) => stop.className)).toEqual(["gt-i-info-button", "gt-i-profile-plot"]);
+    stops[1]?.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    expect(view(el)?.hidden).toBe(true);
+    expect(document.activeElement).toBe(root);
+  });
+
+  it("closes the larger view as the table is made again, and names a label with a profile", async () => {
+    const el = await mountProfiles({ controls: { sorting: false } });
+    expect(header(el, "x").getAttribute("aria-label")).toBe("x");
+    profile(header(el, "x"))?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    expect(view(el)?.hidden).toBe(false);
+    el.remove();
+    expect(view(el)?.hidden).toBe(true);
   });
 });
 
@@ -8253,6 +9230,28 @@ describe("grouping rows", () => {
     expect(() => (el.groupBy = "row")).toThrow(RangeError);
   });
 
+  it("puts each group's heading among its cells' headers, as GT does a row group's", async () => {
+    const { el } = await mountGroup();
+    const trs = () => Array.from(el.querySelectorAll<HTMLTableRowElement>("tbody.gt_table_body > tr:not(.gt_group_heading_row)"));
+    // (Each row's x cell with its label as its header, as GT has it; its y cell without)
+    for (const tr of trs()) {
+      tr.querySelector("td")?.setAttribute("headers", "t-x");
+    }
+    const headers = (row: number) =>
+      Array.from(trs().find((tr) => el.bodyRow(tr) === row)?.querySelectorAll("td") ?? [], (td) => td.getAttribute("headers"));
+    el.groupBy = "y";
+    const ids = headings(el).map((tr) => tr.cells[0]?.id ?? "");
+    expect(ids.every((id) => /^gt-i-group-\d+$/.test(id))).toBe(true);
+    expect(new Set(ids).size).toBe(3);
+    expect(headers(1)).toEqual([`${ids[0]} t-x`, null]);
+    expect(headers(0)).toEqual([`${ids[1]} t-x`, null]);
+    // (The old group's gone)
+    el.groupBy = "x";
+    expect(headers(1)).toEqual([`${headings(el)[0]?.cells[0]?.id} t-x`, null]);
+    el.groupBy = null;
+    expect(headers(1)).toEqual(["t-x", null]);
+  });
+
   it("sorts the rows in their groups, and the groups as their column is sorted", async () => {
     const { el } = await mountGroup();
     el.groupBy = "y";
@@ -8264,6 +9263,24 @@ describe("grouping rows", () => {
     el.sort = [{ column: "x", descending: true }];
     // (The missing still last)
     expect(rows(el)).toEqual(["# 20 (2)", 0, 4, "# 10 (1)", 2, "# 5 (1)", 1, "# (Missing) (1)", 3]);
+  });
+
+  it("writes the code with the rows in the order of the groups", async () => {
+    const code: CodeSpec = {
+      backend: "pandas",
+      columns: { x: { dtype: "float", nullable: false, literals: null }, y: { dtype: "string", nullable: false, literals: null } },
+    };
+    const { el } = await mountGroup({ export: { formats: ["code"], code } });
+    const sorted = (names: string, ascending: string) =>
+      `df.sort_values([${names}], ascending=[${ascending}], na_position="last", kind="stable")\n`;
+    el.sort = [{ column: "x", descending: true }];
+    expect(el.toCode()).toBe(sorted('"x"', "False"));
+    el.groupBy = "y";
+    expect(el.toCode()).toBe(sorted('"y", "x"', "True, False"));
+    el.sort = [{ column: "y", descending: true }];
+    expect(el.toCode()).toBe(sorted('"y"', "False"));
+    el.groupBy = null;
+    expect(el.toCode()).toBe(sorted('"y"', "False"));
   });
 
   it("counts the rows that match, without the groups that have none, and a heading on each page", async () => {
@@ -8520,8 +9537,8 @@ describe("colors made again from the rows kept", () => {
   it("colors the rows a filter keeps", async () => {
     const el = await mountColored({}, { filters: [{ column: "y", type: "facet", values: ["a", "b", "c"] }] });
     el.filter = { and: [{ col: "y", op: "in", value: ["a", "c"] }] };
-    const grey = ramp(COLOR.palette)(1 / 3);
-    expect(colorsOf(el)).toEqual([FIRST, BLACK, [css(grey), css(textColor(grey, "apca"))], FIRST, WHITE]);
+    const gray = ramp(COLOR.palette)(1 / 3);
+    expect(colorsOf(el)).toEqual([FIRST, BLACK, [css(gray), css(textColor(gray, "apca"))], FIRST, WHITE]);
     el.filter = null;
     expect(colorsOf(el)).toEqual(BODY.map(() => FIRST));
   });
@@ -8763,6 +9780,102 @@ describe("a table shown as a widget", () => {
     expect(el.querySelector<GtTable>(TAG_NAME)?.state).toBe("static");
     expect(fake.saved).toEqual([]);
   });
+
+  describe("in kernel mode", () => {
+    type Ask = { type: "ask"; id: string; kind: string; query: PageQuery; column?: string };
+    const answer = (fake: ReturnType<typeof fakeModel>, content: unknown) => {
+      for (const callback of fake.callbacks.get("msg:custom") ?? []) {
+        (callback as (content: unknown) => void)(content);
+      }
+    };
+    const asks = (sent: unknown[]) => sent.filter((content): content is Ask => (content as Ask).type === "ask");
+
+    // The first page of a remote table, whose source is Python's
+    async function showKernel() {
+      const { html, spec } = gtTable([0, 1], { controls: { search: true }, pagination: { enabled: true } });
+      const remote = { ...spec, ranks: { row: [], x: [], y: [] }, remote: { count: 5, rows: [0, 1] } };
+      const fake = fakeModel({
+        _html: `<gt-table>${html}${specScript(remote)}</gt-table>`,
+        _view: null,
+        _rows: null,
+        _selection: [],
+        _kernel: true,
+        _nrows: 5,
+      });
+      const el = document.createElement("div");
+      document.body.append(el);
+      const cleanup = widget.render({ model: fake.model, el });
+      await tick();
+      return { ...fake, table: el.querySelector(TAG_NAME) as GtTable, cleanup };
+    }
+
+    it("asks Python for a page, and shows its answer", async () => {
+      const fake = await showKernel();
+      const { table, sent, state } = fake;
+      expect(table.source).toBeInstanceOf(KernelSource);
+      expect(state._rows).toBeNull();
+      table.page = 2;
+      const [ask] = asks(sent);
+      expect(ask).toMatchObject({ kind: "page", query: { start: 2, size: 2, sort: [] } });
+      expect(table.loading).toBe(true);
+      const { html } = gtTable([2, 3]);
+      const trs = (html.match(/<tbody class="gt_table_body">(.*)<\/tbody>/) as RegExpMatchArray)[1];
+      answer(fake, { type: "answer", id: ask?.id, answer: { count: 5, start: 2, rows: [2, 3], html: trs } });
+      await tick();
+      expect(visible(table)).toEqual([2, 3]);
+      expect(table.loading).toBe(false);
+      // (The rows aren't the model's: Python has them)
+      expect(state._rows).toBeNull();
+    });
+
+    it("stops listening for answers once it's taken down", async () => {
+      const fake = await showKernel();
+      fake.table.page = 2;
+      fake.cleanup();
+      expect(fake.callbacks.get("msg:custom")?.size ?? 0).toBe(0);
+    });
+  });
+
+  describe("KernelSource", () => {
+    function fakeKernel() {
+      const sent: { id: string; kind: string }[] = [];
+      const model = { send: (content: unknown) => sent.push(content as { id: string; kind: string }) } as unknown as Model;
+      return { sent, model };
+    }
+    const query = { search: "", hidden: [], filter: null, links: [] };
+
+    it("asks with an id of its own, and takes the answer with it", async () => {
+      const { sent, model } = fakeKernel();
+      const source = new KernelSource(model, 5);
+      const other = new KernelSource(model, 5);
+      const facet = source.facet(query, "y");
+      const rows = other.rows(query);
+      expect(sent.map((ask) => ask.kind)).toEqual(["facet", "rows"]);
+      expect(sent[0]?.id).not.toBe(sent[1]?.id);
+      // (Each source takes only its own answers)
+      for (const each of [source, other]) {
+        each.onMessage({ type: "answer", id: sent[1]?.id, answer: [1, 3] });
+        each.onMessage({ type: "answer", id: sent[0]?.id, answer: [[0, 2], [-1, 1]] });
+      }
+      expect(await facet).toEqual(new Map([[0, 2], [-1, 1]]));
+      const { matched, count } = await rows;
+      expect([Array.from(matched ?? []), count]).toEqual([[0, 1, 0, 1, 0], 2]);
+    });
+
+    it("fails with Python's error, and when it's closed", async () => {
+      const { sent, model } = fakeKernel();
+      const source = new KernelSource(model, 5);
+      const page = source.page({ ...query, sort: [], start: 0, size: 2 });
+      source.onMessage({ type: "answer", id: sent[0]?.id, error: "no such column" });
+      await expect(page).rejects.toThrow("no such column");
+      const later = source.rows(query);
+      source.close();
+      await expect(later).rejects.toThrow("gone");
+      // (Other messages are left alone)
+      source.onMessage({ type: "change" });
+      source.onMessage(null);
+    });
+  });
 });
 
 describe("tables in a Shiny app", () => {
@@ -8910,5 +10023,1112 @@ describe("tables in a Shiny app", () => {
     stop();
     click(tableOf("out"), "x");
     expect(inputs.out_view).toEqual(VIEW);
+  });
+
+  describe("in kernel mode", () => {
+    type Request = { method: string; args: unknown[]; onSuccess: (value: unknown) => void; onError: (err: string) => void };
+
+    // Shiny, with the requests made of the server
+    function fakeServer() {
+      const fake = fakeShiny();
+      const requests: Request[] = [];
+      fake.shiny.shinyapp = {
+        makeRequest: (method, args, onSuccess, onError) => requests.push({ method, args, onSuccess, onError }),
+      };
+      return { ...fake, requests };
+    }
+
+    // An output with the first page of a table whose rows are the server's
+    const served = (id: string) => {
+      const { html, spec } = gtTable([0, 1], { controls: { search: true }, pagination: { enabled: true } });
+      const remote = { ...spec, ranks: { row: [], x: [], y: [] }, remote: { count: 5, rows: [0, 1] } };
+      return `<div class="shiny-html-output" id="${id}"><gt-table data-gti-server="5">${html}${specScript(remote)}</gt-table></div>`;
+    };
+    const trsOf = (rows: number[]) => (gtTable(rows).html.match(/<tbody class="gt_table_body">(.*)<\/tbody>/) as RegExpMatchArray)[1];
+
+    it("asks the output's handler for a page, and shows its answer", async () => {
+      await mount(served("out"));
+      const { shiny, requests } = fakeServer();
+      start(shiny);
+      const table = tableOf("out");
+      expect(table.source).toBeInstanceOf(ShinySource);
+      // (The first page, asked for again with the new source)
+      requests.splice(0).forEach((request) => request.onSuccess({ count: 5, start: 0, rows: [0, 1], html: trsOf([0, 1]) }));
+      await tick();
+      table.page = 2;
+      const [request] = requests;
+      expect(request?.method).toBe("out_gti");
+      expect(request?.args).toEqual([{ kind: "page", query: expect.objectContaining({ start: 2, size: 2, sort: [] }) }]);
+      expect(table.loading).toBe(true);
+      request?.onSuccess({ count: 5, start: 2, rows: [2, 3], html: trsOf([2, 3]) });
+      await tick();
+      expect(visible(table)).toEqual([2, 3]);
+      expect(table.loading).toBe(false);
+    });
+
+    it("gives its view as its rows input, for the server to find them", async () => {
+      await mount(served("out"));
+      const { shiny, inputs, names, requests } = fakeServer();
+      start(shiny);
+      expect(names).toContain(`out_rows:${SHINY_ROWS_TYPE}`);
+      expect(inputs.out_rows).toEqual({ filter: null, sort: [], search: "", hidden: [] });
+      requests.splice(0).forEach((request) => request.onSuccess({ count: 5, start: 0, rows: [0, 1], html: trsOf([0, 1]) }));
+      await tick();
+      click(tableOf("out"), "x");
+      requests.splice(0).forEach((request) => request.onSuccess({ count: 5, start: 0, rows: [1, 2], html: trsOf([1, 2]) }));
+      await tick();
+      expect(inputs.out_rows).toEqual({ filter: null, sort: [{ column: "x", descending: false }], search: "", hidden: [] });
+    });
+
+    it("fails with the server's error, or without Shiny's requests", async () => {
+      const { shiny, requests } = fakeServer();
+      const source = new ShinySource(shiny, "out_gti", 5);
+      const query = { search: "", hidden: [], filter: null, links: [] };
+      const facet = source.facet(query, "y");
+      requests[0]?.onError("no such column");
+      await expect(facet).rejects.toThrow("no such column");
+      const rows = source.rows(query);
+      requests[1]?.onSuccess([1, 3]);
+      const { matched, count } = await rows;
+      expect([Array.from(matched ?? []), count]).toEqual([[0, 1, 0, 1, 0], 2]);
+      const alone = new ShinySource(fakeShiny().shiny, "out_gti", 5);
+      await expect(alone.rows(query)).rejects.toThrow("Shiny");
+    });
+  });
+});
+
+describe("a table in a Streamlit app", () => {
+  const FACET: FilterSpec = { column: "y", type: "facet", values: ["a", "b", "c"] };
+  const VIEW: HostView = {
+    filter: null,
+    sort: [],
+    search: "",
+    page: 1,
+    page_size: null,
+    hidden: [],
+    group_by: null,
+  };
+  type Value = { token: number; report: string; state: { view: HostView; rows: number[] | null; selection: number[] } | null; asks: { id: string; kind: string }[] };
+
+  const element = (body: BodyRow[] = [0, 1, 2, 3, 4], options: TableOptions = {}) => {
+    const { html, spec } = gtTable(body, { controls: { search: true, selection: "multiple" }, filters: [FACET], ...options });
+    return `<gt-table>${html}${specScript(spec)}</gt-table>`;
+  };
+  const dataOf = (data: Partial<StreamlitData> = {}): StreamlitData => ({
+    html: element(),
+    token: 1,
+    kernel: false,
+    nrows: 5,
+    report: true,
+    view: null,
+    selection: null,
+    known: null,
+    update: null,
+    answers: null,
+    ...data,
+  });
+
+  // A component's element, run as Streamlit runs it: the component's function called with each
+  // run's data, and the state values it sets
+  function fakeApp() {
+    const root = document.createElement("div");
+    document.body.append(root);
+    const values: Value[] = [];
+    let cleanup = () => {};
+    const run = async (data: Partial<StreamlitData> = {}) => {
+      cleanup = renderStreamlit({ data: dataOf(data), parentElement: root, setStateValue: (_, value) => values.push(value as Value) });
+      await tick();
+    };
+    const table = () => root.querySelector(TAG_NAME) as GtTable;
+    return { root, values, run, table, cleanup: () => cleanup() };
+  }
+
+  it("reports the table's state once it's hydrated, and each change the reader makes", async () => {
+    const { values, run, table } = fakeApp();
+    await run();
+    expect(table().state).toBe("ready");
+    expect(values).toHaveLength(1);
+    expect(values[0]).toMatchObject({ token: 1, state: { view: VIEW, rows: [0, 1, 2, 3, 4], selection: [] }, asks: [] });
+    click(table(), "x");
+    await tick();
+    expect(values).toHaveLength(2);
+    expect(values[1]?.state?.rows).toEqual([1, 2, 0, 4, 3]);
+    expect(values[1]?.report).not.toBe(values[0]?.report);
+    // (Two changes made at once are reported together)
+    click(table(), "x");
+    click(table(), "x");
+    await tick();
+    expect(values).toHaveLength(3);
+  });
+
+  it("doesn't report what Python has, nor again what it reported while Python has the same", async () => {
+    const app = fakeApp();
+    await app.run();
+    const [first] = app.values;
+    // (Python's run, with what was reported)
+    await app.run({ known: first?.state });
+    await app.run({ known: first?.state });
+    expect(app.values).toHaveLength(1);
+    // (Nor with Python a run behind)
+    click(app.table(), "x");
+    await tick();
+    await app.run({ known: first?.state });
+    expect(app.values).toHaveLength(2);
+  });
+
+  it("reports nothing of a table whose changes are ignored", async () => {
+    const app = fakeApp();
+    await app.run({ report: false });
+    click(app.table(), "x");
+    await tick();
+    expect(app.values).toEqual([]);
+  });
+
+  it("starts with Python's view and selection", async () => {
+    const app = fakeApp();
+    await app.run({ view: { search: "20", sort: [{ column: "x", descending: true }] }, selection: [4] });
+    const table = app.table();
+    expect([table.search, table.sort, table.selection]).toEqual(["20", [{ column: "x", descending: true }], [4]]);
+    expect(app.values[0]?.state?.rows).toEqual([0, 4]);
+  });
+
+  it("sets Python's change on the table once, by its number", async () => {
+    const app = fakeApp();
+    await app.run();
+    const update = { nonce: 1, view: { search: "20" }, selection: [4] };
+    await app.run({ update });
+    const table = app.table();
+    expect([table.search, table.selection]).toEqual(["20", [4]]);
+    expect(app.values[1]?.state).toMatchObject({ view: { search: "20" }, rows: [0, 4], selection: [4] });
+    // (Given again, with the next run, it isn't set again)
+    table.search = "";
+    await tick();
+    await app.run({ update, known: app.values[2]?.state });
+    expect(table.search).toBe("");
+    await app.run({ update: { nonce: 2, view: { search: "10" } } });
+    expect(table.search).toBe("10");
+  });
+
+  it("shows a new table for a new element, or a new token, and takes it down", async () => {
+    const app = fakeApp();
+    await app.run();
+    const first = app.table();
+    await app.run();
+    expect(app.table()).toBe(first);
+    await app.run({ token: 2 });
+    const second = app.table();
+    expect(second).not.toBe(first);
+    expect(first.isConnected).toBe(false);
+    expect(app.values[app.values.length - 1]?.token).toBe(2);
+    await app.run({ token: 2, html: element([0, 1]) });
+    expect(app.table()).not.toBe(second);
+    expect(app.root.querySelectorAll(TAG_NAME)).toHaveLength(1);
+    app.cleanup();
+    expect(app.root.querySelector(TAG_NAME)).toBeNull();
+  });
+
+  describe("in kernel mode", () => {
+    // The first page of a remote table, whose rows are Python's
+    const remote = () => {
+      const { html, spec } = gtTable([0, 1], { controls: { search: true }, pagination: { enabled: true } });
+      const served = { ...spec, ranks: { row: [], x: [], y: [] }, remote: { count: 5, rows: [0, 1] } };
+      return `<gt-table>${html}${specScript(served)}</gt-table>`;
+    };
+    const trsOf = (rows: number[]) => (gtTable(rows).html.match(/<tbody class="gt_table_body">(.*)<\/tbody>/) as RegExpMatchArray)[1];
+    const page = (rows: number[]) => ({ answer: { count: 5, start: rows[0], rows, html: trsOf(rows) } });
+
+    it("asks for pages in its state, and shows the answers in the data", async () => {
+      const app = fakeApp();
+      await app.run({ html: remote(), kernel: true });
+      const table = app.table();
+      expect(table.source).toBeInstanceOf(StreamlitSource);
+      // (Its first ask, made as it's shown, is sent)
+      const first = app.values[app.values.length - 1];
+      expect(first?.asks).toHaveLength(1);
+      expect(first?.state?.rows).toBeNull();
+      await app.run({ html: remote(), kernel: true, answers: { [first?.asks[0]?.id as string]: page([0, 1]) } });
+      table.page = 2;
+      await tick();
+      const asks = app.values[app.values.length - 1]?.asks ?? [];
+      expect(asks).toEqual([expect.objectContaining({ kind: "page", query: expect.objectContaining({ start: 2, size: 2 }) })]);
+      expect(table.loading).toBe(true);
+      await app.run({ html: remote(), kernel: true, answers: { [asks[0]?.id as string]: page([2, 3]) } });
+      await tick();
+      expect(visible(table)).toEqual([2, 3]);
+      expect(table.loading).toBe(false);
+    });
+  });
+
+  describe("StreamlitSource", () => {
+    const query = { search: "", hidden: [], filter: null, links: [] };
+
+    it("asks with ids of its own, and takes the answers to them", async () => {
+      const sends: number[] = [];
+      const source = new StreamlitSource(5, () => sends.push(source.asks.length));
+      const other = new StreamlitSource(5, () => {});
+      const facet = source.facet(query, "y");
+      const rows = source.rows(query);
+      const elsewhere = other.rows(query);
+      expect(sends).toEqual([1, 2]);
+      const [one, two] = source.asks;
+      expect([one?.kind, two?.kind]).toEqual(["facet", "rows"]);
+      expect(one?.id).not.toBe(two?.id);
+      expect(other.asks[0]?.id).not.toBe(two?.id);
+      source.answer({ [two?.id as string]: { answer: [1, 3] } });
+      expect(source.asks).toEqual([one]);
+      const { matched, count } = await rows;
+      expect([Array.from(matched ?? []), count]).toEqual([[0, 1, 0, 1, 0], 2]);
+      source.answer({ [one?.id as string]: { error: "no such column" } });
+      await expect(facet).rejects.toThrow("no such column");
+      other.close();
+      await expect(elsewhere).rejects.toThrow("gone");
+      expect(other.asks).toEqual([]);
+    });
+  });
+});
+
+describe("a source that answers later", () => {
+  const FLAT: BodyRow[] = [0, 1, 2, 3, 4];
+  const FACET: FilterSpec = { column: "y", type: "facet", values: ["a", "b", "c"] };
+
+  // A source that gives another's answers (or fails) only when told to, keeping what it's asked
+  class SlowSource implements DataSource {
+    asked: { query: RowQuery; answer: () => void; fail: (err: unknown) => void }[] = [];
+    facets: { query: RowQuery; column: string; answer: () => void }[] = [];
+
+    constructor(private readonly inner: DataSource) {}
+
+    rows(query: RowQuery): Promise<RowAnswer> {
+      return new Promise((resolve, reject) => {
+        this.asked.push({ query, answer: () => resolve(this.inner.rows(query) as RowAnswer), fail: reject });
+      });
+    }
+
+    facet(query: RowQuery, column: string): Promise<FacetCounts> {
+      return new Promise((resolve) => {
+        this.facets.push({ query, column, answer: () => resolve(this.inner.facet(query, column) as FacetCounts) });
+      });
+    }
+  }
+
+  // A table with a search box and a facet on `y`, its own source made slow
+  async function mountSlow(options: TableOptions = {}) {
+    const el = await mountTable(FLAT, { controls: { search: true }, filters: [FACET], ...options });
+    const slow = new SlowSource(el.source as DataSource);
+    el.source = slow;
+    const events: string[] = [];
+    el.addEventListener(SEARCH_EVENT, (event) => {
+      const { search, count } = (event as CustomEvent<SearchEventDetail>).detail;
+      events.push(`search ${search}: ${count}`);
+    });
+    el.addEventListener(FILTER_EVENT, (event) => events.push(`filter: ${(event as CustomEvent<FilterEventDetail>).detail.count}`));
+    el.addEventListener(VIEW_EVENT, (event) => events.push(`view ${(event as CustomEvent<ViewEventDetail>).detail.search}`));
+    el.addEventListener(PAGE_EVENT, (event) => events.push(`pages: ${(event as CustomEvent<PageEventDetail>).detail.pageCount}`));
+    return { el, slow, events };
+  }
+
+  const searchFor = (el: GtTable, value: string) => {
+    const input = searchBox(el) as HTMLInputElement;
+    input.value = value;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+  };
+
+  it("is the table's own once hydrated, unless one is set", async () => {
+    expect((document.createElement(TAG_NAME) as GtTable).source).toBeNull();
+    const el = await mountTable(FLAT);
+    const own = el.source;
+    expect(own).not.toBeNull();
+    const other: DataSource = { rows: () => ({ matched: null, count: 5 }), facet: () => new Map() };
+    el.source = other;
+    expect(el.source).toBe(other);
+    el.source = null;
+    expect(el.source).toBe(own);
+  });
+
+  it("isn't asked for the rows without a search, filters or linked selections", async () => {
+    const { el, slow } = await mountSlow();
+    el.sort = [{ column: "x", descending: true }];
+    el.search = "  ";
+    expect(slow.asked).toEqual([]);
+    expect(el.loading).toBe(false);
+  });
+
+  it("keeps the rows shown until its answer comes, then shows them", async () => {
+    const { el, slow } = await mountSlow();
+    el.search = "20";
+    expect(slow.asked.map((ask) => ask.query)).toEqual([{ search: "20", hidden: [], filter: null, links: [] }]);
+    expect(el.loading).toBe(true);
+    expect(el.getAttribute("aria-busy")).toBe("true");
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4]);
+    expect(el.rows).toEqual([0, 1, 2, 3, 4]);
+    // (A sort waits for the rows, too)
+    el.sort = [{ column: "x", descending: false }];
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4]);
+
+    slow.asked[0]?.answer();
+    await tick();
+    expect(el.loading).toBe(false);
+    expect(el.hasAttribute("aria-busy")).toBe(false);
+    expect(visible(el)).toEqual([0, 4]);
+    expect(el.rows).toEqual([0, 4]);
+    expect(el.pageCount).toBe(1);
+  });
+
+  it("drops an answer to rows asked for again since", async () => {
+    const { el, slow } = await mountSlow();
+    el.search = "20";
+    el.search = "a";
+    // (The later answer first: the earlier one then changes nothing)
+    slow.asked[1]?.answer();
+    await tick();
+    expect(visible(el)).toEqual([1, 3, 4]);
+    slow.asked[0]?.answer();
+    await tick();
+    expect(visible(el)).toEqual([1, 3, 4]);
+
+    // (The earlier answer first: the table waits for the later one)
+    el.search = "20";
+    el.search = "10";
+    slow.asked[2]?.answer();
+    await tick();
+    expect(el.loading).toBe(true);
+    expect(visible(el)).toEqual([1, 3, 4]);
+    slow.asked[3]?.answer();
+    await tick();
+    expect(el.loading).toBe(false);
+    expect(visible(el)).toEqual([2]);
+  });
+
+  it("gives a change's events and says what's shown once its rows come, with their count", async () => {
+    const { el, slow, events } = await mountSlow({ pagination: { enabled: true } });
+    searchFor(el, "a");
+    expect(events).toEqual([]);
+    slow.asked[0]?.answer();
+    await tick();
+    expect(events).toEqual(["search a: 3", "view a"]);
+    expect(live(el)).toBe("Showing 3 of 5 rows");
+    expect(el.pageCount).toBe(2);
+
+    // (Each change's, once the last rows asked for come)
+    searchFor(el, "20");
+    searchFor(el, "row");
+    slow.asked[2]?.answer();
+    await tick();
+    expect(events.slice(2)).toEqual(["search 20: 5", "view row", "search row: 5", "view row"]);
+  });
+
+  it("gives a filter's events once its rows come", async () => {
+    const { el, slow, events } = await mountSlow({ controls: { bar: true } });
+    (header(el, "y").querySelector(".gt-i-filter-button") as HTMLButtonElement).click();
+    slow.facets[0]?.answer();
+    await tick();
+    el.querySelectorAll<HTMLInputElement>(".gt-i-filter-option input")[2]?.click();
+    expect(events).toEqual([]);
+    expect(slow.asked[0]?.query.filter).toEqual({ and: [{ col: "y", op: "in", value: ["c"] }] });
+    slow.asked[0]?.answer();
+    await tick();
+    expect(events).toEqual(["filter: 1", "view "]);
+    expect(live(el)).toBe("Showing 1 of 5 rows");
+    expect(visible(el)).toEqual([2]);
+  });
+
+  it("notes a change to undo at once, though its event waits", async () => {
+    const { el, slow, events } = await mountSlow({
+      viewState: { url: false, storage: false, key: null, undo: true },
+      controls: { bar: true, search: true },
+    });
+    const barButton = (name: string) => el.querySelector(`.gt-i-bar [data-gti-bar="${name}"]`) as HTMLButtonElement;
+    barButton("search").click();
+    searchFor(el, "a");
+    expect(barButton("undo").getAttribute("aria-disabled")).toBe("false");
+    expect(events).toEqual([]);
+    slow.asked[0]?.answer();
+    await tick();
+    expect(events).toEqual(["search a: 3", "view a"]);
+    expect(visible(el)).toEqual([1, 3, 4]);
+    barButton("undo").click();
+    expect(el.search).toBe("");
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4]);
+  });
+
+  it("counts a facet's values when its answer comes, if the panel's still open", async () => {
+    const { el, slow } = await mountSlow({ controls: { bar: true, search: true } });
+    const counts = () => Array.from(el.querySelectorAll(".gt-i-filter-option .gt-i-filter-count"), (count) => count.textContent);
+    const filterButton = header(el, "y").querySelector(".gt-i-filter-button") as HTMLButtonElement;
+    filterButton.click();
+    expect(slow.facets.map((ask) => ask.column)).toEqual(["y"]);
+    slow.facets[0]?.answer();
+    await tick();
+    expect(counts()).toEqual(["3", "1", "1"]);
+
+    // (Within the search, once its rows come)
+    el.search = "20";
+    slow.asked[0]?.answer();
+    await tick();
+    expect(slow.facets[1]?.query).toEqual({ search: "20", hidden: [], filter: null, links: [] });
+    expect(counts()).toEqual(["3", "1", "1"]);
+    slow.facets[1]?.answer();
+    await tick();
+    expect(counts()).toEqual(["1", "1", "0"]);
+
+    // (An answer for a panel since closed changes nothing)
+    el.search = "";
+    filterButton.click();
+    slow.facets[2]?.answer();
+    await tick();
+    expect(counts()).toEqual(["1", "1", "0"]);
+  });
+
+  it("warns of rows that couldn't be had, keeping those shown", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { el, slow, events } = await mountSlow();
+    searchFor(el, "a");
+    const err = new Error("no server");
+    slow.asked[0]?.fail(err);
+    await tick();
+    expect(warn).toHaveBeenCalledWith("<gt-table>: the rows couldn't be had:", err);
+    expect(el.loading).toBe(false);
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4]);
+    expect(events).toEqual(["search a: 5", "view a"]);
+  });
+
+  it("asks again when it's set", async () => {
+    const el = await mountTable(FLAT, { controls: { search: true } });
+    el.search = "a";
+    expect(visible(el)).toEqual([1, 3, 4]);
+    el.source = { rows: () => ({ matched: Uint8Array.from([0, 0, 1, 0, 0]), count: 1 }), facet: () => new Map() };
+    expect(visible(el)).toEqual([2]);
+    el.source = null;
+    expect(visible(el)).toEqual([1, 3, 4]);
+  });
+
+  it("is asked for the rows of a search set before hydration, the rows shown staying till then", async () => {
+    const answers: (() => void)[] = [];
+    const el = document.createElement(TAG_NAME) as GtTable;
+    el.search = "20";
+    el.source = {
+      rows: () => new Promise((resolve) => answers.push(() => resolve({ matched: Uint8Array.from([1, 0, 0, 0, 1]), count: 2 }))),
+      facet: () => new Map(),
+    };
+    const { html, spec } = gtTable(FLAT, { controls: { search: true } });
+    el.innerHTML = `${html}${specScript(spec)}`;
+    document.body.append(el);
+    await tick();
+    expect(el.state).toBe("ready");
+    expect(el.loading).toBe(true);
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4]);
+    answers[0]?.();
+    await tick();
+    expect(visible(el)).toEqual([0, 4]);
+  });
+
+  it("drops an answer that comes after the table's spec is gone", async () => {
+    const { el, slow } = await mountSlow();
+    el.search = "20";
+    el.remove();
+    await tick();
+    slow.asked[0]?.answer();
+    await tick();
+    expect(el.loading).toBe(false);
+  });
+});
+
+describe("a remote table", () => {
+  const FACET: FilterSpec = { column: "y", type: "facet", values: ["a", "b", "c"], missing: [], labels: ["A", "B", "C"] };
+
+  // The rows' HTML, as the table's own
+  const trsOf = (rows: number[]) => {
+    const { html } = gtTable(rows);
+    return (html.match(/<tbody class="gt_table_body">(.*)<\/tbody>/) as RegExpMatchArray)[1] as string;
+  };
+
+  // A source with every row, which gives the page a query asks for (searching `y`), as Python does
+  function pageOf(query: PageQuery): PageAnswer {
+    const kept = [0, 1, 2, 3, 4].filter((row) => (Y[row] as string).includes(query.search));
+    const rank = (column: string, row: number) => RANKS[column as keyof typeof RANKS][row] ?? null;
+    kept.sort((a, b) => {
+      for (const { column, descending } of query.sort) {
+        const [ra, rb] = [rank(column, a), rank(column, b)];
+        if (ra !== rb) {
+          return ra === null ? 1 : rb === null ? -1 : (ra - rb) * (descending ? -1 : 1);
+        }
+      }
+      return a - b;
+    });
+    const size = query.size ?? kept.length;
+    const start = query.start >= kept.length ? Math.max(0, Math.floor((kept.length - 1) / size) * size) : query.start;
+    const rows = kept.slice(start, start + size);
+    return { count: kept.length, start, rows, html: trsOf(rows) };
+  }
+
+  // The first page of the author's view, with a source that answers at once (or with `slow`, when told to)
+  async function mountRemote(slow = false) {
+    const { html, spec } = gtTable([0, 1], { controls: { search: true, bar: true }, pagination: { enabled: true }, filters: [FACET] });
+    const remoteSpec = { ...spec, ranks: { row: [], x: [], y: [] }, remote: { count: 5, rows: [0, 1] } };
+    const asked: PageQuery[] = [];
+    const answers: (() => void)[] = [];
+    const facets: string[] = [];
+    const el = document.createElement(TAG_NAME) as GtTable;
+    el.source = {
+      rows: () => ({ matched: null, count: 5 }),
+      facet: (_, column) => {
+        facets.push(column);
+        return new Map([[0, 3], [1, 1], [2, 1]]);
+      },
+      page: (query) => {
+        asked.push(query);
+        if (!slow) {
+          return pageOf(query);
+        }
+        return new Promise((resolve) => answers.push(() => resolve(pageOf(query))));
+      },
+    };
+    el.innerHTML = `${html}${specScript(remoteSpec)}`;
+    document.body.append(el);
+    await tick();
+    return { el, asked, answers, facets };
+  }
+
+  it("shows its first page, without asking for it", async () => {
+    const { el, asked } = await mountRemote();
+    expect(el.state).toBe("ready");
+    expect(asked).toEqual([]);
+    expect(visible(el)).toEqual([0, 1]);
+    expect(el.rows).toEqual([0, 1]);
+    expect(el.pageCount).toBe(3);
+  });
+
+  it("asks for the page a drag along its readout goes to once let go, not as it goes", async () => {
+    const { el, asked } = await mountRemote();
+    const readout = el.querySelector(".gt-i-readout") as HTMLElement;
+    const drag = (type: string, clientX: number) =>
+      readout.dispatchEvent(new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 1, pointerType: "mouse", clientX }));
+    drag("pointerdown", 0);
+    drag("pointermove", 100);
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(asked).toEqual([]);
+    expect(el.page).toBe(1);
+    drag("pointerup", 100);
+    expect(asked).toMatchObject([{ start: 4, size: 2 }]);
+    expect(visible(el)).toEqual([4]);
+  });
+
+  it("asks for each page, and shows it, keeping the rows it has", async () => {
+    const { el, asked } = await mountRemote();
+    el.page = 2;
+    expect(asked).toEqual([{ search: "", hidden: [], filter: null, links: [], sort: [], start: 2, size: 2 }]);
+    expect(visible(el)).toEqual([2, 3]);
+    expect(el.rows).toEqual([2, 3]);
+    el.page = 1;
+    expect(visible(el)).toEqual([0, 1]);
+    // (Each row once in the body)
+    expect(shown(el).sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it("asks for the sorted rows, and shows them in order", async () => {
+    const { el, asked } = await mountRemote();
+    click(el, "x");
+    expect(asked[asked.length - 1]?.sort).toEqual([{ column: "x", descending: false }]);
+    expect(visible(el)).toEqual([1, 2]);
+    el.page = 3;
+    expect(visible(el)).toEqual([3]);
+  });
+
+  it("asks for a search's rows, and pages them as the source counts them", async () => {
+    const { el, asked } = await mountRemote();
+    el.page = 3;
+    el.search = "a";
+    expect(asked[asked.length - 1]).toMatchObject({ search: "a", start: 0 });
+    expect(visible(el)).toEqual([1, 3]);
+    expect(el.pageCount).toBe(2);
+  });
+
+  it("takes the page the source gives, as when the one asked for is past the end", async () => {
+    const { el } = await mountRemote();
+    el.page = 3;
+    el.sort = [{ column: "y", descending: false }];
+    expect(el.page).toBe(1);
+    el.search = "c";
+    expect(visible(el)).toEqual([2]);
+    expect(el.page).toBe(1);
+  });
+
+  it("keeps its rows shown till a page comes", async () => {
+    const { el, asked, answers } = await mountRemote(true);
+    el.page = 2;
+    expect(el.loading).toBe(true);
+    expect(visible(el)).toEqual([0, 1]);
+    // (A page asked for again since: the first answer changes nothing)
+    el.page = 3;
+    expect(asked.map((query) => query.start)).toEqual([2, 4]);
+    answers[1]?.();
+    await tick();
+    expect(visible(el)).toEqual([4]);
+    answers[0]?.();
+    await tick();
+    expect(visible(el)).toEqual([4]);
+    expect(el.loading).toBe(false);
+  });
+
+  it("warns of a page that couldn't be had, keeping the rows shown", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { el } = await mountRemote();
+    const err = new Error("no kernel");
+    el.source = { rows: () => ({ matched: null, count: 5 }), facet: () => new Map(), page: () => Promise.reject(err) };
+    el.page = 2;
+    await tick();
+    expect(warn).toHaveBeenCalledWith("<gt-table>: the page couldn't be had:", err);
+    expect(el.loading).toBe(false);
+    expect(visible(el)).toEqual([0, 1]);
+  });
+
+  it("names a facet's values by their labels, counted by the source", async () => {
+    const { el, facets } = await mountRemote();
+    (header(el, "y").querySelector(".gt-i-filter-button") as HTMLButtonElement).click();
+    expect(facets).toEqual(["y"]);
+    const names = Array.from(el.querySelectorAll(".gt-i-filter-option"), (option) => option.textContent);
+    expect(names).toEqual(["A3", "B1", "C1"]);
+  });
+});
+
+describe("a table in a Panel app", () => {
+  const VIEW: WidgetView = {
+    filter: null,
+    sort: [],
+    search: "",
+    page: 1,
+    page_size: null,
+    hidden: [],
+    group_by: null,
+  };
+
+  // Panel's proxy of a component's model: its parameters, each synced as it's set (and its
+  // "change:" callbacks called), its messages, and its views' lifecycle
+  function fakeProxy(state: Record<string, unknown>) {
+    const callbacks = new Map<string, Set<(content?: unknown) => void>>();
+    const assigned: Record<string, unknown>[] = [];
+    const sent: unknown[] = [];
+    const fire = (event: string, content?: unknown) => {
+      for (const callback of [...(callbacks.get(event) ?? [])]) {
+        callback(content);
+      }
+    };
+    const methods = {
+      send_msg: (content: unknown) => sent.push(content),
+      on: (event: string, callback: (content?: unknown) => void) => {
+        callbacks.set(event, (callbacks.get(event) ?? new Set()).add(callback));
+      },
+      off: (event: string, callback: (content?: unknown) => void) => {
+        callbacks.get(event)?.delete(callback);
+      },
+    };
+    const model = new Proxy(state, {
+      get: (target, name: string) => (name in methods ? methods[name as keyof typeof methods] : target[name]),
+      set: (target, name: string, value) => {
+        target[name] = value;
+        assigned.push({ [name]: value });
+        fire(`change:${name}`);
+        return true;
+      },
+    }) as PanelModel;
+    // (As from Python: set, then their callbacks called)
+    const update = (changed: Record<string, unknown>) => {
+      Object.assign(state, changed);
+      for (const name of Object.keys(changed)) {
+        fire(`change:${name}`);
+      }
+    };
+    return { model, state, assigned, sent, update, fire, callbacks };
+  }
+
+  // (Python's first update: the state before the reader changes it)
+  const FIRST = { _view: null, _rows: null, _selection: [], n: 0 };
+
+  async function show(state: Record<string, unknown> = {}, views = 1) {
+    const facet: FilterSpec = { column: "y", type: "facet", values: ["a", "b", "c"] };
+    const { html, spec } = gtTable([0, 1, 2, 3, 4], {
+      controls: { search: true, selection: "multiple" },
+      filters: [facet],
+    });
+    const fake = fakeProxy({ _html: `<gt-table>${html}${specScript(spec)}</gt-table>`, _update: FIRST, _report: {}, ...state });
+    // (Its HTML without a `</`, as Python sends it)
+    fake.state._html = String(fake.state._html).split("</").join("<\0/");
+    const tables: GtTable[] = Array.from({ length: views }, () => {
+      const el = document.createElement("div");
+      document.body.append(el);
+      renderPanel({ model: fake.model, el });
+      return el.querySelector(TAG_NAME) as GtTable;
+    });
+    await tick();
+    return { ...fake, table: tables[0] as GtTable, tables };
+  }
+
+  it("is the widget's model, kept in step with Panel's proxy", () => {
+    const fake = fakeProxy({ _update: { ...FIRST, _view: VIEW }, _report: {}, _html: "<p>a<\0/p><p>b<\0/p>", _kernel: true });
+    const model = modelOf(fake.model);
+    expect([model.get("_view"), model.get("_rows"), model.get("_kernel")]).toEqual([VIEW, null, true]);
+    expect(model.get("_html")).toBe("<p>a</p><p>b</p>");
+    // (The changes saved together, as one report, with a count; and once only)
+    model.set("_rows", [1]);
+    model.set("_selection", [2]);
+    expect(fake.assigned).toEqual([]);
+    model.save_changes();
+    model.save_changes();
+    expect(fake.assigned).toEqual([{ _report: { _rows: [1], _selection: [2], n: 1, from: expect.any(String) } }]);
+    expect(model.get("_rows")).toEqual([1]);
+    // (Python needs no message of a change, but has the others)
+    model.send({ type: "change" });
+    model.send({ type: "ask" });
+    expect(fake.sent).toEqual([{ type: "ask" }]);
+    const callback = vi.fn();
+    model.on("change:_rows", callback);
+    fake.update({ _update: { _selection: [], n: 1 } });
+    expect(callback).not.toHaveBeenCalled();
+    fake.update({ _update: { _rows: [3], n: 2 } });
+    expect([callback.mock.calls.length, model.get("_rows")]).toEqual([1, [3]]);
+    // (And another view's report, but not its own)
+    fake.update({ _report: { _rows: [4], n: 1, from: "other" } });
+    expect([callback.mock.calls.length, model.get("_rows")]).toEqual([2, [4]]);
+    model.off("change:_rows", callback);
+    fake.update({ _update: { _rows: [5], n: 3 } });
+    expect(callback).toHaveBeenCalledTimes(2);
+    model.close();
+    fake.update({ _update: { _rows: [6], n: 4 } });
+    expect(model.get("_rows")).toEqual([5]);
+  });
+
+  it("reports the table's state, and what the reader changes", async () => {
+    const { table, state, sent } = await show();
+    expect(table.state).toBe("ready");
+    expect(state._report).toEqual({ _view: VIEW, _rows: [0, 1, 2, 3, 4], n: 1, from: expect.any(String) });
+    click(table, "x");
+    expect(state._report).toMatchObject({ _view: { ...VIEW, sort: [{ column: "x", descending: false }] }, _rows: [1, 2, 0, 4, 3], n: 2 });
+    (table.rowElement(2)?.querySelector(":scope > .gt-i-select > input") as HTMLInputElement).click();
+    expect(state._report).toEqual({ _selection: [2], n: 3, from: expect.any(String) });
+    expect(sent).toEqual([]);
+  });
+
+  it("sets on the table what Python changes", async () => {
+    const { table, state, assigned, update } = await show();
+    const reports = assigned.length;
+    update({ _update: { _view: { ...VIEW, sort: [{ column: "x", descending: true }] }, _rows: null, n: 1 } });
+    expect(table.sort).toEqual([{ column: "x", descending: true }]);
+    // (The rows it keeps reported as the change is taken, as a notebook's Panel needs; and again
+    // once it's taken, as Panel's Pyodide worker drops what's set while it applies Python's changes)
+    const rows = (n: number) => ({ _report: { _rows: [0, 4, 2, 1, 3], n, from: expect.any(String) } });
+    expect(assigned.slice(reports)).toEqual([rows(2)]);
+    await tick();
+    expect(assigned.slice(reports)).toEqual([rows(2), rows(3)]);
+    update({ _update: { _selection: [1, 3], n: 2 } });
+    expect(table.selection).toEqual([1, 3]);
+  });
+
+  it("keeps a table shown twice in step", async () => {
+    const [one, two] = (await show({}, 2)).tables as [GtTable, GtTable];
+    click(one, "x");
+    expect(two.sort).toEqual([{ column: "x", descending: false }]);
+    click(two, "x");
+    expect(one.sort).toEqual([{ column: "x", descending: true }]);
+  });
+
+  it("takes a change only if it's later than the last from where it's from", () => {
+    // (A notebook's Panel can send one again, after a later one)
+    const fake = fakeProxy({ _update: FIRST, _report: {}, _html: "" });
+    const model = modelOf(fake.model);
+    fake.update({ _update: { _rows: [1], n: 2 } });
+    fake.update({ _update: { _rows: [2], n: 1 } });
+    fake.update({ _update: { _rows: [3], n: 2 } });
+    expect(model.get("_rows")).toEqual([1]);
+    fake.update({ _report: { _rows: [4], n: 2, from: "other" } });
+    fake.update({ _report: { _rows: [5], n: 1, from: "other" } });
+    expect(model.get("_rows")).toEqual([4]);
+    // (Each view's reports, and Python's changes, counted on their own)
+    fake.update({ _report: { _rows: [6], n: 1, from: "third" } });
+    expect(model.get("_rows")).toEqual([6]);
+    fake.update({ _update: { _rows: [7], n: 3 } });
+    expect(model.get("_rows")).toEqual([7]);
+  });
+
+  it("has the state each way without a `</`, which would end a notebook's script", () => {
+    const fake = fakeProxy({ _update: { ...FIRST, _view: { ...VIEW, search: "<\0/script>" } }, _report: {}, _html: "" });
+    const model = modelOf(fake.model);
+    expect(model.get("_view")).toEqual({ ...VIEW, search: "</script>" });
+    // (Its reports, each of whose strings is written as Python's are)
+    model.set("_view", { ...VIEW, search: "a</b</c" });
+    model.set("_rows", [1]);
+    model.save_changes();
+    expect(fake.state._report).toEqual({ _view: { ...VIEW, search: "a<\0/b<\0/c" }, _rows: [1], n: 1, from: expect.any(String) });
+    expect(model.get("_view")).toEqual({ ...VIEW, search: "a</b</c" });
+    // (And another view's)
+    fake.update({ _report: { _view: { ...VIEW, search: "<\0/p>", hidden: ["<\0/x"] }, n: 1, from: "other" } });
+    expect(model.get("_view")).toEqual({ ...VIEW, search: "</p>", hidden: ["</x"] });
+  });
+
+  it("asks again what Python hasn't answered, until it's answered", () => {
+    // (A notebook's Panel can lose a message, either way)
+    vi.useFakeTimers();
+    try {
+      const fake = fakeProxy({ _update: FIRST, _report: {}, _html: "" });
+      const model = modelOf(fake.model);
+      const ask = { type: "ask", id: "v:1", kind: "page" };
+      model.send(ask);
+      vi.advanceTimersByTime(999);
+      expect(fake.sent).toEqual([ask]);
+      vi.advanceTimersByTime(1);
+      expect(fake.sent).toEqual([ask, ask]);
+      vi.advanceTimersByTime(2000);
+      expect(fake.sent).toHaveLength(3);
+      // (Another view's answer isn't its)
+      fake.fire("msg:custom", { type: "answer", id: "w:1", answer: {} });
+      fake.fire("msg:custom", { type: "answer", id: "v:1", answer: {} });
+      vi.advanceTimersByTime(60000);
+      expect(fake.sent).toHaveLength(3);
+
+      // (After 1, 2, 4, 8 and 16 seconds, then no more)
+      fake.sent.length = 0;
+      model.send({ ...ask, id: "v:2" });
+      vi.advanceTimersByTime(31000);
+      expect(fake.sent).toHaveLength(6);
+      vi.advanceTimersByTime(60000);
+      expect(fake.sent).toHaveLength(6);
+
+      // (Nor once the view's gone)
+      model.send({ ...ask, id: "v:3" });
+      model.close();
+      vi.advanceTimersByTime(60000);
+      expect(fake.sent).toHaveLength(7);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks Python for a page with Panel's messages, and shows its answer", async () => {
+    const { html, spec } = gtTable([0, 1], { controls: { search: true }, pagination: { enabled: true } });
+    const remote = { ...spec, ranks: { row: [], x: [], y: [] }, remote: { count: 5, rows: [0, 1] } };
+    const { table, sent, fire } = await show({ _html: `<gt-table>${html}${specScript(remote)}</gt-table>`, _kernel: true, _nrows: 5 });
+    expect(table.source).toBeInstanceOf(KernelSource);
+    table.page = 2;
+    const ask = sent.find((content) => (content as { type: string }).type === "ask") as { id: string };
+    expect(ask).toMatchObject({ kind: "page", query: { start: 2, size: 2, sort: [] } });
+    const trs = (gtTable([2, 3]).html.match(/<tbody class="gt_table_body">(.*)<\/tbody>/) as RegExpMatchArray)[1];
+    fire("msg:custom", { type: "answer", id: ask.id, answer: { count: 5, start: 2, rows: [2, 3], html: trs } });
+    await tick();
+    expect(visible(table)).toEqual([2, 3]);
+    expect(table.loading).toBe(false);
+  });
+
+  it("stops following the model once Panel removes the view", async () => {
+    const { table, callbacks, update, fire } = await show();
+    fire("remove");
+    expect([...callbacks.entries()].every(([event, set]) => event === "remove" || set.size === 0)).toBe(true);
+    update({ _update: { _view: { ...VIEW, search: "20" }, n: 1 } });
+    expect(table.search).toBe("");
+  });
+});
+
+describe("rows as data", () => {
+  // The table's `<tr>`s for some data rows left out, and those rows as data (see `RowsPayload`),
+  // with each value by row; or, with `src`, the rows alone, the rest being there
+  function withRowsAsData(rows: number[], spec: ReturnType<typeof gtTable>["spec"], html: string, src?: string) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    const rowOf = (tr: Element) => Number(/^row_(\d+)$/.exec(tr.firstElementChild?.textContent ?? "")?.[1] ?? 0) - 1;
+    const trs = Array.from(template.content.querySelectorAll("tbody > tr")).filter((tr) => rows.includes(rowOf(tr)));
+    const runs: number[] = [];
+    for (const row of trs.map(rowOf)) {
+      const n = runs.length;
+      if (n > 0 && (runs[n - 2] as number) + (runs[n - 1] as number) === row) {
+        runs[n - 1] = (runs[n - 1] as number) + 1;
+      } else {
+        runs.push(row, 1);
+      }
+    }
+    const tag = (el: Element) => el.outerHTML.slice(0, el.outerHTML.length - el.innerHTML.length - `</${el.localName}>`.length);
+    const payload = {
+      rows: runs,
+      tr: { v: trs.map(tag) },
+      key: null,
+      cells: spec.columns.map((_, k) => ({
+        tag: { v: trs.map((tr) => tag(tr.children[k] as Element)) },
+        html: { v: trs.map((tr) => (tr.children[k] as Element).innerHTML) },
+      })),
+    };
+    for (const tr of trs) {
+      tr.remove();
+    }
+    const script =
+      `<script type="application/json" data-gti-rows${src === undefined ? "" : ` data-gti-rows-src="${src}"`}>` +
+      `${JSON.stringify(src === undefined ? payload : { rows: runs })}</script>`;
+    return { html: `<gt-table>${template.innerHTML}${specScript(spec)}${script}</gt-table>`, payload, spec };
+  }
+
+  // GROUPED in pages of 2 rows ([3, 0], [4, 1] and [2]), with a search and export
+  const OPTIONS: TableOptions = {
+    controls: { search: true, bar: true },
+    pagination: { enabled: true },
+    export: { formats: ["csv"] },
+  };
+  const { spec: SPEC, html: HTML } = gtTable(GROUPED, OPTIONS);
+  const TABLE = [SPEC, HTML] as const;
+  const lines = (csv: string) => csv.split("\r\n").slice(0, -1);
+  // The data rows in the body (as built)
+  const built = (el: GtTable) => shown(el).filter((entry) => typeof entry === "number");
+
+  it("shows, finds, sorts and exports the rows as the table with all of them would", async () => {
+    const steps: ((el: GtTable) => void)[] = [
+      () => {},
+      (el) => (el.page = 2),
+      (el) => (el.page = 3),
+      (el) => (el.search = "a"),
+      (el) => (el.search = "row_3"),
+      (el) => (el.search = ""),
+      (el) => click(el, "y"),
+      (el) => (el.page = 2),
+      (el) => (el.pageSize = 4),
+      (el) => (el.sort = [{ column: "x", descending: true }]),
+    ];
+    const run = async (html: string) => {
+      const el = await mount(html);
+      return steps.map((step) => {
+        step(el);
+        return [el.page, visible(el), lines(el.toCSV()), el.rowElement(2)?.textContent];
+      });
+    };
+    const all = await run(`<gt-table>${HTML}${specScript(SPEC)}</gt-table>`);
+    expect(await run(withRowsAsData([4, 1, 2], ...TABLE).html)).toEqual(all);
+  });
+
+  // A table of `n` rows (more than are measured), in pages of 10, with those past the first as data
+  function manyRows(n: number) {
+    const { spec } = gtTable(GROUPED, OPTIONS);
+    const rows = Array.from({ length: n }, (_, i) => i);
+    const trs = rows.map(
+      (i) =>
+        `<tr><th class="gt_row gt_left gt_stub">row_${i + 1}</th><td class="gt_row gt_right">${i}</td>` +
+        `<td class="gt_row gt_left">${"ab"[i % 2]}</td></tr>`,
+    );
+    const html = gtTable(GROUPED, OPTIONS).html.replace(/<tbody class="gt_table_body">.*<\/tbody>/, `<tbody class="gt_table_body">${trs.join("")}</tbody>`);
+    return withRowsAsData(rows.slice(10), {
+      ...spec,
+      nrows: n,
+      groups: [],
+      body: rows,
+      ranks: { row: rows, x: rows, y: rows.map((i) => i % 2) },
+      pagination: { ...spec.pagination, page_size: 10 },
+    }, html);
+  }
+
+  it("builds the rows only as they're shown, or asked for", async () => {
+    const el = await mount(manyRows(1200).html);
+    expect(el.state).toBe("ready");
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // (With a few of the widest, to measure the columns)
+    const first = built(el);
+    expect(first.slice(0, 10)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(first.length).toBeLessThan(25);
+
+    el.page = 2;
+    expect(visible(el)).toEqual([10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+    const tr = el.rowElement(500) as HTMLTableRowElement;
+    expect(tr.isConnected).toBe(true);
+    expect(tr.hidden).toBe(true);
+    expect(el.bodyRow(tr)).toBe(500);
+    // (At the end of the body, till they're shown)
+    expect(built(el).sort((a, b) => a - b)).toEqual([...new Set([...first, ...Array.from({ length: 10 }, (_, i) => i + 10), 500])].sort((a, b) => a - b));
+    // (Built like the table's own rows)
+    const own = el.rowElement(0) as HTMLTableRowElement;
+    const plain = (row: HTMLTableRowElement) => row.outerHTML.replace(' class=""', "");
+    expect(plain(tr)).toBe(plain(own).replace(/row_1</, "row_501<").replace(/>0</, ">500<"));
+
+    // A sort and a search find the rows not built, and build those they show, where they go
+    el.sort = [{ column: "x", descending: true }];
+    el.page = 1;
+    expect(visible(el)).toEqual([1199, 1198, 1197, 1196, 1195, 1194, 1193, 1192, 1191, 1190]);
+    el.search = "row_778";
+    expect(visible(el)).toEqual([777]);
+    expect(el.pageCount).toBe(1);
+    el.search = "";
+    el.sort = [];
+    expect(visible(el)).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    // (In the body's order, as they're placed)
+    expect(built(el)).toEqual([...new Set([...first, ...Array.from({ length: 10 }, (_, i) => [i + 10, 1190 + i]).flat(), 500, 777])].sort((a, b) => a - b));
+  });
+
+  it.each([
+    ["rows as data that aren't JSON", (html: string) => html.replace(/(data-gti-rows>)\{/, "$1{,"), /aren't JSON/],
+    ["a row as data twice", (html: string) => html.replace(/"rows":\[4,1,1,2\]/, '"rows":[4,1,4,2]'), /row 4/],
+    ["too few rows as data", (html: string) => html.replace(/"rows":\[4,1,1,2\]/, '"rows":[4,1,1,1]'), /rows as data/],
+    ["rows as data for other columns", (html: string) => html.replace(/"cells":\[\{/, '"cells":[{"tag":{"v":["<td>"]},"html":{"v":[""]}},{'), /aren't the table's/],
+  ])("stays static and warns with %s", async (_, change, message) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const el = await mount(change(withRowsAsData([4, 1, 2], ...TABLE).html));
+    expect(el.state).toBe("error");
+    expect(el.spec).toBeNull();
+    expect(warn).toHaveBeenCalledOnce();
+    expect(warn.mock.calls[0]?.[0]).toMatch(message);
+  });
+
+  describe("from a file", () => {
+    // (Without the bar, for the pages' own info)
+    const { spec, html: own } = gtTable(GROUPED, { ...OPTIONS, controls: { search: true } });
+    const TABLE = [spec, own] as const;
+    // A fetch that answers once let
+    function catchFetch(answer: () => Promise<unknown>) {
+      const urls: string[] = [];
+      let release = () => {};
+      const ready = new Promise<void>((resolve) => (release = resolve));
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: URL) => {
+          urls.push(url.href);
+          await ready;
+          return answer();
+        }),
+      );
+      return { urls, release };
+    }
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("shows the rows once they've come, saying they're coming", async () => {
+      const { html, payload } = withRowsAsData([4, 1, 2], ...TABLE, "rows/t.gti.json");
+      const { urls, release } = catchFetch(async () => ({ ok: true, json: async () => payload }));
+      const el = await mount(html);
+      expect(urls).toEqual([new URL("rows/t.gti.json", document.baseURI).href]);
+      expect(el.getAttribute("aria-busy")).toBe("true");
+      expect(el.querySelector(".gt-i-page-info")?.textContent).toMatch(/Loading rows…/);
+      // (A page asked for is shown once they've come)
+      el.page = 2;
+      expect(visible(el)).toEqual(["group:b", 3, 0, "grand:Max"]);
+
+      release();
+      await tick();
+      await tick();
+      expect(el.hasAttribute("aria-busy")).toBe(false);
+      expect(el.page).toBe(2);
+      expect(visible(el)).toEqual(["group:b", 4, "summary:Total", "group:a", 1, "grand:Max"]);
+      el.search = "c";
+      expect(visible(el)).toEqual(["group:a", 2, "grand:Max"]);
+      expect(lines(el.toCSV())).toEqual([",row,x,y", "a,row_3,10,c"]);
+    });
+
+    it("leaves the rows out, and warns, if they don't come", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const { html } = withRowsAsData([4, 1, 2], ...TABLE, "rows/t.gti.json");
+      const { release } = catchFetch(async () => ({ ok: false, status: 404, statusText: "Not Found" }));
+      const el = await mount(html);
+      release();
+      await tick();
+      await tick();
+      expect(warn).toHaveBeenCalledWith(expect.stringMatching(/rows\/t\.gti\.json are left out \(404 Not Found\)/));
+      expect(el.state).toBe("ready");
+      expect(el.hasAttribute("aria-busy")).toBe(false);
+      expect(el.pageCount).toBe(1);
+      expect(visible(el)).toEqual(["group:b", 3, 0, "summary:Total", "grand:Max"]);
+      expect(lines(el.toCSV())).toEqual([",row,x,y", "b,row_4,,a", "b,row_1,20,b"]);
+    });
   });
 });

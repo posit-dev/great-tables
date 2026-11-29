@@ -1,30 +1,39 @@
 from __future__ import annotations
 
+import copy
+import functools
+import inspect
 import math
 import numbers
 import operator
+import sys
+from contextvars import ContextVar
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, NoReturn
+from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
 from typing_extensions import Self
 
 from ._gt_data import ColInfoTypeEnum
 from ._gti._settings import (
     DATA_COLOR_MODES,
+    ENGINES,
     EXPORT_FORMATS,
     FILTER_TYPES,
     PIN_SIDES,
     PRESETS,
     PROFILE_PLOTS,
     RESPONSIVE_MODES,
+    ROWS_MODES,
     SELECTION_MODES,
     DataColorMode,
+    Engine,
     ExportFormat,
     FilterType,
     PinSide,
     Preset,
     ProfilePlot,
     ResponsiveMode,
+    RowsMode,
     SelectionMode,
     Settings,
     settings_of,
@@ -38,6 +47,7 @@ from .gt import GT
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from ._gti._lazy import Lazy
     from ._gti._widget import GTIWidget
 
 __all__ = ["GTI"]
@@ -65,6 +75,31 @@ class GTI(GT):
     interface, one readers work with, and [`GTI.from_gt()`](`great_tables.GTI.from_gt`) turns a
     `GT` table into one.
 
+    A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table) is made,
+    formatted and styled as any other, but its rows are collected only as they're shown. Shown as
+    a widget (with [`i_as_widget()`](`great_tables.GTI.i_as_widget`)) or in a Shiny app (with
+    [`render_gt()`](`great_tables.shiny.render_gt`)), a table of more rows than the browser is
+    quick with keeps them in Python (see [`i_scale()`](`great_tables.GTI.i_scale`)): each view is
+    found with a query on the frame, and only the rows of the page shown are collected, formatted
+    and rendered. Anywhere else (or with few rows), all the rows are collected and the table is
+    shown as a table of them would be.
+
+    The table is made again from the rows shown, by the same methods: so what depends on every row
+    can't be used (`data_color()`, a footnote on the body or the stub, or rows chosen by their
+    positions, rather than by an expression or their names in the stub); and a method that looks
+    at the rows it's given looks only at the page's (as an expression of a column's mean does, in
+    `tab_style()`'s rows, or `cols_align_decimal()`, or a nanoplot's scale). A table with summary
+    rows or row groups has all its rows collected. In Python, its search, and its filters'
+    "contains" and "matches" clauses, match the rows' values as text (e.g., `1000.5`), not the
+    text of their cells (`1,000.50`), and a missing value matches nothing.
+
+    A DuckDB relation's or an Ibis table's rows have no order that's kept from one query to the
+    next, so they're shown in the order of their values: sorted by the columns of `order_by=`,
+    then by every other column (but those of lists, structs and objects). A Polars LazyFrame's are
+    in its own order, unless it's given an `order_by=`. The collected rows, and their data (as
+    the widget's `view()` gives it), are of the frame's backend: a Polars DataFrame, for a
+    LazyFrame, and a PyArrow table, for DuckDB and Ibis.
+
     :::{.callout-warning}
     `GTI()` is experimental: its methods, and what they do, may change.
     :::
@@ -72,7 +107,8 @@ class GTI(GT):
     Parameters
     ----------
     data
-        A DataFrame object.
+        A DataFrame object, or a lazy frame: a Polars LazyFrame, a DuckDB relation or an Ibis table
+        (whose rows are collected as they're shown: see above).
     rowname_col
         The column name in the input `data=` table to use as row labels to be placed in the table
         stub. A list of column names creates a hierarchical stub.
@@ -94,12 +130,19 @@ class GTI(GT):
         the controls above; or `"explorer"` for a look through data, as if made with
         `i_cols_filter()` and `i_cols_profile()` (every column filtered and profiled, as its kind
         suggests), `i_cols_controls(hideable=True, reorderable=True)` (every column can be hidden
-        and moved), `i_display(compact=True)`, `i_export("csv")` and `i_inspect()` (row numbers,
-        dtypes under the labels, the number of rows and columns, and missing values tinted). The
-        stub is left out of these, as those methods leave it out. The `i_` methods change a preset
-        as they change any table: each sets all of its feature's settings (so `i_display(wrap=False)`
-        on an explorer makes its rows less compact, unless it's given `compact=True` too), and the
-        `i_cols_` methods set those of the columns they're given.
+        and moved), `i_display(compact=True, wrap=False, monospace=True)` (compact rows of one
+        line each, in a monospaced font), `i_export("csv")` and `i_inspect()` (row numbers,
+        dtypes under the labels, what the data is and its number of rows and columns, and missing
+        values tinted). The stub is left out of these, as those methods leave it out. The `i_`
+        methods change a preset as they change any table: each sets all of its feature's settings
+        (so `i_display(wrap=True)` on an explorer lets its text wrap, but also makes its rows less
+        compact and puts them in the table's own font, unless it's given `compact=True` and
+        `monospace=True` too), and the `i_cols_` methods set those of the columns they're given.
+    order_by
+        For a lazy frame, the columns its rows are in the order of (and numbered by): the rows sort
+        by them first, then by the frame's other columns (see above). A column of unique values
+        (an ID) is best, which leaves them nothing to sort. Not for a DataFrame (which can be
+        sorted first, for the table).
 
     Returns
     -------
@@ -135,7 +178,8 @@ class GTI(GT):
 
     With `preset="explorer"`, the table is set up for looking through data: each column can be
     filtered (from the button by its label) and has a profile of its values, with its dtype, the
-    rows are numbered and compact, missing values are tinted, and the rows can be downloaded.
+    rows are numbered, compact and monospaced, missing values are tinted, the status line above
+    the table says what the data is and how much of it there is, and the rows can be downloaded.
 
     ```{python}
     from great_tables.data import gtcars
@@ -144,6 +188,27 @@ class GTI(GT):
     ```
 
     A `GT` table can be made into a `GTI` table with [`GTI.from_gt()`](`great_tables.GTI.from_gt`).
+
+    A table of a Polars LazyFrame keeps its rows there until they're shown.
+
+    ```python
+    import polars as pl
+    from great_tables import GTI
+
+    lf = pl.scan_parquet("trips.parquet")
+
+    GTI(lf).fmt_number(columns="fare", decimals=2).i_cols_filter("payment").i_as_widget()
+    ```
+
+    And so does a table of a DuckDB relation, in DuckDB, its rows in the order of a column of IDs.
+
+    ```python
+    import duckdb
+
+    trips = duckdb.read_parquet("trips.parquet")
+
+    GTI(trips, order_by="trip_id").i_cols_filter("payment").i_as_widget()
+    ```
     """
 
     def __init__(
@@ -155,34 +220,54 @@ class GTI(GT):
         id: str | None = None,
         locale: str | None = None,
         preset: Preset = "report",
+        order_by: str | list[str] | None = None,
     ):
         if preset not in PRESETS:
             raise ValueError(f'`preset=` must be "report" or "explorer", not {preset!r}.')
-        super().__init__(
-            data,
-            rowname_col=rowname_col,
-            groupname_col=groupname_col,
-            auto_align=auto_align,
-            id=id,
-            locale=locale,
-        )
-        # (Kept apart from the table's options, which are `GT`'s; frozen, as the table is)
-        object.__setattr__(self, "_interactive", Settings())
-        if preset == "explorer":
-            explorer = (
-                self.i_cols_filter()
-                .i_cols_profile()
-                .i_cols_controls(hideable=True, reorderable=True)
-                .i_display(compact=True)
-                .i_export("csv")
-                .i_inspect()
+        kind = _data_kind(data)
+        init = {
+            "rowname_col": rowname_col,
+            "groupname_col": groupname_col,
+            "auto_align": auto_align,
+            "id": id,
+            "locale": locale,
+        }
+        lazy = None
+        if _is_lazy_frame(data):
+            # (Made over a frame of its columns, without rows, and made again from the rows shown:
+            # see `_gti/_lazy.py`)
+            from ._gti._lazy import lazy_table
+
+            data, lazy = lazy_table(data, init, order_by)
+        elif order_by is not None:
+            raise ValueError(
+                "`order_by=` orders a lazy frame's rows, and this data isn't one: sort it first."
             )
-            object.__setattr__(self, "_interactive", explorer._interactive)
+        super().__init__(data, **init)
+        if lazy is not None:
+            object.__setattr__(self, "_boxhead", lazy.boxhead)
+        object.__setattr__(self, "_lazy", lazy)
+        # (Kept apart from the table's options, which are `GT`'s; frozen, as the table is)
+        object.__setattr__(self, "_interactive", Settings(data_kind=kind))
+        if preset == "explorer":
+            object.__setattr__(self, "_interactive", self._explorer()._interactive)
 
     _interactive: Settings
+    _lazy: Lazy | None
+
+    def _explorer(self) -> Self:
+        # (The table with the explorer preset's settings, over those it has)
+        return (
+            self.i_cols_filter()
+            .i_cols_profile()
+            .i_cols_controls(hideable=True, reorderable=True)
+            .i_display(compact=True, wrap=False, monospace=True)
+            .i_export("csv")
+            .i_inspect()
+        )
 
     @classmethod
-    def from_gt(cls, gt: GT) -> GTI:
+    def from_gt(cls, gt: GT, preset: Preset = "report") -> GTI:
         """
         Make an interactive table from a `GT` table.
 
@@ -196,6 +281,12 @@ class GTI(GT):
         ----------
         gt
             A `GT` table.
+        preset
+            The settings the table starts with: `"report"` (the default) for those above; or
+            `"explorer"` for those of [`GTI(preset="explorer")`](`great_tables.GTI`), set over
+            them by the `i_` methods it's made with (each of which sets all of its feature's
+            settings, so that its `i_display()` sets how the rows look, whatever
+            `opt_interactive()` set, but the page controls and selection are kept).
 
         Returns
         -------
@@ -207,16 +298,33 @@ class GTI(GT):
         A table made with `GT()` can become interactive at the end.
 
         ```{python}
-        from great_tables import GT, GTI
-        from great_tables.data import towny
+        from great_tables import GT, GTI, data
 
-        gt_tbl = GT(towny[["name", "population_2021"]]).fmt_integer(columns="population_2021")
+        towny_mini = data.pl.towny.select("name", "population_2021")
+
+        gt_tbl = GT(towny_mini).fmt_integer(columns="population_2021")
 
         GTI.from_gt(gt_tbl)
         ```
+
+        A Polars DataFrame's `.style` property makes a `GT` table too, so a table started from it
+        can become interactive in the same way.
+
+        ```{python}
+        GTI.from_gt(towny_mini.style.fmt_integer(columns="population_2021")).i_cols_profile()
+        ```
+
+        With `preset="explorer"`, it's set up for looking through its data, as a
+        `GTI(preset="explorer")` table is.
+
+        ```{python}
+        GTI.from_gt(gt_tbl, preset="explorer")
+        ```
         """
+        if preset not in PRESETS:
+            raise ValueError(f'`preset=` must be "report" or "explorer", not {preset!r}.')
         if isinstance(gt, GTI):
-            return gt
+            return gt._explorer() if preset == "explorer" else gt
         if not isinstance(gt, GT):
             raise TypeError(f"`GTI.from_gt()` needs a `GT` table, not {type(gt).__name__!r}.")
 
@@ -227,14 +335,15 @@ class GTI(GT):
                 pagination_type=Settings().pagination_type,
                 bar=True,
                 responsive=Settings().responsive,
+                data_kind=_data_kind(gt._tbl_data),
             )
         else:
-            settings = Settings()
+            settings = Settings(data_kind=_data_kind(gt._tbl_data))
 
         new = cls.__new__(cls)
         new.__dict__.update(gt.__dict__)
         object.__setattr__(new, "_interactive", settings)
-        return new
+        return new._explorer() if preset == "explorer" else new
 
     def _set_interactive(self, **changes: Any) -> Self:
         return self._replace(_interactive=replace(self._interactive, **changes))
@@ -356,9 +465,9 @@ class GTI(GT):
 
         With pagination, readers see a page of rows at a time, with arrows in the control bar below
         the table to go from page to page (as do the arrow keys, Page Up and Page Down, and Home
-        and End, in the bar). Between the arrows is the page and the number of pages, which can be
-        clicked to type the page to go to. Each page is as tall as a full one, so the controls stay
-        in place. The (i) button at the end of the bar opens the table's info panel, which says
+        and End, with the table clicked or focus in it). Between the arrows is the page and the
+        number of pages, which can be clicked to type the page to go to. Each page is as tall as a
+        full one, so the controls stay in place. The (i) button at the end of the bar opens the table's info panel, which says
         which rows are shown and has the choice of page size. Readers can also drag the foot of
         the page's rows (the line between the last row and the grand summary rows or footer) down
         or up, for a row more or fewer on each page, from one row to all of them, or focus it and
@@ -518,10 +627,12 @@ class GTI(GT):
         it (a table's cell, or an inline block), once its script runs: before that, such a table
         has no width.
 
-        Whatever the mode, on a touch screen, a control bar narrower than 30em (480 pixels, at 16px text) folds
-        its search, its filters as text and its "Columns" button into one "Filter & sort" button,
-        which opens a sheet from the foot of the window with all of them, and the table's sort and
-        filters. A long press on a column's label opens a sheet for that column (to sort it, filter
+        Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the
+        control bar folds its search, its filters as text and its "Columns" button into one
+        "Filter & sort" button, which opens a sheet from the foot of the window with all of them,
+        and the table's sort and filters; on a touch screen, so does a bar that's 30em wide or less.
+        A search stays in the sheet (the button is then in the accent color), and the keyboard
+        shortcuts and the naming of the table's parts are left out. There, a long press on a column's label opens a sheet for that column (to sort it, filter
         it, or hide it), while a tap still sorts by it.
 
         Parameters
@@ -575,10 +686,16 @@ class GTI(GT):
         )
 
     def i_display(
-        self, *, highlight: bool = True, compact: bool = False, wrap: bool = True
+        self,
+        *,
+        highlight: bool = True,
+        compact: bool = False,
+        wrap: bool | int | Literal["auto"] = "auto",
+        monospace: bool = False,
+        parts: bool = False,
     ) -> Self:
         """
-        Set how the table's rows look.
+        Set how the table's rows look, and whether its parts are named.
 
         Parameters
         ----------
@@ -588,8 +705,29 @@ class GTI(GT):
             Whether the rows are compact, with half of their usual padding above and below (where
             it hasn't been set, as with `tab_options(data_row_padding=)`).
         wrap
-            Whether the text in cells wraps. Without wrapping, the text is on one line, cut short
-            (with an ellipsis) if it doesn't fit.
+            How the text in cells wraps. With `"auto"` (the default), in a table with pages, every
+            data row is as many lines tall as the data needs (up to 4): the fewest that leave no
+            more than one row in 20 with text cut short, at the end of its last line (with an
+            ellipsis). Every page is then as tall as the others, so the table doesn't change height
+            as readers page through it. The lines are chosen again as the table's width changes; a
+            table without pages wraps its text freely. With a number of lines (such as `2`), every
+            data row is that many lines tall, with or without pages. With `True`, text wraps freely
+            and rows are as tall as their text. With `False`, the text is on one line, cut short if
+            it doesn't fit, and a column of text is then only as wide as all but the longest tenth
+            of its cells' text needs (and its label), and no wider than 20 times the font size.
+            Wherever text is cut short, a tooltip shows it (its first 150 characters) as the
+            pointer rests on the cell, or as it's tapped. Only text is cut: a cell with an image or
+            a plot keeps its height.
+        monospace
+            Whether the column labels and the cells are in a monospaced font, for a table that's a
+            look at data more than a presentation of it (as in `GTI(preset="explorer")`). The
+            title, the notes and the controls keep the table's font.
+        parts
+            Whether the parts GTI adds to the table (its status line, column controls, row numbers,
+            control bar, and so on) are outlined and named over it, from the start and for good,
+            for a page that shows readers what they are, as a docs page does. The table works as
+            ever under the names, which follow its parts as they move. Without it, readers can
+            name the parts themselves, with `?` or the button in the table's info panel.
 
         Returns
         -------
@@ -605,11 +743,31 @@ class GTI(GT):
 
         GTI(exibble[["num", "char", "fctr"]]).i_display(highlight=False, compact=True)
         ```
+
+        And one for looking through data: compact, on one line to a row, and monospaced.
+
+        ```{python}
+        GTI(exibble[["num", "char", "fctr"]]).i_display(compact=True, wrap=False, monospace=True)
+        ```
+
+        And one with its parts named, as on a page that shows them: its status line and row
+        numbers (from `i_inspect()`), its column controls, and its control bar.
+
+        ```{python}
+        (
+            GTI(exibble[["num", "char", "fctr"]])
+            .i_inspect()
+            .i_pagination(page_size=4)
+            .i_display(parts=True)
+        )
+        ```
         """
         return self._set_interactive(
             highlight=_flag(highlight, "highlight"),
             compact=_flag(compact, "compact"),
-            wrap=_flag(wrap, "wrap"),
+            wrap=_wrap(wrap),
+            monospace=_flag(monospace, "monospace"),
+            parts=_flag(parts, "parts"),
         )
 
     def i_inspect(
@@ -619,6 +777,7 @@ class GTI(GT):
         dtypes: bool = True,
         dimensions: bool = True,
         missing: bool = True,
+        row_start: int | None = None,
     ) -> Self:
         """
         Show readers what's in the data: its rows' numbers, its columns' dtypes, its size, and where
@@ -626,12 +785,16 @@ class GTI(GT):
 
         Row numbers are in a narrow column before the others (with the rows' checkboxes, with
         [`i_selection()`](`great_tables.GTI.i_selection`)), pinned with the stub as the table
-        scrolls sideways: each row's is its place in the data, from 1, which stays with it as the
-        rows are sorted, filtered and paged. A dtype is under its column's label, as a short name
+        scrolls sideways: each row's is its place in the data, which stays with it as the rows are
+        sorted, filtered and paged. A DataFrame's rows are numbered from 0, as its index is (and as
+        Polars' `with_row_index()` numbers them), and a DuckDB relation's or an Ibis table's from 1,
+        as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype is under its column's label, as a short name
         (as Polars prints it, for any DataFrame library): `"i64"`, `"f64"`, `"str"`, `"bool"`,
-        `"cat"`, `"date"`, `"datetime"`, and so on. The dimensions are above the table: its number
-        of rows and columns (those shown, of the stub and the data), and how many of them are
-        left as readers search, filter and hide columns ("12 of 47 rows × 6 columns"). A missing
+        `"cat"`, `"date"`, `"datetime"`, and so on. The dimensions are in the status line above
+        the table: what the data is (a Polars DataFrame or LazyFrame, a Pandas DataFrame, a
+        PyArrow Table, a DuckDB relation or an Ibis table), its number of rows and columns (those
+        shown, of the stub and the data), and how many of them are left as readers search, filter
+        and hide columns ("Polars DataFrame · 12 of 47 rows × 6 columns"). A missing
         value (`None`, or NaN in a column of floats) has its cell tinted, whatever the cell shows
         (as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None of these are
         searched or exported, and they're all off by default (but in `GTI(preset="explorer")`).
@@ -646,9 +809,13 @@ class GTI(GT):
         dtypes
             Whether each column's dtype is under its label.
         dimensions
-            Whether the number of rows and columns is above the table.
+            Whether what the data is, and its number of rows and columns, are in the status line
+            above the table.
         missing
             Whether the cells of missing values are tinted.
+        row_start
+            The first row's number: `0` or `1`. By default, it's `0` for a DataFrame (of Polars,
+            Pandas or PyArrow) and `1` for a DuckDB relation or an Ibis table.
 
         Returns
         -------
@@ -665,10 +832,13 @@ class GTI(GT):
         GTI(exibble[["num", "char", "fctr", "date"]]).sub_missing().i_inspect()
         ```
 
-        The row numbers alone:
+        The row numbers alone, counted from 1:
 
         ```{python}
-        GTI(exibble[["num", "char", "fctr"]]).i_inspect(dtypes=False, dimensions=False, missing=False)
+        (
+            GTI(exibble[["num", "char", "fctr"]])
+            .i_inspect(dtypes=False, dimensions=False, missing=False, row_start=1)
+        )
         ```
         """
         return self._set_interactive(
@@ -676,6 +846,7 @@ class GTI(GT):
             dtypes=_flag(dtypes, "dtypes"),
             dimensions=_flag(dimensions, "dimensions"),
             missing=_flag(missing, "missing"),
+            row_start=_row_start(row_start),
         )
 
     def i_cols_filter(self, columns: SelectExpr = None, type: FilterType | None = "auto") -> Self:
@@ -693,9 +864,11 @@ class GTI(GT):
         each, and their text as the table shows it). The facets, ranges, date ranges and booleans
         go by the column's values, not by how they're formatted. Rows are shown when they
         pass every filter, and the search; the info panel (from the (i) button in the control bar)
-        says how many filters there are, and can clear them. The bar also shows the filters that are on, and its <> button opens them as
-        text, a query as [`i_view()`](`great_tables.GTI.i_view`) takes it, which readers can edit
-        (with suggestions as they type). Filters are off by default.
+        says how many filters there are, and can clear them. The bar also shows the filters that
+        are on, and its `{ }` button opens them as text, a query as
+        [`i_view()`](`great_tables.GTI.i_view`) takes it, which readers can edit (with suggestions
+        as they type, and a column's label in place of its name, which is put there for it).
+        Filters are off by default.
 
         Each call sets the filters of the columns it's given, so that some columns can be filtered
         one way, and others another; a later call for a column replaces what an earlier one set.
@@ -975,7 +1148,7 @@ class GTI(GT):
         ```
 
         A table of the municipalities' names and populations that can be filtered by their status,
-        which it doesn't show (the filter is in the query bar, from the `<>` button in the control
+        which it doesn't show (the filter is in the query bar, from the `{ }` button in the control
         bar):
 
         ```{python}
@@ -1181,11 +1354,16 @@ class GTI(GT):
         A column's profile is a plot under its label of the values in the rows the table shows:
         a histogram of its numbers or dates (`"histogram"`: how many rows have a value in each of
         up to 20 equal ranges, from the column's lowest value to its highest; or one per value,
-        for whole numbers or days a few apart), or bars for its most common values (`"top"`: the
-        5 that most rows have, with a bar for the others). Under the plot are the lowest and
-        highest values the rows show (for a histogram) or the number of values they have (for the
-        others), as the table formats them, and the share of the rows with a missing value.
-        Pointing at a bar shows its values and its number of rows. As the reader searches and
+        for whole numbers or days a few apart), or a strip of its most common values (`"top"`:
+        each value's segment as wide as its share of the column's rows, and named in it if the
+        name fits; the 5 that most rows have, with a segment for the other values in more than
+        one row and one for the values in one row each). A column with missing values has a red
+        bar of them too, last (marked "∅" under a histogram), and a column whose values are each
+        in one row (with more than 6 of them) says how many there are rather than drawing a
+        strip. Under the plot are the lowest and highest values the rows show (for a histogram)
+        or the number of values they have (for the others), as the table formats them, and the
+        share of the rows with a missing value. Pointing at a bar shows its values and its number
+        of rows. As the reader searches and
         filters the table, the profiles show only the rows that are left (their ranges and
         values stay the same, so that they're easy to compare), but not as the table is sorted,
         or paged. Profiles are off by default, and aren't shown in a table stacked as cards.
@@ -1315,7 +1493,7 @@ class GTI(GT):
             (so `{"col": "population_2021", "op": "top_n", "value": 10}` keeps the ten most
             populous, and any tied with the tenth), but not a missing value, NaN or an infinity.
             A `"matches"` pattern is in the part of regular
-            expressions' syntax that the browser, Polars, pandas and PyArrow read alike:
+            expressions' syntax that the browser, Polars, Pandas and PyArrow read alike:
             characters (`\\` before punctuation for the character itself), `.`, `^` and `$` (the
             start and end of the text), classes as `[a-z]` and `[^0-9]`, `\\d`, `\\w` and `\\s`
             (ASCII's), groups (`(...)` or `(?:...)`) and `|`, and repeats (`*`, `+`, `?`, and
@@ -1465,7 +1643,11 @@ class GTI(GT):
                 raise TypeError(
                     f"`group_by=` takes a column name (or `None`), not {type(group_by).__name__}."
                 )
-            if group_by not in resolve_cols_c(self, group_by, excl_stub=False):
+            try:
+                found = group_by in resolve_cols_c(self, group_by, excl_stub=False)
+            except ValueError:
+                found = False
+            if not found:
                 raise ValueError(f"`group_by=` names column {group_by!r}, which the table hasn't.")
         return self._set_interactive(
             view_filter=check_query(filter),
@@ -1577,11 +1759,12 @@ class GTI(GT):
         name). Exporting is off by default.
 
         With `"code"`, readers can also copy code that filters and sorts the table's data (as
-        `df`) as their view of it does, for Polars, pandas, or Narwhals (the library of the
+        `df`) as their view of it does, for Polars, Pandas, or Narwhals (the library of the
         data, at first). The code works on the data's values, so it leaves out the search, and
         a `contains` or `matches` match is of a column's values as text (not of the text the
         table shows; and `contains` ignores case, but not accents); it doesn't keep rows within
-        their row groups.
+        their row groups. (It needs the [Narwhals](https://narwhals-dev.github.io/narwhals/)
+        package, to know the data's types: `pip install narwhals`.)
 
         Parameters
         ----------
@@ -1601,7 +1784,7 @@ class GTI(GT):
         Examples
         --------
         Here's a table of Ontario's municipalities that readers can filter, then download what's
-        left as a CSV or JSON file (`towny.csv` or `towny.json`), or copy, or copy the pandas code
+        left as a CSV or JSON file (`towny.csv` or `towny.json`), or copy, or copy the Pandas code
         that filters the data as they have.
 
         ```{python}
@@ -1629,6 +1812,10 @@ class GTI(GT):
                 )
             if fmt not in chosen:
                 chosen.append(fmt)
+        if "code" in chosen:
+            from ._gti._query import require_narwhals
+
+            require_narwhals('The "code" export (`i_export("code")`)')
 
         if filename is None:
             filename = Settings().export_filename
@@ -1834,16 +2021,105 @@ class GTI(GT):
             raise ValueError(f"`on=` names a column the data doesn't have: {on!r}.")
         return self._set_interactive(link_group=group, link_on=on)
 
+    def i_scale(self, engine: Engine = "auto", rows: RowsMode = "inline") -> Self:
+        """
+        Set where the rows of the table are searched, filtered and sorted (shown as a widget or in
+        a Shiny app), and where a large table's rows are kept (written as a page).
+
+        A table shown in the browser has all of its rows there, which does all of this: quick for
+        a table of a few thousand rows, but slow to load (and to sort) with many more. Shown as a
+        widget (with [`i_as_widget()`](`great_tables.GTI.i_as_widget`)), or in a Shiny app (with
+        [`render_gt()`](`great_tables.shiny.render_gt`)), a table can keep its rows in Python
+        instead (in the notebook's kernel, or on the app's server), which searches, filters and
+        sorts them (with [Narwhals](https://narwhals-dev.github.io/narwhals/), on the data's own
+        library), and sends the browser the page it shows, one at a time: so the table loads as
+        quickly with a million rows as with a few.
+
+        In the kernel, a table always has pages (as [`i_pagination()`](`great_tables.GTI.i_pagination`)
+        sets them up), and its readers can't group its rows by a column, see its columns'
+        profiles, see rows' details, or export the rows themselves (they can copy the code that
+        filters and sorts the data as the view does, if the table has the `"code"` format); nor
+        do its `data_color()` colors change with the rows kept, or does it filter linked tables
+        (see [`i_link()`](`great_tables.GTI.i_link`)). A table with row groups, summary rows, or a
+        stub of more than one column is shown in the browser, as anywhere else, and so is a table
+        that isn't shown as a widget or in a Shiny app.
+
+        A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table) keeps its
+        rows in the frame, and has only the page shown collected (see [`GTI()`](`great_tables.GTI`)).
+
+        In the browser, a table of pages with more than 3,000 rows, or more than 10,000 cells (its
+        rows times its columns), has the rows past its first page in its HTML as data, which the
+        browser makes into rows as they're shown. With `rows="asset"`,
+        [`write_raw_html()`](`great_tables.GT.write_raw_html`) writes them to a file of their own
+        beside the page instead (`page.gti.json`, for `page.html`), which the table fetches as it
+        loads: the page is smaller, and quicker to load, and the browser keeps the file for the next
+        visit, but the page needs the file beside it, served with it (a page opened from a file
+        can't fetch it, in most browsers). Shown anywhere else (in a notebook, a Quarto document, or
+        with `as_raw_html()`), the table has its rows in its HTML. Until the file has come, the
+        table shows its first page, and the search, filters and sorting wait for it; if it doesn't
+        come, the table has only its first page.
+
+        Parameters
+        ----------
+        engine
+            Where the rows are searched, filtered and sorted: in Python, if the table is shown as a
+            widget or in a Shiny app and has more rows than the browser is quick with (more than
+            3,000, or more than 10 MB of HTML), and in the browser otherwise (`"auto"`, the
+            default); in the browser (`"browser"`); or in Python, if the table is shown as a widget
+            or in a Shiny app (`"kernel"`).
+        rows
+            Where a large table's rows past its first page are, written as a page with
+            `write_raw_html()`: in its HTML (`"inline"`, the default), or in a file beside it
+            (`"asset"`).
+
+        Returns
+        -------
+        GTI
+            The GTI object is returned.
+
+        Examples
+        --------
+        This table of a million rows is shown a page at a time, from Python.
+
+        ```python
+        import numpy as np
+        import polars as pl
+        from great_tables import GTI
+
+        rng = np.random.default_rng(1)
+        df = pl.DataFrame({"x": rng.normal(size=1_000_000), "n": rng.integers(0, 100, 1_000_000)})
+
+        GTI(df).fmt_number(columns="x").i_cols_filter().i_scale(engine="kernel").i_as_widget()
+        ```
+
+        This page of the `sp500` dataset has the rows past its first page in `sp500.gti.json`,
+        beside it.
+
+        ```python
+        from great_tables import GTI
+        from great_tables.data import sp500
+
+        GTI(sp500).i_pagination().i_scale(rows="asset").write_raw_html("sp500.html", make_page=True)
+        ```
+        """
+        if engine not in ENGINES:
+            raise ValueError(f'`engine=` must be "auto", "browser", or "kernel", not {engine!r}.')
+        if rows not in ROWS_MODES:
+            raise ValueError(f'`rows=` must be "inline" or "asset", not {rows!r}.')
+        return self._set_interactive(engine=engine, rows=rows)
+
     def i_as_widget(self) -> GTIWidget:
         """
         Show the table as a widget, whose view and selection can be read and set from Python.
 
         The widget (an [anywidget](https://anywidget.dev)) shows the table as it's shown anywhere
-        else, in a notebook in Jupyter, VS Code or Colab, or in marimo (as
-        `mo.ui.anywidget(widget)`), and keeps Python up to date with what the reader does with
-        it: the rows its search and filters keep, in the order shown, and those selected. Python
-        can change the table's filters, sort, search and selection, too, and the table shows the
-        change. The table works in the browser, as without a widget: Python is told what it does.
+        else, in a notebook in Jupyter, VS Code or Colab, or in marimo (where
+        [`mo_gti()`](`great_tables.marimo.mo_gti`) shows it as a UI element, so that the cells
+        that read it run again with each change), and keeps Python up to date with what the
+        reader does with it: the rows its search and filters keep, in the order shown, and those
+        selected. Python can change the table's filters, sort, search and selection, too, and the
+        table shows the change. The table works in the browser, as without a widget: Python is
+        told what it does.
 
         The widget has these, to read and set:
 
@@ -1871,6 +2147,10 @@ class GTI(GT):
         code making it has run, so in a notebook, `rows` and `view()` have it in the next cell (in
         the same cell, they raise an error). Before the widget is shown, they're those of the
         table's view (see [`i_view()`](`great_tables.GTI.i_view`)), as Python finds them.
+
+        A table with more rows than the browser is quick with keeps them in Python instead (see
+        [`i_scale()`](`great_tables.GTI.i_scale`)), which sends the browser a page at a time:
+        then the rows are Python's, and `rows` and `view()` have a change at once.
 
         The widget needs the `anywidget` package (`pip install anywidget`, or
         `pip install great_tables[widget]`).
@@ -1903,7 +2183,7 @@ class GTI(GT):
 
         ```python
         widget.query           # 'mfr in ("Ferrari", "Lamborghini")'
-        widget.view()          # those makes' cars, as a pandas DataFrame
+        widget.view()          # those makes' cars, as a Pandas DataFrame
         widget.view(selected=True)
         ```
 
@@ -1932,12 +2212,13 @@ class GTI(GT):
         inline_css: bool = False,
         make_page: bool = False,
         all_important: bool = False,
+        runtime: Literal["inline", "none"] = "inline",
     ) -> str:
         """
         Get the HTML of a GTI table.
 
         The HTML is a `<gt-table>` element (the table's own HTML, and what it needs to be
-        interactive), followed by the element's CSS and JavaScript.
+        interactive), followed by the element's CSS and JavaScript (unless `runtime="none"`).
 
         Parameters
         ----------
@@ -1950,13 +2231,33 @@ class GTI(GT):
         all_important
             If `True`, the table's CSS declarations are marked with `!important` to ensure they
             take precedence over other styles that might be present in the document.
+        runtime
+            Whether the table's HTML is followed by the runtime that makes it interactive, its
+            JavaScript and CSS: `"inline"` (the default) or `"none"`, for a page that has the
+            runtime once, however many tables it shows (see
+            [`runtime_tags()`](`great_tables.web.runtime_tags`)).
 
         Returns
         -------
         str
             An HTML string containing the table.
         """
+        html, _ = self._raw_html(inline_css, make_page, all_important, runtime)
+        return html
+
+    def _raw_html(
+        self,
+        inline_css: bool = False,
+        make_page: bool = False,
+        all_important: bool = False,
+        runtime: Literal["inline", "none"] = "inline",
+        rows_src: str | None = None,
+    ) -> tuple[str, str | None]:
+        """The table's HTML, as `as_raw_html()` has it; or, with `rows_src`, with its rows past
+        the first page (if it has them as data) in a file at that URL, and that file's JSON (or
+        `None`, without any)."""
         from ._gti import page_html, render_gti_html
+        from ._gti._render import render_gti_asset
 
         if inline_css:
             raise ValueError(
@@ -1964,8 +2265,14 @@ class GTI(GT):
                 "needs a <style> block and a script. Use `GT` for a table in an email."
             )
 
-        fragment = render_gti_html(self, all_important=all_important)
-        return page_html(fragment) if make_page else fragment
+        rows = None
+        if rows_src is None:
+            fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
+        else:
+            fragment, rows = render_gti_asset(
+                self, rows_src, runtime=runtime, all_important=all_important
+            )
+        return (page_html(fragment, self) if make_page else fragment), rows
 
     def save(self, *args: Any, **kwargs: Any) -> NoReturn:
         """Not available for a GTI table, which is interactive HTML only."""
@@ -1988,8 +2295,102 @@ class GTI(GT):
             "`i_cols_filter()`, "
             "`i_cols_controls()`, `i_cols_pin()`, `i_cols_priority()`, `i_cols_profile()`, "
             "`i_view()`, `i_view_state()`, `i_export()`, `i_row_details()`, and `i_link()` "
-            "(and shown as a widget with `i_as_widget()`)."
+            "(and shown as a widget with `i_as_widget()`, set up with `i_scale()`)."
         )
+
+
+# A `GTI` table of a LazyFrame keeps the calls of `GT`'s methods that made it (but not of those
+# they call), to make it again from the rows shown
+_RECORDING: ContextVar[bool] = ContextVar("_RECORDING", default=False)
+
+# (Those whose results aren't tables, or that render it, which are of all of its rows)
+_NOT_RECORDED = {"show", "write_raw_html", "render"}
+
+
+def _recorded(name: str, method: Callable[..., Any]) -> Callable[..., Any]:
+    @functools.wraps(method)
+    def call(self: GT, *args: Any, **kwargs: Any) -> Any:
+        lazy = self.__dict__.get("_lazy")
+        if lazy is None:
+            return method(self, *args, **kwargs)
+        from ._gti._lazy import UNRUN, check_call
+
+        check_call(name, method, args, kwargs)
+        if _RECORDING.get():
+            return self if name in UNRUN else method(self, *args, **kwargs)
+        token = _RECORDING.set(True)
+        try:
+            result = self if name in UNRUN else method(self, *args, **kwargs)
+        finally:
+            _RECORDING.reset(token)
+        result = copy.copy(result)
+        object.__setattr__(result, "_lazy", lazy.called(name, args, kwargs))
+        return result
+
+    return call
+
+
+def _collected(method: Callable[..., Any]) -> Callable[..., Any]:
+    @functools.wraps(method)
+    def call(self: GT, *args: Any, **kwargs: Any) -> Any:
+        from ._gti._lazy import eager
+
+        return method(eager(self), *args, **kwargs)
+
+    return call
+
+
+for _name, _method in list(vars(GT).items()):
+    if _name.startswith("_") or not inspect.isfunction(_method) or _name in vars(GTI):
+        continue
+    if _name == "render":
+        setattr(GTI, _name, _collected(_method))
+    elif _name not in _NOT_RECORDED:
+        setattr(GTI, _name, _recorded(_name, _method))
+del _name, _method
+
+
+# The lazy frames a table can be of (see `_gti/_lazy.py`): each one's module and class
+_LAZY_FRAMES = [
+    ("polars", "LazyFrame"),
+    ("duckdb", "DuckDBPyRelation"),
+    ("ibis.expr.types", "Table"),
+]
+
+
+# What each kind of data is called, where the dimensions name it
+_DATA_KINDS = [
+    ("polars", "DataFrame", "Polars DataFrame"),
+    ("polars", "LazyFrame", "Polars LazyFrame"),
+    ("pandas", "DataFrame", "Pandas DataFrame"),
+    ("pyarrow", "Table", "PyArrow Table"),
+    ("duckdb", "DuckDBPyRelation", "DuckDB relation"),
+    ("ibis.expr.types", "Table", "Ibis table"),
+]
+
+
+def _row_start(value: Any) -> int | None:
+    if value is None or (value in (0, 1) and type(value) is int):
+        return value
+    raise ValueError(f"`row_start=` must be 0, 1 or `None`, not {value!r}.")
+
+
+def _data_kind(data: Any) -> str | None:
+    # (Of a module that's imported, which it is if there's data of it)
+    for module, name, called in _DATA_KINDS:
+        kind = getattr(sys.modules.get(module), name, None)
+        if isinstance(kind, type) and isinstance(data, kind):
+            return called
+    return None
+
+
+def _is_lazy_frame(data: Any) -> bool:
+    # (Of a module that's imported, which it is if there's data of it)
+    for module, name in _LAZY_FRAMES:
+        kind = getattr(sys.modules.get(module), name, None)
+        if isinstance(kind, type) and isinstance(data, kind):
+            return True
+    return False
 
 
 def _static_only(method: str) -> str:
@@ -2003,6 +2404,17 @@ def _flag(value: object, name: str) -> bool:
     if not isinstance(value, bool):
         raise TypeError(f"`{name}=` must be `True` or `False`, not {value!r}.")
     return value
+
+
+def _wrap(value: object) -> bool | int | Literal["auto"]:
+    # (A number of lines, e.g. NumPy's, but not a bool, which says whether text wraps)
+    if isinstance(value, bool) or (isinstance(value, str) and value == "auto"):
+        return value  # type: ignore[return-value]
+    if isinstance(value, numbers.Integral) and value >= 1:
+        return int(value)
+    raise ValueError(
+        f'`wrap=` must be `True`, `False`, `"auto"`, or a positive number of lines, not {value!r}.'
+    )
 
 
 def _optional_flag(value: object, name: str) -> bool | None:

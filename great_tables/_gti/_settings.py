@@ -32,7 +32,7 @@ FilterType = Literal["auto", "text", "facet", "range", "date", "bool"]
 FILTER_TYPES: tuple[FilterType, ...] = ("auto", "text", "facet", "range", "date", "bool")
 
 # A column's profile, the plot under its label: as its kind suggests ("auto"), a histogram of its
-# numbers or dates, or bars for its most common values
+# numbers or dates, or a strip of its most common values
 ProfilePlot = Literal["auto", "histogram", "top"]
 
 PROFILE_PLOTS: tuple[ProfilePlot, ...] = ("auto", "histogram", "top")
@@ -69,6 +69,19 @@ Preset = Literal["report", "explorer"]
 
 PRESETS: tuple[Preset, ...] = ("report", "explorer")
 
+# Where a widget's rows are searched, filtered, sorted and paged: in the browser (which then has
+# them all), in Python (the kernel, which sends the browser a page at a time), or in Python if the
+# table is too large for the browser
+Engine = Literal["auto", "browser", "kernel"]
+
+ENGINES: tuple[Engine, ...] = ("auto", "browser", "kernel")
+
+# Where a large table's rows past its first page are, as data (see `off_page_rows()`): in its HTML,
+# or in a file beside the page, as `write_raw_html()` writes it
+RowsMode = Literal["inline", "asset"]
+
+ROWS_MODES: tuple[RowsMode, ...] = ("inline", "asset")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -96,14 +109,25 @@ class Settings:
     priorities: tuple[tuple[str, int], ...] = ()
     highlight: bool = True
     compact: bool = False
-    wrap: bool = True
+    # (`True`, `False`, a number of lines, or `"auto"`: see `i_display()`)
+    wrap: bool | int | Literal["auto"] = "auto"
+    # (The column labels and the cells in a monospaced font, as `i_display()` set it)
+    monospace: bool = False
+    # (The parts GTI adds named over the table, for good, as `i_display()` set it: for a docs page)
+    parts: bool = False
     # (What readers see of the data itself, as `i_inspect()` set it: each row's number (its place
     # in the data), each column's dtype (under its label), the number of rows and columns (above
     # the table), and the missing values (tinted); none, by default)
     row_numbers: bool = False
+    # (The first row's number, 0 or 1; `None` for the data's own (from 1 for a database's relation
+    # or table, from 0 for a DataFrame's, as its index is))
+    row_start: int | None = None
     dtypes: bool = False
     dimensions: bool = False
     missing: bool = False
+    # (What the data is, which the dimensions start with ("Polars DataFrame"): `GTI()` names it,
+    # where it knows the kind; `None` for one it doesn't)
+    data_kind: str | None = None
     # (GTI's control bar below the table; `opt_interactive()` tables keep a search box above the
     # table and page controls below it, as `pagination_type` says)
     bar: bool = True
@@ -152,6 +176,10 @@ class Settings:
     # values link their rows, so that rows selected in one filter the others; none, by default)
     link_group: str | None = None
     link_on: str | None = None
+    # (Where a widget's rows are searched, filtered, sorted and paged, as `i_scale()` set it)
+    engine: Engine = "auto"
+    # (Where its rows past the first page are, as data, as `i_scale()` set it)
+    rows: RowsMode = "inline"
 
     @classmethod
     def from_options(cls, options: Options) -> Settings:
@@ -160,7 +188,7 @@ class Settings:
         height = options.ihtml_height.value
         # (`tab_options()` takes only these)
         selection = options.ihtml_selection_mode.value
-        # (`opt_interactive()` doesn't check the type, so an unknown one falls back to "numbers")
+        # (`tab_options()` takes only these, but options set otherwise fall back to "numbers")
         pagination_type = options.ihtml_pagination_type.value
         return cls(
             sorting=bool(options.ihtml_use_sorting.value),
@@ -178,7 +206,8 @@ class Settings:
             height=None if height in (None, "auto") else str(height),
             highlight=bool(options.ihtml_use_highlight.value),
             compact=bool(options.ihtml_use_compact_mode.value),
-            wrap=bool(options.ihtml_use_text_wrapping.value),
+            # (Wrapping, as many lines as the data needs, so the pages keep their height)
+            wrap="auto" if options.ihtml_use_text_wrapping.value else False,
             # (A published table keeps its columns, scrolling sideways in a narrow container, as
             # R gt's interactive tables do)
             responsive="scroll",

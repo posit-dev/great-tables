@@ -1,6 +1,8 @@
 // Build the GTI runtime into great_tables/js/gti.{js,css}, the template of a stacked table's own
 // CSS into great_tables/js/gti-stack.css, and the glue of a table shown as an anywidget into
-// great_tables/js/gti-widget.js, and of tables in a Shiny app into great_tables/js/gti-shiny.js.
+// great_tables/js/gti-widget.js, of tables in a Shiny app into great_tables/js/gti-shiny.js, of a
+// table shown as a Streamlit component into great_tables/js/gti-streamlit.js, and of one shown as a
+// Panel component into great_tables/js/gti-panel.js.
 //
 //   node scripts/build.mjs           build and write the bundle
 //   node scripts/build.mjs --check   build in memory and fail if the committed bundle is stale or
@@ -16,7 +18,7 @@ import * as esbuild from "esbuild";
 import { mangledNames } from "./mangle.mjs";
 
 // Budget for the core runtime (JS and CSS together), minified and gzipped.
-const BUDGET_BYTES = 68 * 1024;
+const BUDGET_BYTES = 89 * 1024;
 
 const pkgDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const outDir = join(pkgDir, "..", "..", "great_tables", "js");
@@ -77,6 +79,22 @@ const outputs = {
     entryPoints: ["src/shiny.ts"],
     outfile: "gti-shiny.js",
     format: "iife",
+    target: "es2020",
+    banner: { js: banner },
+  }),
+  // (Nor this: the module a Streamlit component runs after the runtime; see src/streamlit.ts)
+  "gti-streamlit.js": await buildOne({
+    entryPoints: ["src/streamlit.ts"],
+    outfile: "gti-streamlit.js",
+    format: "esm",
+    target: "es2020",
+    banner: { js: banner },
+  }),
+  // (Nor this: the module a Panel component runs after the runtime; see src/panel.ts)
+  "gti-panel.js": await buildOne({
+    entryPoints: ["src/panel.ts"],
+    outfile: "gti-panel.js",
+    format: "esm",
     target: "es2020",
     banner: { js: banner },
   }),

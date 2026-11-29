@@ -21,6 +21,7 @@ from great_tables._gti._render import (
     render_parts,
 )
 from great_tables._gti._spec import FACET_MAX_VALUES
+from great_tables.gti import _data_kind
 
 DF = pd.DataFrame({"id": [f"r{i}" for i in range(6)], "y": [10, 20, 30, 40, 50, 60]})
 
@@ -54,9 +55,13 @@ GTI_DEFAULTS = {
     "display": {
         "highlight": True,
         "compact": False,
-        "wrap": True,
+        "wrap": "auto",
+        "monospace": False,
+        "parts": False,
         "row_numbers": False,
+        "row_start": 0,
         "dimensions": False,
+        "data_kind": "Pandas DataFrame",
     },
     "layout": {"height": None, "responsive": "auto", "stack_below": 420},
 }
@@ -335,6 +340,8 @@ def test_i_responsive_stack_css_is_the_tables():
     assert STACK_ROOT not in css and STACK_WIDTH not in css
     assert "@container gt-i-stack (width < 500px)" in css
     assert "gt-table:not([data-gti-stack-off]) #t table{" in css
+    # (The width queried is that of GT's `<div>`, which `container_width=` sets)
+    assert "gt-table[data-gti-stack]:not([data-gti-stack-off]) #t{container:gt-i-stack" in css
 
 
 def test_i_responsive_stack_css_has_a_random_id():
@@ -366,9 +373,9 @@ def test_i_responsive_stack_css_labels_the_cells():
         .i_responsive("stack")
     )
     css = stack_style(gti)
-    assert '#t [headers~="t-num"]{--gt-i-label:"Top · Sp · num"}' in css
-    assert '#t th[id="t-num"]{--gt-i-spanner:"Top · Sp · "}' in css
-    assert '#t [headers~="t-char"]{--gt-i-label:"Top · Sp · Text"}' in css
+    assert '#t [headers~="t-num"]{--gt-i-label:"Top – Sp – num"}' in css
+    assert '#t th[id="t-num"]{--gt-i-spanner:"Top – Sp – "}' in css
+    assert '#t [headers~="t-char"]{--gt-i-label:"Top – Sp – Text"}' in css
     assert '#t [headers~="t-fctr"]{--gt-i-label:"fctr"}' in css
     # (No spanner, no prefix for its chip)
     assert 'th[id="t-fctr"]' not in css
@@ -377,6 +384,22 @@ def test_i_responsive_stack_css_labels_the_cells():
 def test_i_responsive_stack_css_labels_are_text():
     gti = GTI(DF, id="t").cols_label(y=html("<b>Big</b> &amp; y")).i_responsive("stack")
     assert '#t [headers~="t-y"]{--gt-i-label:"Big & y"}' in stack_style(gti)
+
+
+@pytest.mark.parametrize(
+    "label, text",
+    [
+        (md("Density (/km<sup>2</sup>)"), "Density (/km²)"),
+        (html("CO<SUB>2</SUB> &amp; H<sub>2</sub>O"), "CO₂ & H₂O"),
+        ("Speed ({{m s^-1}})", "Speed (m s⁻¹)"),
+        ("{{x_i^2}}", "xᵢ²"),
+        # (Not every character has a form, so they're left as they are)
+        (html("x<sup>a b</sup>, x<sub>y</sub>"), "xa b, xy"),
+    ],
+)
+def test_i_responsive_stack_css_labels_scripts_as_characters(label: object, text: str):
+    gti = GTI(DF, id="t").cols_label(y=label).i_responsive("stack")
+    assert f'#t [headers~="t-y"]{{--gt-i-label:"{text}"}}' in stack_style(gti)
 
 
 @pytest.mark.parametrize(
@@ -412,17 +435,114 @@ def test_i_display():
     assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-nowrap data-gti-stack>")
 
 
+@pytest.mark.parametrize("data", [DF, pl.from_pandas(DF)], ids=["pandas", "polars"])
+def test_i_display_wrap_lines(data):
+    # As many lines as the data needs (chosen by the runtime), by default
+    assert spec_of(GTI(data))["display"]["wrap"] == "auto"
+    assert GTI(data).as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+    # A number of lines, set on the element too (before the runtime runs)
+    gti = GTI(data).i_display(wrap=2)
+    assert interactive_of(gti) == with_changes(
+        display={"wrap": 2, "data_kind": interactive_of(GTI(data))["display"]["data_kind"]}
+    )
+    assert gti.as_raw_html().startswith(
+        '<gt-table data-gti-bar data-gti-stack data-gti-lines style="--gt-i-lines: 2">'
+    )
+    # (NumPy's too)
+    assert spec_of(GTI(data).i_display(wrap=np.int64(3)))["display"]["wrap"] == 3
+    # Text that wraps freely
+    gti = GTI(data).i_display(wrap=True)
+    assert spec_of(gti)["display"]["wrap"] is True
+    assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+
+
+@pytest.mark.parametrize("wrap", [0, -1, 1.5, "x", None])
+def test_i_display_wrap_takes_lines(wrap: object):
+    with pytest.raises(ValueError, match='`wrap=` must be `True`, `False`, `"auto"`'):
+        GTI(DF).i_display(wrap=wrap)  # type: ignore[arg-type]
+
+
+def test_i_display_monospace():
+    gti = GTI(DF).i_display(monospace=True)
+    assert interactive_of(gti) == with_changes(display={"monospace": True})
+    assert spec_of(gti)["display"]["monospace"] is True
+    html = gti.as_raw_html()
+    assert html.startswith("<gt-table data-gti-bar data-gti-monospace data-gti-stack>")
+    assert GTI(DF).as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+
+
+def test_i_display_parts():
+    gti = GTI(DF).i_display(parts=True)
+    assert interactive_of(gti) == with_changes(display={"parts": True})
+    assert spec_of(gti)["display"]["parts"] is True
+    assert spec_of(GTI(DF))["display"]["parts"] is False
+    # (Marked, for the room its names take below it, before the runtime runs: see gti.css)
+    assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-parts data-gti-stack>")
+    # (As every `i_` method does, a call sets them all: not named again, without it)
+    assert spec_of(gti.i_display(compact=True))["display"]["parts"] is False
+
+
+@pytest.mark.parametrize(
+    "make, kind",
+    [
+        (lambda: pl.DataFrame({"x": [1]}), "Polars DataFrame"),
+        (lambda: pl.LazyFrame({"x": [1]}), "Polars LazyFrame"),
+        (lambda: pd.DataFrame({"x": [1]}), "Pandas DataFrame"),
+        (lambda: pa.table({"x": [1]}), "PyArrow Table"),
+    ],
+)
+def test_data_kind_names_the_data(make, kind: str):
+    gti = GTI(make())
+    assert gti._interactive.data_kind == kind
+    assert spec_of(gti)["display"]["data_kind"] == kind
+    if kind != "Polars LazyFrame":
+        assert GTI.from_gt(GT(make()))._interactive.data_kind == kind
+
+
+def test_data_kind_of_something_else_is_none():
+    assert _data_kind([1, 2]) is None and _data_kind(None) is None
+
+
+def test_row_start_is_the_datas_own():
+    # (A DataFrame's rows from 0, as its index has them, and a database's from 1)
+    assert spec_of(GTI(DF).i_inspect())["display"]["row_start"] == 0
+    assert spec_of(GTI(pl.LazyFrame({"x": [1, 2]})).i_inspect())["display"]["row_start"] == 0
+    duckdb = pytest.importorskip("duckdb")
+    relation = duckdb.sql("select * from (values (2), (1)) as t(x)")
+    assert spec_of(GTI(relation, order_by="x").i_inspect())["display"]["row_start"] == 1
+
+
+def test_row_start_can_be_set():
+    gti = GTI(DF).i_inspect(row_start=1)
+    assert gti._interactive.row_start == 1 and spec_of(gti)["display"]["row_start"] == 1
+    # (A call sets all of the settings: the data's own again)
+    assert spec_of(gti.i_inspect())["display"]["row_start"] == 0
+
+
+@pytest.mark.parametrize("value", [2, -1, True, 1.0, "1"])
+def test_row_start_must_be_0_or_1(value):
+    with pytest.raises(ValueError, match="`row_start=` must be 0, 1 or `None`"):
+        GTI(DF).i_inspect(row_start=value)
+
+
 def test_i_display_compact_halves_row_padding():
     def row_padding(gt: GT) -> str:
-        rule = re.search(r"#t \.gt_row {[^}]*?padding-top: ([^;]+);", gt.as_raw_html())
+        html = gt.as_raw_html()
+        rule = re.search(r"#t \.gt_row {[^}]*?padding-top: ([^;]+);", html)
         assert rule is not None
-        return rule.group(1)
+        # The rule reads `var(--gt-data-row-padding, <default>)`: the declaration of it, if any
+        declared = re.search(r"--gt-data-row-padding: ([^;]+);", html)
+        return (
+            declared.group(1)
+            if declared
+            else re.fullmatch(r"var\([^,]+, ([^)]+)\)", rule.group(1))[1]
+        )
 
     assert row_padding(GTI(DF, id="t")) == "8px"
     assert row_padding(GTI(DF, id="t").i_display(compact=True)) == "4px"
 
 
-@pytest.mark.parametrize("option", ["highlight", "compact", "wrap"])
+@pytest.mark.parametrize("option", ["highlight", "compact", "monospace", "parts"])
 def test_i_display_takes_bools(option: str):
     with pytest.raises(TypeError, match=f"`{option}=` must be `True` or `False`"):
         GTI(DF).i_display(**{option: "yes"})
@@ -513,7 +633,7 @@ def test_preset_explorer():
         .i_cols_filter()
         .i_cols_profile()
         .i_cols_controls(hideable=True, reorderable=True)
-        .i_display(compact=True)
+        .i_display(compact=True, wrap=False, monospace=True)
         .i_export("csv")
         .i_inspect()
     )
@@ -524,7 +644,8 @@ def test_preset_explorer():
     assert settings.hideable == settings.reorderable == columns
     assert [column for column, _ in settings.filters] == list(columns)
     assert [column for column, _ in settings.profiles] == list(columns)
-    assert settings.compact and settings.export_formats == ("csv",)
+    assert settings.compact and settings.monospace and not settings.wrap
+    assert settings.export_formats == ("csv",)
     assert inspect_of(explorer) == dict.fromkeys(INSPECT, True)
 
 
@@ -540,12 +661,15 @@ def test_preset_explorer_takes_any_data(frame: str):
     spec = spec_of(GTI(df, preset="explorer"))
     assert [column["missing"] for column in spec["columns"]] == [[2], [1], [1], [2]]
     assert spec["display"]["row_numbers"] and spec["display"]["dimensions"]
+    kinds = {"pandas": "Pandas DataFrame", "polars": "Polars DataFrame", "pyarrow": "PyArrow Table"}
+    assert spec["display"]["data_kind"] == kinds[frame]
 
 
 def test_preset_explorer_is_changed_by_the_i_methods():
     explorer = GTI(FILTER_DF, rowname_col="id", preset="explorer")
     # (Each `i_` method sets all of its feature's settings)
     assert not explorer.i_display(wrap=False)._interactive.compact
+    assert not explorer.i_display(wrap=False)._interactive.monospace
     assert inspect_of(explorer.i_inspect(row_numbers=False))["row_numbers"] is False
     assert explorer.i_export(None)._interactive.export_formats == ()
     # (And each `i_cols_` method those of its columns)
@@ -1039,8 +1163,8 @@ def test_i_cols_controls_display_false_ships_the_text_cells_would_show():
     facet = spec_of(gti.i_cols_filter(columns="kind", type="facet"))["query_columns"][0]
     assert facet["texts"][0] == "pear fruit"
     # (A label of HTML)
-    labelled = spec_of(query_gti().cols_label(kind=html("<em>Fruit</em>  kind")))
-    assert labelled["query_columns"][0]["label"] == "Fruit kind"
+    labeled = spec_of(query_gti().cols_label(kind=html("<em>Fruit</em>  kind")))
+    assert labeled["query_columns"][0]["label"] == "Fruit kind"
 
 
 def test_i_cols_controls_display_false_keeps_a_hidden_column_for_querying():
@@ -1294,6 +1418,18 @@ def test_i_cols_profile_histograms_dates():
     ]
 
 
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame])
+def test_i_cols_profile_histogram_takes_its_filters_values(frame):
+    df = frame({"num": [3.5, 1.0, None, 2.0], "d": [dt.date(2024, 5, 1), None, None, None]})
+    gti = GTI(df).i_cols_filter(columns="num").i_cols_profile(["num", "d"], plot="histogram")
+    # (Not again: the runtime takes the filter's; nor do they go without a filter)
+    assert filters_of(gti)[0]["values"] == [1.0, 2.0, 3.5]
+    assert profiles_of(gti) == [
+        {"column": "num", "plot": "histogram", "values": None},
+        {"column": "d", "plot": "histogram", "values": ["2024-05-01"]},
+    ]
+
+
 def test_i_cols_profile_plots():
     gti = (
         GTI(FILTER_DF, rowname_col="id")
@@ -1502,7 +1638,7 @@ def test_i_export_code_has_what_the_code_needs():
     assert list(code["columns"]) == ["id", "y"]
     assert code["columns"]["id"]["dtype"] == "string"
     assert code["columns"]["id"]["literals"] == ['"r0"', '"r1"', '"r2"', '"r3"', '"r4"', '"r5"']
-    assert code["columns"]["y"] == {"dtype": "other", "nullable": False, "literals": None}
+    assert code["columns"]["y"] == {"dtype": "integer", "nullable": False, "literals": None}
 
 
 def test_i_export_code_is_for_the_data_library():
@@ -1541,7 +1677,7 @@ def test_i_export_code_has_python_values():
     gti = GTI(frame).i_cols_filter(columns="n", type="range")
     gti = gti.i_cols_filter(columns=["d", "t", "s", "b", "td"], type="facet").i_export("code")
     columns = spec_of(gti)["export"]["code"]["columns"]
-    assert columns["n"] == {"dtype": "other", "nullable": True, "literals": None}
+    assert columns["n"] == {"dtype": "integer", "nullable": True, "literals": None}
     assert columns["d"]["literals"] == ["datetime.date(2020, 1, 2)"]
     assert columns["t"]["literals"] == [
         "datetime.datetime(2020, 1, 2, 3, 4)",
@@ -1743,6 +1879,20 @@ def test_i_row_details_keeps_room_for_the_bar():
     assert gt_table_tag(gti.i_row_details(lambda row: "x")) == "<gt-table data-gti-bar>"
     # (Not without any rows with details)
     assert gt_table_tag(gti.i_row_details(lambda row: None)) == "<gt-table>"
+
+
+def test_i_row_details_do_not_inherit_the_tables_variables():
+    inner = GT(pd.DataFrame({"a": [1]}), id="inner")
+    styled = GTI(DF).opt_table_font(font="monospace", add=False).cols_hide(columns="y")
+    found = templates_of(styled.i_row_details(lambda row: inner))
+    assert all(
+        html.startswith('<div style="display: contents;') and "--gt-font-family: initial" in html
+        for html in found.values()
+    )
+    # (Public variables only: not the table's private ones)
+    assert "--_gt-" not in found[0].split(">", 1)[0]
+    plain = templates_of(GTI(DF).i_row_details(lambda row: inner))
+    assert all("display: contents" not in html for html in plain.values())
 
 
 def test_i_row_details_templates_follow_the_table():
@@ -2041,6 +2191,30 @@ def test_from_gt_needs_a_gt():
         GTI.from_gt(DF)  # type: ignore[arg-type]
 
 
+def test_from_gt_with_the_explorer_preset():
+    gt = GT(FILTER_DF, rowname_col="id")
+    explorer = GTI.from_gt(gt, preset="explorer")
+    assert explorer._interactive == GTI(FILTER_DF, rowname_col="id", preset="explorer")._interactive
+    assert GTI.from_gt(gt, preset="report")._interactive == GTI.from_gt(gt)._interactive
+    # (Set over what `opt_interactive()` set, as its `i_` methods set them)
+    made = GTI.from_gt(gt.opt_interactive(use_highlight=True, selection_mode="multiple"))
+    settings = GTI.from_gt(
+        gt.opt_interactive(use_highlight=True, selection_mode="multiple"), preset="explorer"
+    )._interactive
+    assert settings == made._explorer()._interactive
+    assert settings.selection == "multiple" and settings.bar and settings.compact
+    # (And over a `GTI` table's)
+    gti = GTI(FILTER_DF).i_pagination(page_size=25)
+    assert GTI.from_gt(gti, preset="explorer")._interactive == gti._explorer()._interactive
+    assert GTI.from_gt(gti, preset="explorer")._interactive.page_size == 25
+
+
+@pytest.mark.parametrize("preset", ["explore", None])
+def test_from_gt_preset_must_be_known(preset):
+    with pytest.raises(ValueError, match='`preset=` must be "report" or "explorer"'):
+        GTI.from_gt(GT(DF), preset=preset)
+
+
 # output ----
 
 
@@ -2053,7 +2227,9 @@ def test_as_raw_html_is_interactive():
 
 def test_as_raw_html_make_page():
     html = GTI(DF).as_raw_html(make_page=True)
-    assert html.startswith('<!DOCTYPE html>\n<html lang="en">\n<head>\n')
+    assert html.startswith(
+        '<!DOCTYPE html>\n<html lang="en" style="color-scheme: light dark">\n<head>\n'
+    )
     assert '<meta name="viewport" content="width=device-width, initial-scale=1"/>' in html
     assert "<body>\n<gt-table data-gti-bar data-gti-stack>\n" in html
     assert html.endswith("</body>\n</html>\n")
@@ -2082,6 +2258,17 @@ def test_write_raw_html(tmp_path):
         encoding="utf-8"
     )
     assert "<gt-table" not in (tmp_path / "gt.html").read_text(encoding="utf-8")
+
+
+def test_write_raw_html_runtime(tmp_path):
+    # (Without the runtime, for a page that has it once, as `as_raw_html()` has it)
+    for name, table in [("gti", GTI(DF, id="t")), ("gt", GT(DF, id="t").opt_interactive())]:
+        table.write_raw_html(tmp_path / f"{name}.html", runtime="none")
+        table.write_raw_html(tmp_path / f"{name}-inline.html")
+        text = (tmp_path / f"{name}.html").read_text(encoding="utf-8")
+        assert text == table.as_raw_html(runtime="none")
+        assert "<gt-table" in text and "<script>" not in text
+        assert "<script>" in (tmp_path / f"{name}-inline.html").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("method", ["save", "gtsave", "as_latex"])

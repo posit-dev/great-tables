@@ -111,6 +111,29 @@ describe("parseSpec()", () => {
     expect(parse(valid).display.row_numbers).toBeUndefined();
   });
 
+  it("takes a monospace flag and what the data is, or their absence", () => {
+    for (const data_kind of ["Polars DataFrame", null]) {
+      const display = { ...valid.display, monospace: true, data_kind };
+      expect(parse({ ...valid, display }).display).toEqual(display);
+    }
+    expect(parse(valid).display.monospace).toBeUndefined();
+    expect(parse(valid).display.data_kind).toBeUndefined();
+  });
+
+  it("takes a flag for naming the parts, or its absence", () => {
+    const display = { ...valid.display, parts: true };
+    expect(parse({ ...valid, display }).display).toEqual(display);
+    expect(parse(valid).display.parts).toBeUndefined();
+  });
+
+  it("takes where the rows' numbers start, or its absence", () => {
+    for (const row_start of [0, 1]) {
+      const display = { ...valid.display, row_numbers: true, row_start };
+      expect(parse({ ...valid, display }).display).toEqual(display);
+    }
+    expect(parse(valid).display.row_start).toBeUndefined();
+  });
+
   it("takes the control bar, or its absence", () => {
     expect(parse({ ...valid, controls: { ...valid.controls, bar: true } }).controls.bar).toBe(true);
     expect(parse(valid).controls.bar).toBeUndefined();
@@ -128,6 +151,33 @@ describe("parseSpec()", () => {
     expect(parse({ ...valid, filters: [{ column: "x", type: "facet", values: [true, "b"] }] }).filters).toHaveLength(1);
     expect(parse({ ...valid, filters: [{ column: "x", type: "date", values: ["2015-06-15", "2015-06-15T09:30:00.123456789"] }] }).filters).toHaveLength(1);
     expect(parse(valid).filters).toBeUndefined();
+  });
+
+  it("takes a remote table, whose ranks have no rows", () => {
+    const remote = { ...valid, ranks: { x: [] }, remote: { count: 2, rows: [1, 0] } };
+    expect(parse(remote).remote).toEqual({ count: 2, rows: [1, 0] });
+    expect(parse({ ...remote, remote: { count: 0, rows: [] } }).remote?.count).toBe(0);
+    // (Not without `remote`)
+    expect(() => parse({ ...valid, ranks: { x: [] } })).toThrow(/ranks\.x/);
+  });
+
+  it.each([
+    ["no count", { rows: [0] }],
+    ["a count over the rows", { count: 3, rows: [0] }],
+    ["a row not in the body", { count: 2, rows: [5] }],
+    ["a row twice", { count: 2, rows: [0, 0] }],
+    ["rows that aren't a list", { count: 2, rows: 0 }],
+  ])("rejects a remote table with %s", (_, remote) => {
+    expect(() => parse({ ...valid, remote })).toThrow(/`remote`/);
+  });
+
+  it("takes a filter's labels, one per value, and rejects others", () => {
+    const facet = { column: "x", type: "facet", values: ["a", "b"], labels: ["A", "B"] };
+    expect(parse({ ...valid, filters: [facet] }).filters?.[0]?.labels).toEqual(["A", "B"]);
+    for (const labels of [["A"], ["A", 2], "AB"]) {
+      expect(() => parse({ ...valid, filters: [{ ...facet, labels }] })).toThrow(/labels/);
+    }
+    expect(() => parse({ ...valid, filters: [{ column: "x", type: "text", values: null, labels: [] }] })).toThrow(/labels/);
   });
 
   it("rejects a date filter with values that aren't dates", () => {
@@ -214,6 +264,14 @@ describe("parseSpec()", () => {
     expect(parse(valid).profiles).toBeUndefined();
   });
 
+  it("gives a histogram without values its column's filter's", () => {
+    const filter = { column: "x", type: "range", values: [1.5, 3] };
+    const spec = parse({ ...valid, filters: [filter], profiles: [{ column: "x", plot: "histogram", values: null }] });
+    expect(spec.profiles).toEqual([{ column: "x", plot: "histogram", values: [1.5, 3] }]);
+    // (Not a text filter's, which has none)
+    expect(() => parse({ ...valid, filters: [{ column: "x", type: "text", values: null }], profiles: [{ column: "x", plot: "histogram", values: null }] })).toThrow(/`profiles\[0\]`/);
+  });
+
   it("ignores fields it doesn't know", () => {
     expect(parse({ ...valid, later: { anything: true } }).nrows).toBe(2);
   });
@@ -281,6 +339,10 @@ describe("parseSpec()", () => {
     ["has no highlight flag", JSON.stringify({ ...valid, display: { compact: false, wrap: true } }), /`display`/],
     ["has a row numbers flag that isn't one", JSON.stringify({ ...valid, display: { ...valid.display, row_numbers: 1 } }), /`display`/],
     ["has a dimensions flag that isn't one", JSON.stringify({ ...valid, display: { ...valid.display, dimensions: "yes" } }), /`display`/],
+    ["has a monospace flag that isn't one", JSON.stringify({ ...valid, display: { ...valid.display, monospace: 1 } }), /`display`/],
+    ["has a parts flag that isn't one", JSON.stringify({ ...valid, display: { ...valid.display, parts: "yes" } }), /`display`/],
+    ["starts the rows' numbers other than at 0 or 1", JSON.stringify({ ...valid, display: { ...valid.display, row_start: 2 } }), /`display`/],
+    ["says what the data is with something other than text", JSON.stringify({ ...valid, display: { ...valid.display, data_kind: 3 } }), /`display`/],
     ["has no layout", JSON.stringify({ ...valid, layout: undefined }), /`layout`/],
     ["has no height", JSON.stringify({ ...valid, layout: { responsive: null } }), /`layout`/],
     ["has a height that isn't a string", JSON.stringify({ ...valid, layout: { height: 400, responsive: null } }), /`layout`/],

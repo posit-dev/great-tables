@@ -186,6 +186,61 @@ test("column labels stay as GT has them, with their controls lined up under them
   expect(errors).toEqual([]);
 });
 
+test("a sort button stays on its controls' one line in a table wider than its container", async ({ page }) => {
+  // (pin.spec.ts's table, its text wrapping, in a container 480px wide: none of its labels'
+  // buttons wraps under it, as wide as some of them are)
+  const errors = await ready(page, "pin.html");
+  await expect(page.locator("gt-table")).toHaveAttribute("data-gti-wide", "");
+  const buttons = await page.locator("thead th.gt-i-sortable").evaluateAll((ths) =>
+    ths.map((th) => {
+      const button = (th.querySelector(".gt-i-sort") as HTMLElement).getBoundingClientRect();
+      const row = (th.querySelector(".gt-i-head-controls") as HTMLElement).getBoundingClientRect();
+      return { top: button.top, within: button.top >= row.top && button.bottom <= row.bottom, oneLine: row.height < 2 * button.height };
+    }),
+  );
+  expect(buttons.length).toBeGreaterThan(4);
+  expect(new Set(buttons.map((button) => button.top)).size).toBe(1);
+  expect(buttons.every((button) => button.within && button.oneLine)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("the line over the labels' controls is one, on a page that sizes boxes, which has no more to scroll", async ({
+  page,
+}) => {
+  const errors = await ready(page, "sort-page-styles.html");
+  // Each label's row (the stubhead's empty one too) as tall as the others, so that their lines,
+  // solid and as wide as their cells, are at one height and join
+  const rows = await page.locator("thead .gt-i-head-controls").evaluateAll((rows) =>
+    rows.map((row) => {
+      const box = row.getBoundingClientRect();
+      const cell = row.parentElement!.getBoundingClientRect();
+      const line = getComputedStyle(row, "::before");
+      return {
+        empty: row.childElementCount === 0,
+        top: box.top,
+        height: box.height,
+        style: line.borderTopStyle,
+        left: cell.left,
+        right: cell.right,
+      };
+    }),
+  );
+  expect(rows.some((row) => row.empty)).toBe(true);
+  expect(new Set(rows.map((row) => row.top)).size).toBe(1);
+  expect(new Set(rows.map((row) => row.height)).size).toBe(1);
+  expect(new Set(rows.map((row) => row.style))).toEqual(new Set(["solid"]));
+  for (let i = 1; i < rows.length; i++) {
+    expect(rows[i]!.left).toBeCloseTo(rows[i - 1]!.right, 0);
+  }
+  // The container around the table has nothing to scroll (not the announcements' box, under it)
+  const container = await page.locator("body > div").evaluate((div) => ({
+    scroll: div.scrollHeight,
+    client: div.clientHeight,
+  }));
+  expect(container.scroll).toBe(container.client);
+  expect(errors).toEqual([]);
+});
+
 test("sorts when the label itself is clicked, but not when its text is selected", async ({ page }) => {
   const errors = await ready(page, "sort.html");
   const th = page.locator("th#s-num");

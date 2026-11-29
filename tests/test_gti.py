@@ -5,6 +5,7 @@ import json
 import math
 import re
 import warnings
+from pathlib import Path
 from typing import Literal
 
 import pandas as pd
@@ -15,7 +16,10 @@ import pytest
 from great_tables import GT, GTI, exibble, loc, style
 from great_tables._gti import SPEC_VERSION, build_spec, render_gti_html, spec_to_script_json
 from great_tables._gti import _render
+from great_tables._gti._render import render_gti_asset
 from great_tables._gti._render import (
+    KEY,
+    MAX_CELLS,
     MAX_ROWS,
     MAX_SHOWN,
     GTISizeWarning,
@@ -397,6 +401,14 @@ def test_selection_mode_must_be_single_or_multiple(mode: str):
         GT(DF).tab_options(ihtml_selection_mode=mode)
 
 
+def test_opt_interactive_turns_selection_off():
+    # (As it sets every other option to the value given; `tab_options()` leaves one given as `None`)
+    gt = GT(DF).opt_interactive(selection_mode="multiple")
+    assert spec_of(gt.opt_interactive())["controls"]["selection"] is None
+    assert spec_of(gt.opt_interactive(selection_mode=None))["controls"]["selection"] is None
+    assert spec_of(gt.tab_options(ihtml_selection_mode=None))["controls"]["selection"] == "multiple"
+
+
 def test_spec_pagination_default():
     assert spec_of(GT(DF))["pagination"] == {
         "enabled": True,
@@ -433,18 +445,25 @@ def test_spec_pagination_types(pagination_type: str):
     assert spec_of(gt)["pagination"]["type"] == pagination_type
 
 
-def test_spec_pagination_unknown_type_is_numbers():
-    gt = GT(DF).opt_interactive(pagination_type="pages")
-    assert spec_of(gt)["pagination"]["type"] == "numbers"
+@pytest.mark.parametrize("pagination_type", ["pages", "Numbers", ""])
+def test_pagination_type_must_be_known(pagination_type: str):
+    with pytest.raises(ValueError, match="ihtml_pagination_type"):
+        GT(DF).opt_interactive(pagination_type=pagination_type)
+    with pytest.raises(ValueError, match="ihtml_pagination_type"):
+        GT(DF).tab_options(ihtml_pagination_type=pagination_type)
 
 
 def test_spec_display_default():
     assert spec_of(GT(DF))["display"] == {
         "highlight": False,
         "compact": False,
-        "wrap": True,
+        "wrap": "auto",
+        "monospace": False,
+        "parts": False,
         "row_numbers": False,
+        "row_start": 0,
         "dimensions": False,
+        "data_kind": None,
     }
 
 
@@ -454,15 +473,23 @@ def test_spec_display_from_opt_interactive():
         "highlight": True,
         "compact": True,
         "wrap": False,
+        "monospace": False,
+        "parts": False,
         "row_numbers": False,
+        "row_start": 0,
         "dimensions": False,
+        "data_kind": None,
     }
 
 
 def row_padding(html: str, selector: str) -> str:
     rule = re.search(rf"{selector} {{[^}}]*?padding-top: ([^;]+);", html)
     assert rule is not None
-    return rule.group(1)
+    # The rule reads `var(--gt-<option>, <default>)`: the declaration of that property, if any
+    var = re.fullmatch(r"var\((--[\w-]+), ([^)]+)\)", rule.group(1))
+    assert var is not None
+    declared = re.search(rf"{var.group(1)}: ([^;]+);", html)
+    return declared.group(1) if declared else var.group(2)
 
 
 def test_render_compact_halves_row_padding():
@@ -487,6 +514,18 @@ def test_render_compact_keeps_the_authors_padding():
     # (The table's own options are unchanged)
     assert gt._options.data_row_padding.value == "12px"
     assert gt._options.summary_row_padding.value == "8px"
+
+
+def test_render_condenses_long_floats(frame_constructor):
+    df = frame_constructor({"x": [1.5207923835712901e-21, 13135.722895, 0.1 + 0.2], "y": [1, 2, 3]})
+    _, trs = split_gti_html(render_gti_html(GT(df), runtime="none"))
+
+    cells = [re.findall(r"<td[^>]*>(.*?)</td>", tr)[0] for tr in trs]
+    assert cells == ["1.52079E-21", "13135.722895", "0.3"]
+    # (But not in the static table, nor where a formatter set the text)
+    assert "1.5207923835712901e-21" in GT(df).as_raw_html()
+    formatted = render_gti_html(GT(df).fmt_scientific("x", decimals=3), runtime="none")
+    assert "1.521" in formatted and "1.52079E-21" not in formatted
 
 
 def test_render_nowrap_marks_the_element():
@@ -538,6 +577,28 @@ def test_render_height_marks_the_element():
     )
     scroll = render_gti_html(gt.opt_interactive(height="min(60vh, 600px)"), runtime="none")
     assert scroll.startswith('<gt-table data-gti-scroll style="--gt-i-height: min(60vh, 600px)">\n')
+
+
+def gt_table_tag(html: str) -> str:
+    return html[html.index("<gt-table") : html.index(">", html.index("<gt-table"))]
+
+
+def test_theme_accent_is_set_on_gt_table():
+    from great_tables import Theme
+
+    gt = GT(pd.DataFrame({"x": [1, 2]})).opt_theme(Theme(accent="#FF0000")).opt_interactive()
+    assert "--gt-i-accent: #FF0000" in gt_table_tag(gt.as_raw_html())
+
+    tall = gt.tab_options(ihtml_height="300px")
+    tag = gt_table_tag(tall.as_raw_html())
+    assert tag.count(" style=") == 1
+    assert "--gt-i-height: 300px" in tag and "--gt-i-accent: #FF0000" in tag
+    assert "data-gti-scroll" in tag
+
+
+def test_no_accent_without_theme():
+    gt = GT(pd.DataFrame({"x": [1, 2]})).opt_interactive()
+    assert "--gt-i-accent" not in gt_table_tag(gt.as_raw_html())
 
 
 # ranks ----
@@ -843,16 +904,22 @@ def test_render_runtime_invalid():
 # size warnings ----
 
 
-def size_warnings(gt: GT, runtime: Literal["inline", "none"] = "none") -> list[str]:
-    """The size warnings rendering the table raises."""
+def size_warnings(
+    gt: GT, runtime: Literal["inline", "none"] = "none", rows_src: str | None = None
+) -> list[str]:
+    """The size warnings rendering the table raises (with its rows past its first page in a file at
+    `rows_src`, if given)."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        render_gti_html(gt, runtime=runtime)
+        if rows_src is None:
+            render_gti_html(gt, runtime=runtime)
+        else:
+            render_gti_asset(gt, rows_src, runtime=runtime)
     return [str(w.message) for w in caught if issubclass(w.category, GTISizeWarning)]
 
 
-def numbers(n: int) -> pl.DataFrame:
-    return pl.DataFrame({"x": range(n)})
+def numbers(n: int, frame: type = pl.DataFrame) -> pl.DataFrame | pd.DataFrame:
+    return frame({"x": range(n)})
 
 
 def test_size_warning_is_a_render_warning():
@@ -860,12 +927,36 @@ def test_size_warning_is_a_render_warning():
 
 
 def test_size_warning_rows():
-    assert size_warnings(GT(numbers(MAX_ROWS)).opt_interactive()) == []
-    [message] = size_warnings(GT(numbers(MAX_ROWS + 1)).opt_interactive())
+    # (A table that collapses its columns on a narrow screen keeps every row in its HTML)
+    assert size_warnings(GTI(numbers(MAX_ROWS)).i_responsive("collapse")) == []
+    [message] = size_warnings(GTI(numbers(MAX_ROWS + 1)).i_responsive("collapse"))
 
     assert "it has 3,001 rows (more than 3,000)." in message
     assert "quicker to load with fewer rows" in message
     assert "on a page" not in message and "one page" not in message
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame])
+def test_size_warning_rows_as_data(frame: type, monkeypatch: pytest.MonkeyPatch):
+    # A table of pages has its rows past its first page as data, which cost far less than rows in
+    # its HTML, so it can have more before it's warned about
+    assert size_warnings(GT(numbers(MAX_ROWS + 1, frame)).opt_interactive()) == []
+    assert size_warnings(GTI(numbers(MAX_ROWS + 1, frame)).i_pagination(page_size=50)) == []
+
+    monkeypatch.setattr(_render, "MAX_DATA_ROWS", MAX_ROWS + 10)
+    assert size_warnings(GT(numbers(MAX_ROWS + 10, frame)).opt_interactive()) == []
+    [message] = size_warnings(GT(numbers(MAX_ROWS + 11, frame)).opt_interactive())
+    assert "it has 3,011 rows (more than 3,010)." in message
+    assert "quicker to load with fewer rows" in message
+
+
+def test_size_warning_rows_as_data_by_the_rows_kept_in_the_html():
+    # (Those with details stay `<tr>`s, so a table with more than `MAX_ROWS` of them is warned
+    # about by those)
+    df = pl.DataFrame({"x": range(MAX_ROWS + 20), "y": ["y"] * (MAX_ROWS + 20)})
+    detailed = GTI(df).i_pagination(page_size=10).i_row_details("y")
+    [message] = size_warnings(detailed)
+    assert "it has 3,020 rows (more than 3,000)." in message
 
 
 def test_size_warning_rows_shown_on_one_page():
@@ -914,6 +1005,21 @@ def test_size_warning_bytes_leave_out_the_runtime(monkeypatch: pytest.MonkeyPatc
     assert len(size_warnings(gt, runtime="inline")) == 1
 
 
+def test_size_warning_bytes_count_the_rows_in_a_file_beside_the_page(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    gt = GTI(numbers(MAX_ROWS + 1)).i_pagination(page_size=10)
+    html, asset = render_gti_asset(gt, "rows.gti.json", runtime="none")
+    assert asset is not None
+    size = len(html.encode("utf-8")) + len(asset.encode("utf-8"))
+
+    monkeypatch.setattr(_render, "MAX_BYTES", size)
+    assert size_warnings(gt, rows_src="rows.gti.json") == []
+    monkeypatch.setattr(_render, "MAX_BYTES", size - 1)
+    [message] = size_warnings(gt, rows_src="rows.gti.json")
+    assert "MB of HTML" in message
+
+
 def test_size_warning_combined(monkeypatch: pytest.MonkeyPatch):
     gt = GT(numbers(MAX_ROWS + 1)).opt_interactive(use_pagination=False)
     [message] = size_warnings(gt)
@@ -937,3 +1043,260 @@ def test_size_warning_not_for_static_tables():
     with warnings.catch_warnings():
         warnings.simplefilter("error", GTISizeWarning)
         GT(numbers(MAX_ROWS + 1)).as_raw_html()
+
+
+# rows past the first page ----
+
+
+def unpack_rows(payload: dict) -> dict[int, str]:
+    """Each row of a payload's HTML, by its index in the data, as the runtime builds it (without
+    the space between cells)."""
+
+    def at(column: dict, i: int) -> str:
+        values = column["v"]
+        return values[column["i"][i] if "i" in column else 0 if len(values) == 1 else i]
+
+    runs = payload["rows"]
+    data = [
+        row for first, count in zip(runs[::2], runs[1::2]) for row in range(first, first + count)
+    ]
+    key = payload["key"]
+    html: dict[int, str] = {}
+    for i, row in enumerate(data):
+        if key is None:
+            name = ""
+        elif "prefix" in key:
+            name = f"{key['prefix']}{row + key['offset']}"
+        else:
+            name = at(key, i)
+        cells = []
+        for cell in payload["cells"]:
+            tag = at(cell["tag"], i).replace(KEY, name)
+            cells.append(f"{tag}{at(cell['html'], i)}</{tag[1:3]}>")
+        html[row] = at(payload["tr"], i) + "".join(cells) + "</tr>"
+    return html
+
+
+def payload_of(html: str) -> dict | None:
+    """The rows left out of a table's HTML, as data, if it has any."""
+    found = re.search(r'<script type="application/json" data-gti-rows>(.*?)</script>', html)
+    return None if found is None else json.loads(found.group(1))
+
+
+def body_rows(gt: GT) -> list[tuple[str, str]]:
+    """Each of the table body's rows, as the spec lists them, in the static HTML: whether it's
+    shown, `hidden` or left out as data, and its HTML (as the runtime builds it, if it's data)."""
+    html = render_gti_html(gt, runtime="none")
+    spec, trs = split_gti_html(html)
+    payload = payload_of(html)
+    data = {} if payload is None else unpack_rows(payload)
+    left = iter(trs)
+    rows = []
+    for entry in spec["body"]:
+        if isinstance(entry, int) and entry in data:
+            rows.append(("data", data[entry]))
+        else:
+            tr = next(left)
+            rows.append(("hidden" if tr.startswith("<tr hidden") else "shown", tr))
+    assert next(left, None) is None
+    assert len(data) == sum(state == "data" for state, _ in rows)
+    return rows
+
+
+def hidden_rows(gt: GT) -> list[bool]:
+    """Whether each of the table body's rows is past its first page in the static HTML (`hidden`,
+    or left out as data)."""
+    return [state != "shown" for state, _ in body_rows(gt)]
+
+
+def row_states(gt: GT) -> list[str]:
+    return [state for state, _ in body_rows(gt)]
+
+
+def frames(df: pd.DataFrame) -> list[pd.DataFrame | pl.DataFrame]:
+    return [df, pl.from_pandas(df)]
+
+
+def test_rows_past_the_first_page_hidden_in_large_tables():
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTISizeWarning)
+        small = hidden_rows(GTI(numbers(MAX_ROWS)).i_pagination(page_size=10))
+        large = hidden_rows(GTI(numbers(MAX_ROWS + 1)).i_pagination(page_size=10))
+        interactive = hidden_rows(GT(numbers(MAX_ROWS + 1)).opt_interactive(page_size_default=25))
+
+    assert not any(small)
+    assert large == [False] * 10 + [True] * (MAX_ROWS + 1 - 10)
+    assert interactive == [False] * 25 + [True] * (MAX_ROWS + 1 - 25)
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame])
+def test_rows_past_the_first_page_hidden_in_wide_tables(frame: type):
+    # (More than `MAX_CELLS` cells, in no more than `MAX_ROWS` rows; the columns shown count)
+    def wide(nrows: int, ncols: int = 10) -> GTI:
+        df = frame({f"x{k}": range(nrows) for k in range(ncols)})
+        return GTI(df).i_pagination(page_size=10)
+
+    most = MAX_CELLS // 10
+    assert not any(hidden_rows(wide(most)))
+    assert hidden_rows(wide(most + 1)) == [False] * 10 + [True] * (most + 1 - 10)
+    assert not any(hidden_rows(wide(most + 1, 11).cols_hide(["x9", "x10"])))
+    assert not any(hidden_rows(wide(most // 2 + 1, 20).i_pagination(False)))
+
+
+@pytest.mark.parametrize("df", frames(DF))
+def test_rows_past_the_first_page_hidden_only_in_tables_of_pages(
+    df, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+
+    assert hidden_rows(GTI(df).i_pagination(page_size=4)) == [False] * 4 + [True] * 2
+    assert not any(hidden_rows(GTI(df).i_pagination(False)))
+    # (A page as large as the table is all of its rows)
+    assert not any(hidden_rows(GTI(df).i_pagination(page_size=6)))
+
+
+@pytest.mark.parametrize(
+    "df, total, most",
+    [
+        (DF, SUM, MAX),
+        (pl.from_pandas(DF), {"Total": pl.col("x", "y").sum()}, {"Max": pl.col("x", "y").max()}),
+    ],
+)
+def test_rows_past_the_first_page_hidden_with_groups_and_summaries(
+    df, total, most, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    gti = (
+        GTI(df, rowname_col="id", groupname_col="grp")
+        .summary_rows(fns=total, side="bottom")
+        .summary_rows(fns=most, side="top")
+        .grand_summary_rows(fns=total, side="top")
+        .grand_summary_rows(fns=most, side="bottom")
+    )
+    assert_body_matches_html(gti)
+
+    # The top grand summary, then group b's heading, top summary, rows 0, 2 and 5 and bottom
+    # summary, then groups a and c, then the bottom grand summary. A group's heading and top
+    # summaries are on the page with its first row, its bottom ones with its last, and the grand
+    # summary rows always are
+    b, a, c = 6, 5, 4
+    page_of_2 = [False] + [False] * 4 + [True] * (b - 4) + [True] * (a + c) + [False]
+    page_of_3 = [False] + [False] * b + [True] * (a + c) + [False]
+    assert hidden_rows(gti.i_pagination(page_size=2)) == page_of_2
+    assert hidden_rows(gti.i_pagination(page_size=3)) == page_of_3
+    # (Groups as a column have no headings)
+    as_column = gti.tab_options(row_group_as_column=True).i_pagination(page_size=3)
+    assert hidden_rows(as_column) == [False] + [False] * (b - 1) + [True] * (a + c - 2) + [False]
+
+
+@pytest.mark.parametrize("df", frames(DF))
+def test_rows_past_the_first_page_not_hidden_when_the_runtime_shows_them(
+    df, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    paged = GTI(df, rowname_col="id").i_pagination(page_size=2)
+    pairs = DF.assign(a=["x", "x", "y", "y", "z", "z"])
+    merged = GTI(
+        pairs if isinstance(df, pd.DataFrame) else pl.from_pandas(pairs), rowname_col=["a", "id"]
+    )
+    nested = paged.fmt(lambda x: f"<table><tr><td>{x}</td></tr></table>", columns="y")
+
+    # A table that drops columns, which the runtime fits with every row shown
+    assert not any(hidden_rows(paged.i_responsive("collapse")))
+    assert not any(hidden_rows(paged.i_cols_priority("y")))
+    assert any(hidden_rows(paged.i_cols_priority("y").i_responsive("scroll")))
+    # One whose stub merges cells across rows, which isn't paged
+    assert 'rowspan="2"' in render_gti_html(merged, runtime="none")
+    assert not any(hidden_rows(merged.i_pagination(page_size=2)))
+    # One with tables in its cells, whose rows aren't the body's
+    assert "<tr hidden" not in render_gti_html(nested, runtime="none")
+
+
+@pytest.mark.parametrize("df", frames(DF))
+def test_rows_past_the_first_page_left_out_as_data(df, monkeypatch: pytest.MonkeyPatch):
+    gti = GTI(df, rowname_col="id").i_pagination(page_size=2)
+    whole = [tr for _, tr in body_rows(gti)]
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    rows = body_rows(gti)
+
+    assert [state for state, _ in rows] == ["shown"] * 2 + ["data"] * 4
+    # (Each row's HTML, as the runtime builds it from the data, is its own, without the space
+    # between its cells)
+    assert [html for _, html in rows] == [whole[0], whole[1]] + [
+        re.sub(r">\n\s*<", "><", tr) for tr in whole[2:]
+    ]
+    payload = payload_of(render_gti_html(gti, runtime="none"))
+    assert payload is not None
+    assert payload["rows"] == [2, 4]
+    # (The stub's IDs, by the row's index; one `<tr>` tag for every row; each column's own values)
+    assert set(payload["key"]) == {"prefix", "offset"}
+    assert payload["tr"] == {"v": ["<tr>"]}
+    assert payload["cells"][0]["html"] == {"v": ["r2", "r3", "r4", "r5"]}
+    # (Without a stub, rows without IDs)
+    plain = payload_of(render_gti_html(GTI(df).i_pagination(page_size=2), runtime="none"))
+    assert plain is not None and plain["key"] is None
+    assert len(plain["cells"]) == len(spec_of(GTI(df))["columns"])
+
+
+@pytest.mark.parametrize("df", frames(DF))
+def test_rows_past_the_first_page_hidden_if_the_data_cant_have_them(
+    df, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    paged = GTI(df, rowname_col="id").i_pagination(page_size=2)
+
+    # Rows with details
+    detailed = paged.i_row_details(lambda row: "More" if row["id"] in ("r3", "r5") else None)
+    assert row_states(detailed) == ["shown"] * 2 + ["data", "hidden", "data", "hidden"]
+    # Every row of a table with colors made again from the rows kept, which the runtime changes
+    colored = paged.data_color(columns="y")
+    assert row_states(colored) == ["shown"] * 2 + ["data"] * 4
+    recolored = colored.i_cols_controls(columns="y", data_color="recompute")
+    assert row_states(recolored) == ["shown"] * 2 + ["hidden"] * 4
+    assert payload_of(render_gti_html(recolored, runtime="none")) is None
+    # Rows with a group's label cell, as a column: its first row (b's rows are first)
+    grouped = (
+        GTI(df, rowname_col="id", groupname_col="grp")
+        .tab_options(row_group_as_column=True)
+        .i_pagination(page_size=3)
+    )
+    assert row_states(grouped) == ["shown"] * 3 + ["hidden", "data", "hidden"]
+
+
+@pytest.mark.parametrize("df", frames(DF))
+def test_rows_past_the_first_page_written_beside_the_page(
+    df, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    paged = GTI(df, rowname_col="id").i_pagination(page_size=2)
+    inline = payload_of(render_gti_html(paged, runtime="none"))
+    asset = paged.i_scale(rows="asset")
+
+    asset.write_raw_html(tmp_path / "my table.html", make_page=True)
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "my table.gti.json",
+        "my table.html",
+    ]
+    html = (tmp_path / "my table.html").read_text(encoding="utf-8")
+    # (The element has only which rows they are, and where the rest is, by its URL)
+    found = re.search(r'<script type="application/json" data-gti-rows ([^>]*)>(.*?)</script>', html)
+    assert found is not None
+    assert found.group(1) == 'data-gti-rows-src="my%20table.gti.json"'
+    assert json.loads(found.group(2)) == {"rows": [2, 4]}
+    assert json.loads((tmp_path / "my table.gti.json").read_text(encoding="utf-8")) == inline
+    # (Its rows past the first page left out, as they are inline)
+    assert html.count("<tr") == render_gti_html(paged).count("<tr")
+
+    # Anywhere else, inline
+    assert payload_of(asset.as_raw_html()) == inline
+    # Without rows as data, the page alone
+    small = GTI(df).i_pagination(page_size=10).i_scale(rows="asset")
+    small.write_raw_html(tmp_path / "small.html")
+    assert not (tmp_path / "small.gti.json").exists()
+    assert payload_of((tmp_path / "small.html").read_text(encoding="utf-8")) is None
+    assert "data-gti-rows-src=" not in (tmp_path / "small.html").read_text(encoding="utf-8")
+
+
+def test_i_scale_rows_rejects_other_values():
+    with pytest.raises(ValueError, match='`rows=` must be "inline" or "asset"'):
+        GTI(DF).i_scale(rows="file")  # type: ignore[arg-type]

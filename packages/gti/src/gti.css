@@ -1,21 +1,28 @@
 gt-table {
-  display: block;
+  /* (Its controls' margins, which `closeGap()` sets, are kept in it) */
+  display: flow-root;
   /* (For the shadows and the hint over the table) */
   position: relative;
 }
 
 /*
  * The controls of a column's label (its sort's and its filter's buttons) are on a row of their own
- * under it, aligned as it is, below a dotted line across the label's cell: so that the labels are
- * as GT has them, and line up. (The line is placed where the row starts, against the cell's edges;
- * every label in the bottom row of labels has the row, empty if it has no controls)
+ * under it, aligned as it is, below a thin, light line across the label's cell: so that the labels
+ * are as GT has them, and line up. (The line is placed where the row starts, against the cell's
+ * edges, so that the cells' lines join as one; every label in the bottom row of labels has the row,
+ * empty if it has no controls)
  */
 gt-table th.gt-i-head {
   position: relative;
+  /* (So that what's raised in it, its buttons and handles, stays under the pinned cells it scrolls
+     under: those pinned at the start come before it, at the same z-index) */
+  isolation: isolate;
 }
 
 gt-table .gt-i-head-controls {
-  /* (As tall as its buttons, so that an empty row is as tall as one with them) */
+  /* (As tall as its buttons, so that an empty row is as tall as one with them, and its line as high,
+     whatever box sizing the page sets) */
+  box-sizing: content-box;
   min-height: calc(1em + 4px);
   margin-top: 5px;
   /* (As far below the line as GT's padding for the cell is under them) */
@@ -31,8 +38,8 @@ gt-table .gt-i-head-controls::before {
   position: absolute;
   inset-inline: 0;
   margin-top: -5px;
-  border-top: 1px dotted currentColor;
-  opacity: 0.45;
+  border-top: 1px solid currentColor;
+  opacity: 0.2;
 }
 
 gt-table th .gt-i-head-controls > * + * {
@@ -66,11 +73,14 @@ gt-table th.gt-i-sortable {
  */
 gt-table th.gt-i-profiled {
   min-width: 6em;
+  /* (So that its profile, raised over its resize handles, stays under pinned columns' labels) */
+  isolation: isolate;
 }
 
+/* (As wide as the column, up to about as wide as a column of numbers is, and placed as its label is) */
 gt-table .gt-i-profile {
   width: 0;
-  min-width: 100%;
+  min-width: min(100%, 12em);
   height: 3em;
   margin-top: 4px;
   font-size: 0.75em;
@@ -79,28 +89,126 @@ gt-table .gt-i-profile {
   cursor: default;
 }
 
+gt-table th.gt_right > .gt-i-profile {
+  margin-left: auto;
+}
+
+gt-table th.gt_center > .gt-i-profile {
+  margin-inline: auto;
+}
+
 gt-table .gt-i-profile svg {
   display: block;
   width: 100%;
   height: 1.6em;
 }
 
+/*
+ * (A strip's parts are lighter than a histogram's bars, under their names, and their tracks fainter
+ * still; the parts of the values "top" doesn't show are fainter, the missing values' bar is red, as
+ * their cells are tinted, and the bar whose tooltip shows is stronger)
+ */
 gt-table .gt-i-profile rect {
   fill: currentColor;
   opacity: 0.45;
 }
 
-/* (The bar of the values "top" doesn't show is fainter; a bar's column shows its tooltip) */
-gt-table .gt-i-profile rect.gt-i-profile-other {
-  opacity: 0.25;
+gt-table .gt-i-profile-top rect {
+  opacity: 0.3;
 }
 
-gt-table .gt-i-profile rect.gt-i-profile-hit {
-  fill: transparent;
+gt-table .gt-i-profile rect.gt-i-profile-track {
+  opacity: 0.08;
 }
 
-gt-table .gt-i-profile g:hover rect {
+gt-table .gt-i-profile rect:is(.gt-i-profile-others, .gt-i-profile-unique) {
+  opacity: 0.18;
+}
+
+gt-table .gt-i-profile rect.gt-i-profile-missing {
+  fill: #d93025;
+  opacity: 0.6;
+}
+
+gt-table .gt-i-profile rect.gt-i-profile-on {
   opacity: 0.75;
+}
+
+gt-table .gt-i-profile-top rect.gt-i-profile-on {
+  opacity: 0.5;
+}
+
+/*
+ * A strip's names, each over its part, with as many whole letters as fit (the rest wrapped out of
+ * sight); and a histogram's mark under its missing values' bar
+ */
+gt-table .gt-i-profile-names {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1.6em;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+gt-table .gt-i-profile-names > span {
+  position: absolute;
+  height: 100%;
+  overflow: hidden;
+  padding-inline: 2px;
+  box-sizing: border-box;
+  line-height: 1.6em;
+  overflow-wrap: anywhere;
+}
+
+gt-table .gt-i-profile-null {
+  color: #d93025;
+  text-align: center;
+}
+
+gt-table .gt-i-profile > .gt-i-profile-null {
+  position: absolute;
+  top: calc(1.6em + 2px);
+  transform: translateX(-50%);
+}
+
+/* A column whose values are each in one row says so, in an outline, instead of a strip */
+gt-table .gt-i-profile-unique svg {
+  display: none;
+}
+
+gt-table .gt-i-profile-pill {
+  height: 1.6em;
+  overflow: hidden;
+  padding-inline: 0.5em;
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  border-radius: 0.8em;
+  line-height: calc(1.6em - 2px);
+  text-align: center;
+  /* (Words that don't fit wrap out of sight: "100 unique" in a narrow column) */
+  white-space: normal;
+}
+
+/*
+ * A profile is a button (see `addProfiles()`) over its label's resize handles, which are still
+ * beside it, in the label's padding: so the pointer has its edge bars. Across it, the pointer (or
+ * a finger sliding along it) shows the tooltip of the bar nearest it; a double tap doesn't zoom
+ */
+gt-table th.gt-i-profiled > .gt-i-profile {
+  position: relative;
+  z-index: 4;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+gt-table .gt-i-profile:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 
 gt-table .gt-i-profile-text {
@@ -524,7 +632,7 @@ gt-table :is(tr, td, th, col)[hidden] {
 
 /*
  * Row highlighting: a tint over the data row under the pointer, or the row tapped on a touch
- * screen, from the text colour (so it works on dark tables too). An inset shadow is drawn over the
+ * screen, from the text color (so it works on dark tables too). An inset shadow is drawn over the
  * cells' own backgrounds (striping, `tab_style()` fills), which still show through. Cells merged
  * across rows (row group labels, a hierarchical stub) aren't one row's, so they're left alone.
  */
@@ -538,7 +646,7 @@ gt-table[data-gti-highlight] tr.gt-i-marked > :not(.gt_stub_row_group, [rowspan]
   box-shadow: inset 0 0 0 100vmax color-mix(in srgb, currentColor 8%, transparent);
 }
 
-/* (Forced colours drop shadows) */
+/* (Forced colors drop shadows) */
 @media (forced-colors: active) {
   gt-table[data-gti-highlight] tr.gt-i-row:hover > :not(.gt_stub_row_group, [rowspan]:not([rowspan="1"])),
   gt-table[data-gti-highlight] tr.gt-i-marked > :not(.gt_stub_row_group, [rowspan]:not([rowspan="1"])) {
@@ -737,6 +845,13 @@ gt-table .gt-i-details-list dd {
   margin: 0;
 }
 
+/* (A value with its cell's fill, as `data_color()` or `tab_style()` gave it: around the value) */
+gt-table .gt-i-details-list dd.gt-i-tinted {
+  justify-self: start;
+  padding: 0 0.35em;
+  border-radius: 2px;
+}
+
 /* (A row's details, in a shadow root, which inherits from the cell: as wide as the cell, scrolling
    sideways if they're wider, and wrapping whether or not the table's cells do) */
 gt-table .gt-i-details-content {
@@ -758,6 +873,42 @@ gt-table[data-gti-nowrap] :is(.gt_row, .gt_col_heading, .gt_column_spanner) {
 }
 
 /*
+ * (Safari shows a cut cell's text in a tooltip of its own, over the one GTI shows: see
+ * `addCellTips()`. It doesn't for a cell whose text isn't directly in its lines, as it isn't with
+ * an empty block after it, which leaves the ellipsis as it is.)
+ */
+gt-table[data-gti-nowrap] .gt_row::after {
+  content: "";
+  display: block;
+}
+
+/*
+ * Text wrapped to so many lines (`--gt-i-lines`): every data row that tall, a cell's text cut at
+ * the last (in the box `clampCells()` puts it in); not on paper, which has room for all of it (nor
+ * in cards, which are as tall as their contents: see stack.css). The height is the content's,
+ * also on a page that makes every element border-box (as Bootstrap does), where it would have the
+ * padding in it.
+ */
+@media screen {
+  gt-table[data-gti-lines] .gt_table > tbody > tr:not(.gt-i-filler, .gt-i-empty, .gt-i-details, .gt_group_heading_row) > .gt_row:not(.gt_summary_row, .gt_grand_summary_row) {
+    box-sizing: content-box;
+    height: calc(var(--gt-i-lines) * 1lh);
+  }
+
+  gt-table[data-gti-lines] .gt-i-lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: var(--gt-i-lines);
+    overflow: hidden;
+  }
+}
+
+/* The column labels and the cells in a monospaced font (`i_display(monospace=True)`), as the dtypes are */
+gt-table[data-gti-monospace] :is(.gt_row, .gt_col_heading, .gt_column_spanner, .gt_group_heading, .gt-i-rownum) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/*
  * A body that scrolls, within the height the producer sets (on the element, so that the table
  * doesn't change when it's hydrated). GT's container already scrolls sideways; it scrolls down too,
  * whatever the author set for it: before hydration, the element's first `<div>` (GT's, which has no
@@ -773,6 +924,12 @@ gt-table[data-gti-scroll] .gt-i-scroller {
   overflow-y: auto !important;
 }
 
+/* (Scrolling past the end of rows that scroll doesn't go on to scroll the page, which would take
+   the table out of view; while they don't scroll, the page does) */
+gt-table[data-gti-scroll] .gt-i-scroller.gt-i-contained {
+  overscroll-behavior-y: contain;
+}
+
 /*
  * Once hydrated, the column labels (and the table's header) stick to the top, each group heading
  * below them (set by the runtime, as their height changes), and the grand summary rows at the
@@ -780,7 +937,7 @@ gt-table[data-gti-scroll] .gt-i-scroller {
  */
 gt-table[data-gti-sticky] thead {
   position: sticky;
-  /* (Over the container's padding) */
+  /* (Over the container's padding, where it's left: see `frameScroller()`) */
   top: calc(0px - var(--gt-i-pad, 0px));
   z-index: 5;
 }
@@ -920,6 +1077,9 @@ gt-table .gt-i-hint[data-gti-shown] {
 /* The toolbar sits above the table (lined up with it once hydrated) */
 gt-table .gt-i-toolbar {
   display: flex;
+  /* (Over the container's border, where it's over it: see `closeGap()`) */
+  position: relative;
+  z-index: 1;
   justify-content: flex-end;
   box-sizing: border-box;
   max-width: 100%;
@@ -1121,18 +1281,51 @@ gt-table .gt-i-bar [hidden] {
 /*
  * The line of controls (the bar's last, under any tokens or query) has a faint outline, its ends
  * rounded around the buttons there, which are round: the search's (or without it, the keyboard
- * shortcuts') and the info's
+ * shortcuts') and the info's. Where the controls still take more lines than one (in a narrow bar,
+ * with many of them), it rings them all, from the first line's top, which the runtime sets
  */
 gt-table .gt-i-bar::before {
   content: "";
   position: absolute;
   inset-inline: 0;
+  top: var(--gt-i-controls-top, calc(100% - var(--gt-i-line)));
   bottom: 0;
   box-sizing: border-box;
-  height: var(--gt-i-line);
-  border: 1px solid rgba(128, 128, 128, 0.3);
+  /* (In the text's color, so that it shows on a dark page as on a light one) */
+  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: calc(var(--gt-i-line) / 2);
   pointer-events: none;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+
+/*
+ * While the table has focus (from a click in it, or a control in it), so that its keys go to it,
+ * the outline takes the accent color, with a faint glow around it (the accent mixed with the
+ * text's color, so that it's as clear on a dark page as on a light one)
+ */
+gt-table[data-gti-keys]:focus-within .gt-i-bar::before {
+  --gt-i-focus: color-mix(in srgb, var(--gt-i-accent, #1f6feb) 75%, currentColor);
+  border-color: color-mix(in srgb, var(--gt-i-focus) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gt-i-focus) 14%, transparent);
+}
+
+/* (Which is its focus ring: the browser's, which a key pressed after the click would draw, isn't) */
+gt-table[data-gti-keys][tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  gt-table .gt-i-bar::before {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  gt-table[data-gti-keys]:focus-within .gt-i-bar::before {
+    border-color: Highlight;
+  }
 }
 
 gt-table .gt-i-bar :is([data-gti-bar="search"], [data-gti-bar="info"]),
@@ -1146,7 +1339,7 @@ gt-table .gt-i-bar[data-gti-searching] [data-gti-bar="keys"] {
 }
 
 /*
- * The reset, while the view isn't the author's: a pill in an accent colour (`--gt-i-accent`),
+ * The reset, while the view isn't the author's: a pill in an accent color (`--gt-i-accent`),
  * shorter than the line
  */
 gt-table .gt-i-bar [data-gti-bar="reset"] {
@@ -1188,6 +1381,98 @@ gt-table .gt-i-tip {
   font-size: 0.75em;
   line-height: 1.3;
   pointer-events: none;
+}
+
+/*
+ * A profile's bar's tooltip (see `showProfileTip()`), and the line from it to the bar; and a cut
+ * cell's tooltip (see `addCellTips()`)
+ */
+gt-table :is(.gt-i-profile-tip, .gt-i-cell-tip) {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(20em, 100%);
+  overflow-wrap: anywhere;
+}
+
+gt-table .gt-i-profile-lead {
+  position: absolute;
+  z-index: 11;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.6;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+
+gt-table .gt-i-profile-lead::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: inherit;
+}
+
+/*
+ * A table whose parts are named for good (`display.parts`, for a docs page) keeps room below it,
+ * from the start, for two lines of the bar's names: within a container that would clip them (as
+ * Quarto's does), which takes in the margin, as it doesn't its children's overflow
+ */
+gt-table[data-gti-parts] {
+  margin-bottom: 3em;
+}
+
+/*
+ * The names of the table's parts (see `showParts()`): over the table (and under its panels), which
+ * works as ever under them, each part outlined in the accent color with its name beside it
+ */
+gt-table .gt-i-parts {
+  --gt-i-part: var(--gt-i-accent, #1f6feb);
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+gt-table .gt-i-parts > span {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+gt-table .gt-i-parts-box {
+  border: 1.5px solid var(--gt-i-part);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--gt-i-part) 8%, transparent);
+}
+
+gt-table .gt-i-parts-line {
+  background: var(--gt-i-part);
+}
+
+gt-table .gt-i-parts-name {
+  padding: 0.125em 0.5em;
+  border-radius: 999px;
+  background: var(--gt-i-part);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  color: #fff;
+  font-size: 0.75em;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  gt-table .gt-i-parts {
+    --gt-i-part: Highlight;
+    forced-color-adjust: none;
+  }
+
+  gt-table .gt-i-parts-name {
+    color: HighlightText;
+  }
 }
 
 /* A table of every row keeps its bar in view as it's scrolled past (the runtime fills it) */
@@ -1341,6 +1626,103 @@ gt-table .gt-i-readout {
   width: 100%;
   height: 100%;
   padding: 0 0.25em;
+  /* (Dragged along the bar, through the pages: see `scrubPages()`) */
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+gt-table .gt-i-readout[data-gti-active] {
+  background: rgba(128, 128, 128, 0.15);
+}
+
+gt-table[data-gti-scrubbing],
+gt-table[data-gti-scrubbing] * {
+  cursor: ew-resize !important;
+  user-select: none;
+}
+
+/*
+ * The pages a drag along the readout goes through: a floating bar over the bar (or under it),
+ * across it, with the page the drag is at, and how far that is from where it started, over a line
+ * of dots (a page each) or ticks (at 1, 10, 100… pages) and the end pages. (The runtime sets each
+ * part's place along it.)
+ */
+gt-table .gt-i-scrub {
+  position: absolute;
+  z-index: 11;
+  inset-inline: 0;
+  bottom: calc(100% + 6px);
+  height: 4.25em;
+  border-radius: 6px;
+  background: rgba(24, 24, 24, 0.92);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font-size: 0.75em;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+gt-table .gt-i-scrub[data-gti-below] {
+  top: calc(100% + 6px);
+  bottom: auto;
+}
+
+gt-table .gt-i-scrub > * {
+  position: absolute;
+  top: 2.25em;
+  transform: translate(-50%, -50%);
+}
+
+gt-table .gt-i-scrub-line {
+  height: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-50%);
+}
+
+gt-table .gt-i-scrub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+gt-table .gt-i-scrub-tick {
+  width: 1px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+gt-table .gt-i-scrub-origin {
+  width: 2px;
+  height: 14px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+gt-table .gt-i-scrub-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--gt-i-accent, #1f6feb);
+}
+
+gt-table .gt-i-scrub-name {
+  top: 3.5em;
+  opacity: 0.75;
+}
+
+gt-table .gt-i-scrub-page {
+  top: 0.95em;
+  font-size: 1.125em;
+}
+
+gt-table .gt-i-scrub-delta {
+  margin-inline-start: 0.375em;
+  font-size: 0.875em;
+  opacity: 0.75;
 }
 
 gt-table .gt-i-of {
@@ -1457,12 +1839,17 @@ gt-table .gt-i-tokens button:focus-visible {
 /*
  * The query box: on the tokens' line (in their place), a field of the filters as text, which is
  * drawn over a copy of it for its highlights (where the browser has them), with suggestions above
- * it and what's wrong with it below (in colours for a light background, or a dark one)
+ * it and what's wrong with it below (in colors for a light background, or a dark one, each at
+ * least 4.5:1 against it). What can be typed, as the field's text is, is in a monospaced font.
  */
 gt-table .gt-i-query {
+  --gt-i-column: #0f766e;
   --gt-i-keyword: #8250df;
+  --gt-i-logic: #7a6a8c;
   --gt-i-string: #1a7f37;
   --gt-i-number: #0550ae;
+  --gt-i-literal: #bc4c00;
+  --gt-i-punct: #656d76;
   --gt-i-error: #c62828;
   flex: 0 0 100%;
   order: -1;
@@ -1472,9 +1859,13 @@ gt-table .gt-i-query {
 }
 
 gt-table .gt-i-query[data-gti-dark] {
+  --gt-i-column: #5eead4;
   --gt-i-keyword: #d2a8ff;
+  --gt-i-logic: #b3a6c4;
   --gt-i-string: #7ee787;
   --gt-i-number: #79c0ff;
+  --gt-i-literal: #ffa657;
+  --gt-i-punct: #9198a1;
   --gt-i-error: #ff7b72;
 }
 
@@ -1503,6 +1894,7 @@ gt-table .gt-i-query-text {
   position: relative;
   min-width: 3em;
   height: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 gt-table .gt-i-query-text > * {
@@ -1584,6 +1976,10 @@ gt-table .gt-i-query-detail {
   opacity: 0.7;
 }
 
+gt-table .gt-i-query-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
 gt-table .gt-i-query-error {
   margin: 0.25em 0 0;
   color: var(--gt-i-error);
@@ -1592,8 +1988,16 @@ gt-table .gt-i-query-error {
 }
 
 /* The query's highlights (shared by every table on the page) */
+gt-table .gt-i-query-mirror::highlight(gt-i-query-column) {
+  color: var(--gt-i-column);
+}
+
 gt-table .gt-i-query-mirror::highlight(gt-i-query-keyword) {
   color: var(--gt-i-keyword);
+}
+
+gt-table .gt-i-query-mirror::highlight(gt-i-query-logic) {
+  color: var(--gt-i-logic);
 }
 
 gt-table .gt-i-query-mirror::highlight(gt-i-query-string) {
@@ -1604,9 +2008,58 @@ gt-table .gt-i-query-mirror::highlight(gt-i-query-number) {
   color: var(--gt-i-number);
 }
 
+gt-table .gt-i-query-mirror::highlight(gt-i-query-literal) {
+  color: var(--gt-i-literal);
+}
+
+gt-table .gt-i-query-mirror::highlight(gt-i-query-punct) {
+  color: var(--gt-i-punct);
+}
+
 gt-table .gt-i-query-mirror::highlight(gt-i-query-error) {
   text-decoration: underline wavy var(--gt-i-error);
   text-decoration-skip-ink: none;
+}
+
+/* (A column's name just put in place of its label, for a moment) */
+gt-table .gt-i-query-mirror::highlight(gt-i-query-fixed) {
+  background-color: color-mix(in srgb, var(--gt-i-column) 25%, transparent);
+}
+
+/*
+ * The names of the columns with filters, while the query box is open (see `showNames()`): over
+ * the table, each above its label (or over it), in the columns' color, put in at the caret with
+ * a click
+ */
+gt-table .gt-i-names {
+  position: absolute;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+}
+
+gt-table .gt-i-names-name {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0.125em 0.5em;
+  border-radius: 999px;
+  background: #0f766e;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75em;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+@media (forced-colors: active) {
+  gt-table .gt-i-names-name {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }
 
 /*
@@ -1885,6 +2338,137 @@ gt-table .gt-i-filter[hidden] {
   display: none;
 }
 
+/*
+ * A profile's larger view (see `openProfile()`): its whole caption, then its plot, with its axes
+ * and a readout of the bar the pointer is over (or the arrow keys have moved to); or "top"'s
+ * values, each with a bar and its rows. A histogram's values go left to right, as in its profile
+ */
+gt-table .gt-i-profile-panel {
+  width: min(22em, 100%);
+}
+
+gt-table .gt-i-profile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+gt-table .gt-i-profile-body p {
+  margin: 0;
+}
+
+gt-table .gt-i-profile-chart {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.375em;
+  direction: ltr;
+  font-size: 0.85em;
+}
+
+/* (Its missing values' bar is apart, after the others, with its mark under it) */
+gt-table .gt-i-profile-apart {
+  grid-template-columns: auto 1fr 1em;
+}
+
+gt-table .gt-i-profile-chart > .gt-i-profile-null {
+  margin-top: 0.25em;
+}
+
+gt-table :is(.gt-i-profile-y, .gt-i-profile-x) {
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+}
+
+gt-table .gt-i-profile-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  line-height: 1;
+  text-align: end;
+}
+
+gt-table .gt-i-profile-plot {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 8em;
+  border-top: 1px dashed rgba(128, 128, 128, 0.4);
+  border-bottom: 1px solid;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+
+gt-table .gt-i-profile-plot:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+gt-table :is(.gt-i-profile-plot, .gt-i-profile-meter) > i {
+  background: currentColor;
+  opacity: 0.45;
+  forced-color-adjust: none;
+}
+
+gt-table .gt-i-profile-plot > i {
+  flex: 1;
+}
+
+gt-table .gt-i-profile-meter > i:is(.gt-i-profile-others, .gt-i-profile-unique) {
+  opacity: 0.25;
+}
+
+gt-table :is(.gt-i-profile-plot, .gt-i-profile-meter) > i.gt-i-profile-missing {
+  background: #d93025;
+  opacity: 0.6;
+}
+
+gt-table .gt-i-profile-plot > i.gt-i-profile-on {
+  opacity: 0.85;
+}
+
+gt-table .gt-i-profile-x {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0.5em;
+  margin-top: 0.25em;
+}
+
+gt-table .gt-i-profile-x > :nth-child(2) {
+  text-align: center;
+}
+
+gt-table .gt-i-profile-x > :last-child {
+  text-align: end;
+}
+
+gt-table .gt-i-profile-read {
+  min-height: 1.4em;
+  font-variant-numeric: tabular-nums;
+}
+
+gt-table .gt-i-profile-rows {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(3em, 1fr) auto;
+  align-items: center;
+  gap: 0.25em 0.5em;
+}
+
+gt-table .gt-i-profile-rows > :nth-child(3n + 1) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+gt-table .gt-i-profile-rows > :nth-child(3n) {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+gt-table .gt-i-profile-meter {
+  display: flex;
+  height: 0.75em;
+}
+
 gt-table .gt-i-filter-head {
   display: flex;
   align-items: center;
@@ -2099,6 +2683,22 @@ gt-table .gt-i-column-move .gt-i-icon {
     border: 1px solid CanvasText;
   }
 
+  gt-table .gt-i-scrub {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  gt-table .gt-i-scrub :is(.gt-i-scrub-line, .gt-i-scrub-dot, .gt-i-scrub-tick, .gt-i-scrub-origin) {
+    background: CanvasText;
+  }
+
+  gt-table .gt-i-scrub-thumb {
+    background: Highlight;
+    box-shadow: none;
+  }
+
   gt-table .gt-i-tokens .gt-i-token {
     outline-color: CanvasText;
   }
@@ -2191,6 +2791,52 @@ gt-table .gt-i-bar [data-gti-bar="sheet"] {
   }
 }
 
+/*
+ * A bar with little room (`data-gti-narrow`, which the runtime sets where the table's container is
+ * narrower than 30em, whatever the bar's own width, and on a touch screen, whose targets are
+ * bigger, where the bar is 30em wide or less) folds the search (even with a search in force, which
+ * the button then shows in the accent color), the filters as text and the columns into the
+ * "Filter & sort" sheet's button, and leaves out the keyboard shortcuts (Home and End still go to
+ * the first and last pages), so that it stays one line
+ */
+gt-table .gt-i-bar[data-gti-narrow] [data-gti-bar="sheet"] {
+  display: inline-flex;
+  gap: 0.375em;
+  width: auto;
+  padding-inline: 0.625em;
+  border-color: rgba(128, 128, 128, 0.6);
+  /* (At the bar's start, rounded as its outline is, until the search is open) */
+  border-radius: 999px;
+}
+
+gt-table .gt-i-bar[data-gti-narrow] :is([data-gti-bar="query"], [data-gti-bar="columns"], [data-gti-bar="keys"], [data-gti-bar="first"], [data-gti-bar="last"]),
+gt-table[data-gti-sheet] .gt-i-bar[data-gti-narrow] .gt-i-bar-search {
+  display: none;
+}
+
+gt-table[data-gti-sheet] .gt-i-bar[data-gti-narrow][data-gti-searching] [data-gti-bar="sheet"] {
+  border-color: var(--gt-i-accent, #1f6feb);
+  color: var(--gt-i-accent, #1f6feb);
+}
+
+/* (Its page controls stay, with the search folded) */
+gt-table[data-gti-sheet] .gt-i-bar[data-gti-narrow][data-gti-searching] .gt-i-bar-pages {
+  display: flex;
+}
+
+/* (Nor are the shortcuts, or the naming of the parts, in its info panel: there's no room for them) */
+gt-table .gt-i-bar[data-gti-narrow] .gt-i-info > :is([data-gti-info="keys"], [data-gti-info="parts"]) {
+  display: none;
+}
+
+/* (Narrower, the button is only its icon, as the reset is: see above) */
+@container (max-width: 22.5em) {
+  gt-table .gt-i-bar[data-gti-narrow] [data-gti-bar="sheet"] {
+    width: var(--gt-i-line);
+    padding-inline: 0;
+  }
+}
+
 @media (pointer: coarse) {
   gt-table[data-gti-bar]:is(:not(:defined), [data-gti-state="pending"]) {
     padding-bottom: calc(0.5em + 44px);
@@ -2245,35 +2891,6 @@ gt-table .gt-i-bar [data-gti-bar="sheet"] {
     user-select: none;
   }
 
-  /*
-   * A narrow bar folds the search (unless there's one), the filters as text and the columns into
-   * the "Filter & sort" sheet's button
-   */
-  @container (max-width: 30em) {
-    gt-table .gt-i-bar [data-gti-bar="sheet"] {
-      display: inline-flex;
-      gap: 0.375em;
-      width: auto;
-      padding-inline: 0.625em;
-      border-color: rgba(128, 128, 128, 0.6);
-      /* (At the bar's start, rounded as its outline is, until the search is open) */
-      border-radius: 999px;
-    }
-
-    gt-table .gt-i-bar :is([data-gti-bar="query"], [data-gti-bar="columns"], [data-gti-bar="keys"], [data-gti-bar="first"], [data-gti-bar="last"]),
-    gt-table[data-gti-sheet] .gt-i-bar:not([data-gti-searching]) .gt-i-bar-search {
-      display: none;
-    }
-  }
-
-  /* (Narrower, the button is only its icon, as the reset is: see above) */
-  @container (max-width: 22.5em) {
-    gt-table .gt-i-bar [data-gti-bar="sheet"] {
-      width: 44px;
-      padding-inline: 0;
-    }
-  }
-
   /* Below 16px, iOS zooms the page in on focus */
   gt-table :is(.gt-i-search-field, .gt-i-query-field, .gt-i-query-list, .gt-i-readout-box, .gt-i-info select, .gt-i-sheet select, .gt-i-filter input) {
     font-size: max(0.875em, 16px);
@@ -2301,6 +2918,8 @@ gt-table .gt-i-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
+  /* (Within the box it's in, so that a page's container that scrolls has nothing more to scroll) */
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
