@@ -38,13 +38,15 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   that leave `bar` out get the latter.
 - `pagination`: whether rows are split into pages, how many to a page, and the page controls
 - `display`: how body rows look: highlighted under the pointer (or when tapped), compact (already
-  in the table's CSS, as smaller row padding), and whether cell text wraps; whether the column
-  labels and cells are in a monospaced font (`monospace`); whether the parts GTI adds are named
-  over the table from the start, for good, as on a docs page (`parts`); and whether each data row
-  has its number (its place in the data, counted from `row_start`, 0 or 1) before its cells
-  (`row_numbers`), and the number of rows and columns is above the table (`dimensions`), after
-  what the data is (`data_kind`, such as `"Polars DataFrame"`; `null` to say nothing of it).
-  Producers that leave these out have none of them (and rows numbered from 1).
+  in the table's CSS, as smaller row padding), and whether cell text wraps (`wrap`: `true`,
+  `false` for one line, a number of lines at most, every data row that tall, or `"auto"` for as
+  many as the data needs, in a table with pages); whether the column labels and cells are in a
+  monospaced font (`monospace`); whether the parts GTI adds are named over the table from the
+  start, for good, as on a docs page (`parts`); and whether each data row has its number (its
+  place in the data, counted from `row_start`, 0 or 1) before its cells (`row_numbers`), and the
+  number of rows and columns is above the table (`dimensions`), after what the data is
+  (`data_kind`, such as `"Polars DataFrame"`; `null` to say nothing of it). Producers that leave
+  these out have none of them (and rows numbered from 1).
 - `layout`: how the table fits its space: the most it can take up before its body scrolls
   vertically (a CSS length; `null` to grow with its content), and what it does when it's wider
   than its container (`"scroll"`: scroll sideways with the stub pinned; `null`: as GT's table
@@ -68,9 +70,10 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
 - `profiles`: the table's columns with a profile under their label, in column order: a plot of
   the values in the rows the search and filters keep, with the share of them missing. A
   `"histogram"` (of a column of numbers, dates, or dates and times) has the column's distinct
-  values (`values`), as a facet does, which the runtime bins over the column's range; `"top"`
-  (bars for its most common values, by the column's `ranks`) has `null`. Each needs the column's
-  ranks. Producers that leave `profiles` out have none.
+  values (`values`), as a facet does, which the runtime bins over the column's range (`null` when
+  the column's filter has the same `values`, which it takes); `"top"` (bars for its most common
+  values, by the column's `ranks`) has `null`. Each needs the column's ranks. Producers that
+  leave `profiles` out have none.
 - `view`: how the table is first shown: filtered by a query (as `<gt-table>`'s `filter` property
   takes, or `null`), sorted by columns (as its `sort` property takes), without the hideable
   columns in `hidden` (in column order; producers that leave it out hide none), and with its rows
@@ -273,7 +276,7 @@ def row_start_of(settings: Settings) -> int:
 class DisplaySpec(TypedDict):
     highlight: bool
     compact: bool
-    wrap: bool
+    wrap: bool | int | Literal["auto"]
     monospace: bool
     parts: bool
     row_numbers: bool
@@ -306,7 +309,8 @@ class FilterSpec(_FilterSpec, total=False):
 class ProfileSpec(TypedDict):
     column: str
     plot: Literal["histogram", "top"]
-    # A histogram's distinct values, by rank (None for "top")
+    # A histogram's distinct values, by rank (None for "top", or for a histogram whose column's
+    # filter has them)
     values: list[Any] | None
 
 
@@ -596,6 +600,11 @@ def build_spec(
         plot = _profile_plot(plots[var], kind)
         if plot is not None:
             values = _filter_values(tbl_data, var, ranks[var]) if plot == "histogram" else None
+            # (Not again, when the column's filter has them)
+            if values is not None and any(
+                f["column"] == var and f["values"] == values for f in filters
+            ):
+                values = None
             profiles.append(ProfileSpec(column=var, plot=plot, values=values))
 
     # (Imported here, as `_query` imports from this module)

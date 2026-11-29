@@ -3,7 +3,9 @@ import { borderLines, dataRows, ready, visible } from "./helpers";
 
 // exibble without its groups (8 rows), striped, selectable and searchable, 5 rows to a page (or
 // 10): the second page shows rows 5-7, padded with two empty rows. As GT draws it, and in a
-// container 300px wide, with the selection column and the stub pinned.
+// container 300px wide, with the selection column and the stub pinned. And with its groups (each
+// with a summary row, and a grand summary row), 3 rows to a page; with them shown as a column; and
+// exibble three times over, 2 rows to a page, with GTI's control bar.
 
 const el = (page: Page) => page.locator("gt-table");
 const table = (page: Page) => el(page).locator("table");
@@ -133,6 +135,35 @@ for (const name of ["pad.html", "pad-wide.html"]) {
     const down = await borderLines(page, table(page), { x });
     await pageButton(page, "Page 2").click();
     expect((await borderLines(page, table(page), { x })).length).toBe(down.length);
+    expect(errors).toEqual([]);
+  });
+}
+
+// The body's height on each page, at each page size
+const heightsBySize = (page: Page, sizes: number[]) =>
+  el(page).evaluate((node: any, sizes) => {
+    const body = node.querySelector("tbody") as HTMLElement;
+    return sizes.map((size) => {
+      node.pageSize = size;
+      const heights: number[] = [];
+      for (let p = 1; p <= node.pageCount; p++) {
+        node.page = p;
+        heights.push(body.getBoundingClientRect().height);
+      }
+      return heights;
+    });
+  }, sizes);
+
+for (const name of ["pages.html", "pages-column.html", "bar.html"]) {
+  test(`pads every page, full or not, to the tallest one's height, with groups (${name})`, async ({ page }) => {
+    const errors = await ready(page, name);
+    // The first page, full, has one group's heading and no summary rows, which a later one has
+    await expect(fillers(page)).toHaveCount(1);
+    expect(dataRows(await visible(page))).toHaveLength(name === "bar.html" ? 2 : 3);
+    for (const heights of await heightsBySize(page, [1, 2, 3, 5])) {
+      expect(heights.length).toBeGreaterThan(1);
+      expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.5);
+    }
     expect(errors).toEqual([]);
   });
 }

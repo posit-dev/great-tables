@@ -7,6 +7,7 @@ from itertools import chain
 from typing import TYPE_CHECKING, Any, cast
 
 from . import _locations as loc
+from ._data_color.utils import _html_color
 from ._gt_data import (
     _NO_GROUP,
     ColInfo,
@@ -21,10 +22,10 @@ from ._gt_data import (
 )
 from ._html import HTML, Tag, TagList, css
 from ._spanners import spanners_print_matrix
-from ._styles import CellStyleFill, CellStyleText, _FillWithoutContrastText
+from ._styles import CellStyleBorders, CellStyleFill, CellStyleText, _FillWithoutContrastText
 from ._tbl_data import TblData, _get_cell, cast_frame_to_string, replace_null_frame
 from ._text import BaseText, _process_text
-from ._theme import CSS_COLOR_KEYWORDS, foreground_option
+from ._theme import CSS_COLOR_KEYWORDS, dark_blend, foreground_option
 from ._utils import heading_has_subtitle, heading_has_title, seq_groups
 
 if TYPE_CHECKING:
@@ -124,11 +125,12 @@ def _dark_aware_color(style_entries: list[Any]) -> tuple[int | None, str] | None
     The declaration that makes a cell's literal colors work in dark mode, and where it goes: after
     the style entry at the index given, or before all of them (`None`). `None` if there is none.
 
-    A fill with no text color gets the table's text color for its brightness, unless `data_color()`
-    made it with `autocolor_text=False`; it goes first, so that any color the user wrote wins. A
-    text color with no fill is blended toward the inherited text color in dark mode only
-    (`light-dark()` picks by the table's `color-scheme`), right after that color. Colors that
-    aren't plain strings, or that can't be parsed, add nothing.
+    A fill with no text color gets the table's text color for its brightness; it goes first, so
+    that any color the user wrote wins. A fill that `data_color()` made with `autocolor_text=False`
+    gets it in dark mode only (`light-dark()` picks by the table's `color-scheme`), and keeps the
+    inherited text color in light mode. A text color with no fill is blended toward the inherited
+    text color in dark mode only, right after that color. Colors that aren't plain strings, or that
+    can't be parsed, add nothing.
     """
     fills = [el for el in style_entries if isinstance(el, CellStyleFill)]
     texts = [i for i, el in enumerate(style_entries) if isinstance(el, CellStyleText) and el.color]
@@ -136,8 +138,6 @@ def _dark_aware_color(style_entries: list[Any]) -> tuple[int | None, str] | None
     if fills and not texts:
         # (The last fill is the one drawn)
         fill = fills[-1]
-        if isinstance(fill, _FillWithoutContrastText):
-            return None
 
         # (Only an opaque color has a brightness: a keyword or a translucent color shows what is
         # behind or around it)
@@ -146,29 +146,53 @@ def _dark_aware_color(style_entries: list[Any]) -> tuple[int | None, str] | None
             usable = (
                 isinstance(color, str)
                 and color.strip().lower() not in CSS_COLOR_KEYWORDS
-                and not TRANSLUCENT_HEX.fullmatch(color.strip())
+                and not TRANSLUCENT_HEX.fullmatch(_html_color([color.strip()])[0])
             )
             option = foreground_option(color) if usable else None
         except ValueError:
             option = None
 
-        if option == "table_font_color":
-            return None, "color: var(--_gt-text-dark);"
-        if option == "table_font_color_light":
-            return None, "color: var(--_gt-text-light);"
+        if option is None:
+            return None
+        text = TEXT_VARS[option]
+        if isinstance(fill, _FillWithoutContrastText):
+            # (`currentcolor` in `color` is the inherited color)
+            return None, f"color: light-dark(currentcolor, {text});"
+        return None, f"color: {text};"
 
     elif texts and not fills and isinstance(style_entries[texts[-1]].color, str):
         color = style_entries[texts[-1]].color
-        blend = f"color: light-dark({color}, color-mix(in srgb, {color} 35%, currentcolor));"
-        return texts[-1], blend
+        return texts[-1], f"color: light-dark({color}, {dark_blend(color)});"
 
     return None
+
+
+TEXT_VARS = {
+    "table_font_color": "var(--_gt-text-dark)",
+    "table_font_color_light": "var(--_gt-text-light)",
+}
+
+
+def _dark_aware_borders(entry: CellStyleBorders) -> str:
+    """The declarations that blend a cell's border color toward its text color in dark mode only
+    (as the default black would vanish on a dark table), each with a leading space, or `""`."""
+    color = entry.color
+    if not isinstance(color, str) or color.strip().lower() in CSS_COLOR_KEYWORDS:
+        return ""
+    sides = [entry.sides] if isinstance(entry.sides, str) else entry.sides
+    if "all" in sides:
+        sides = ["top", "bottom", "left", "right"]
+    blend = f"light-dark({color}, {dark_blend(color)})"
+    return "".join(f" border-{side}-color: {blend};" for side in sides)
 
 
 def _flatten_styles(styles: Styles, wrap: bool = False) -> str | None:
     # flatten all StyleInfo.styles lists
     style_entries = list(chain.from_iterable(x.styles for x in styles))
     rendered_styles = [el._to_html_style() for el in style_entries]
+    for i, el in enumerate(style_entries):
+        if isinstance(el, CellStyleBorders) and rendered_styles[i]:
+            rendered_styles[i] += _dark_aware_borders(el)
 
     dark_aware = _dark_aware_color(style_entries)
     if dark_aware is not None:
@@ -195,6 +219,23 @@ def _flatten_styles(styles: Styles, wrap: bool = False) -> str | None:
     # if not wrapping the styles for html element,
     # return None so that no style attribute is written
     return None
+
+
+def _wrap_rotated_column_label(text: str, info: ColInfo) -> HTML | Tag:
+    """Wrap a label from `cols_label_rotate()` in a span that rotates it.
+
+    The `writing-mode` is set on the span and not on the `<th>`, since Safari doesn't size a
+    rotated cell for its text and so wraps short labels. The `height: max-content` keeps the label
+    on one line: Safari shows only the first line of a rotated label that wraps.
+    """
+    if info.column_label_rotate is None:
+        return HTML(text)
+
+    return Tag(
+        "span",
+        HTML(text),
+        style=f"writing-mode: {info.column_label_rotate}; height: max-content;",
+    )
 
 
 def _make_svg_ids_unique(html_str: str, prefix: str) -> str:
@@ -616,7 +657,7 @@ def create_columns_component_h(data: GTData) -> str:
             table_col_headings.append(
                 Tag(
                     "th",
-                    HTML(column_label_with_footnotes),
+                    _wrap_rotated_column_label(column_label_with_footnotes, info),
                     class_=f"gt_col_heading gt_columns_bottom_border gt_{info.defaulted_align}",
                     rowspan=1,
                     colspan=1,
@@ -679,9 +720,9 @@ def create_columns_component_h(data: GTData) -> str:
 
         spanner_ids_level_1 = spanner_ids[level_1_index]
         spanner_ids_level_1_index = list(spanner_ids_level_1.values())
-        # Parallel list of spanner IDs for the first level (used for filtering)
+        # Group adjacent columns by spanner ID since display labels can repeat.
         spanner_id_level_1_index = list(spanner_id_matrix[level_1_index].values())
-        spanners_rle = seq_groups(seq=spanner_ids_level_1_index)
+        spanners_rle = seq_groups(seq=spanner_id_level_1_index)
 
         # `colspans` matches `spanners` in length; each element is the number of columns that the
         # <th> at that position should span; if 0, then skip the <th> at that position
@@ -713,7 +754,7 @@ def create_columns_component_h(data: GTData) -> str:
                 level_1_spanners.append(
                     Tag(
                         "th",
-                        HTML(column_label_with_footnotes),
+                        _wrap_rotated_column_label(column_label_with_footnotes, h_info),
                         class_=f"gt_col_heading gt_columns_bottom_border gt_{first_set_alignment}",
                         rowspan=2,
                         colspan=1,
@@ -803,7 +844,10 @@ def create_columns_component_h(data: GTData) -> str:
                 spanned_column_labels.append(
                     Tag(
                         "th",
-                        HTML(remaining_headings_label_with_footnotes),
+                        _wrap_rotated_column_label(
+                            remaining_headings_label_with_footnotes,
+                            next(info for info in boxhead if info.var == remaining_heading),
+                        ),
                         class_=f"gt_col_heading gt_columns_bottom_border gt_{remaining_alignment}",
                         rowspan=1,
                         colspan=1,
@@ -831,10 +875,10 @@ def create_columns_component_h(data: GTData) -> str:
 
         for spanners_row, spanner_id_row in zip(spanner_ids[:-2], spanner_id_matrix[:-2]):
             spanners_row = {k: "" if v is None else v for k, v in spanners_row.items()}
-            spanner_id_row = {k: "" if v is None else v for k, v in spanner_id_row.items()}
-
-            spanner_ids_index = spanners_row.values()
-            spanners_rle = seq_groups(seq=spanner_ids_index)
+            # Group adjacent columns by spanner ID; the IDs are wrapped in tuples because
+            # `seq_groups()` never joins `None` values, and adjacent columns without a spanner
+            # here share one blank cell
+            spanners_rle = seq_groups((span_id,) for span_id in spanner_id_row.values())
             group_spans = ([x[1]] + [0] * (x[1] - 1) for x in spanners_rle)
             colspans = list(chain.from_iterable(group_spans))
             level_i_spanners = []

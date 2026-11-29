@@ -70,14 +70,110 @@ def _md_html(x: str) -> str:
     else:
         processed_text = x
 
-    str_result = markdown_to_html(processed_text, unsafe=True, extensions=["table"])
+    str_result = markdown_to_html(
+        _encode_space_link_dests(processed_text), unsafe=True, extensions=["table"]
+    )
     if str_result is None:  # pragma: no cover
         return processed_text
     return re.sub(r"^<p>|</p>\n$", "", str_result)
 
 
+# Text where link syntax is literal: fenced code blocks (to their closing fence, or the end), code
+# spans (a run of backticks to the next run as long) and raw HTML tags
+_MD_LITERAL = re.compile(
+    r"^ {0,3}(?P<fence>[`~])(?P=fence){2,}.*?(?:\n {0,3}(?P=fence){3,}[ \t]*(?=\n|\Z)|\Z)"
+    r"|(?<!`)(?P<ticks>`+)(?!`).*?(?<!`)(?P=ticks)(?!`)"
+    r"|<[A-Za-z/!?][^<>]*>",
+    re.MULTILINE | re.DOTALL,
+)
+
+# An indented code block's line (one after a blank line, the start, or another such line)
+_MD_INDENTED = re.compile(r"^(?: {4}|\t)")
+
+# The `[label](` or `![label](` that opens an inline link (labels with nested brackets are
+# left to the parser)
+_MD_INLINE_LINK_OPEN = re.compile(r"!?\[[^\[\]]*\]\(")
+
+# A link's destination, and the "title", 'title' or (title) that may follow it
+_MD_DEST_AND_TITLE = re.compile(
+    r"(?P<dest>.*?)(?:[ \t]+(?:\"[^\"]*\"|'[^']*'|\([^()]*\)))?[ \t]*", re.DOTALL
+)
+
+# A destination that's a URL: a scheme with `//` (or `mailto:`, `tel:`), a path, a fragment, or
+# `www.` (so prose in brackets and parentheses, as in `f[x](a + b)`, is left alone)
+_MD_URL_START = re.compile(r"[A-Za-z][A-Za-z0-9+.-]*://|(?:mailto|tel):|[/#]|www\.", re.IGNORECASE)
+
+
+def _encode_space_link_dests(text: str) -> str:
+    """Percent-encode spaces and tabs in the URL destinations of inline links and images.
+
+    A bare destination cannot contain spaces, so `[a](http://x.com/b c)` parses as plain text;
+    encoding them lets such links render. Only a destination that starts like a URL and is on one
+    line is changed, and not in code, raw HTML or after a backslash, as Markdown shows those as
+    they are.
+    """
+    if "](" not in text:
+        return text
+
+    literal = [(m.start(), m.end()) for m in _MD_LITERAL.finditer(text)]
+    offset = 0
+    after_blank = True
+    for line in text.splitlines(keepends=True):
+        if not line.strip():
+            after_blank = True
+        elif after_blank and _MD_INDENTED.match(line):
+            literal.append((offset, offset + len(line)))
+        else:
+            after_blank = False
+        offset += len(line)
+
+    edits = []
+    done = 0
+    for m in _MD_INLINE_LINK_OPEN.finditer(text):
+        bracket = m.start() + (text[m.start()] == "!")
+        k = bracket
+        while k > 0 and text[k - 1] == "\\":
+            k -= 1
+        if (
+            m.start() < done
+            or (bracket - k) % 2 == 1
+            or any(start <= m.start() < end for start, end in literal)
+        ):
+            continue
+
+        # Find the parenthesis that closes the destination, on the same line
+        depth = 1
+        j = m.end()
+        while j < len(text) and text[j] != "\n":
+            if text[j] == "\\":
+                j += 1
+            elif text[j] == "(":
+                depth += 1
+            elif text[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    break
+            j += 1
+        if depth > 0 or j >= len(text) or text[j] != ")":
+            continue
+
+        inner = text[m.end() : j]
+        lead = len(inner) - len(inner.lstrip())
+        dest = _MD_DEST_AND_TITLE.fullmatch(inner, lead).group("dest")
+        if not _MD_URL_START.match(dest) or not re.search(r"[ \t]", dest):
+            continue
+
+        encoded = dest.replace(" ", "%20").replace("\t", "%09")
+        edits.append((m.end() + lead, m.end() + lead + len(dest), encoded))
+        done = j
+
+    for start, end, replacement in reversed(edits):
+        text = text[:start] + replacement + text[end:]
+    return text
+
+
 def _md_latex(x: str) -> str:
-    result = markdown_to_latex(x, extensions=["strikethrough"])
+    result = markdown_to_latex(_encode_space_link_dests(x), extensions=["strikethrough"])
     # Strip trailing newline that cmark adds
     return result.rstrip("\n")
 

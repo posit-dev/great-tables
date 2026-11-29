@@ -23,6 +23,7 @@ from ._gti._settings import (
     PRESETS,
     PROFILE_PLOTS,
     RESPONSIVE_MODES,
+    ROWS_MODES,
     SELECTION_MODES,
     DataColorMode,
     Engine,
@@ -32,6 +33,7 @@ from ._gti._settings import (
     Preset,
     ProfilePlot,
     ResponsiveMode,
+    RowsMode,
     SelectionMode,
     Settings,
     settings_of,
@@ -629,7 +631,8 @@ class GTI(GT):
         control bar folds its search, its filters as text and its "Columns" button into one
         "Filter & sort" button, which opens a sheet from the foot of the window with all of them,
         and the table's sort and filters; on a touch screen, so does a bar that's 30em wide or less.
-        There, a long press on a column's label opens a sheet for that column (to sort it, filter
+        A search stays in the sheet (the button is then in the accent color), and the keyboard
+        shortcuts and the naming of the table's parts are left out. There, a long press on a column's label opens a sheet for that column (to sort it, filter
         it, or hide it), while a tap still sorts by it.
 
         Parameters
@@ -687,7 +690,7 @@ class GTI(GT):
         *,
         highlight: bool = True,
         compact: bool = False,
-        wrap: bool = True,
+        wrap: bool | int | Literal["auto"] = "auto",
         monospace: bool = False,
         parts: bool = False,
     ) -> Self:
@@ -702,8 +705,19 @@ class GTI(GT):
             Whether the rows are compact, with half of their usual padding above and below (where
             it hasn't been set, as with `tab_options(data_row_padding=)`).
         wrap
-            Whether the text in cells wraps. Without wrapping, the text is on one line, cut short
-            (with an ellipsis) if it doesn't fit, so that every row is the same height.
+            How the text in cells wraps. With `"auto"` (the default), in a table with pages, every
+            data row is as many lines tall as the data needs (up to 4): the fewest that leave no
+            more than one row in 20 with text cut short, at the end of its last line (with an
+            ellipsis). Every page is then as tall as the others, so the table doesn't change height
+            as readers page through it. The lines are chosen again as the table's width changes; a
+            table without pages wraps its text freely. With a number of lines (such as `2`), every
+            data row is that many lines tall, with or without pages. With `True`, text wraps freely
+            and rows are as tall as their text. With `False`, the text is on one line, cut short if
+            it doesn't fit, and a column of text is then only as wide as all but the longest tenth
+            of its cells' text needs (and its label), and no wider than 20 times the font size.
+            Wherever text is cut short, a tooltip shows it (its first 150 characters) as the
+            pointer rests on the cell, or as it's tapped. Only text is cut: a cell with an image or
+            a plot keeps its height.
         monospace
             Whether the column labels and the cells are in a monospaced font, for a table that's a
             look at data more than a presentation of it (as in `GTI(preset="explorer")`). The
@@ -751,7 +765,7 @@ class GTI(GT):
         return self._set_interactive(
             highlight=_flag(highlight, "highlight"),
             compact=_flag(compact, "compact"),
-            wrap=_flag(wrap, "wrap"),
+            wrap=_wrap(wrap),
             monospace=_flag(monospace, "monospace"),
             parts=_flag(parts, "parts"),
         )
@@ -1340,11 +1354,16 @@ class GTI(GT):
         A column's profile is a plot under its label of the values in the rows the table shows:
         a histogram of its numbers or dates (`"histogram"`: how many rows have a value in each of
         up to 20 equal ranges, from the column's lowest value to its highest; or one per value,
-        for whole numbers or days a few apart), or bars for its most common values (`"top"`: the
-        5 that most rows have, with a bar for the others). Under the plot are the lowest and
-        highest values the rows show (for a histogram) or the number of values they have (for the
-        others), as the table formats them, and the share of the rows with a missing value.
-        Pointing at a bar shows its values and its number of rows. As the reader searches and
+        for whole numbers or days a few apart), or a strip of its most common values (`"top"`:
+        each value's segment as wide as its share of the column's rows, and named in it if the
+        name fits; the 5 that most rows have, with a segment for the other values in more than
+        one row and one for the values in one row each). A column with missing values has a red
+        bar of them too, last (marked "∅" under a histogram), and a column whose values are each
+        in one row (with more than 6 of them) says how many there are rather than drawing a
+        strip. Under the plot are the lowest and highest values the rows show (for a histogram)
+        or the number of values they have (for the others), as the table formats them, and the
+        share of the rows with a missing value. Pointing at a bar shows its values and its number
+        of rows. As the reader searches and
         filters the table, the profiles show only the rows that are left (their ranges and
         values stay the same, so that they're easy to compare), but not as the table is sorted,
         or paged. Profiles are off by default, and aren't shown in a table stacked as cards.
@@ -2002,10 +2021,10 @@ class GTI(GT):
             raise ValueError(f"`on=` names a column the data doesn't have: {on!r}.")
         return self._set_interactive(link_group=group, link_on=on)
 
-    def i_scale(self, engine: Engine = "auto") -> Self:
+    def i_scale(self, engine: Engine = "auto", rows: RowsMode = "inline") -> Self:
         """
-        Set where the rows of the table, shown as a widget or in a Shiny app, are searched,
-        filtered and sorted.
+        Set where the rows of the table are searched, filtered and sorted (shown as a widget or in
+        a Shiny app), and where a large table's rows are kept (written as a page).
 
         A table shown in the browser has all of its rows there, which does all of this: quick for
         a table of a few thousand rows, but slow to load (and to sort) with many more. Shown as a
@@ -2028,6 +2047,18 @@ class GTI(GT):
         A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table) keeps its
         rows in the frame, and has only the page shown collected (see [`GTI()`](`great_tables.GTI`)).
 
+        In the browser, a table of pages with more than 3,000 rows, or more than 10,000 cells (its
+        rows times its columns), has the rows past its first page in its HTML as data, which the
+        browser makes into rows as they're shown. With `rows="asset"`,
+        [`write_raw_html()`](`great_tables.GT.write_raw_html`) writes them to a file of their own
+        beside the page instead (`page.gti.json`, for `page.html`), which the table fetches as it
+        loads: the page is smaller, and quicker to load, and the browser keeps the file for the next
+        visit, but the page needs the file beside it, served with it (a page opened from a file
+        can't fetch it, in most browsers). Shown anywhere else (in a notebook, a Quarto document, or
+        with `as_raw_html()`), the table has its rows in its HTML. Until the file has come, the
+        table shows its first page, and the search, filters and sorting wait for it; if it doesn't
+        come, the table has only its first page.
+
         Parameters
         ----------
         engine
@@ -2036,6 +2067,10 @@ class GTI(GT):
             3,000, or more than 10 MB of HTML), and in the browser otherwise (`"auto"`, the
             default); in the browser (`"browser"`); or in Python, if the table is shown as a widget
             or in a Shiny app (`"kernel"`).
+        rows
+            Where a large table's rows past its first page are, written as a page with
+            `write_raw_html()`: in its HTML (`"inline"`, the default), or in a file beside it
+            (`"asset"`).
 
         Returns
         -------
@@ -2056,10 +2091,22 @@ class GTI(GT):
 
         GTI(df).fmt_number(columns="x").i_cols_filter().i_scale(engine="kernel").i_as_widget()
         ```
+
+        This page of the `sp500` dataset has the rows past its first page in `sp500.gti.json`,
+        beside it.
+
+        ```python
+        from great_tables import GTI
+        from great_tables.data import sp500
+
+        GTI(sp500).i_pagination().i_scale(rows="asset").write_raw_html("sp500.html", make_page=True)
+        ```
         """
         if engine not in ENGINES:
             raise ValueError(f'`engine=` must be "auto", "browser", or "kernel", not {engine!r}.')
-        return self._set_interactive(engine=engine)
+        if rows not in ROWS_MODES:
+            raise ValueError(f'`rows=` must be "inline" or "asset", not {rows!r}.')
+        return self._set_interactive(engine=engine, rows=rows)
 
     def i_as_widget(self) -> GTIWidget:
         """
@@ -2195,7 +2242,22 @@ class GTI(GT):
         str
             An HTML string containing the table.
         """
+        html, _ = self._raw_html(inline_css, make_page, all_important, runtime)
+        return html
+
+    def _raw_html(
+        self,
+        inline_css: bool = False,
+        make_page: bool = False,
+        all_important: bool = False,
+        runtime: Literal["inline", "none"] = "inline",
+        rows_src: str | None = None,
+    ) -> tuple[str, str | None]:
+        """The table's HTML, as `as_raw_html()` has it; or, with `rows_src`, with its rows past
+        the first page (if it has them as data) in a file at that URL, and that file's JSON (or
+        `None`, without any)."""
         from ._gti import page_html, render_gti_html
+        from ._gti._render import render_gti_asset
 
         if inline_css:
             raise ValueError(
@@ -2203,8 +2265,14 @@ class GTI(GT):
                 "needs a <style> block and a script. Use `GT` for a table in an email."
             )
 
-        fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
-        return page_html(fragment, self) if make_page else fragment
+        rows = None
+        if rows_src is None:
+            fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
+        else:
+            fragment, rows = render_gti_asset(
+                self, rows_src, runtime=runtime, all_important=all_important
+            )
+        return (page_html(fragment, self) if make_page else fragment), rows
 
     def save(self, *args: Any, **kwargs: Any) -> NoReturn:
         """Not available for a GTI table, which is interactive HTML only."""
@@ -2336,6 +2404,17 @@ def _flag(value: object, name: str) -> bool:
     if not isinstance(value, bool):
         raise TypeError(f"`{name}=` must be `True` or `False`, not {value!r}.")
     return value
+
+
+def _wrap(value: object) -> bool | int | Literal["auto"]:
+    # (A number of lines, e.g. NumPy's, but not a bool, which says whether text wraps)
+    if isinstance(value, bool) or (isinstance(value, str) and value == "auto"):
+        return value  # type: ignore[return-value]
+    if isinstance(value, numbers.Integral) and value >= 1:
+        return int(value)
+    raise ValueError(
+        f'`wrap=` must be `True`, `False`, `"auto"`, or a positive number of lines, not {value!r}.'
+    )
 
 
 def _optional_flag(value: object, name: str) -> bool | None:

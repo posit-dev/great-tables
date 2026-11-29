@@ -6,7 +6,7 @@ guide-section: Interactive Tables
 ---
 
 When readers need more than `~~GT.opt_interactive()` gives them (see
-[Making Tables Interactive](24-interactive-tables.qmd)), make the table a `GTI` table. Here, the
+[Making Tables Interactive](25-interactive-tables.qmd)), make the table a `GTI` table. Here, the
 `Make` column gets a list of its values to choose from and `HP` a range, the table is first shown
 with the most powerful cars at the top, and readers can download the rows they've filtered as CSV.
 
@@ -64,7 +64,7 @@ the [API Reference](/reference/index.qmd#interactive-table-controls) has them al
 A `GTI` table is the table GT made, with a few parts added around it. Here they are in teal, on a
 table that's filtered by `mfr`, sorted by `hp` and scrolls within a set height:
 
-![A GTI table with its parts labelled. The table GT made (its column labels and body) is in gray; the parts GTI adds are in teal: the status line, column controls, column profiles, row numbers, height handle, filter tokens, and the control bar with its search, keyboard shortcuts, page controls and counter, filters as text, panels, and undo and redo.](../assets/gti_parts_of_a_table.light.svg){.lightbox width="100%"}
+![A GTI table with its parts labeled. The table GT made (its column labels and body) is in gray; the parts GTI adds are in teal: the status line, column controls, column profiles, row numbers, height handle, filter tokens, and the control bar with its search, keyboard shortcuts, page controls and counter, filters as text, panels, and undo and redo.](../assets/gti_parts_of_a_table.light.svg){.lightbox width="100%"}
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -94,7 +94,9 @@ From the top:
   - the **search** (with `~~GTI.i_search()`, on by default) and the table's **keyboard
     shortcuts**
   - the **page controls**, around the **page counter** ("1 / 2"), which can be clicked to type a
-    page to go to
+    page to go to, or dragged sideways (with a mouse or a finger) to page through the table, with a
+    scale above it of the pages back and ahead (a dot for each page, when they fit, and otherwise a
+    curve that goes a page at a time near the start and to the first or last page at the bar's end)
   - the **filters as text** button (`{ }`, in a table with filters), which opens the filters as a
     query to edit, in the form `~~GTI.i_view()` takes them (with `filter=`)
   - the buttons that open the table's **panels**: its columns, grouping its rows and exporting them
@@ -204,7 +206,7 @@ shown, so a clause on a column without a filter, or with a filter of another typ
 While the query is open, each filtered column's name is shown under its label, and a click on one
 puts it in at the caret. Tab (or ↓) lists the columns where one can go. A column's label can be
 typed in place of its name (unless another column has the same label): as its words joined by
-underscores, or as it is in backticks, so a column labelled `Country of origin` can be typed as
+underscores, or as it is in backticks, so a column labeled `Country of origin` can be typed as
 `country_of_origin`. The name is put in its place as the word ends. The URL and `i_view()` take
 only names.
 
@@ -270,7 +272,7 @@ checked, only they're exported.
 
 The selection stays as the rows are sorted, searched, filtered and paged. It's what links tables
 together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget
-or in an app (see [GTI in Python and Apps](26-gti-in-python-and-apps.qmd)).
+or in an app (see [GTI in Python and Apps](27-gti-in-python-and-apps.qmd)).
 
 ## Keeping the view
 
@@ -361,6 +363,12 @@ gtcars_wide = (
 
 gtcars_wide
 ```
+
+On one line, a column of text is as wide as most of its cells need, rather than as wide as its
+longest: the longest tenth of them are cut short, and a cut cell shows its text in a tooltip as the
+pointer rests on it (or as it's tapped). Numbers left unformatted are kept short in any interactive
+table, wrapped or not: a long float, such as `0.00015800000000000002` or `1.5207923835712901e-21`, is
+shown to 6 significant digits, as `0.000158` or `1.52079E-21`.
 
 Scrolling is one of three ways `~~GTI.i_responsive()` fits a table to a narrow container; the
 others, stacking the rows as cards and dropping columns, are in
@@ -543,8 +551,9 @@ column is then left out of the table.
 ## Column profiles
 
 With `~~GTI.i_cols_profile()`, columns get a small plot under their labels of how their values are
-spread: a histogram of numbers and dates, and bars for the most common values of the others, each
-with the share of rows that have a missing value. The plots follow the rows a search or filter
+spread: a histogram of numbers and dates, and a strip of the most common values of the others
+(each value's segment as wide as its share of the rows, with its name in it if that fits), each
+with the share of rows that have a missing value (and a red bar of them, last). The plots follow the rows a search or filter
 keeps, so they show at a glance what's left. Here, choose a few makes in the `Make` filter and watch
 the horsepower and prices narrow; point at a bar (or slide a finger along the plot) to see its
 values and its number of rows. A double click or double tap on a profile (or Enter on it) opens a larger view of it, with axes, the whole caption, and each bar's rows.
@@ -562,7 +571,10 @@ values and its number of rows. A double click or double tap on a profile (or Ent
 ```
 
 A profile's bars span the whole column, not just the rows that are left, so that they stay put as
-the reader filters (only their heights change). They aren't shown when the table is stacked as
+the reader filters (only their heights change). A strip has segments for the 5 values most rows
+have, one for the other values in more than one row, and one for the values in one row each; a
+column whose values are each in one row, like an ID or a name, says how many unique values the rows
+have instead. Profiles aren't shown when the table is stacked as
 cards in a narrow container.
 
 ## Choosing what readers can do with each column
@@ -726,8 +738,13 @@ frame of its own).
   screen
 - `compact=True` gives the rows half of their usual padding above and below, for more of them in
   view
-- `wrap=False` keeps each cell's text on one line, cut short with an ellipsis if it doesn't fit, so
-  that every row is the same height
+- `wrap=` sets how the cells' text wraps. By default (`"auto"`), in a table with pages, every data
+  row is as many lines tall as the data needs, up to 4: the fewest that leave no more than one row
+  in 20 with its text cut short (with an ellipsis at the end of its last line, and a tooltip showing
+  the whole of it). Every page is then as tall as the others, so the control bar stays put as you
+  page through the table. A number (such as `wrap=2`) makes every data row that many lines tall,
+  `wrap=True` lets the text wrap freely, and `wrap=False` keeps each cell's text on one line, cut
+  short if it doesn't fit
 - `monospace=True` puts the column labels and the cells in a monospaced font, for a table that's a
   look at data more than a presentation of it (the title, the notes and the controls keep the
   table's font)
@@ -820,4 +837,6 @@ readers can export the rows they've selected instead.
 Python can read what readers do with a `GTI` table and change it: in a notebook, with the table as a
 widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app
 makes itself, with Flask, Django or FastHTML, can show it. See
-[GTI in Python and Apps](26-gti-in-python-and-apps.qmd).
+[GTI in Python and Apps](27-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
+and a Panel app with a `GTI` table can be run in the browser, to see a selection reach Python and
+Python sort the table.

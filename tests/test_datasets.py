@@ -166,3 +166,61 @@ def test_official_datasets_and_star_import_dont_warn():
 def test_unknown_attribute_raises():
     with pytest.raises(AttributeError, match="has no attribute 'nope'"):
         data.nope
+
+
+@pytest.mark.parametrize("name", _DATASET_NAMES)
+def test_dataset_preview_is_a_whole_gti_table(name: str):
+    # (Each dataset's page shows all of it as a `GTI` table, in its docstring's preview: every
+    # column can be filtered, and a narrow page scrolls it rather than stacking it)
+    import ast
+    import json
+    import re
+    import warnings
+    from typing import Any
+
+    from great_tables import GTI
+    from great_tables._gti._render import GTISizeWarning
+    from great_tables._gti._spec import build_spec
+
+    doc = getattr(data, name).__doc__
+    preview = doc[doc.index("\nPreview\n-------\n") :]
+    (code,) = re.findall(r"```\{python\}\n(.*?)```", preview, re.S)
+    *setup, last = ast.parse(code).body
+    assert isinstance(last, ast.Expr)
+    namespace: dict[str, Any] = {}
+    exec(compile(ast.Module(body=setup, type_ignores=[]), "<preview>", "exec"), namespace)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        gti = eval(compile(ast.Expression(body=last.value), "<preview>", "eval"), namespace)
+        html = gti._repr_html_()
+
+    # (Quarto fails on a cell's output of more than about 120,000 lines, with "Maximum call stack
+    # size exceeded", as it spreads the lines into the arguments of a call)
+    assert html.count("\n") < 110_000
+
+    # (A table big enough to warn of its size has the warning kept off the page, by its cell's
+    # `warning: false` option, and it's the only warning)
+    options = re.findall(r"^#\| (.*)$", code, re.M)
+    assert all(w.category is GTISizeWarning for w in caught)
+    assert bool(caught) == ("warning: false" in options)
+
+    # (The page shows the table, of a Polars DataFrame, but not the code that makes it)
+    assert "echo: false" in options
+    assert isinstance(gti, GTI)
+    assert isinstance(gti._tbl_data, pl.DataFrame)
+    assert gti._interactive.responsive == "scroll"
+    shown = gti._tbl_data
+    columns = {f["column"] for f in build_spec(gti._build_data(context="html"))["filters"]}
+    assert columns == set(shown.columns)
+
+    # (The preview says it's the whole dataset, and that a large table can be slow to load: one
+    # with many cells in its HTML, as the rows past the first page of a table of more than
+    # `MAX_ROWS` rows are data, which cost far less)
+    assert len(shown) == len(getattr(data, name))
+    prose = " ".join(preview.split())
+    assert "the dataset as an interactive table" in prose
+    rows = re.search(r'<script type="application/json" data-gti-rows>(.*?)</script>', html, re.S)
+    data_rows = 0 if rows is None else sum(json.loads(rows.group(1))["rows"][1::2])
+    ncells = (len(shown) - data_rows) * len(shown.columns)
+    large = f"It's a large table ({len(shown):,} rows of {len(shown.columns)} columns)"
+    assert (large in prose) == (ncells > 16_000)

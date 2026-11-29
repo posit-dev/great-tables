@@ -62,6 +62,11 @@ funding:
   homepage: https://posit.co
   ror: https://ror.org/03wc8by49
 
+# Live app demos (each a page of its own, which `python demos/build.py` builds into `_demos/`)
+custom_pages:
+  - dir: _demos
+    output: demos
+
 # Custom Sections
 sections:
   - title: Examples
@@ -96,6 +101,7 @@ reference:
         - GT.tab_header
         - GT.tab_spanner
         - GT.tab_spanner_delim
+        - GT.tab_spanner_label_with
         - GT.tab_stub
         - GT.tab_stubhead
         - GT.tab_stub_indent

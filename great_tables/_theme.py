@@ -5,7 +5,8 @@ import re
 from dataclasses import fields
 from typing import TYPE_CHECKING, Any, Literal
 
-from ._data_color.base import _html_color, _ideal_fgnd_color
+from ._data_color.base import _ideal_fgnd_color
+from ._data_color.utils import _html_color
 from ._gt_data import Options, OptionsInfo, _ThemeOptionsInfo, default_fonts_list, is_user_set
 from ._options import validate_option_values
 from .quarto import is_quarto_render, quarto_format_is_html
@@ -69,6 +70,15 @@ DARK = {
     "stripe": "#2A2A2A",
 }
 
+# The brand.yml field that each token is read from by `Theme.from_brand()`
+BRAND_FIELDS = {
+    "background": "color.background",
+    "foreground": "color.foreground",
+    "accent": "color.primary",
+    "font": "typography.base.family",
+    "font_size": "typography.base.size",
+}
+
 _DEFAULT_OPTIONS = Options()
 
 TOKEN_OPTIONS = {
@@ -126,7 +136,9 @@ class Theme:
         A `Theme` with the values to use instead when the table is shown in dark mode. It can hold
         only the color tokens `background`, `foreground`, `border`, `border_strong` and `stripe`,
         and color options that are written to the table's stylesheet (such as
-        `table_body_hlines_color`).
+        `table_body_hlines_color`). A background option of the theme with no value here keeps an
+        `"auto"` table light, and a border color option with no value here is blended toward the
+        text color in dark mode.
     **options
         Any option accepted by `GT.tab_options()`, for example `data_row_padding`.
 
@@ -135,7 +147,7 @@ class Theme:
     A theme that sets a border color and font, with its own colors for dark mode.
 
     ```{python}
-    from great_tables import GT, Theme, exibble
+    from great_tables import GT, Theme, data
 
     theme = Theme(
         border="#CCCCCC",
@@ -143,7 +155,7 @@ class Theme:
         dark=Theme(background="#101418", border="#2A3038"),
     )
 
-    GT(exibble[["num", "char", "currency"]]).opt_theme(theme)
+    GT(data.pl.exibble.select("num", "char", "currency")).opt_theme(theme)
     ```
     """
 
@@ -207,6 +219,17 @@ class Theme:
             _check_dark(dark)
         self.dark = dark
 
+    def __repr__(self) -> str:
+        args = [f"{k}={v!r}" for k, v in {**self.tokens, **self.options}.items()]
+        if self.dark is not None:
+            args.append(f"dark={self.dark!r}")
+        return f"Theme({', '.join(args)})"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Theme):
+            return NotImplemented
+        return (self.tokens, self.options, self.dark) == (other.tokens, other.options, other.dark)
+
     @classmethod
     def from_brand(
         cls,
@@ -269,11 +292,11 @@ class Theme:
         Building a theme from it and applying the theme to a table looks like this.
 
         ```python
-        from great_tables import GT, Theme, exibble
+        from great_tables import GT, Theme, data
 
         theme = Theme.from_brand("_brand.yml")
 
-        GT(exibble).opt_theme(theme)
+        GT(data.pl.exibble).opt_theme(theme)
         ```
 
         The result is the same as the theme made directly with
@@ -294,6 +317,20 @@ class Theme:
                 return source
             return BrandCls.from_yaml(source)
 
+        def checked(tokens: dict[str, Any], which: str) -> dict[str, Any]:
+            # (A value the theme can't use raises with the brand field it came from)
+            for token, value in tokens.items():
+                if value is None:
+                    continue
+                try:
+                    cls(**{token: value})
+                except (TypeError, ValueError) as e:
+                    raise ValueError(
+                        f"The {which} field `{BRAND_FIELDS[token]}` can't be used as the theme's "
+                        f"`{token}`: {e}"
+                    ) from e
+            return tokens
+
         brand_obj = load(brand)
         color = brand_obj.color
         base = brand_obj.typography.base if brand_obj.typography is not None else None
@@ -310,9 +347,13 @@ class Theme:
         if dark is not None:
             dark_color = load(dark).color
             if dark_color is not None:
-                dark_theme = cls(background=dark_color.background, foreground=dark_color.foreground)
+                dark_tokens = {
+                    "background": dark_color.background,
+                    "foreground": dark_color.foreground,
+                }
+                dark_theme = cls(**checked(dark_tokens, "dark brand's"))
 
-        return cls(**tokens, dark=dark_theme)
+        return cls(**checked(tokens, "brand's"), dark=dark_theme)
 
 
 def _is_color(value: Any, keywords: bool) -> bool:
@@ -342,9 +383,11 @@ def _check_tokens(tokens: dict[str, Any]) -> None:
     for token in ("background", "foreground", "stripe"):
         keywords = token != "foreground"
         if token in tokens and not _is_color(tokens[token], keywords):
-            accepted = "a color name or a hexadecimal color"
+            accepted = "a color name, a hexadecimal color"
             if keywords:
-                accepted += f", or one of {', '.join(CSS_COLOR_KEYWORDS)}"
+                accepted += f", an `rgb()`/`hsl()` color, or one of {', '.join(CSS_COLOR_KEYWORDS)}"
+            else:
+                accepted += ", or an `rgb()`/`hsl()` color"
             raise ValueError(f"`{token}` must be {accepted}, but received {tokens[token]!r}.")
 
     for token in ("border", "border_strong", "accent"):
@@ -385,7 +428,21 @@ def is_color_option(name: str, default_options: Options) -> bool:
     return getattr(default_options, name).scss and name.endswith(("_color", "_color_light"))
 
 
-def opt_theme(self: GTSelf, theme: Theme | None = None, mode: ThemeMode | None = None) -> GTSelf:
+def is_border_color_option(name: str, default_options: Options) -> bool:
+    """Whether an option is the color of a border or of lines between cells (written to the table's
+    stylesheet)."""
+    return is_color_option(name, default_options) and ("_border_" in name or "lines_" in name)
+
+
+def dark_blend(color: str) -> str:
+    """A color blended toward the text color, for use in dark mode: a color chosen for a light table
+    (black lines, dark text) would vanish on a dark one."""
+    return f"color-mix(in srgb, {color} 35%, currentcolor)"
+
+
+def opt_theme(
+    self: GTSelf, theme: Theme | Literal[False] | None = None, mode: ThemeMode | None = None
+) -> GTSelf:
     """
     Apply a theme to the table and choose its color mode.
 
@@ -398,10 +455,13 @@ def opt_theme(self: GTSelf, theme: Theme | None = None, mode: ThemeMode | None =
     Parameters
     ----------
     theme
-        The `Theme` to apply. If `None`, the theme already on the table is left as it is.
+        The `Theme` to apply. If `None`, the theme already on the table is left as it is, and if
+        `False`, it is removed (the mode stays as it is unless `mode=` is given).
     mode
         The color mode, one of `"auto"`, `"light"` or `"dark"`. If `None`, the mode already on the
-        table is left as it is.
+        table is left as it is. An `"auto"` table stays light when a background color is set for
+        light mode only (with `tab_options()`, `opt_stylize()`, or a theme option with no value in
+        the theme's `dark=`).
 
     Returns
     -------
@@ -415,9 +475,9 @@ def opt_theme(self: GTSelf, theme: Theme | None = None, mode: ThemeMode | None =
     mode with `opt_theme()`.
 
     ```{python}
-    from great_tables import GT, Theme, exibble
+    from great_tables import GT, Theme, data
 
-    gt_tbl = GT(exibble[["num", "char", "currency", "row"]], rowname_col="row")
+    gt_tbl = GT(data.pl.exibble.select("num", "char", "currency", "row"), rowname_col="row")
 
     gt_tbl.opt_theme(mode="dark")
     ```
@@ -437,14 +497,21 @@ def opt_theme(self: GTSelf, theme: Theme | None = None, mode: ThemeMode | None =
     )
     ```
     """
-    if theme is not None and not isinstance(theme, Theme):
-        raise TypeError(f"`theme` must be a `Theme`, but received type `{type(theme).__name__}`.")
+    if theme is not None and theme is not False and not isinstance(theme, Theme):
+        raise TypeError(
+            f"`theme` must be a `Theme`, `False` or `None`, but received type `{type(theme).__name__}`."
+        )
 
     if mode is not None and mode not in ("auto", "light", "dark"):
         raise ValueError(f'`mode` must be one of "auto", "light" or "dark", but received {mode!r}.')
 
+    if theme is None:
+        theme = self._theme
+    elif theme is False:
+        theme = None
+
     return self._replace(
-        _theme=self._theme if theme is None else theme,
+        _theme=theme,
         _theme_mode=self._theme_mode if mode is None else mode,
     )
 
@@ -570,14 +637,20 @@ def follows_preference(data: GTData) -> bool:
     makes, the viewer's preference).
 
     Only a table in `"auto"` mode does, and not one with a background color set explicitly (with
-    `tab_options()` or `opt_stylize()`), as those colors were chosen for a light table.
+    `tab_options()` or `opt_stylize()`, or as a theme's option with no value in its `dark=` theme),
+    as those colors were chosen for a light table.
     """
     if data._theme_mode != "auto":
         return False
 
+    theme = data._theme
+    light = theme.options if theme is not None else {}
+    dark = theme.dark.options if theme is not None and theme.dark is not None else {}
+
     default = Options()
     return not any(
         is_user_set(getattr(data._options, name), getattr(default, name))
+        or (name in light and name not in dark)
         for name in FONT_COLOR_VARS
         if hasattr(default, name)
     )

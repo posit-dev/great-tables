@@ -55,7 +55,7 @@ GTI_DEFAULTS = {
     "display": {
         "highlight": True,
         "compact": False,
-        "wrap": True,
+        "wrap": "auto",
         "monospace": False,
         "parts": False,
         "row_numbers": False,
@@ -435,6 +435,33 @@ def test_i_display():
     assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-nowrap data-gti-stack>")
 
 
+@pytest.mark.parametrize("data", [DF, pl.from_pandas(DF)], ids=["pandas", "polars"])
+def test_i_display_wrap_lines(data):
+    # As many lines as the data needs (chosen by the runtime), by default
+    assert spec_of(GTI(data))["display"]["wrap"] == "auto"
+    assert GTI(data).as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+    # A number of lines, set on the element too (before the runtime runs)
+    gti = GTI(data).i_display(wrap=2)
+    assert interactive_of(gti) == with_changes(
+        display={"wrap": 2, "data_kind": interactive_of(GTI(data))["display"]["data_kind"]}
+    )
+    assert gti.as_raw_html().startswith(
+        '<gt-table data-gti-bar data-gti-stack data-gti-lines style="--gt-i-lines: 2">'
+    )
+    # (NumPy's too)
+    assert spec_of(GTI(data).i_display(wrap=np.int64(3)))["display"]["wrap"] == 3
+    # Text that wraps freely
+    gti = GTI(data).i_display(wrap=True)
+    assert spec_of(gti)["display"]["wrap"] is True
+    assert gti.as_raw_html().startswith("<gt-table data-gti-bar data-gti-stack>")
+
+
+@pytest.mark.parametrize("wrap", [0, -1, 1.5, "x", None])
+def test_i_display_wrap_takes_lines(wrap: object):
+    with pytest.raises(ValueError, match='`wrap=` must be `True`, `False`, `"auto"`'):
+        GTI(DF).i_display(wrap=wrap)  # type: ignore[arg-type]
+
+
 def test_i_display_monospace():
     gti = GTI(DF).i_display(monospace=True)
     assert interactive_of(gti) == with_changes(display={"monospace": True})
@@ -515,7 +542,7 @@ def test_i_display_compact_halves_row_padding():
     assert row_padding(GTI(DF, id="t").i_display(compact=True)) == "4px"
 
 
-@pytest.mark.parametrize("option", ["highlight", "compact", "wrap", "monospace", "parts"])
+@pytest.mark.parametrize("option", ["highlight", "compact", "monospace", "parts"])
 def test_i_display_takes_bools(option: str):
     with pytest.raises(TypeError, match=f"`{option}=` must be `True` or `False`"):
         GTI(DF).i_display(**{option: "yes"})
@@ -1136,8 +1163,8 @@ def test_i_cols_controls_display_false_ships_the_text_cells_would_show():
     facet = spec_of(gti.i_cols_filter(columns="kind", type="facet"))["query_columns"][0]
     assert facet["texts"][0] == "pear fruit"
     # (A label of HTML)
-    labelled = spec_of(query_gti().cols_label(kind=html("<em>Fruit</em>  kind")))
-    assert labelled["query_columns"][0]["label"] == "Fruit kind"
+    labeled = spec_of(query_gti().cols_label(kind=html("<em>Fruit</em>  kind")))
+    assert labeled["query_columns"][0]["label"] == "Fruit kind"
 
 
 def test_i_cols_controls_display_false_keeps_a_hidden_column_for_querying():
@@ -1388,6 +1415,18 @@ def test_i_cols_profile_histograms_dates():
             "plot": "histogram",
             "values": ["2024-05-01T00:00:00", "2024-05-01T09:30:00"],
         },
+    ]
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame])
+def test_i_cols_profile_histogram_takes_its_filters_values(frame):
+    df = frame({"num": [3.5, 1.0, None, 2.0], "d": [dt.date(2024, 5, 1), None, None, None]})
+    gti = GTI(df).i_cols_filter(columns="num").i_cols_profile(["num", "d"], plot="histogram")
+    # (Not again: the runtime takes the filter's; nor do they go without a filter)
+    assert filters_of(gti)[0]["values"] == [1.0, 2.0, 3.5]
+    assert profiles_of(gti) == [
+        {"column": "num", "plot": "histogram", "values": None},
+        {"column": "d", "plot": "histogram", "values": ["2024-05-01"]},
     ]
 
 

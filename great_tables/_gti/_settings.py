@@ -32,7 +32,7 @@ FilterType = Literal["auto", "text", "facet", "range", "date", "bool"]
 FILTER_TYPES: tuple[FilterType, ...] = ("auto", "text", "facet", "range", "date", "bool")
 
 # A column's profile, the plot under its label: as its kind suggests ("auto"), a histogram of its
-# numbers or dates, or bars for its most common values
+# numbers or dates, or a strip of its most common values
 ProfilePlot = Literal["auto", "histogram", "top"]
 
 PROFILE_PLOTS: tuple[ProfilePlot, ...] = ("auto", "histogram", "top")
@@ -76,6 +76,12 @@ Engine = Literal["auto", "browser", "kernel"]
 
 ENGINES: tuple[Engine, ...] = ("auto", "browser", "kernel")
 
+# Where a large table's rows past its first page are, as data (see `off_page_rows()`): in its HTML,
+# or in a file beside the page, as `write_raw_html()` writes it
+RowsMode = Literal["inline", "asset"]
+
+ROWS_MODES: tuple[RowsMode, ...] = ("inline", "asset")
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -103,7 +109,8 @@ class Settings:
     priorities: tuple[tuple[str, int], ...] = ()
     highlight: bool = True
     compact: bool = False
-    wrap: bool = True
+    # (`True`, `False`, a number of lines, or `"auto"`: see `i_display()`)
+    wrap: bool | int | Literal["auto"] = "auto"
     # (The column labels and the cells in a monospaced font, as `i_display()` set it)
     monospace: bool = False
     # (The parts GTI adds named over the table, for good, as `i_display()` set it: for a docs page)
@@ -171,6 +178,8 @@ class Settings:
     link_on: str | None = None
     # (Where a widget's rows are searched, filtered, sorted and paged, as `i_scale()` set it)
     engine: Engine = "auto"
+    # (Where its rows past the first page are, as data, as `i_scale()` set it)
+    rows: RowsMode = "inline"
 
     @classmethod
     def from_options(cls, options: Options) -> Settings:
@@ -197,7 +206,8 @@ class Settings:
             height=None if height in (None, "auto") else str(height),
             highlight=bool(options.ihtml_use_highlight.value),
             compact=bool(options.ihtml_use_compact_mode.value),
-            wrap=bool(options.ihtml_use_text_wrapping.value),
+            # (Wrapping, as many lines as the data needs, so the pages keep their height)
+            wrap="auto" if options.ihtml_use_text_wrapping.value else False,
             # (A published table keeps its columns, scrolling sideways in a narrow container, as
             # R gt's interactive tables do)
             responsive="scroll",

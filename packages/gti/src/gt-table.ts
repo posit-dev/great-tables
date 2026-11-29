@@ -46,6 +46,7 @@ import {
   readQuery,
   typedLabel,
 } from "./query";
+import { RowData } from "./rows";
 import { CellText, fold, searchTerms } from "./search";
 import {
   type DataSource,
@@ -215,8 +216,24 @@ interface Block {
   /** The structural `<tr>` after the block, which stays put, or `null` at the end of the body. */
   anchor: HTMLTableRowElement | null;
   group: Group | null;
-  /** The block's data rows, in the order they're in in the body. */
+  /** The block's data rows, in the order they're in in the body (of those built). */
   placed: number[];
+  /** Where the block's rows as data go as they're built (with rows as data). */
+  end?: Comment;
+}
+
+/** The text of each column's cells, by row (see `columnTexts()`). */
+interface ColumnTexts {
+  rows: (HTMLTableRowElement | number)[];
+  texts: (string[] | null)[];
+}
+
+/** The measured width of each column and of the table (see `measureWidths()`). */
+interface Widths {
+  columns: number[];
+  table: number;
+  /** The cells' text, if it was read to measure them. */
+  texts?: ColumnTexts;
 }
 
 /** A column label's resize handle. */
@@ -317,6 +334,16 @@ const SEARCH_DELAY_MS = 150;
 // How long a touch on a column's label is held to open its sheet, and how far it can move
 const PRESS_MS = 500;
 const PRESS_SLOP = 10;
+
+// A drag along the bar's readout pages through the table, once it's this many px across (more than
+// down). Where a side's pages fit, each is a dot, at least this far from the next (and at most
+// that); where they don't, a curve takes it to the first or last page at the bar's end, a page
+// each this many px near where it started. (Its ends this far in from the bar's.)
+const SCRUB_SLOP = 6;
+const SCRUB_DOT = 10;
+const SCRUB_DOT_MAX = 40;
+const SCRUB_FINE = 8;
+const SCRUB_INSET = 12;
 
 // The most changes to the view that can be undone, and how soon after a change to the search, or
 // to one filter, another is part of the same change
@@ -641,12 +668,15 @@ function paintCopy(cell: HTMLElement, value: HTMLElement): void {
   value.classList.toggle("gt-i-tinted", cell.style.backgroundColor !== "");
 }
 
-// A copy of a cell, without its footnote marks (or the button showing a row's dropped columns)
+// A copy of a cell, without its footnote marks (or the button showing a row's dropped columns),
+// nor the box cutting its text at its row's last line (see `clampCells()`)
 function withoutMarks(cell: Element): Element {
   const clone = cell.cloneNode(true) as Element;
   for (const mark of clone.querySelectorAll(".gt_footnote_marks, .gt-i-expand, .gt-i-profile, .gt-i-dtype, .gt-i-about")) {
     mark.remove();
   }
+  const box = clone.querySelector(":scope > .gt-i-lines");
+  box?.replaceWith(...box.childNodes);
   return clone;
 }
 
@@ -713,7 +743,7 @@ function setStyle(el: HTMLElement, property: string, value: string): void {
 const isTransparent = (color: string) =>
   color === "" || color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color) || /\/\s*0\)$/.test(color);
 
-// A computed colour's opacity, from 0 to 1
+// A computed color's opacity, from 0 to 1
 function opacity(color: string): number {
   if (isTransparent(color)) {
     return 0;
@@ -726,18 +756,31 @@ function opacity(color: string): number {
   return match[2] === "%" ? value / 100 : value;
 }
 
-// The colour behind an element: the first background that isn't transparent, out from it
-function backdropColor(el: Element): string {
+// The color behind an element: the first background that isn't transparent, out from it (kept in
+// `known` for each element passed, for the elements around it that have the same ones)
+function backdropColor(el: Element, known?: Map<Element, string>): string {
+  const passed: Element[] = [];
+  let color = "Canvas";
   for (let node: Element | null = el; node !== null; node = node.parentElement) {
-    const color = getComputedStyle(node).backgroundColor;
-    if (!isTransparent(color)) {
-      return color;
+    const seen = known?.get(node);
+    if (seen !== undefined) {
+      color = seen;
+      break;
+    }
+    passed.push(node);
+    const own = getComputedStyle(node).backgroundColor;
+    if (!isTransparent(own)) {
+      color = own;
+      break;
     }
   }
-  return "Canvas";
+  for (const node of passed) {
+    known?.set(node, color);
+  }
+  return color;
 }
 
-// What fills what's behind a table, to be done again as the page's colours change: as a theme's
+// What fills what's behind a table, to be done again as the page's colors change: as a theme's
 // toggle changes a class or attribute of `<html>` or `<body>`, as the system's light or dark
 // scheme changes, or as a background behind a table finishes a transition
 const refills = new Set<(behind?: EventTarget | null) => void>();
@@ -809,6 +852,15 @@ function pageHighlight(name: string): Highlight | undefined {
   return highlight;
 }
 
+// An SVG rect, with attributes
+function svgRect(doc: Document, attributes: Record<string, string>): SVGRectElement {
+  const rect = doc.createElementNS(SVG_NS, "rect");
+  for (const [name, value] of Object.entries(attributes)) {
+    rect.setAttribute(name, value);
+  }
+  return rect;
+}
+
 function icon(doc: Document, name: keyof typeof ICONS): SVGSVGElement {
   const svg = doc.createElementNS(SVG_NS, "svg");
   svg.setAttribute("class", "gt-i-icon");
@@ -878,6 +930,75 @@ function profileSlot(th: HTMLTableCellElement): HTMLElement {
 // The narrowest a column can be made: 2em of its label
 const minWidth = (th: HTMLTableCellElement) => Math.ceil(2 * (parseFloat(getComputedStyle(th).fontSize) || 16));
 
+// Without text wrapping, a column of text is fitted to no more than this many ems of its cells'
+// font, and to the text of all but this share of its cells, the longest (see `textCaps()`)
+const CAP_EMS = 20;
+const CAP_CUT = 0.1;
+// A table of more than this many rows, or with rows as data, has its columns measured by the rows
+// shown and the rows of this many of each column's longest texts (see `measureWidths()`)
+const MEASURE_ALL = 1000;
+const WIDE_ROWS = 5;
+// What a cell shows that isn't text, which its column is as wide as (but the button that opens
+// its row)
+const NOT_TEXT = "img, picture, video, canvas, iframe, object, embed, svg:not(.gt-i-icon), input, select, textarea, meter, progress, button:not(.gt-i-expand)";
+// The most of a cut cell's text its tooltip shows (in characters, before a "…")
+const CELL_TIP_CHARS = 150;
+// As many lines as the data needs are the fewest, up to this many, that leave no more than this
+// share of the rows with text cut (see `chooseLines()`)
+const MAX_LINES = 4;
+const CUT_ROWS = 0.05;
+
+// The font a canvas measures text in, as an element's style has it (not every browser has the
+// shorthand)
+const fontOf = (style: CSSStyleDeclaration) => `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+
+// Each column's label of its own (not one spanning several columns), by the column's position
+// among the body cells
+function ownLabels(table: HTMLTableElement): Map<number, HTMLTableCellElement> {
+  const rows = Array.from(table.querySelectorAll<HTMLTableRowElement>(":scope > thead > tr.gt_col_headings"));
+  // Lay the labels out on the columns: labels spanning rows (the stubhead, columns without a
+  // spanner) take their columns in the rows below. Per column, the row its last label ends before
+  const ends: number[] = [];
+  const labels = new Map<number, HTMLTableCellElement>();
+  rows.forEach((tr, r) => {
+    let index = 0;
+    for (const th of tr.children as HTMLCollectionOf<HTMLTableCellElement>) {
+      while ((ends[index] ?? 0) > r) {
+        index += 1;
+      }
+      const colspan = Number(th.getAttribute("colspan") ?? 1);
+      const rowspan = Number(th.getAttribute("rowspan") ?? 1);
+      for (let column = index; column < index + colspan; column++) {
+        ends[column] = r + rowspan;
+      }
+      if (colspan === 1 && r + rowspan >= rows.length) {
+        labels.set(index, th);
+      }
+      index += colspan;
+    }
+  });
+  return labels;
+}
+
+// A cell's padding and borders, across
+function sideWidths(style: CSSStyleDeclaration): number {
+  const sides = [style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth];
+  return sides.reduce((sum, side) => sum + (parseFloat(side) || 0), 0);
+}
+
+// Text cut to `CELL_TIP_CHARS` characters, with a "…" if it's cut
+function clipText(text: string): string {
+  const chars = Array.from(text);
+  return chars.length > CELL_TIP_CHARS ? `${chars.slice(0, CELL_TIP_CHARS).join("").trimEnd()}…` : text;
+}
+
+// How a table fits a narrow container (an "auto" table whose columns have priorities drops them,
+// rather than being stacked)
+function responsiveOf(spec: Spec): Spec["layout"]["responsive"] {
+  const { responsive } = spec.layout;
+  return responsive === "auto" && spec.columns.some((column) => column.priority != null) ? "collapse" : responsive;
+}
+
 // A column label's description (its dtype, and its profile's summary), which a screen reader
 // reads on the label itself, not with each of its cells: hidden, as its name is the label's text
 function aboutSlot(th: HTMLTableCellElement): HTMLElement {
@@ -895,8 +1016,9 @@ const percent = (part: number, whole: number) => (part / whole < 0.005 ? "<1%" :
 // How a histogram's bins' edges are written: numbers with enough digits to tell the bins apart
 // ("1.25K"), or dates (with their times, for bins shorter than a day)
 function edgeFormat(profile: Profile, lang: string | undefined): (x: number) => string {
-  const first = profile.bars[0];
-  const last = profile.bars[profile.bars.length - 1];
+  const bins = profile.bars.filter((bar) => bar.kind === "value");
+  const first = bins[0];
+  const last = bins[bins.length - 1];
   const width = first === undefined ? 0 : first.high - first.low;
   const most = Math.max(Math.abs(first?.low ?? 0), Math.abs(last?.high ?? 0));
   const options: Intl.NumberFormatOptions & Intl.DateTimeFormatOptions = profile.times
@@ -920,21 +1042,40 @@ function edgeFormat(profile: Profile, lang: string | undefined): (x: number) => 
 // A share of a profile's rows ("3 rows (12%)")
 const share = (count: number, rows: number) => (count === 0 ? plural(0) : `${plural(count)} (${percent(count, rows)})`);
 
-// The bar of a plot of `n` across `box` nearest to `x`, a pointer's
-const barAt = (box: DOMRect, n: number, x: number) => Math.max(0, Math.min(n - 1, Math.floor(((x - box.left) / box.width) * n) || 0));
+// A bar's start and end, as shares of its plot's width
+type Extent = readonly [number, number];
+
+// The bar of a plot across `box` nearest to `x`, a pointer's, from the bars' spans
+function barAt(box: DOMRect, spans: readonly Extent[], x: number): number {
+  const t = (x - box.left) / box.width;
+  const off = (i: number) => Math.max((spans[i] as Extent)[0] - t, t - (spans[i] as Extent)[1], 0);
+  return spans.reduce((near, _, i) => (off(i) < off(near) ? i : near), 0);
+}
+
+// `n` bars of equal width, side by side
+const evenSpans = (n: number): Extent[] => Array.from({ length: n }, (_, i) => [i / n, (i + 1) / n]);
 
 /** A column's profile under its label (see `addProfiles()`). */
 interface ProfileView {
   profile: Profile;
-  /** The column's label and its text, the profile, its plot and bars, what they name, and its caption. */
+  /**
+   * The column's label and its text, the profile, its plot and bars (and their spans), what they
+   * name, and its caption; and, for a column whose values are each in one row, what says so.
+   */
   th: HTMLTableCellElement;
   label: string;
   root: HTMLElement;
   svg: SVGSVGElement;
   rects: SVGRectElement[];
+  spans: Extent[];
   names: string[];
   caption: HTMLElement;
-  /** The rows kept, as last counted (`null` before), and each bar's height, from 0 to 1. */
+  pill: HTMLElement | null;
+  /**
+   * Each bar's rows in the whole column, and the rows kept, as last counted (`null` before), and
+   * each bar's height, from 0 to 1.
+   */
+  whole: number[];
   counts: Counts | null;
   heights: number[];
   /** How a histogram's bins' edges are written (see `edgeFormat()`). */
@@ -964,7 +1105,15 @@ export class GtTable extends HTMLElement {
 
   private observer: MutationObserver | null = null;
   private tbody: HTMLTableSectionElement | null = null;
+  /** Per data row, its `<tr>`: not one of the rows as data (see `rows.ts`) till it's built. */
   private rowElements: HTMLTableRowElement[] = [];
+  /** The rows as data, if the table has some; whether they're coming (from `data-gti-rows-src`). */
+  private rowData: RowData | null = null;
+  private fetching = false;
+  // Each column's rows missing a value (as `i_inspect()` has them), for the rows built
+  private missing: Set<number>[] | null = null;
+  // Each data row's block (by row), of the blocks as they are (for the rows built)
+  private blockAt: { blocks: Block[]; of: Block[] } | null = null;
   private bodyRows = new WeakMap<HTMLTableRowElement, BodyRow>();
   private blocks: Block[] = [];
   private groups: Group[] = [];
@@ -1016,6 +1165,8 @@ export class GtTable extends HTMLElement {
   private tipView: ProfileView | null = null;
   private tipBar = -1;
   private tipTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  /** Hides a cut cell's tooltip (see `addCellTips()`). */
+  private hideCellTip = (): void => {};
   private profilePanel: HTMLElement | null = null;
   private profileOpen: ProfileView | null = null;
   private profileBar = -1;
@@ -1052,7 +1203,7 @@ export class GtTable extends HTMLElement {
   private bar: Bar | null = null;
   /**
    * Fill the sticky bar, the sticky header and rows, and the pinned cells with what's behind them
-   * again (as the page's colours change, or the background of `behind`, if it's behind the table).
+   * again (as the page's colors change, or the background of `behind`, if it's behind the table).
    */
   private refill = (behind?: EventTarget | null): void => {
     if (behind != null && !(behind instanceof Node && behind.contains(this))) {
@@ -1066,9 +1217,7 @@ export class GtTable extends HTMLElement {
     if (this.scrollsDown) {
       this.fillRows([...this.stuckTop, ...this.stuckBottom]);
     }
-    for (const cell of this.table?.querySelectorAll<HTMLTableCellElement>(":scope > * > tr > .gt-i-pinned") ?? []) {
-      this.fill(cell);
-    }
+    this.fill(this.table?.querySelectorAll<HTMLTableCellElement>(":scope > * > tr > .gt-i-pinned") ?? []);
   };
   /** The element's handler for `/`, which opens the bar's search. */
   private slashKey: ((event: KeyboardEvent) => void) | null = null;
@@ -1110,8 +1259,22 @@ export class GtTable extends HTMLElement {
   private widthsFixed = false;
   /** Whether text doesn't wrap, in a table with columns the author sized, which it may overrun. */
   private cutsText = false;
-  /** Whether we made the table's layout fixed (with a width), to keep the author's column widths. */
+  /** Whether text doesn't wrap, so that the columns fitted to it are capped (see `textCaps()`). */
+  private capsText = false;
+  /**
+   * The lines text wraps to, every data row that tall: as many as the spec says, -1 for as many as
+   * the data needs (`chooseLines()`), or 0 for any.
+   */
+  private linesWanted = 0;
+  /** The lines the data rows have (`data-gti-lines`), or 0. */
+  private lines = 0;
+  /**
+   * Whether we made the table's layout fixed (with a width), to keep the author's column widths,
+   * or to cap ours.
+   */
   private tableFitted = false;
+  /** What measures text (`textMeasurer()`): `null` where there isn't a canvas. */
+  private measurer: CanvasRenderingContext2D | null | undefined = undefined;
   /** The element's width when the column widths were measured. */
   private fittedWidth = 0;
   private refitFrame = 0;
@@ -1140,6 +1303,16 @@ export class GtTable extends HTMLElement {
   private padKey = "";
   private padHeight = 0;
   private rowHeight = 0;
+  /**
+   * With groups: a group's heading row's height, and a summary row's, measured with `rowHeight`;
+   * the tallest page's body height, and that page's height as `tallest()` reckons it.
+   */
+  private headHeight = 0;
+  private sumHeight = 0;
+  private tallHeight = 0;
+  private tallGuess = 0;
+  /** While the page counter is dragged, the tallest the table has been since (see `hold()`), or -1. */
+  private held = -1;
   private live: HTMLElement | null = null;
   private resizers: Resizer[] = [];
   /**
@@ -1281,6 +1454,8 @@ export class GtTable extends HTMLElement {
   private pointer = "";
   /** Whether the rows under rows open are left out, as the rows are measured. */
   private measuring = false;
+  /** Whether rows were hidden as the table was set up, before their borders were drawn. */
+  private undrawn = false;
   /** The runs of columns readers can move (by index in the spec; see `order.ts`). */
   private runs: number[][] = [];
   /**
@@ -1714,8 +1889,12 @@ export class GtTable extends HTMLElement {
     this.cancelPin();
   }
 
-  /** The `<tr>` of data row `row` (numbered by position in the data), if it's in the table. */
+  /**
+   * The `<tr>` of data row `row` (numbered by position in the data), if it's in the table (built
+   * now, if it's one of a large table's rows that are built as they're shown).
+   */
   rowElement(row: number): HTMLTableRowElement | null {
+    this.build([row]);
     return this.rowElements[row] ?? null;
   }
 
@@ -1876,6 +2055,7 @@ export class GtTable extends HTMLElement {
     }
     this.markMissing(spec);
     this.addColors(spec);
+    this.prepage(spec);
     // (Before column widths are measured, since the cells' borders change)
     this.setLayout(table, spec);
     this.setDisplay(spec);
@@ -1905,10 +2085,14 @@ export class GtTable extends HTMLElement {
     this.hideable = spec.columns.flatMap((column) =>
       column.role === "data" && column.hideable === true && column.id !== null ? [column.id] : [],
     );
+    // (Both from the cells of every row on the grid, placed once)
+    const rows = Array.from(table.rows);
+    let cells: ReturnType<typeof placeCells> | undefined;
+    const grid = () => (cells ??= placeCells(rows));
     if (this.hideable.length > 0 || this.drops.length > 0) {
-      this.mapColumns(table);
+      this.mapColumns(grid());
     }
-    this.mapRuns(table);
+    this.mapRuns(rows, grid);
     // (Only a body of data rows alone, which can be moved, is grouped by a column)
     if (this.movable && !this.remote && spec.groups.length === 0 && spec.body.every((entry) => typeof entry === "number")) {
       this.groupable = spec.columns.flatMap((column) =>
@@ -1970,9 +2154,13 @@ export class GtTable extends HTMLElement {
     }
     this.joinLink();
     this.local = this.remote ? null : new LocalSource(spec, () => this.cellTexts ?? this.makeCellTexts());
-    // A search or page set before hydration applies now
+    // (The rows as data that are elsewhere, which are coming, and shown once they've come)
+    const src = this.rowData?.payload === null ? this.querySelector(":scope > script[data-gti-rows]")?.getAttribute("data-gti-rows-src") : null;
+    this.fetching = src != null;
+    // A search or page set before hydration applies now. (A large table of pages comes with the rows
+    // past its first page hidden, or as data, which are shown if it has none)
     this.matchRows();
-    if ((this.remote || this.fit() || this.matched !== null || this.size !== null || this.sortKeys.length > 0 || this.hiddenIds.length > 0 || this.reordered() || this.groupColumn !== null) && !this.loading) {
+    if ((this.remote || this.fit() || this.matched !== null || this.size !== null || this.sortKeys.length > 0 || this.hiddenIds.length > 0 || this.reordered() || this.groupColumn !== null || this.rowData !== null || this.rowElements.some((tr) => tr.hidden)) && !this.loading) {
       this.render();
     } else {
       // (Not rendered, so every row is shown, as it was)
@@ -1983,6 +2171,9 @@ export class GtTable extends HTMLElement {
       this.updateProfiles();
       this.updateColors();
       this.updateDimensions();
+    }
+    if (src != null) {
+      this.fetchRows(this.rowData as RowData, src);
     }
     this.saveView();
     if (this.undoable) {
@@ -2261,9 +2452,22 @@ export class GtTable extends HTMLElement {
     const tbody = table.querySelector<HTMLTableSectionElement>(":scope > tbody.gt_table_body");
     const trs =
       tbody === null ? [] : Array.from(tbody.querySelectorAll<HTMLTableRowElement>(":scope > tr"));
-    if (trs.length !== spec.body.length) {
+    // (The rows as data, which the body's HTML leaves out)
+    const script = this.querySelector<HTMLScriptElement>(":scope > script[data-gti-rows]");
+    let data: RowData | null = null;
+    if (script !== null) {
+      let json: unknown;
+      try {
+        json = JSON.parse(script.textContent ?? "");
+      } catch {
+        throw new SpecError("the rows as data aren't JSON");
+      }
+      data = new RowData(json, spec.nrows, spec.columns.length, !script.hasAttribute("data-gti-rows-src"));
+    }
+    const listed = trs.length + (data?.rows.length ?? 0);
+    if (listed !== spec.body.length || (data !== null && spec.body.filter((entry) => typeof entry === "number" && data?.has(entry)).length !== data.rows.length)) {
       throw new SpecError(
-        `the table body has ${trs.length} rows but the spec describes ${spec.body.length}`,
+        `the table body has ${listed} rows but the spec describes ${spec.body.length}`,
       );
     }
 
@@ -2291,11 +2495,24 @@ export class GtTable extends HTMLElement {
     const blocks: Block[] = [];
     // The blocks since the last structural row, which is their anchor
     let open: Block[] = [];
+    // (With rows as data, each block ends where its rows go as they're built: after the last of the
+    // body's rows so far)
+    let last: HTMLTableRowElement | null = null;
+    const close = () => {
+      const block = open[open.length - 1];
+      if (data !== null && tbody !== null && block !== undefined && block.end === undefined) {
+        block.end = tbody.insertBefore(this.ownerDocument.createComment(""), last === null ? tbody.firstChild : last.nextSibling);
+      }
+    };
 
-    trs.forEach((tr, i) => {
-      const entry = spec.body[i] as BodyRow;
-      bodyRows.set(tr, entry);
+    let next = 0;
+    for (const entry of spec.body) {
+      const tr = typeof entry === "number" && data?.has(entry) ? null : (trs[next++] as HTMLTableRowElement);
+      if (tr !== null) {
+        bodyRows.set(tr, entry);
+      }
       if (typeof entry !== "number") {
+        close();
         for (const block of open) {
           block.anchor = tr;
         }
@@ -2304,36 +2521,49 @@ export class GtTable extends HTMLElement {
         if ("group" in entry) {
           const group = groupOf(entry.group);
           if (!("summary" in entry)) {
-            group.headings.push(tr);
+            group.headings.push(tr as HTMLTableRowElement);
           } else if (entry.side === "top") {
-            group.top.push(tr);
+            group.top.push(tr as HTMLTableRowElement);
           } else {
-            group.bottom.push(tr);
+            group.bottom.push(tr as HTMLTableRowElement);
           }
-          group.cell = groupCell(tr) ?? group.cell;
+          group.cell = groupCell(tr as HTMLTableRowElement) ?? group.cell;
         }
-        return;
+        last = tr;
+        continue;
       }
-      rowElements[entry] = tr;
       const group = rowGroups[entry] ?? null;
       // Groups shown as a column have no headings between them, so a block also ends where
       // the group changes
       let block = open[open.length - 1];
       if (block === undefined || block.group !== group) {
+        close();
         block = { rows: [], anchor: null, group, placed: [] };
         blocks.push(block);
         open.push(block);
       }
       block.rows.push(entry);
+      if (tr === null) {
+        continue;
+      }
+      rowElements[entry] = tr;
       block.placed.push(entry);
+      last = tr;
       const cell = groupCell(tr);
       if (cell !== null && group !== null) {
         group.cell = cell;
       }
-    });
+    }
+    close();
+    // (Built like one of the body's rows with a cell for each column)
+    const full = (tr: HTMLTableRowElement) => Array.from(tr.cells).filter((cell) => !cell.matches(".gt_stub_row_group")).length === spec.columns.length;
+    if (data !== null && data.rows.length > 0 && !rowElements.some(full)) {
+      throw new SpecError("the rows as data have no row in the table's body to be built like");
+    }
 
     this.tbody = tbody;
     this.rowElements = rowElements;
+    this.rowData = data;
     this.bodyRows = bodyRows;
     this.blocks = blocks;
     this.groups = Array.from(groups.values());
@@ -2342,13 +2572,27 @@ export class GtTable extends HTMLElement {
 
   // A body that scrolls within a height (which gti.css applies by the element's attribute), and a
   // table wider than its container that scrolls sideways with its stub pinned
+  // A table of pages has only its first page shown as it's set up: each step that reads its layout
+  // after a change would otherwise have every row laid out again, and, on a page whose cells take
+  // their borders from the table (as Bootstrap's do), styled again too, which takes seconds with
+  // thousands of rows. `render()` measures the columns with every row shown (or, of thousands, the
+  // rows that set their widths), once, and then shows the page the view has. (Not a table that
+  // drops columns, which fits its container with every row shown)
+  private prepage(spec: Spec): void {
+    const size = this.pageSizeValue === undefined ? (spec.pagination.enabled ? spec.pagination.page_size : null) : this.pageSizeValue;
+    if (!this.movable || this.remote || size === null || this.order.length <= size || responsiveOf(spec) === "collapse") {
+      return;
+    }
+    // (Without the rows under rows open, which are added once the table is set up)
+    this.measuring = true;
+    this.place(null, size, 1);
+    this.measuring = false;
+    this.undrawn = true;
+  }
+
   private setLayout(table: HTMLTableElement, spec: Spec): void {
     const { height } = spec.layout;
-    let { responsive } = spec.layout;
-    // (An "auto" table whose columns have priorities drops them, rather than being stacked)
-    if (responsive === "auto" && spec.columns.some((column) => column.priority != null)) {
-      responsive = "collapse";
-    }
+    const responsive = responsiveOf(spec);
     this.toggleAttribute("data-gti-scroll", height !== null);
     if (height === null) {
       this.style.removeProperty("--gt-i-height");
@@ -2753,7 +2997,8 @@ export class GtTable extends HTMLElement {
    */
   private addPinning(table: HTMLTableElement, spec: Spec, mode: ResponsiveMode): void {
     this.responsive = mode;
-    // (Every row is shown on hydration)
+    // (Every row, whether or not it's shown, as those past a table's first page aren't on
+    // hydration: each keeps its cells' marks)
     const { placed, columns: width } = placeCells(Array.from(table.rows));
     const tbody = this.tbody;
     const stub = placed.filter(
@@ -2861,7 +3106,7 @@ export class GtTable extends HTMLElement {
   }
 
   // The sticky header, and sticky rows' cells, without a background are filled with what's behind
-  // the table (and marked, to be filled again as the page's colours change)
+  // the table (and marked, to be filled again as the page's colors change)
   private fillRows(trs: HTMLTableRowElement[]): void {
     const table = this.table as HTMLTableElement;
     const backdrop = backdropColor(table);
@@ -3033,20 +3278,22 @@ export class GtTable extends HTMLElement {
       const crowded =
         columns + ends > this.stubColumns && (before[columns] ?? 0) + (after[width - ends] ?? 0) > scroller.clientWidth / 2;
       const kept = crowded ? this.stubColumns : columns;
+      const pinned: HTMLTableCellElement[] = [];
       for (const p of starts) {
         p.cell.classList.toggle("gt-i-pinned", p.c1 < kept);
         if (p.c1 < kept) {
           setStyle(p.cell, "inset-inline-start", `${(before[p.c0] ?? 0) - padStart}px`);
-          this.fill(p.cell);
+          pinned.push(p.cell);
         }
       }
       for (const p of endings) {
         p.cell.classList.toggle("gt-i-pinned", !crowded);
         if (!crowded) {
           setStyle(p.cell, "inset-inline-end", `${(after[p.c1 + 1] ?? 0) - padEnd}px`);
-          this.fill(p.cell);
+          pinned.push(p.cell);
         }
       }
+      this.fill(pinned);
       this.edgeCell = starts.find((p) => p.c1 === kept - 1)?.cell ?? null;
       this.endEdge = crowded ? null : (endings.find((p) => p.c0 === width - ends)?.cell ?? null);
       // (What has focus is kept clear of them)
@@ -3072,22 +3319,36 @@ export class GtTable extends HTMLElement {
   }
 
   // A pinned cell hides the cells that scroll under it: one without a background, or with one
-  // that's see-through (a stripe), is filled with what's behind it (in gti.css, while pinned)
-  private fill(cell: HTMLTableCellElement): void {
-    const style = getComputedStyle(cell);
-    const filled = cell.classList.contains("gt-i-filled");
-    if (!filled && (style.backgroundImage || "none") !== "none") {
-      // (The author's)
-      return;
+  // that's see-through (a stripe), is filled with what's behind it (in gti.css, while pinned). The
+  // cells' styles are all read before any cell is changed, so that the page's styles are worked
+  // out once, rather than once for each cell (in each row of a table of thousands, as it's
+  // hydrated)
+  private fill(cells: Iterable<HTMLTableCellElement>): void {
+    const known = new Map<Element, string>();
+    const fills: [HTMLTableCellElement, string | null][] = [];
+    for (const cell of cells) {
+      const style = getComputedStyle(cell);
+      const filled = cell.classList.contains("gt-i-filled");
+      if (!filled && (style.backgroundImage || "none") !== "none") {
+        // (The author's)
+        continue;
+      }
+      const color = style.backgroundColor;
+      if (opacity(color) >= 1) {
+        fills.push([cell, null]);
+        continue;
+      }
+      const behind = backdropColor(cell.parentElement as Element, known);
+      fills.push([cell, `linear-gradient(${color || "transparent"}, ${color || "transparent"}), linear-gradient(${behind}, ${behind})`]);
     }
-    const color = style.backgroundColor;
-    if (opacity(color) >= 1) {
-      cell.classList.remove("gt-i-filled");
-      return;
+    for (const [cell, fill] of fills) {
+      if (fill === null) {
+        cell.classList.remove("gt-i-filled");
+      } else {
+        setStyle(cell, "--gt-i-fill", fill);
+        cell.classList.add("gt-i-filled");
+      }
     }
-    const behind = backdropColor(cell.parentElement as Element);
-    setStyle(cell, "--gt-i-fill", `linear-gradient(${color || "transparent"}, ${color || "transparent"}), linear-gradient(${behind}, ${behind})`);
-    cell.classList.add("gt-i-filled");
   }
 
   private queuePin(): void {
@@ -3236,22 +3497,29 @@ export class GtTable extends HTMLElement {
   // Row highlighting and text wrapping, which gti.css styles by the element's attributes
   private setDisplay(spec: Spec): void {
     const { highlight, wrap, monospace, parts } = spec.display;
-    this.toggleAttribute("data-gti-nowrap", !wrap);
+    const nowrap = wrap === false;
+    this.toggleAttribute("data-gti-nowrap", nowrap);
     this.toggleAttribute("data-gti-monospace", monospace === true);
     this.toggleAttribute("data-gti-parts", parts === true);
     this.toggleAttribute("data-gti-highlight", highlight);
-    this.cutsText = !wrap && this.table?.querySelector(":scope > colgroup") != null;
+    this.cutsText = nowrap && this.table?.querySelector(":scope > colgroup") != null;
+    this.capsText = nowrap;
     if (this.cutsText) {
       this.fixWidths();
       this.observeLayout();
     }
+    this.linesWanted = wrap === "auto" ? -1 : typeof wrap === "number" ? wrap : 0;
+    this.setLines(Math.max(0, this.linesWanted));
     const tbody = this.tbody;
+    if ((nowrap || this.linesWanted !== 0) && tbody !== null) {
+      this.addCellTips(tbody);
+    }
     if (!highlight || tbody === null) {
       return;
     }
-    for (const tr of this.rowElements) {
+    this.rowElements.forEach((tr) => {
       tr.classList.add("gt-i-row");
-    }
+    });
     // Nothing hovers on a touch screen, so a tap marks the row instead (until it's tapped again,
     // or another row is)
     tbody.addEventListener("pointerdown", (event) => {
@@ -3279,12 +3547,9 @@ export class GtTable extends HTMLElement {
 
   // A hierarchical stub merges cells across rows (`rowspan`), which reordering would break
   private hasMergedStubCells(): boolean {
-    return this.rowElements.some((tr) =>
-      Array.from(tr.children).some(
-        (cell) =>
-          !cell.classList.contains("gt_stub_row_group") &&
-          Number(cell.getAttribute("rowspan") ?? 1) > 1,
-      ),
+    // (Found by a selector, which is quicker than going through the cells of thousands of rows)
+    return Array.from(this.tbody?.querySelectorAll(":scope > tr > [rowspan]:not(.gt_stub_row_group)") ?? []).some(
+      (cell) => Number(cell.getAttribute("rowspan")) > 1 && typeof this.bodyRows.get(cell.parentElement as HTMLTableRowElement) === "number",
     );
   }
 
@@ -3761,10 +4026,15 @@ export class GtTable extends HTMLElement {
   }
 
   // A profile under each profiled column's label (see `profile.ts`), and an empty one under the
-  // other labels in the bottom row, so that they line up. A profile is a button, opening its larger
-  // view (see `openProfile()`) on a double click or tap too; across it, the pointer shows the
-  // tooltip of the bar nearest it (see `showProfileTip()`). Its plot and caption are hidden from
-  // assistive technology, which has their summaries in the labels' descriptions
+  // other labels in the bottom row, so that they line up. A histogram has a bar for each bin (and
+  // one for the missing values, apart, marked "∅" under it); "top" is a strip, each value's part (or
+  // the others', those in one row each, or the missing values') as wide as its share of the whole
+  // column, and filled as high as its share of them the rows kept have, with its name in it if it
+  // fits; though a column whose values are each in one row has just that said, instead. A profile
+  // is a button, opening its larger view (see `openProfile()`) on a double click or tap too; across
+  // it, the pointer shows the tooltip of the bar nearest it (see `showProfileTip()`). Its plot and
+  // caption are hidden from assistive technology, which has their summaries in the labels'
+  // descriptions
   private addProfiles(table: HTMLTableElement, spec: Spec): void {
     const cells = labelCells(table);
     const doc = this.ownerDocument;
@@ -3789,21 +4059,40 @@ export class GtTable extends HTMLElement {
       root.tabIndex = 0;
       th.classList.add("gt-i-profiled");
       const svg = root.appendChild(doc.createElementNS(SVG_NS, "svg"));
-      svg.setAttribute("viewBox", `0 0 ${Math.max(1, profile.bars.length)} 1`);
+      svg.setAttribute("viewBox", "0 0 1 1");
       svg.setAttribute("preserveAspectRatio", "none");
       svg.setAttribute("aria-hidden", "true");
       const known = new Map<number, string>();
       const valueName = (rank: number) => {
         let name = known.get(rank);
         if (name === undefined) {
-          const tr = this.rowElements[profile.rowOf[rank] ?? -1];
-          const cell = tr === undefined ? undefined : this.dataCells(tr)[index];
+          const cell = this.cellOf(profile.rowOf[rank] ?? -1, index);
           name = (cell === undefined ? "" : labelText(cell)) || "(empty)";
           known.set(rank, name);
         }
         return name;
       };
       const edge = edgeFormat(profile, lang);
+      const strip = profileSpec.plot === "top";
+      const { bars } = profile;
+      const whole = profile.count(null).bars;
+      const rows = Math.max(1, ranks.length);
+      // (A histogram's bins are side by side, and its missing values' bar half a bin after them)
+      const bins = bars.length - (bars[bars.length - 1]?.kind === "missing" ? 1 : 0);
+      const slots = bins + (bins < bars.length ? (bins > 0 ? 1.5 : 1) : 0);
+      let at = 0;
+      const spans = bars.map((bar, i): Extent => {
+        if (strip) {
+          const start = at;
+          at += (whole[i] as number) / rows;
+          const pad = Math.min(0.004, (at - start) / 4);
+          return [start + pad, at - pad];
+        }
+        const slot = i < bins ? i : slots - 1;
+        return [(slot + 0.1) / slots, (slot + 0.9) / slots];
+      });
+      // (Its names in its strip are over its plot, and its missing values' mark is under it)
+      const marks = strip && !profile.unique ? root.appendChild(element(doc, "div", "gt-i-profile-names", { "aria-hidden": "true" })) : null;
       // (Its description is its dtype so far, from `addDtypes()`)
       const view: ProfileView = {
         profile,
@@ -3812,8 +4101,11 @@ export class GtTable extends HTMLElement {
         root,
         svg,
         rects: [],
+        spans,
         names: [],
         caption: root,
+        pill: null,
+        whole,
         counts: null,
         heights: [],
         edge,
@@ -3821,32 +4113,58 @@ export class GtTable extends HTMLElement {
         dtype: about.textContent ?? "",
         valueName,
       };
-      profile.bars.forEach((bar, i) => {
-        const rect = svg.appendChild(doc.createElementNS(SVG_NS, "rect"));
-        rect.setAttribute("x", String(i + 0.1));
-        rect.setAttribute("width", "0.8");
-        rect.setAttribute("height", "0");
-        rect.classList.toggle("gt-i-profile-other", bar.rank === -1 && profileSpec.plot === "top");
+      bars.forEach((bar, i) => {
+        const [start, end] = spans[i] as Extent;
+        const box = { x: String(start), width: String(end - start) };
+        if (strip) {
+          svg.appendChild(svgRect(doc, { ...box, y: "0", height: "1", class: "gt-i-profile-track" }));
+        }
+        const rect = svg.appendChild(svgRect(doc, { ...box, height: "0" }));
+        if (bar.kind !== "value") {
+          rect.classList.add(`gt-i-profile-${bar.kind}`);
+        }
         view.rects.push(rect);
         view.names.push(
           bar.rank >= 0
             ? valueName(bar.rank)
-            : profileSpec.plot === "top"
+            : bar.kind === "others"
               ? `${profile.others} other values`
-              : bar.low === bar.high
-                ? edge(bar.low)
-                : `${edge(bar.low)} – ${edge(bar.high)}`,
+              : bar.kind === "unique"
+                ? `${profile.uniques} unique values`
+                : bar.kind === "missing"
+                  ? "Missing"
+                  : bar.low === bar.high
+                    ? edge(bar.low)
+                    : `${edge(bar.low)} – ${edge(bar.high)}`,
         );
+        // (A name that won't fit isn't put in)
+        if (marks !== null && end - start >= 0.08) {
+          const mark = marks.appendChild(element(doc, "span", ""));
+          mark.textContent = bar.kind === "value" ? (view.names[i] as string) : bar.kind === "missing" ? "∅" : bar.kind;
+          mark.style.left = `${start * 100}%`;
+          mark.style.width = `${(end - start) * 100}%`;
+        }
       });
+      if (profile.unique) {
+        root.classList.add("gt-i-profile-unique");
+        view.pill = root.appendChild(element(doc, "div", "gt-i-profile-pill", { "aria-hidden": "true" }));
+      }
       const caption = (view.caption = root.appendChild(element(doc, "div", "gt-i-profile-text", { "aria-hidden": "true" })));
+      if (!strip && bins < bars.length) {
+        const [start, end] = spans[bins] as Extent;
+        const mark = root.appendChild(element(doc, "span", "gt-i-profile-null", { "aria-hidden": "true" }));
+        mark.textContent = "∅";
+        mark.style.left = `${((start + end) / 2) * 100}%`;
+        caption.style.paddingRight = `calc(${(1 - start) * 100}% + 2px)`;
+      }
 
       // (Not over the caption, by the mouse, which has the caption's own tooltip; a touch's tooltip
       // stays a moment after it lifts, from under the finger)
       const point = (event: PointerEvent) => {
-        if (event.pointerType === "mouse" && caption.contains(event.target as Node)) {
+        if (profile.unique || (event.pointerType === "mouse" && caption.contains(event.target as Node))) {
           this.hideProfileTip();
         } else {
-          this.showProfileTip(view, barAt(this.rect(svg), view.rects.length, event.clientX / this.zoom()));
+          this.showProfileTip(view, barAt(this.rect(svg), spans, event.clientX / this.zoom()));
         }
       };
       root.addEventListener("pointerdown", point);
@@ -3887,12 +4205,14 @@ export class GtTable extends HTMLElement {
     this.profiled = this.matched;
     this.hideProfileTip();
     for (const view of this.profileViews) {
-      const { profile, rects, caption, about, dtype, valueName } = view;
+      const { profile, rects, caption, pill, about, dtype, valueName, whole } = view;
       const counts = (view.counts = profile.count(this.matched));
       const most = Math.max(1, ...counts.bars);
+      const strip = profile.spec.plot === "top";
       view.heights = counts.bars.map((count, i) => {
-        // (A bar of a few rows is still seen)
-        const height = count === 0 ? 0 : Math.max(count / most, 0.06);
+        // (A bar of a few rows is still seen; a strip's part is filled as high as its share of its
+        // rows the rows kept have)
+        const height = count === 0 ? 0 : Math.max(count / (strip ? (whole[i] as number) : most), 0.06);
         rects[i]?.setAttribute("y", String(1 - height));
         rects[i]?.setAttribute("height", String(height));
         return height;
@@ -3901,13 +4221,16 @@ export class GtTable extends HTMLElement {
       const values =
         counts.distinct === 0
           ? []
-          : profile.spec.plot === "top"
+          : strip
             ? [`${counts.distinct} ${counts.distinct === 1 ? "value" : "values"}`]
             : [...new Set([valueName(counts.low), valueName(counts.high)])];
       const missing = counts.missing > 0 ? `${percent(counts.missing, counts.rows)} missing` : "";
       const parts = (joint: string) => (counts.rows === 0 ? ["No rows"] : [values.join(joint), missing]).filter((part) => part !== "");
       caption.textContent = parts(" – ").join(" · ");
       caption.title = caption.textContent;
+      if (pill !== null) {
+        pill.textContent = `${counts.distinct} unique ${counts.distinct === 1 ? "value" : "values"}`;
+      }
       about.textContent = [dtype, ...parts(" to ")].filter((part) => part !== "").join(", ");
     }
     this.drawProfile();
@@ -3946,7 +4269,8 @@ export class GtTable extends HTMLElement {
     const th = this.rect(view.th);
     const plot = this.rect(view.svg);
     const { width, height } = this.rect(tip);
-    const x = plot.left + ((i + 0.5) / view.rects.length) * plot.width;
+    const [start, end] = view.spans[i] as Extent;
+    const x = plot.left + ((start + end) / 2) * plot.width;
     const above = th.top - TIP_GAP - height >= host.top || th.bottom + TIP_GAP + height > host.bottom;
     const top = above ? th.top - TIP_GAP - height : th.bottom + TIP_GAP;
     const left = Math.max(host.left, Math.min(x - width / 2, host.right - width));
@@ -4087,28 +4411,32 @@ export class GtTable extends HTMLElement {
       const rows = body.appendChild(element(doc, "div", "gt-i-profile-rows"));
       counts.bars.forEach((count, i) => {
         const meter = element(doc, "span", "gt-i-profile-meter");
-        meter.appendChild(element(doc, "i", profile.bars[i]?.rank === -1 ? "gt-i-profile-other" : "")).style.width = `${(count / most) * 100}%`;
+        const kind = profile.bars[i]?.kind;
+        meter.appendChild(element(doc, "i", kind === "value" ? "" : `gt-i-profile-${kind}`)).style.width = `${(count / most) * 100}%`;
         rows.append(text("span", "", names[i] as string), meter, text("span", "", share(count, counts.rows)));
       });
     } else if (n > 0) {
       // Its plot, with the most rows a bin has and 0 beside it, and its ends and middle under it (a
-      // bin's value, for bins of one value, else the edges)
-      const chart = body.appendChild(element(doc, "div", "gt-i-profile-chart"));
+      // bin's value, for bins of one value, else the edges); and its missing values' bar, apart,
+      // marked "∅" under it
+      const bins = profile.bars.filter((bar) => bar.kind === "value");
+      const m = bins.length;
+      const chart = body.appendChild(element(doc, "div", m < n ? "gt-i-profile-chart gt-i-profile-apart" : "gt-i-profile-chart"));
       const yAxis = element(doc, "div", "gt-i-profile-y");
       yAxis.append(text("span", "", String(most)), text("span", "", "0"));
       const plot = element(doc, "div", "gt-i-profile-plot", { tabindex: "0", role: "img", "aria-label": `Histogram of ${view.label}` });
-      const bars = counts.bars.map((count) => {
-        const bar = plot.appendChild(element(doc, "i", ""));
+      const apart = element(doc, "div", "gt-i-profile-plot");
+      const bars = counts.bars.map((count, i) => {
+        const bar = (i < m ? plot : apart).appendChild(element(doc, "i", i < m ? "" : "gt-i-profile-missing"));
         bar.style.height = count === 0 ? "0" : `max(2px, ${(count / most) * 100}%)`;
         return bar;
       });
-      const { bars: bins } = profile;
       const ends = bins.every((bin) => bin.low === bin.high)
-        ? [n > 1 ? names[0] : "", n % 2 === 1 ? names[(n - 1) / 2] : "", n > 1 ? names[n - 1] : ""]
-        : [view.edge((bins[0] as Bin).low), n % 2 === 0 ? view.edge((bins[n / 2] as Bin).low) : "", view.edge((bins[n - 1] as Bin).high)];
+        ? [m > 1 ? names[0] : "", m % 2 === 1 ? names[(m - 1) / 2] : "", m > 1 ? names[m - 1] : ""]
+        : [view.edge((bins[0] as Bin).low), m % 2 === 0 ? view.edge((bins[m / 2] as Bin).low) : "", view.edge((bins[m - 1] as Bin).high)];
       const xAxis = element(doc, "div", "gt-i-profile-x");
       xAxis.append(...ends.map((end) => text("span", "", end as string)));
-      chart.append(yAxis, plot, element(doc, "span", ""), xAxis);
+      chart.append(yAxis, plot, ...(m < n ? [apart, element(doc, "span", ""), xAxis, text("span", "gt-i-profile-null", "∅")] : [element(doc, "span", ""), xAxis]));
 
       // (Its bins are a list for assistive technology, which doesn't have the plot nor its readout)
       const readout = body.appendChild(element(doc, "p", "gt-i-profile-read", { "aria-hidden": "true" }));
@@ -4120,9 +4448,12 @@ export class GtTable extends HTMLElement {
         bars.forEach((bar, k) => bar.classList.toggle("gt-i-profile-on", k === i));
         readout.textContent = bin(i);
       };
-      const point = (event: PointerEvent) => read(barAt(this.rect(plot), n, event.clientX / this.zoom()));
+      const point = (event: PointerEvent) => read(barAt(this.rect(plot), evenSpans(m), event.clientX / this.zoom()));
       plot.addEventListener("pointerdown", point);
       plot.addEventListener("pointermove", point);
+      for (const type of ["pointerdown", "pointermove"]) {
+        apart.addEventListener(type, () => read(n - 1));
+      }
       plot.addEventListener("keydown", (event) => {
         const to = ({ ArrowLeft: this.profileBar - 1, ArrowRight: this.profileBar + 1, Home: 0, End: n - 1 } as Record<string, number>)[event.key];
         if (to !== undefined) {
@@ -4225,39 +4556,24 @@ export class GtTable extends HTMLElement {
   // A resize handle for each column with a label of its own (not one spanning several columns),
   // unless the spec says it can't be resized
   private addResizers(table: HTMLTableElement, spec: Spec): void {
-    const rows = Array.from(
-      table.querySelectorAll<HTMLTableRowElement>(":scope > thead > tr.gt_col_headings"),
-    );
     // (The spec's columns come after the lead column and the row groups', if there are those)
     const lead = this.lead;
-    // Lay the labels out on the columns: labels spanning rows (the stubhead, columns without a
-    // spanner) take their columns in the rows below. Per column, the row its last label ends before
-    const ends: number[] = [];
-    rows.forEach((tr, r) => {
-      let index = 0;
-      for (const th of tr.children as HTMLCollectionOf<HTMLTableCellElement>) {
-        while ((ends[index] ?? 0) > r) {
-          index += 1;
-        }
-        const colspan = Number(th.getAttribute("colspan") ?? 1);
-        const rowspan = Number(th.getAttribute("rowspan") ?? 1);
-        for (let column = index; column < index + colspan; column++) {
-          ends[column] = r + rowspan;
-        }
-        if (
-          colspan === 1 &&
-          r + rowspan >= rows.length &&
-          !th.classList.contains("gt-i-select") &&
-          spec.columns[index - lead]?.resizable !== false
-        ) {
-          this.addResizer(th, index);
-        }
-        index += colspan;
+    const made: Resizer[] = [];
+    for (const [index, th] of ownLabels(table)) {
+      if (!th.classList.contains("gt-i-select") && spec.columns[index - lead]?.resizable !== false) {
+        made.push(this.makeResizer(th, index));
       }
-    });
+    }
+    // (Put in once they're all measured: each one put in before the next label is measured would
+    // have the table laid out again, with every row of a table of thousands, as it's hydrated)
+    for (const { th, handle } of made) {
+      th.classList.add("gt-i-resizable");
+      th.append(handle);
+    }
   }
 
-  private addResizer(th: HTMLTableCellElement, index: number): void {
+  // A label's resize handle, measured (and to be put in it)
+  private makeResizer(th: HTMLTableCellElement, index: number): Resizer {
     const handle = this.ownerDocument.createElement("span");
     handle.className = "gt-i-resizer";
     handle.tabIndex = 0;
@@ -4267,8 +4583,6 @@ export class GtTable extends HTMLElement {
     handle.setAttribute("aria-label", `Resize ${labelText(th) || `column ${index + 1}`}`);
     const resizer: Resizer = { handle, th, index };
     this.showWidth(resizer, this.rect(th).width);
-    th.classList.add("gt-i-resizable");
-    th.append(handle);
     this.resizers.push(resizer);
 
     handle.addEventListener("pointerdown", (event) => this.dragWidth(resizer, handle, event));
@@ -4296,6 +4610,7 @@ export class GtTable extends HTMLElement {
       }
     });
     handle.addEventListener("dblclick", () => this.userResetWidth(resizer));
+    return resizer;
   }
 
   // Drag a column's edge, from a press on a handle along it (`grip`: the column's own, or the
@@ -4877,10 +5192,9 @@ export class GtTable extends HTMLElement {
 
   // The cells in the columns readers can hide (or the table can drop), and across them (from every
   // row, on hydration)
-  private mapColumns(table: HTMLTableElement): void {
+  private mapColumns({ placed, columns }: ReturnType<typeof placeCells>): void {
     const spec = this.spec as Spec;
     const grid = new Set([...this.hideable, ...this.drops].map((id) => this.gridOf(spec.columns.findIndex((column) => column.id === id))));
-    const { placed, columns } = placeCells(Array.from(table.rows));
     this.gridColumns = columns;
     this.columnCells = placed.filter((p) => [...grid].some((c) => p.c0 <= c && c <= p.c1));
   }
@@ -4998,7 +5312,7 @@ export class GtTable extends HTMLElement {
   // The runs of columns readers can move, and their cells in each row (from every row, with every
   // cell shown, on hydration): in a row, a run has a cell of its own in each of its columns, or none
   // (it's under a cell across the run, or one spanning the rows above)
-  private mapRuns(table: HTMLTableElement): void {
+  private mapRuns(rows: HTMLTableRowElement[], cells: () => ReturnType<typeof placeCells>): void {
     const spec = this.spec as Spec;
     this.runs = columnRuns(spec);
     this.runCells = [];
@@ -5007,8 +5321,7 @@ export class GtTable extends HTMLElement {
     }
     this.columnAt = spec.columns.map((_, i) => i);
     this.placeOf = [...this.columnAt];
-    const rows = Array.from(table.rows);
-    const { grid, columns } = placeCells(rows);
+    const { grid, columns } = cells();
     this.gridColumns = columns;
     const lead = this.lead;
     rows.forEach((tr, r) => {
@@ -5115,7 +5428,7 @@ export class GtTable extends HTMLElement {
     this.prepend(toolbar);
     this.toolbar = toolbar;
     this.closeGap(toolbar, "top");
-    // In the table's font, lined up with the table (which GT may have centred or narrowed)
+    // In the table's font, lined up with the table (which GT may have centered or narrowed)
     toolbar.style.fontFamily = familyOf(table);
     this.observeLayout();
     return toolbar;
@@ -5221,7 +5534,7 @@ export class GtTable extends HTMLElement {
     const readout = doc.createElement("button");
     readout.type = "button";
     readout.className = "gt-i-readout";
-    readout.dataset.gtiTip = "Go to a page";
+    readout.dataset.gtiTip = "Go to a page (or drag)";
     const jump = doc.createElement("label");
     jump.className = "gt-i-readout-jump";
     jump.hidden = true;
@@ -5384,6 +5697,7 @@ export class GtTable extends HTMLElement {
       }
     });
     readout.addEventListener("click", () => this.startJump());
+    readout.addEventListener("pointerdown", (event) => this.scrubPages(readout, event));
     jumpInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         // (And don't submit a form the table is in)
@@ -5653,6 +5967,105 @@ export class GtTable extends HTMLElement {
     for (const type of ["focusout", "pointerdown", "click"]) {
       root.addEventListener(type, hide);
     }
+  }
+
+  /**
+   * The tooltip of a cell whose text is cut: its text (up to `CELL_TIP_CHARS`), under it (or over
+   * it, without room below), a moment after the mouse goes onto it, or as it's tapped, till
+   * anything else is pressed (or it's tapped again), something scrolls, or Escape is pressed
+   */
+  private addCellTips(tbody: HTMLTableSectionElement): void {
+    const doc = this.ownerDocument;
+    const tip = element(doc, "div", "gt-i-tip gt-i-cell-tip", { "aria-hidden": "true" });
+    tip.hidden = true;
+    let shown: Element | null = null;
+    // (Where the cell was as its tooltip was placed)
+    let at = "";
+    const place = (cell: Element) => {
+      const box = this.rect(cell);
+      return `${box.left},${box.top}`;
+    };
+    // (The cell whose tooltip a touch hid, which its tap doesn't show again)
+    let pressed: Element | null = null;
+    let touch = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // (Cut at its width, or at its last line)
+    const cutCell = (event: Event) => {
+      const cell = (event.target as Element).closest(".gt_row");
+      const box = cell?.querySelector(":scope > .gt-i-lines");
+      return cell != null && (cell.scrollWidth > cell.clientWidth + 1 || (box != null && box.scrollHeight > box.clientHeight + 1)) ? cell : null;
+    };
+    const listen = (on: boolean) => {
+      for (const type of ["pointerdown", "scroll", "keydown"]) {
+        (on ? doc.addEventListener : doc.removeEventListener).call(doc, type, away, true);
+      }
+    };
+    const hide = () => {
+      clearTimeout(timer);
+      if (shown !== null) {
+        shown = null;
+        tip.hidden = true;
+        listen(false);
+      }
+    };
+    const away = (event: Event) => {
+      if (event.type === "pointerdown") {
+        pressed = shown;
+      }
+      // (A scroll's event may come a frame after it, once the tooltip is placed)
+      if (event.type === "scroll" ? place(shown as Element) !== at : event.type !== "keydown" || (event as KeyboardEvent).key === "Escape") {
+        hide();
+      }
+    };
+    const show = (cell: Element) => {
+      hide();
+      if (!cell.isConnected) {
+        return;
+      }
+      shown = cell;
+      tip.textContent = clipText(labelText(cell));
+      tip.hidden = false;
+      if (tip.parentNode !== this) {
+        this.append(tip);
+      }
+      listen(true);
+      // (Measured at the element's start, where it has all of the element's width)
+      tip.style.left = "0";
+      const host = this.rect(this);
+      const box = this.rect(cell);
+      const { width, height } = this.rect(tip);
+      const below = box.bottom + TIP_GAP + height <= host.bottom || box.top - TIP_GAP - height < host.top;
+      const start = this.isRtl() ? box.right - width : box.left;
+      tip.style.left = `${Math.max(host.left, Math.min(start, host.right - width)) - host.left}px`;
+      tip.style.top = `${(below ? box.bottom + TIP_GAP : box.top - TIP_GAP - height) - host.top}px`;
+      at = place(cell);
+    };
+    this.hideCellTip = hide;
+    tbody.addEventListener("pointerover", (event) => {
+      const cell = cutCell(event);
+      if (event.pointerType !== "touch" && cell !== shown) {
+        hide();
+        if (cell !== null) {
+          timer = setTimeout(() => show(cell), TIP_DELAY_MS);
+        }
+      }
+    });
+    tbody.addEventListener("pointerout", (event) => {
+      const cell = (event.target as Element).closest(".gt_row");
+      if (event.pointerType !== "touch" && !cell?.contains(event.relatedTarget as Node | null)) {
+        hide();
+      }
+    });
+    tbody.addEventListener("pointerdown", (event) => {
+      touch = event.pointerType === "touch";
+    });
+    tbody.addEventListener("click", (event) => {
+      const cell = cutCell(event);
+      if (touch && cell !== null && cell !== pressed) {
+        show(cell);
+      }
+      pressed = null;
+    });
   }
 
   /** Make a panel, and the bar's button that opens it (a disclosure). */
@@ -6752,7 +7165,7 @@ export class GtTable extends HTMLElement {
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        // (Only the drag is cancelled: the panel stays open)
+        // (Only the drag is canceled: the panel stays open)
         event.preventDefault();
         event.stopPropagation();
         end(false);
@@ -6835,7 +7248,7 @@ export class GtTable extends HTMLElement {
       ? this.selectionText()
       : this.matched === null
         ? plural(total)
-        : `${plural(total)} (filtered from ${(this.spec as Spec).nrows})`;
+        : `${plural(total)} (filtered from ${(this.spec as Spec).nrows - this.lostCount(null)})`;
   }
 
   private userExport(exporter: Exporter, format: ExportFormat): void {
@@ -7002,14 +7415,32 @@ export class GtTable extends HTMLElement {
       cells: [],
     };
 
+    // (In the body's order; with rows as data, in the view's, those not built made out of the page)
+    const data = this.rowData;
+    const wanted = (row: number) => (selected ? this.selected.has(row) : this.matched === null || this.matched[row] === 1);
+    let order: number[] = [];
+    let made = new Map<number, Element[]>();
+    if (data === null) {
+      for (const tr of Array.from(this.tbody.children) as HTMLTableRowElement[]) {
+        const row = this.bodyRow(tr);
+        if (typeof row === "number") {
+          order.push(row);
+        }
+      }
+    } else {
+      order = this.blocks.flatMap((block) => sortRows(block.rows, this.sortKeys, spec.ranks));
+      if (data.payload !== null) {
+        made = data.parse(order.filter((row) => wanted(row) && this.rowElements[row] === undefined));
+      }
+    }
     // (A cell merged across rows, in a hierarchical stub, is each of its rows')
     const spans: [Element | undefined, number][] = [];
-    for (const tr of Array.from(this.tbody.children) as HTMLTableRowElement[]) {
-      const row = this.bodyRow(tr);
-      if (typeof row !== "number") {
+    for (const row of order) {
+      const tr = this.rowElements[row];
+      const own = tr === undefined ? made.get(row) : this.dataCells(tr);
+      if (own === undefined) {
         continue;
       }
-      const own = this.dataCells(tr);
       let k = 0;
       const all = spec.columns.map((_, c) => {
         const span = spans[c];
@@ -7021,7 +7452,7 @@ export class GtTable extends HTMLElement {
         spans[c] = [cell, ((cell as HTMLTableCellElement | undefined)?.rowSpan ?? 1) - 1];
         return cell;
       });
-      if (selected ? !this.selected.has(row) : this.matched !== null && this.matched[row] !== 1) {
+      if (!wanted(row)) {
         continue;
       }
       const group = this.rowGroups[row];
@@ -7341,15 +7772,15 @@ export class GtTable extends HTMLElement {
     // (A remote table's rows aren't all in it, nor are their ranks; its filters have a missing row, if there's any)
     let missing = this.remote && (filter.spec.missing?.length ?? 0) > 0;
     if (!this.remote) {
-      this.rowElements.forEach((tr, row) => {
+      for (let row = 0; row < (this.spec as Spec).nrows; row++) {
         const key = filter.key(row);
         if (key === MISSING) {
           missing = true;
         } else if (given === undefined && !labels.has(key)) {
-          const cell = this.dataCells(tr)[filter.index];
+          const cell = this.cellOf(row, filter.index);
           labels.set(key, (cell !== undefined && labelText(cell)) || filter.texts?.[row] || String(values[key]));
         }
-      });
+      }
     }
     const entries = values.map((value, key): [number, string] => [key, given?.[key] ?? labels.get(key) ?? String(value)]);
     if (missing) {
@@ -7945,7 +8376,7 @@ export class GtTable extends HTMLElement {
     box.root.hidden = false;
     box.toggle.setAttribute("aria-expanded", "true");
     this.updateTokens();
-    // (Its highlights in colours for what's behind it, light or dark, as its text's is; the list, over
+    // (Its highlights in colors for what's behind it, light or dark, as its text's is; the list, over
     // the table, filled with it)
     const [r = 0, g = 0, b = 0] = (getComputedStyle(box.root).color.match(/[\d.]+/g) ?? []).map(Number);
     box.root.toggleAttribute("data-gti-dark", 0.2126 * r + 0.7152 * g + 0.0722 * b >= 128);
@@ -8620,6 +9051,13 @@ export class GtTable extends HTMLElement {
     if (bar?.field == null || bar.toggle === null) {
       return;
     }
+    // (In a folded bar, the search is the sheet's: see gti.css)
+    const sheet = bar.sheet;
+    if (focus && sheet != null && this.orSheet(bar.field.parentElement as HTMLElement) === sheet) {
+      this.openSheet(null, sheet);
+      this.sheet?.querySelector<HTMLInputElement>("input.gt-i-search")?.focus();
+      return;
+    }
     bar.field.hidden = false;
     bar.toggle.hidden = true;
     bar.root.setAttribute("data-gti-searching", "");
@@ -8687,6 +9125,263 @@ export class GtTable extends HTMLElement {
     const page = Number(value);
     if (go && value !== "" && Number.isInteger(page)) {
       this.userPage(page);
+    }
+  }
+
+  // Drag the readout along the bar, through the pages from the one it's on. A floating bar over
+  // the bar (or under it, without room above) shows the page the drag is at, and how many pages
+  // that is from where it started: along dots, on a side whose pages fit, or a curve, with ticks
+  // at 1, 10, 100… pages, on one whose don't. The table follows (a remote one asks for its page
+  // once let go); letting go is one change of page, and Escape goes back to the page it started on.
+  // (A click, which goes no farther than `SCRUB_SLOP`, opens the jump; not one ending a drag.)
+  private scrubPages(readout: HTMLElement, event: PointerEvent): void {
+    const bar = this.bar;
+    const count = this.pageCount;
+    if (bar === null || event.button !== 0 || !event.isPrimary || this.jumping || count < 2) {
+      return;
+    }
+    const doc = this.ownerDocument;
+    const root = bar.root;
+    const id = event.pointerId;
+    const zoom = this.zoom();
+    const [x, y] = [event.clientX / zoom, event.clientY / zoom];
+    const start = this.page;
+    const rtl = getComputedStyle(this.table as HTMLTableElement).direction === "rtl";
+    let scrub: HTMLElement | null = null;
+    let begun = false;
+    let place: (at: number) => void = () => {};
+    let target = start;
+    let frame = 0;
+
+    // The floating bar, in the bar's box: its sides either side of where the drag started (each
+    // of the pages back, or ahead, as the table's direction has them), each page a dot or along
+    // a curve
+    const begin = () => {
+      const box = this.rect(root);
+      const left = box.left + root.clientLeft;
+      const width = root.clientWidth;
+      const origin = Math.min(Math.max(x - left, SCRUB_INSET), Math.max(SCRUB_INSET, width - SCRUB_INSET));
+      const [back, ahead] = [start - 1, count - start];
+      const onLeft = { dir: -1, px: origin - SCRUB_INSET, pages: rtl ? ahead : back, sign: rtl ? 1 : -1, step: 0, k: 1 };
+      const onRight = { dir: 1, px: width - SCRUB_INSET - origin, pages: rtl ? back : ahead, sign: rtl ? -1 : 1, step: 0, k: 1 };
+      const sides = [onLeft, onRight];
+      for (const side of sides) {
+        side.px = Math.max(side.px, 1);
+        side.step = side.pages === 0 || side.px / side.pages >= SCRUB_DOT ? Math.min(SCRUB_DOT_MAX, side.px / Math.max(side.pages, 1)) : 0;
+        // (So that the first page is `SCRUB_FINE` px along, and the last at the end)
+        side.k = Math.max(1, Math.log(Math.max(side.pages, 1)) / Math.log(Math.max(2, side.px / SCRUB_FINE)));
+      }
+      // (Dots as far apart on both sides)
+      const steps = sides.filter((side) => side.pages > 0 && side.step > 0).map((side) => side.step);
+      for (const side of sides) {
+        if (side.step > 0 && steps.length > 0) {
+          side.step = Math.min(...steps);
+        }
+      }
+      type Side = typeof onLeft;
+      // (The pages a side goes to `d` px along it, and how far along it `n` pages are)
+      const pagesAt = (side: Side, d: number) =>
+        side.step > 0 ? Math.min(side.pages, Math.round(d / side.step)) : Math.round(side.pages * Math.min(1, d / side.px) ** side.k);
+      const reach = (side: Side, n: number) => (side.step > 0 ? n * side.step : side.px * (n / side.pages) ** (1 / side.k));
+
+      const panel = element(doc, "div", "gt-i-scrub", { "aria-hidden": "true" });
+      panel.dataset.gtiScrub = sides.some((side) => side.pages > 0 && side.step === 0) ? "curve" : "dots";
+      const mark = (name: string, at: number, text: string | null = null) => {
+        const el = element(doc, "span", name);
+        el.style.left = `${at}px`;
+        if (text !== null) {
+          el.textContent = text;
+        }
+        panel.append(el);
+        return el;
+      };
+      const extent = (side: Side) => (side.pages === 0 ? 0 : reach(side, side.pages));
+      const [from, to] = [origin - extent(onLeft), origin + extent(onRight)];
+      mark("gt-i-scrub-line", from).style.width = `${to - from}px`;
+      // (Each dot, or tick, named: outward from where it started, the end's last; at how far along)
+      const named: [HTMLElement, number][][] = [];
+      for (const side of sides) {
+        if (side.pages === 0) {
+          continue;
+        }
+        const at = (n: number) => origin + side.dir * reach(side, n);
+        const names: [HTMLElement, number][] = [];
+        named.push(names);
+        if (side.step > 0) {
+          for (let n = 1; n <= side.pages; n++) {
+            const page = start + side.sign * n;
+            mark("gt-i-scrub-dot", at(n)).dataset.gtiPage = String(page);
+            names.push([mark("gt-i-scrub-name", at(n), this.num(page)), at(n) - origin]);
+          }
+          continue;
+        }
+        let ticked = 0;
+        for (let n = 1; n < side.pages; n *= 10) {
+          const d = reach(side, n);
+          if (d - ticked >= SCRUB_SLOP) {
+            ticked = d;
+            mark("gt-i-scrub-tick", at(n)).dataset.gtiPages = String(side.sign * n);
+            names.push([mark("gt-i-scrub-name", at(n), `${side.sign > 0 ? "+" : "−"}${this.num(n)}`), side.dir * d]);
+          }
+        }
+        const end = start + side.sign * side.pages;
+        mark("gt-i-scrub-tick", at(side.pages)).dataset.gtiPage = String(end);
+        names.push([mark("gt-i-scrub-name", at(side.pages), this.num(end)), side.dir * side.px]);
+      }
+      mark("gt-i-scrub-origin", origin);
+      const thumb = mark("gt-i-scrub-thumb", origin);
+      const bubble = mark("gt-i-scrub-page", origin);
+      const shown = element(doc, "b", "gt-i-scrub-at");
+      const delta = element(doc, "span", "gt-i-scrub-delta");
+      bubble.append(shown, delta);
+
+      place = (px: number) => {
+        const d = Math.min(Math.max(px - left, from), to) - origin;
+        const side = d < 0 ? onLeft : onRight;
+        const n = pagesAt(side, Math.abs(d));
+        target = start + side.sign * n;
+        // (On the dot it's at; along a curve, where it is)
+        const at = side.step > 0 ? origin + side.dir * reach(side, n) : origin + d;
+        thumb.style.left = `${at}px`;
+        shown.textContent = this.num(target);
+        delta.textContent = n === 0 ? "" : `${target > start ? "+" : "−"}${this.num(n)}`;
+        const half = bubble.offsetWidth / 2 + TIP_GAP / 2;
+        bubble.style.left = `${Math.min(Math.max(at, half), width - half)}px`;
+      };
+      root.append(panel);
+      panel.toggleAttribute("data-gti-below", box.top - panel.offsetHeight - TIP_GAP < 0);
+      // (Only the names with room, between the one before and the end's, which is kept within
+      // the bar)
+      for (const names of named) {
+        const [end, far] = names.pop() as [HTMLElement, number];
+        const room = end.offsetWidth / 2 + TIP_GAP / 2;
+        const center = Math.min(Math.max(origin + far, room), width - room);
+        end.style.left = `${center}px`;
+        let edge = TIP_GAP / 2;
+        for (const [el, along] of names) {
+          const [d, half] = [Math.abs(along), el.offsetWidth / 2];
+          if (d - half < edge || d + half + TIP_GAP / 2 > Math.abs(center - origin) - room) {
+            el.remove();
+          } else {
+            edge = d + half + TIP_GAP;
+          }
+        }
+      }
+      scrub = panel;
+      begun = true;
+      // (A remote table's pages come once it's let go)
+      this.held = this.remote ? -1 : this.rect(this.table as HTMLTableElement).height;
+      this.setAttribute("data-gti-scrubbing", "");
+      readout.setAttribute("data-gti-active", "");
+      doc.addEventListener("keydown", key, true);
+    };
+
+    // The table at the page the drag is at, once a frame
+    const follow = () => {
+      if (this.remote || frame !== 0) {
+        return;
+      }
+      const show = () => {
+        frame = 0;
+        if (scrub !== null && this.page !== target) {
+          this.pageValue = target;
+          this.render();
+        }
+      };
+      if (typeof requestAnimationFrame === "undefined") {
+        show();
+      } else {
+        frame = requestAnimationFrame(show);
+      }
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== id) {
+        return;
+      }
+      if (scrub === null) {
+        // (Nor again, after Escape)
+        if (begun) {
+          return;
+        }
+        const [dx, dy] = [Math.abs(event.clientX / zoom - x), Math.abs(event.clientY / zoom - y)];
+        // (Not a drag down, which isn't one)
+        if (dy >= SCRUB_SLOP && dy >= dx) {
+          stop();
+          return;
+        }
+        if (dx < SCRUB_SLOP || dx <= dy) {
+          return;
+        }
+        begin();
+      }
+      place(event.clientX / zoom);
+      follow();
+    };
+    const finish = (go: boolean) => {
+      if (frame !== 0) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+      scrub?.remove();
+      scrub = null;
+      this.removeAttribute("data-gti-scrubbing");
+      readout.removeAttribute("data-gti-active");
+      doc.removeEventListener("keydown", key, true);
+      this.held = -1;
+      this.hold();
+      const page = go ? target : start;
+      if (this.remote) {
+        this.userPage(page);
+        return;
+      }
+      if (this.page !== page) {
+        this.pageValue = page;
+        this.render();
+      }
+      if (page !== start) {
+        this.announce(`Page ${page} of ${count}`);
+        this.dispatchPage();
+        this.dispatchView("page");
+      }
+    };
+    const types = ["pointerup", "pointercancel", "lostpointercapture"];
+    const end = (event: Event) => {
+      if ((event as PointerEvent).pointerId !== id) {
+        return;
+      }
+      stop();
+      if (scrub !== null) {
+        // (A touch the browser takes, as for a scroll, goes nowhere)
+        finish(event.type !== "pointercancel");
+      }
+      if (begun) {
+        // (Not the click that ends the drag, as the jump's)
+        const swallow = (event: Event) => event.stopImmediatePropagation();
+        readout.addEventListener("click", swallow, { capture: true, once: true });
+        setTimeout(() => readout.removeEventListener("click", swallow, { capture: true }), 0);
+      }
+    };
+    const key = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      }
+    };
+    const stop = () => {
+      readout.removeEventListener("pointermove", move);
+      for (const type of types) {
+        readout.removeEventListener(type, end);
+      }
+      doc.removeEventListener("keydown", key, true);
+      if (readout.hasPointerCapture?.(id)) {
+        readout.releasePointerCapture(id);
+      }
+    };
+    readout.setPointerCapture?.(id);
+    readout.addEventListener("pointermove", move);
+    for (const type of types) {
+      readout.addEventListener(type, end);
     }
   }
 
@@ -8772,12 +9467,15 @@ export class GtTable extends HTMLElement {
   // Which rows are shown: "21–30 of 118 rows" (or "118 rows", without pages), and of how many
   // without the search
   private rowsText(): string {
+    if (this.fetching) {
+      return "Loading rows…";
+    }
     const { start, end, total } = this.view;
     const rows =
       total === 0 || this.size === null
         ? plural(total)
         : `${end - start > 1 ? `${start + 1}–` : ""}${end} of ${plural(total)}`;
-    return this.matched === null ? rows : `${rows} (filtered from ${(this.spec as Spec).nrows})`;
+    return this.matched === null ? rows : `${rows} (filtered from ${(this.spec as Spec).nrows - this.lostCount(null)})`;
   }
 
   // The page sizes the reader can choose from, with the size shown: the author's (with
@@ -8898,12 +9596,12 @@ export class GtTable extends HTMLElement {
       bar.style.marginLeft = `${left}px`;
       bar.style.width = `${Math.max(0, Math.min(table.width, outer.width - left))}px`;
     }
-    // The control bar is no narrower than its controls need (where there's room), centred under a
+    // The control bar is no narrower than its controls need (where there's room), centered under a
     // narrower table
     if (this.bar !== null) {
       const width = Math.min(outer.width, Math.max(table.width, BAR_MIN_WIDTH));
-      const centre = table.left - outer.left + table.width / 2;
-      const at = Math.max(0, Math.min(centre - width / 2, outer.width - width));
+      const center = table.left - outer.left + table.width / 2;
+      const at = Math.max(0, Math.min(center - width / 2, outer.width - width));
       this.bar.root.style.marginLeft = `${at}px`;
       this.bar.root.style.width = `${width}px`;
       // (With little room, the bar folds, whatever the pointer and its own width; on a touch screen,
@@ -9205,38 +9903,128 @@ export class GtTable extends HTMLElement {
 
   /**
    * Put the rows of a remote table's page that it doesn't have yet in the body (hidden, till
-   * they're placed), from their HTML: each as the table's own rows were made on hydration, after
-   * the body's first data row (their cells laid out, pinned and hidden as its are).
+   * they're placed), from their HTML, as `makeRows()` makes them.
    */
   private addRows(answer: PageAnswer): void {
     const tbody = this.tbody;
-    const model = this.rowElements.find((tr) => tr !== undefined);
-    if (tbody === null || model === undefined || answer.html === "" || answer.rows.every((row) => this.rowElements[row] !== undefined)) {
+    if (tbody === null || answer.html === "" || answer.rows.every((row) => this.rowElements[row] !== undefined)) {
       return;
+    }
+    const trs = this.makeRows(answer.rows, answer.html);
+    if (trs === null) {
+      return;
+    }
+    const fragment = this.ownerDocument.createDocumentFragment();
+    for (const tr of trs) {
+      fragment.append(tr);
+    }
+    tbody.insertBefore(fragment, this.empty?.parentNode === tbody ? this.empty : null);
+    // (Made again, with theirs)
+    this.cellTexts = null;
+    this.syncExpanders();
+  }
+
+  /**
+   * Build the rows as data of `rows` that aren't built yet (and have come), each in its block, at
+   * its end (hidden, till they're placed), as `makeRows()` makes them.
+   */
+  private build(rows: number[]): void {
+    const data = this.rowData;
+    if (data?.payload == null) {
+      return;
+    }
+    const wanted = rows.filter((row) => this.rowElements[row] === undefined && data.has(row));
+    if (wanted.length === 0) {
+      return;
+    }
+    const trs = this.makeRows(wanted, data.html(wanted));
+    if (trs === null) {
+      return;
+    }
+    const texts = this.cellTexts;
+    const doc = this.ownerDocument;
+    if (this.blockAt?.blocks !== this.blocks) {
+      const of: Block[] = [];
+      for (const block of this.blocks) {
+        for (const row of block.rows) {
+          of[row] = block;
+        }
+      }
+      this.blockAt = { blocks: this.blocks, of };
+    }
+    const byBlock = new Map<Block, number[]>();
+    for (const row of wanted) {
+      const block = this.blockAt.of[row] as Block;
+      const mine = byBlock.get(block);
+      if (mine === undefined) {
+        byBlock.set(block, [row]);
+      } else {
+        mine.push(row);
+      }
+    }
+    for (const [block, mine] of byBlock) {
+      const fragment = doc.createDocumentFragment();
+      for (const row of mine) {
+        const tr = this.rowElements[row] as HTMLTableRowElement;
+        fragment.append(tr);
+        // (Their text as the search has it, which it highlights, of their own cells now)
+        if (texts !== null) {
+          texts[row] = this.dataCells(tr).map((cell) => new CellText(cell));
+        }
+      }
+      (this.tbody as HTMLTableSectionElement).insertBefore(fragment, block.end ?? null);
+      block.placed = block.placed.concat(mine);
+    }
+    this.syncExpanders();
+  }
+
+  /**
+   * Make data rows from their HTML (`rows`, by index in the data, a `<tr>` each in `html`): each as
+   * the table's own rows were made on hydration, like its first data row with a cell for each
+   * column (their cells laid out, pinned and hidden as its are, and tinted if they're missing a
+   * value). `null` if their HTML has other rows.
+   */
+  private makeRows(rows: number[], html: string): HTMLTableRowElement[] | null {
+    const spec = this.spec as Spec;
+    const columns = spec.columns.length;
+    const model = this.rowElements.find((tr) => tr !== undefined && this.dataCells(tr).length === columns);
+    if (model === undefined) {
+      return null;
     }
     const doc = this.ownerDocument;
     // (Parsed in a body of its own, as rows: with no tags written out here, as a host that reads
     // the runtime inlined in its page as HTML, as Quarto's pandoc does, takes them for its own)
     const body = doc.createElement("tbody");
-    body.innerHTML = answer.html;
+    body.innerHTML = html;
     const trs = Array.from(body.children).filter((el): el is HTMLTableRowElement => el.tagName === "TR");
-    if (trs.length !== answer.rows.length) {
-      console.warn(`<gt-table>: the page has ${answer.rows.length} rows but its HTML has ${trs.length}; they're left out.`);
-      return;
+    if (trs.length !== rows.length) {
+      console.warn(`<gt-table>: the page has ${rows.length} rows but its HTML has ${trs.length}; they're left out.`);
+      return null;
     }
     const modelLead = model.querySelector<HTMLTableCellElement>(":scope > .gt-i-select");
     const modelCells = [...(modelLead === null ? [] : [modelLead]), ...this.dataCells(model)];
     const columnCells = new Map(this.columnCells.filter((p) => p.cell.parentElement === model).map((p) => [p.cell, p]));
     const runCells = this.runCells.filter(({ cells }) => cells[0]?.parentElement === model);
     const roles = this.table?.hasAttribute("role") === true;
-    const added: HTMLTableRowElement[] = [];
+    const missing = (this.missing ??= spec.columns.map((column) => new Set(column.missing ?? [])));
+    const made: HTMLTableRowElement[] = [];
     trs.forEach((tr, i) => {
-      const row = answer.rows[i] as number;
+      const row = rows[i] as number;
       if (this.rowElements[row] !== undefined) {
         return;
       }
       // (Its own cells are in the spec's order, as the model's were before they were moved)
       const cells = Array.from(tr.cells);
+      cells.forEach((cell, k) => {
+        cell.classList.toggle("gt-i-missing", missing[k]?.has(row) === true);
+      });
+      // (Named with their group's heading, as `layGroups()` names them)
+      const heading = this.laidOut === null ? undefined : this.rowGroups[row]?.headings[0]?.firstElementChild?.id;
+      if (heading !== undefined) {
+        for (const td of tr.querySelectorAll(":scope > td[headers]")) {
+          td.setAttribute("headers", `${heading} ${td.getAttribute("headers")}`);
+        }
+      }
       const lead = modelLead === null ? [] : [this.leadCell(tr, row)];
       const mapped = new Map<Element, HTMLTableCellElement>();
       [...lead, ...cells].forEach((cell, k) => {
@@ -9274,14 +10062,52 @@ export class GtTable extends HTMLElement {
       this.rowElements[row] = tr;
       this.bodyRows.set(tr, row);
       setHidden(tr, true);
-      added.push(tr);
+      made.push(tr);
     });
-    const fragment = doc.createDocumentFragment();
-    fragment.append(...added);
-    tbody.insertBefore(fragment, this.empty?.parentNode === tbody ? this.empty : null);
-    // (Made again, with theirs)
-    this.cellTexts = null;
-    this.syncExpanders();
+    return made;
+  }
+
+  // Fetch the rows as data from `src`: till they've come, the rows shown stay, as they do while
+  // the rows asked for are coming, and then the table shows the view with them (or, without them,
+  // the rows it has)
+  private fetchRows(data: RowData, src: string): void {
+    this.fetching = true;
+    this.waiting ??= [];
+    this.setAttribute("aria-busy", "true");
+    if (this.pager?.info != null) {
+      this.pager.info.textContent = this.rowsText();
+    }
+    this.updateInfo();
+    fetch(new URL(src, this.ownerDocument.baseURI))
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error(`${response.status} ${response.statusText}`);
+        }
+        return response.json();
+      })
+      .then((json: unknown) => {
+        if (this.rowData === data) {
+          data.take(json);
+        }
+      })
+      .catch((err: unknown) => {
+        console.warn(`<gt-table>: the rows from ${src} are left out (${err instanceof Error ? err.message : String(err)}).`);
+      })
+      .finally(() => {
+        if (this.rowData !== data) {
+          return;
+        }
+        this.fetching = false;
+        // (Made again, with theirs, and the columns measured with them)
+        this.cellTexts = null;
+        for (const control of this.filters) {
+          control.names = null;
+        }
+        if (this.colgroup !== null) {
+          this.remeasure();
+        }
+        this.matchRows();
+      });
   }
 
   // Take the rows asked for; once they've come after others were coming, show them, and do what
@@ -9289,10 +10115,11 @@ export class GtTable extends HTMLElement {
   private rowsCame(answer?: RowAnswer): void {
     if (answer !== undefined) {
       this.matched = answer.matched;
-      this.matchCount = answer.count;
+      this.matchCount = answer.count - this.lostCount(answer.matched);
     }
     const waiting = this.waiting;
-    if (waiting === null) {
+    // (Nor, while the rows as data are coming, till they have)
+    if (waiting === null || this.fetching) {
       return;
     }
     this.waiting = null;
@@ -9301,6 +10128,16 @@ export class GtTable extends HTMLElement {
     for (const fn of waiting) {
       fn();
     }
+  }
+
+  // How many of the rows as data that didn't come (see `fetchRows()`) are among `matched`, as
+  // they're left out
+  private lostCount(matched: Uint8Array | null): number {
+    const data = this.rowData;
+    if (data === null || data.payload !== null || this.fetching) {
+      return 0;
+    }
+    return matched === null ? data.rows.length : data.rows.reduce((n, row) => n + (matched[row] ?? 0), 0);
   }
 
   // Do `fn` once the rows asked for have come (at once, if they have)
@@ -9328,6 +10165,13 @@ export class GtTable extends HTMLElement {
     this.rowElements.forEach((tr, row) => {
       texts[row] = this.dataCells(tr).map((cell) => new CellText(cell));
     });
+    // (The rows as data not built, from their values)
+    const data = this.rowData;
+    if (data?.payload != null) {
+      for (const row of data.rows) {
+        texts[row] ??= data.cellTexts(row);
+      }
+    }
     this.cellTexts = texts;
     return texts;
   }
@@ -9356,11 +10200,19 @@ export class GtTable extends HTMLElement {
     return cells.map((cell, k) => cells[(places[k + skip] ?? k + skip) - skip] ?? cell);
   }
 
+  // A data row's cell in a column (by its index in the spec), for its contents: its own, or, of a
+  // row as data not built, one like it (see `RowData.cell()`)
+  private cellOf(row: number, index: number): Element | undefined {
+    const tr = this.rowElements[row];
+    return tr === undefined ? this.rowData?.cell(row, index) : this.dataCells(tr)[index];
+  }
+
   /** Show the data rows for the current sort, search and page. */
   private render(): void {
     if (this.spec === null || this.tbody === null) {
       return;
     }
+    this.hideCellTip();
     // (A remote table's page, which may be coming, and supersedes one that is)
     this.askPage();
     // (Till the rows asked for come, those shown stay)
@@ -9374,6 +10226,12 @@ export class GtTable extends HTMLElement {
       this.fixWidths();
     }
     const pads = this.pads(size);
+    // (A table without pages, which doesn't jump from one to another, wraps as its text does; as
+    // many lines as the data needs are chosen again once it has pages)
+    if (this.linesWanted < 0 && !pads && this.lines > 0) {
+      this.setLines(0);
+      this.padKey = "";
+    }
     if (pads) {
       this.measurePage(size);
     }
@@ -9382,13 +10240,17 @@ export class GtTable extends HTMLElement {
     this.pageValue = page;
     this.view = { start, end: start + shown.length, total };
 
+    this.clampCells(shown);
     this.restripe(shown);
     this.showEmpty(this.matched !== null && total === 0);
     this.drawBorders();
     if (pads) {
-      // (The row saying that nothing matches is one of the page's)
-      this.pad(size - Math.max(1, shown.length));
+      // (The row saying that nothing matches is one of the page's.) With groups, every page is as
+      // tall as the tallest, by what's on them (as a search's pages may be taller or shorter)
+      const tall = this.groups.length > 0 && this.paged === null ? this.tallHeight + this.tallest(size)[0] - this.tallGuess : 0;
+      this.pad(size - Math.max(1, shown.length), tall);
     }
+    this.hold();
     // Other rows (a new page, or search results) are shown from the top
     if (this.scroller !== null && (start !== before.start || total !== before.total)) {
       this.scroller.scrollTop = 0;
@@ -9423,11 +10285,11 @@ export class GtTable extends HTMLElement {
     }
     // (The cells name their group's heading, as a screen reader reads it with them, as GT's cells
     // do: by its id, first in their `headers`, which are taken out for another grouping)
-    for (const tr of this.rowElements) {
+    this.rowElements.forEach((tr) => {
       for (const td of tr.querySelectorAll(":scope > td[headers]")) {
         td.setAttribute("headers", (td.getAttribute("headers") as string).replace(/^gt-i-group-\d+ /, ""));
       }
-    }
+    });
     this.laidOut = laidOut;
     // (The body is as tall as its headings make it, on a full page, measured again)
     this.padKey = "";
@@ -9439,14 +10301,25 @@ export class GtTable extends HTMLElement {
     // (In the order they're in in the body)
     const placed = this.blocks.flatMap((block) => block.placed);
     const rows = spec.body as number[];
+    // (With rows as data, each block ends where its rows go as they're built)
+    const data = this.rowData;
+    for (const block of this.blocks) {
+      block.end?.remove();
+    }
+    const doc = this.ownerDocument;
+    const end = () => (data === null ? {} : { end: doc.createComment("") });
+    const at = this.empty?.parentNode === tbody ? this.empty : null;
     this.groups = [];
     this.rowGroups.fill(null);
     if (column === null) {
-      this.blocks = rows.length === 0 ? [] : [{ rows: [...rows], anchor: null, group: null, placed }];
+      this.blocks = rows.length === 0 ? [] : [{ rows: [...rows], anchor: null, group: null, placed, ...end() }];
+      const marker = this.blocks[0]?.end;
+      if (marker !== undefined) {
+        tbody.insertBefore(marker, at);
+      }
       this.stuckTop = [];
       return;
     }
-    const doc = this.ownerDocument;
     const ranks = spec.ranks[column] as (number | null)[];
     const index = spec.columns.findIndex((c) => c.id === column);
     const byRank = new Map<number | null, number[]>();
@@ -9461,22 +10334,23 @@ export class GtTable extends HTMLElement {
     }
     const values = [...byRank.keys()].sort((a, b) => (a === null ? 1 : b === null ? -1 : descending ? b - a : a - b));
     const fragment = doc.createDocumentFragment();
+    const built = (row: number) => this.rowElements[row] !== undefined;
     this.blocks = values.map((rank) => {
       const members = byRank.get(rank) as number[];
       const tr = element(doc, "tr", "gt_group_heading_row");
       const th = element(doc, "th", "gt_group_heading", { scope: "colgroup", id: `gt-i-group-${++infoCount}` });
       th.colSpan = this.emptySpan();
       for (const row of members) {
-        for (const td of (this.rowElements[row] as HTMLTableRowElement).querySelectorAll(":scope > td[headers]")) {
+        for (const td of this.rowElements[row]?.querySelectorAll(":scope > td[headers]") ?? []) {
           td.setAttribute("headers", `${th.id} ${td.getAttribute("headers")}`);
         }
       }
-      const cell = this.dataCells(this.rowElements[members[0] as number] as HTMLTableRowElement)[index];
+      const cell = this.cellOf(members[0] as number, index);
       if (rank === null || cell === undefined) {
         th.textContent = "(Missing)";
       } else {
-        th.append(...Array.from(cell.childNodes, (node) => node.cloneNode(true)));
-        // (Not the row's button)
+        // (Out of the box cutting its text; not the row's button)
+        th.append(...Array.from((cell.querySelector(":scope > .gt-i-lines") ?? cell).childNodes, (node) => node.cloneNode(true)));
         th.querySelector(".gt-i-expand")?.remove();
       }
       const count = element(doc, "span", "gt-i-group-count");
@@ -9494,10 +10368,18 @@ export class GtTable extends HTMLElement {
       this.groups.push(group);
       // (Put in sorted, so that `place()` needn't move them again)
       const sorted = sortRows(members, this.sortKeys, spec.ranks);
-      fragment.append(tr, ...sorted.map((row) => this.rowElements[row] as HTMLTableRowElement));
-      return { rows: members, anchor: null, group, placed: sorted };
+      const shown = data === null ? sorted : sorted.filter(built);
+      fragment.append(tr);
+      for (const row of shown) {
+        fragment.append(this.rowElements[row] as HTMLTableRowElement);
+      }
+      const block: Block = { rows: members, anchor: null, group, placed: shown, ...end() };
+      if (block.end !== undefined) {
+        fragment.append(block.end);
+      }
+      return block;
     });
-    tbody.insertBefore(fragment, this.empty?.parentNode === tbody ? this.empty : null);
+    tbody.insertBefore(fragment, at);
     if (this.scrollsDown) {
       this.stuckTop = this.groups.map((group) => group.headings[0] as HTMLTableRowElement);
       this.fillRows(this.stuckTop);
@@ -9513,6 +10395,7 @@ export class GtTable extends HTMLElement {
     matches: Uint8Array | null,
     size: number | null,
     page: number,
+    build = true,
   ): { shown: HTMLTableRowElement[]; page: number; start: number; total: number } {
     const spec = this.spec as Spec;
     const tbody = this.tbody as HTMLTableSectionElement;
@@ -9521,21 +10404,19 @@ export class GtTable extends HTMLElement {
     }
 
     // Each block is sorted on its own, so rows stay in their group, and group headings and
-    // summary rows stay where they are. Its rows are moved only when its order changes (moving
-    // rows is slow in some browsers, with many of them), and then taken out in one go
+    // summary rows stay where they are. (Not the rows as data that didn't come)
+    const data = this.rowData;
+    const lost = data !== null && data.payload === null && !this.fetching ? data : null;
     const order: number[] = [];
-    for (const block of this.blocks) {
+    const sorts = this.blocks.map((block) => {
       const sorted = sortRows(block.rows, this.sortKeys, spec.ranks);
-      if (sorted.some((row, i) => row !== block.placed[i])) {
-        this.moveRows(tbody, block.placed, sorted);
-        block.placed = sorted;
-      }
       for (const row of sorted) {
-        if (matches === null || matches[row] === 1) {
+        if ((matches === null || matches[row] === 1) && lost?.has(row) !== true) {
           order.push(row);
         }
       }
-    }
+      return sorted;
+    });
 
     this.order = order;
     // (A heading of a group by a column has the number of its rows that match)
@@ -9552,6 +10433,20 @@ export class GtTable extends HTMLElement {
     page = Math.min(page, pageCount(order.length, size));
     const start = size === null ? 0 : (page - 1) * size;
     const end = size === null ? order.length : Math.min(order.length, start + size);
+    // (The rows as data on the page, built now)
+    if (build) {
+      this.build(order.slice(start, end));
+    }
+    // A block's rows are moved only when its order changes (moving rows is slow in some browsers,
+    // with many of them), and then taken out in one go
+    this.blocks.forEach((block, b) => {
+      const sorted = sorts[b] as number[];
+      const want = data === null ? sorted : sorted.filter((row) => this.rowElements[row] !== undefined);
+      if (want.some((row, i) => row !== block.placed[i])) {
+        this.moveRows(tbody, block.placed, want);
+        block.placed = want;
+      }
+    });
 
     // A group's rows are together, so it starts on the page unless the row before the page is in
     // it, and ends on it unless the row after is
@@ -9561,7 +10456,11 @@ export class GtTable extends HTMLElement {
     const spans = new Map<Group, Span>();
     for (let i = start; i < end; i++) {
       const row = order[i] as number;
-      const tr = this.rowElements[row] as HTMLTableRowElement;
+      const tr = this.rowElements[row];
+      // (Not a row as data not built, as the widths are measured)
+      if (tr === undefined) {
+        continue;
+      }
       onPage[row] = 1;
       shown.push(tr);
       const group = groupAt(i);
@@ -9711,9 +10610,10 @@ export class GtTable extends HTMLElement {
   }
 
   // Hiding rows would narrow columns sized to their content, so they keep the widths they have
-  // with every row shown; and text that doesn't wrap would widen columns the author sized
+  // with every row shown; and text that doesn't wrap would widen columns the author sized, and
+  // those fitted to it as far as their longest text
   private needsWidths(): boolean {
-    return this.cutsText || this.hidesRows();
+    return this.cutsText || this.capsText || this.hidesRows();
   }
 
   // Fix the column widths (those the author didn't set with `cols_width()`)
@@ -9728,6 +10628,14 @@ export class GtTable extends HTMLElement {
     const widths = this.measureWidths();
     if (widths === null) {
       return;
+    }
+    // (The handles were measured as the table was set up, with its first page alone, if it has
+    // pages)
+    for (const resizer of this.resizers) {
+      const width = widths.columns[resizer.index];
+      if (width !== undefined) {
+        this.showWidth(resizer, width);
+      }
     }
     let colgroup = authored;
     if (colgroup === null) {
@@ -9747,6 +10655,10 @@ export class GtTable extends HTMLElement {
     }
     this.colgroup = colgroup;
     this.setWidths(widths);
+    // (The bars were aligned to the table as it was set up, with its first page alone, if it has
+    // pages: they follow its width now, as in `showColumns()`, rather than a frame later, as it's
+    // observed)
+    this.alignBars();
     this.observeLayout();
     // Text in a font that hasn't loaded yet has the wrong width
     const fonts = (this.ownerDocument as Partial<Document>).fonts;
@@ -9776,8 +10688,8 @@ export class GtTable extends HTMLElement {
     this.render();
   }
 
-  // Measure the fitted widths again (leaving every row shown, for `render()`), or leave the columns
-  // as they are without a row to measure them by
+  // Measure the fitted widths again (leaving the rows measured shown, for `render()`), or leave the
+  // columns as they are without a row to measure them by
   private remeasure(): void {
     if (this.stacked) {
       // (Measured again once the table isn't stacked, as its width changes)
@@ -9795,10 +10707,10 @@ export class GtTable extends HTMLElement {
 
   /**
    * The width of each column with every row shown, as in the static table, from a row with a cell
-   * in every column, and of the table; `null` if there isn't such a row. Leaves every row shown,
-   * without our widths.
+   * in every column, and of the table; `null` if there isn't such a row. Leaves every row shown
+   * (or the rows measured, of more than `MEASURE_ALL` or with rows as data), without our widths.
    */
-  private measureWidths(): { columns: number[]; table: number } | null {
+  private measureWidths(): Widths | null {
     const table = this.table as HTMLTableElement;
     for (const col of this.fittedCols) {
       col.style.removeProperty("width");
@@ -9806,19 +10718,67 @@ export class GtTable extends HTMLElement {
     table.style.removeProperty("min-width");
     if (this.tableFitted) {
       table.style.removeProperty("width");
+      table.style.removeProperty("table-layout");
       this.tableFitted = false;
     }
     this.empty?.remove();
     this.removeFillers();
+    const rows = this.rowElements;
+    const nrows = (this.spec as Spec).nrows;
+    // (Not a remote table's, which has only its page. A table with rows as data is measured so at
+    // any size: building every row to measure it costs more than its `<tr>`s would)
+    const shown = !this.remote && (nrows > MEASURE_ALL || this.rowData !== null) ? new Set(rows.filter((tr) => !tr.hidden)) : null;
+    // (Every row as data too, of a table measured with every row: a remote one's, if it has some)
+    if (shown === null && this.rowData !== null) {
+      this.build(this.rowData.rows);
+    }
     // (Without the rows under rows open, which span the columns: they're shown again by `render()`)
     this.measuring = true;
-    this.place(null, null, 1);
+    this.place(null, null, 1, false);
     this.measuring = false;
     const trs = Array.from((this.tbody as HTMLTableSectionElement).querySelectorAll(":scope > tr:not(.gt-i-details)"));
     const span = (cell: Element) => Number(cell.getAttribute("colspan") ?? 1);
     const columns = Math.max(0, ...trs.map((tr) => Array.from(tr.children).reduce((n, cell) => n + span(cell), 0)));
+    let texts: ColumnTexts | undefined;
+    if (shown !== null && shown.size < nrows) {
+      // Laying out thousands of rows is slow: the rows shown are measured, and of the others, those
+      // with the longest text in each column, which are about as wide as its widest (built, if
+      // they're rows as data)
+      texts = this.columnTexts(columns);
+      const wide: (HTMLTableRowElement | number)[] = [];
+      for (const column of texts.texts) {
+        let top: number[] = [];
+        column?.forEach((text, j) => {
+          if (top.length < WIDE_ROWS || text.length > (column[top[WIDE_ROWS - 1] as number] as string).length) {
+            top = [...top, j].sort((a, b) => (column[b] as string).length - (column[a] as string).length).slice(0, WIDE_ROWS);
+          }
+        });
+        for (const j of top) {
+          wide.push(texts.rows[j] as HTMLTableRowElement | number);
+        }
+      }
+      this.build(wide.filter((row) => typeof row === "number"));
+      for (const row of wide) {
+        const tr = typeof row === "number" ? rows[row] : row;
+        if (tr !== undefined) {
+          shown.add(tr);
+        }
+      }
+      rows.forEach((tr) => {
+        setHidden(tr, !shown.has(tr));
+      });
+      // (And a summary row of a group whose rows are all as data, which `place()` left hidden)
+      for (const tr of shown) {
+        setHidden(tr, false);
+      }
+    }
+    // (With the borders of the rows hidden as the table was set up drawn, as the others' are)
+    if (this.undrawn || texts !== undefined) {
+      this.undrawn = false;
+      this.borders?.redraw();
+    }
     const full = trs.find(
-      (tr) => tr.children.length === columns && Array.from(tr.children).every((cell) => span(cell) === 1),
+      (tr) => !(tr as HTMLElement).hidden && tr.children.length === columns && Array.from(tr.children).every((cell) => span(cell) === 1),
     );
     if (full === undefined || columns === 0) {
       return null;
@@ -9826,15 +10786,76 @@ export class GtTable extends HTMLElement {
     return {
       columns: Array.from(full.children).map((cell) => this.rect(cell).width),
       table: this.rect(table).width,
+      texts,
     };
   }
 
-  private setWidths(widths: { columns: number[]; table: number }): void {
+  // The text of each column's cells, in the rows with a cell in every column (as `measureWidths()`
+  // measures), or `null` for a column with a cell that isn't text alone: in the body's rows, then
+  // in the rows as data not built (by index in the data), if they're as many cells
+  private columnTexts(columns: number): ColumnTexts {
+    const spec = this.spec as Spec;
+    const trs = Array.from(
+      (this.tbody as HTMLTableSectionElement).querySelectorAll<HTMLTableRowElement>(":scope > tr:not(.gt-i-details)"),
+    ).filter((tr) => tr.cells.length === columns && Array.from(tr.cells).every((cell) => cell.colSpan === 1));
+    const data = this.rowData;
+    const model = trs[0];
+    let unbuilt: number[] = [];
+    // (Each column's in the spec, or -1 for the lead column's)
+    let places: number[] = [];
+    if (data?.payload != null && model !== undefined && spec.columns.length + Number(model.querySelector(":scope > .gt-i-select") !== null) === columns) {
+      const own = this.dataCells(model);
+      places = Array.from(model.cells, (cell) => own.indexOf(cell));
+      unbuilt = data.rows.filter((row) => this.rowElements[row] === undefined);
+    }
+    const textOf = (cell: Element) => (cell.firstElementChild !== null && cell.querySelector(NOT_TEXT) !== null ? null : (cell.textContent ?? "").replace(/\s+/g, " ").trim());
+    const texts = Array.from({ length: columns }, (_, i) => {
+      const texts: string[] = [];
+      for (const tr of trs) {
+        const text = textOf(tr.cells[i] as HTMLTableCellElement);
+        if (text === null) {
+          return null;
+        }
+        texts.push(text);
+      }
+      const k = places[i] as number;
+      if (unbuilt.length > 0 && k < 0) {
+        const numbers = spec.display.row_numbers === true;
+        for (const row of unbuilt) {
+          texts.push(numbers ? String(row + (spec.display.row_start ?? 1)) : "");
+        }
+      } else if (unbuilt.length > 0) {
+        const values = (data as RowData).column(k).map(textOf);
+        if (values.includes(null)) {
+          return null;
+        }
+        for (const row of unbuilt) {
+          texts.push(values[(data as RowData).value(row, k)] as string);
+        }
+      }
+      return texts;
+    });
+    return { rows: [...trs, ...unbuilt], texts };
+  }
+
+  private setWidths(widths: Widths): void {
     const colgroup = this.colgroup as HTMLTableColElement;
     const table = this.table as HTMLTableElement;
     const cols = Array.from(colgroup.children);
+    const caps = this.capsText ? this.textCaps(widths) : null;
+    let capped = false;
     for (const col of this.fittedCols) {
-      col.style.width = `${widths.columns[cols.indexOf(col)]}px`;
+      const i = cols.indexOf(col);
+      const width = widths.columns[i];
+      const cap = caps?.[i] ?? Number.POSITIVE_INFINITY;
+      col.style.width = `${width === undefined ? width : Math.min(width, cap)}px`;
+      if (width !== undefined && cap < width) {
+        capped = true;
+        const resizer = this.resizers.find((resizer) => resizer.index === i);
+        if (resizer !== undefined) {
+          this.showWidth(resizer, cap);
+        }
+      }
     }
     if (!colgroup.isConnected) {
       // (A <colgroup> goes before the table's rows, after any caption)
@@ -9847,8 +10868,12 @@ export class GtTable extends HTMLElement {
         !this.fittedCols.includes(col as HTMLElement) &&
         (widths.columns[i] ?? 0) > authoredWidth(col as HTMLElement, widths.table) + 1,
     );
-    if (this.cutsText && overrun) {
-      // (As wide as its columns, as in `freezeWidths()`)
+    if (capped || (this.cutsText && overrun)) {
+      // (As wide as its columns, as in `freezeWidths()`; a capped column's text is cut only in a
+      // fixed layout, which GT's has for the author's widths)
+      if (capped) {
+        table.style.tableLayout = "fixed";
+      }
       table.style.width = "0";
       this.tableFitted = true;
     } else {
@@ -9857,6 +10882,78 @@ export class GtTable extends HTMLElement {
     }
     this.fittedWidth = this.clientWidth;
     this.hideCols();
+  }
+
+  /**
+   * The widest each column (by its position among the body cells) is fitted to, for text that
+   * doesn't wrap, from the rows shown (every row, as measured; `null` where text can't be
+   * measured): wide enough for its label, and for the text of all but `CAP_CUT` of its cells (the
+   * longest, at the average width of its characters), but no wider than `CAP_EMS`. A column that
+   * shows more than text (an image, a plot), or is wider than its text, isn't capped; nor is any
+   * in a table wider than its columns, whose width the author set.
+   */
+  private textCaps(widths: Widths): (number | null)[] | null {
+    const columns = widths.columns.length;
+    if (widths.table > widths.columns.reduce((sum, width) => sum + width, 0) + 1) {
+      return null;
+    }
+    const measurer = this.textMeasurer();
+    if (measurer === null) {
+      return null;
+    }
+    const { rows, texts: all } = widths.texts ?? this.columnTexts(columns);
+    const first = rows[0];
+    if (typeof first !== "object") {
+      return null;
+    }
+    const labels = ownLabels(this.table as HTMLTableElement);
+    return widths.columns.map((width, i) => {
+      const texts = all[i];
+      if (texts == null) {
+        return null;
+      }
+      const lengths = Float64Array.from(texts, (text) => text.length).sort();
+      const keep = lengths[Math.max(0, Math.ceil((1 - CAP_CUT) * lengths.length) - 1)] ?? 0;
+      const longest = texts.find((text) => text.length === lengths[lengths.length - 1]) ?? "";
+      const style = getComputedStyle(first.cells[i] as HTMLTableCellElement);
+      measurer.font = fontOf(style);
+      // (The average over a sample of the text to be kept, evenly spaced)
+      const kept = texts.filter((text) => text.length <= keep);
+      const step = Math.ceil(kept.length / 200);
+      const sample = kept.filter((_, j) => j % step === 0);
+      const joined = sample.join("");
+      const charWidth = measurer.measureText(joined).width / Math.max(1, joined.length);
+      // (Nor narrower than the widest of them, as a column of short text in wider letters would be)
+      const widest = Math.max(0, ...sample.map((text) => measurer.measureText(text).width));
+      const sides = sideWidths(style);
+      const th = labels.get(i);
+      const label = th === undefined ? 0 : this.labelWidth(th);
+      // (A cell's text set in bold, or in another font, is wider than measured, by a little)
+      if (width > Math.max(sides + measurer.measureText(longest).width * 1.25 + 2, label + 2)) {
+        return null;
+      }
+      const most = CAP_EMS * (parseFloat(style.fontSize) || 16);
+      // (Text all about as long is kept whole, up to that)
+      const fit = keep === longest.length ? most : sides + Math.max(keep * charWidth, widest) + 1;
+      return Math.ceil(Math.min(most, Math.max(label, fit)));
+    });
+  }
+
+  // How wide a column label is on one line, with its controls (but not its profile, which is as
+  // wide as the column)
+  private labelWidth(th: HTMLTableCellElement): number {
+    const range = this.ownerDocument.createRange();
+    let width = 0;
+    for (const node of Array.from(th.childNodes)) {
+      const el = node.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : null;
+      if (el?.matches(".gt-i-profile, .gt-i-resizer, .gt-i-about") === true) {
+        continue;
+      }
+      range.selectNodeContents(node);
+      // (With an element's padding, which the controls' row has for the resize handle)
+      width = Math.max(width, this.rect(range).width + (el === null ? 0 : sideWidths(getComputedStyle(el))));
+    }
+    return width + sideWidths(getComputedStyle(th));
   }
 
   // Alternate shown data rows (counted through the page's body, as GT counts through the table's)
@@ -9906,12 +11003,10 @@ export class GtTable extends HTMLElement {
 
   // The columns the row saying that nothing matches spans: those shown
   private emptySpan(): number {
-    const width = Math.max(
-      1,
-      ...this.rowElements.map((tr) =>
-        Array.from(tr.children).reduce((sum, cell) => sum + Number(cell.getAttribute("colspan") ?? 1), 0),
-      ),
-    );
+    let width = 1;
+    this.rowElements.forEach((tr) => {
+      width = Math.max(width, Array.from(tr.children).reduce((sum, cell) => sum + Number(cell.getAttribute("colspan") ?? 1), 0));
+    });
     return Math.max(1, width - this.hiddenGrid.size);
   }
 
@@ -9949,7 +11044,8 @@ export class GtTable extends HTMLElement {
 
   /**
    * Measure the body's height on the first page of every row, which shorter pages are padded to,
-   * and the average height of its data rows; again for each page size and table width.
+   * and the average height of its data rows (with as many lines as the data needs, if it's those
+   * the rows have, chosen first); again for each page size and table width.
    */
   private measurePage(size: number): void {
     const key = this.padKeyNow(size);
@@ -9968,10 +11064,75 @@ export class GtTable extends HTMLElement {
     this.measuring = true;
     const { shown } = this.place(null, size, 1);
     this.measuring = false;
+    if (this.linesWanted < 0) {
+      this.setLines(this.chooseLines(shown));
+    }
+    this.clampCells(shown);
     this.borders?.redraw();
     this.padHeight = this.bodyHeight();
     const heights = shown.map((tr) => this.rect(tr).height);
     this.rowHeight = heights.length === 0 ? 0 : heights.reduce((a, b) => a + b, 0) / heights.length;
+    if (this.groups.length === 0) {
+      return;
+    }
+    // With groups, the tallest page's too, which their headings and summary rows make taller: the
+    // one that's tallest by what's on it (a heading or a summary row shown a moment to be measured,
+    // if none is on the page), laid out
+    const tall = (rows: HTMLTableRowElement[]) => {
+      const tr = rows.find((tr) => !tr.hidden) ?? rows[0];
+      if (tr === undefined || !tr.hidden) {
+        return tr === undefined ? 0 : this.rect(tr).height;
+      }
+      tr.hidden = false;
+      const height = this.rect(tr).height;
+      tr.hidden = true;
+      // (Put back, as WebKit lays its collapsed borders out again only then: see `reinsertEdges()`)
+      tr.before(tr);
+      return height;
+    };
+    this.headHeight = tall(this.groups.flatMap((group) => group.headings));
+    this.sumHeight = tall(this.groups.flatMap((group) => [...group.top, ...group.bottom]));
+    const [guess, page] = this.tallest(size);
+    this.tallGuess = guess;
+    if (page > 1) {
+      this.measuring = true;
+      const { shown } = this.place(null, size, page);
+      this.measuring = false;
+      this.clampCells(shown);
+      this.borders?.redraw();
+    }
+    this.tallHeight = this.bodyHeight();
+    this.padHeight = Math.max(this.padHeight, this.tallHeight);
+  }
+
+  /**
+   * The tallest page of the matched rows (in `order`), by what's on each (its data rows, its
+   * groups' headings, and the summary rows of the groups starting or ending on it), without laying
+   * them out: its height, so reckoned, and its number.
+   */
+  private tallest(size: number): [number, number] {
+    const order = this.order;
+    const groupAt = (i: number) => this.rowGroups[order[i] as number] ?? null;
+    let most = 0;
+    let page = 1;
+    let height = 0;
+    for (let i = 0; i < order.length; i++) {
+      const group = groupAt(i);
+      const first = i % size === 0;
+      height = (first ? 0 : height) + this.rowHeight;
+      if (group !== null) {
+        const starts = groupAt(i - 1) !== group;
+        height +=
+          (first || starts ? group.headings.length * this.headHeight : 0) +
+          (starts ? group.top.length * this.sumHeight : 0) +
+          (groupAt(i + 1) !== group ? group.bottom.length * this.sumHeight : 0);
+      }
+      if ((i % size === size - 1 || i === order.length - 1) && height > most + 0.5) {
+        most = height;
+        page = Math.floor(i / size) + 1;
+      }
+    }
+    return [most, page];
   }
 
   // The body's height, but for the rows under rows open
@@ -9985,19 +11146,165 @@ export class GtTable extends HTMLElement {
     return height;
   }
 
+  // What measures text (`null` where there isn't a canvas)
+  private textMeasurer(): CanvasRenderingContext2D | null {
+    if (this.measurer === undefined) {
+      this.measurer = this.ownerDocument.createElement("canvas").getContext?.("2d") ?? null;
+    }
+    return this.measurer;
+  }
+
+  // Every data row `n` lines tall (`--gt-i-lines`), its text cut at the last, or as tall as its
+  // text, for 0
+  private setLines(n: number): void {
+    this.lines = n;
+    this.toggleAttribute("data-gti-lines", n > 0);
+    if (n > 0) {
+      this.style.setProperty("--gt-i-lines", String(n));
+    } else {
+      this.style.removeProperty("--gt-i-lines");
+    }
+  }
+
+  /**
+   * The fewest lines, up to `MAX_LINES`, that leave no more than `CUT_ROWS` of the rows with text
+   * cut: a row takes as many lines as its cells' text does at the widths of the columns, as the
+   * rows shown (`shown`) have them, wrapped a word at a time (each text and word measured once).
+   * One, with nothing to measure.
+   */
+  private chooseLines(shown: HTMLTableRowElement[]): number {
+    const columns = Math.max(0, ...shown.map((tr) => tr.cells.length));
+    const model = shown.find((tr) => tr.cells.length === columns && Array.from(tr.cells).every((cell) => cell.colSpan === 1));
+    const measurer = this.textMeasurer();
+    if (model === undefined || measurer === null) {
+      return 1;
+    }
+    const { rows, texts } = this.columnTexts(columns);
+    const most = new Uint8Array(rows.length).fill(1);
+    texts.forEach((all, i) => {
+      const cell = model.cells[i] as HTMLTableCellElement;
+      const style = getComputedStyle(cell);
+      // (Not in a column hidden, nor one whose text doesn't wrap)
+      if (all === null || cell.getClientRects().length === 0 || style.whiteSpace === "nowrap") {
+        return;
+      }
+      const room = this.rect(cell).width - sideWidths(style);
+      const breaks = style.overflowWrap !== "normal" || style.wordBreak === "break-word";
+      measurer.font = fontOf(style);
+      const widths = new Map<string, number>();
+      const width = (word: string) => {
+        let w = widths.get(word);
+        if (w === undefined) {
+          w = measurer.measureText(word).width;
+          widths.set(word, w);
+        }
+        return w;
+      };
+      const space = width(" ");
+      // (The lines a text takes: the line so far is `line` wide, -1 before its first word; a word
+      // breaks after a hyphen, but not one before a number. One word of text that doesn't break
+      // is one line, unmeasured.)
+      const count = (text: string) => {
+        text = text.replace(/-+(?=[^\d -])/g, "$&\n");
+        if (!breaks && !/[ \n]/.test(text)) {
+          return 1;
+        }
+        let n = 1;
+        let line = -1;
+        for (const word of text.split(" ")) {
+          let gap = space;
+          for (const part of word.split("\n")) {
+            const w = width(part);
+            if (line >= 0 && line + gap + w <= room) {
+              line += gap + w;
+            } else {
+              n += Number(line >= 0);
+              line = w;
+              // (A word wider than the column is broken, where words may be)
+              if (breaks && w > room && room > 0) {
+                const more = Math.ceil(w / room) - 1;
+                n += more;
+                line = w - more * room;
+              }
+            }
+            gap = 0;
+          }
+        }
+        return n;
+      };
+      const counts = new Map<string, number>();
+      all.forEach((text, j) => {
+        let n = counts.get(text);
+        if (n === undefined) {
+          n = count(text);
+          counts.set(text, n);
+        }
+        most[j] = Math.max(most[j] as number, Math.min(n, MAX_LINES + 1));
+      });
+    });
+    let n = 1;
+    while (n < MAX_LINES && most.reduce((cut, m) => cut + Number(m > n), 0) > CUT_ROWS * rows.length) {
+      n++;
+    }
+    return n;
+  }
+
+  // Put the text of the cells of data rows (`trs`) in a box that cuts it at the last of the rows'
+  // lines (once): not a cell with more than text, or with the button that opens its row
+  private clampCells(trs: HTMLTableRowElement[]): void {
+    if (this.lines === 0 || this.stacked) {
+      return;
+    }
+    for (const tr of trs) {
+      for (const cell of tr.cells) {
+        // (Nor one kept in view, across the table)
+        if (
+          !cell.classList.contains("gt_row") ||
+          cell.firstChild === null ||
+          (cell.firstElementChild !== null && cell.querySelector(`${NOT_TEXT}, .gt-i-expand, :scope > :is(.gt-i-lines, .gt-i-inview)`) !== null)
+        ) {
+          continue;
+        }
+        const box = element(this.ownerDocument, "div", "gt-i-lines");
+        box.append(...cell.childNodes);
+        cell.append(box);
+      }
+    }
+  }
+
+  // While the page counter is dragged, the table is kept as tall as it's been since (with room
+  // below it), so that what's below doesn't move up and down as pages differ in height
+  private hold(): void {
+    const table = this.table as HTMLTableElement;
+    table.style.removeProperty("margin-bottom");
+    if (this.held < 0) {
+      return;
+    }
+    const height = this.rect(table).height;
+    this.held = Math.max(this.held, height);
+    if (this.held > height) {
+      table.style.marginBottom = `${this.held - height}px`;
+    }
+  }
+
   /**
    * Pad a short page (the last, or a search's) with up to `room` empty rows, so that the body is
    * as tall as on a full page (the first, or the tallest seen since): the table keeps its height
-   * from page to page. Each is about a data row's height, the last making up the difference.
+   * from page to page. Each is about a data row's height, the last making up the difference. Any
+   * page, full or not, is padded to `tall` px too (with one row at least).
    */
-  private pad(room: number): void {
+  private pad(room: number, tall: number): void {
     if (this.padKey === "" || this.rowHeight <= 0) {
       return;
     }
     const height = this.bodyHeight();
     this.padHeight = Math.max(this.padHeight, height);
-    const short = this.padHeight - height;
-    const count = Math.min(room, Math.round(short / this.rowHeight));
+    const target = Math.max(room > 0 ? this.padHeight : 0, tall);
+    const short = target - height;
+    let count = Math.min(room, Math.round(short / this.rowHeight));
+    if (count <= 0 && tall - height >= 1) {
+      count = 1;
+    }
     if (count <= 0) {
       return;
     }
@@ -10014,7 +11321,7 @@ export class GtTable extends HTMLElement {
     // (Their borders, and their pinned cells)
     this.drawBorders();
     const last = fillers[count - 1] as HTMLTableRowElement;
-    const off = this.padHeight - this.bodyHeight();
+    const off = target - this.bodyHeight();
     if (Math.abs(off) > 0.01) {
       last.style.height = `${Math.max(0, short / count + off)}px`;
     }
@@ -10462,6 +11769,10 @@ export class GtTable extends HTMLElement {
     this.spec = null;
     this.tbody = null;
     this.rowElements = [];
+    this.rowData = null;
+    this.fetching = false;
+    this.missing = null;
+    this.blockAt = null;
     this.bodyRows = new WeakMap();
     this.blocks = [];
     this.groups = [];
@@ -10521,6 +11832,7 @@ export class GtTable extends HTMLElement {
     this.expanding = false;
     this.pointer = "";
     this.measuring = false;
+    this.undrawn = false;
     this.runs = [];
     this.columnAt = [];
     this.placeOf = [];
@@ -10565,6 +11877,8 @@ export class GtTable extends HTMLElement {
     this.padKey = "";
     this.padHeight = 0;
     this.rowHeight = 0;
+    this.linesWanted = 0;
+    this.held = -1;
     this.live = null;
     this.marked = null;
     this.touched = false;

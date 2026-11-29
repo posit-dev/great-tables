@@ -37,7 +37,7 @@ There are two ways to make an interactive table, and they render it with the sam
   filters they get, which columns they can hide, move, or pin, how they can export the rows, how
   the table is first shown, and whether their view is kept for the next visit. A control bar below
   the table brings these together. `GTI.from_gt()` turns a `GT` table into a `GTI` one.
-  [GTI Tables](25-gti-tables.qmd) is about them.
+  [GTI Tables](26-gti-tables.qmd) is about them.
 
 If you're publishing a table and want readers to be able to sort, search and page through it,
 `opt_interactive()` is all you need. If the table is a focal point of the page (a lookup tool, a
@@ -156,12 +156,23 @@ the page it's on has CSS rules of its own that use the `:has()` selector, as the
 rows slower in those browsers.
 
 An interactive table has all of its rows in its HTML, so a very large one can be slow to load,
-especially on phones. You'll get a warning when a table has more than 3,000 rows or more than 10 MB
-of HTML, as it's quicker to load with fewer rows (e.g., by filtering the data first) or fewer
-columns. You'll also get one when a table shows more than 1,000 rows at once, all on one page or on
-a page of that size, as every row shown is laid out again when the rows are sorted, searched or
-filtered. To turn the warning off, use
+especially on phones. You'll get a warning when a table has more than 3,000 rows (or, for most
+tables with pagination, 100,000: see below) or more than 10 MB of HTML, as it's quicker to load with
+fewer rows (e.g., by filtering the data first) or fewer columns. You'll also get one when a table
+shows more than 1,000 rows at once, all on one page or on a page of that size, as every row shown is
+laid out again when the rows are sorted, searched or filtered. To turn the warning off, use
 `warnings.filterwarnings("ignore", message="This interactive table may be slow")`.
+
+A table with pagination and more than 3,000 rows, or more than 10,000 cells (its rows times its
+columns), has the rows past its first page in its HTML as data, which the browser makes into rows as
+they're shown, so the page it's on is smaller and shows sooner, even with tens of thousands of rows.
+(A table whose rows have details, or that collapses its columns on a narrow screen, keeps them all
+as rows, and is warned about with more than 3,000.) Where the table can't run its script (e.g., in a
+notebook preview on GitHub), you'll see its first page. A table written as a page with
+`~~GT.write_raw_html()` can have those rows in a file of their own beside the page instead, with
+`GTI.i_scale(rows="asset")`: the page is smaller still, and the browser keeps the file for later
+visits, but the page has to be served with the file (a page opened from your disk can't fetch it, in
+most browsers).
 
 ## Styling with `tab_style()`
 
@@ -222,7 +233,7 @@ each cell based on the underlying value, and the colors follow the data when you
 Each column uses its own independent scale: orange for `HP` and blue for `MSRP`. The scales are
 computed from the full dataset, so a cell keeps its color when you filter by `Make`. (A `GTI` table
 can color them again from the rows a filter keeps instead: see
-[Colors from the rows kept](25-gti-tables.qmd#colors-from-the-rows-kept).)
+[Colors from the rows kept](26-gti-tables.qmd#colors-from-the-rows-kept).)
 
 ### Multiple columns, shared scale
 
@@ -251,7 +262,7 @@ Pass `domain=` to lock the color range across columns so they share a common sca
 
 When readers need more than `opt_interactive()` gives them, make the table a `GTI` table: its
 filters, column profiles, grouping, linked tables and the explorer preset are in
-[GTI Tables](25-gti-tables.qmd). Reading and setting an interactive table's view from Python (in a
+[GTI Tables](26-gti-tables.qmd). Reading and setting an interactive table's view from Python (in a
 notebook, in marimo, or in a Shiny, Streamlit, Panel or Solara app, which take `opt_interactive()`
-tables too) is in [GTI in Python and Apps](26-gti-in-python-and-apps.qmd), as is showing tables in
+tables too) is in [GTI in Python and Apps](27-gti-in-python-and-apps.qmd), as is showing tables in
 pages an app makes itself, with Flask, Django or FastHTML.

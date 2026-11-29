@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
-import { groupCells, ready, shown, striping, visible } from "./helpers";
+import { join } from "node:path";
+import { dataRows, fixtures, groupCells, open, ready, shown, striping, visible } from "./helpers";
 
 // exibble, shown as group grp_b (rows 4-7) then grp_a (rows 0-3), each with a summary row, then a
 // grand summary row; 3 rows to a page, so pages hold rows 4-6, then 7, 0 and 1, then 2 and 3.
@@ -126,6 +127,166 @@ test("keeps the column widths the author set, and fixes the others", async ({ pa
     expectClose((await widths(page)).columns, before.columns);
   }
   expect((await cols())[2]).toBe("180px");
+  expect(errors).toEqual([]);
+});
+
+test("pages a table with the rows past its first page hidden in its HTML as any other", async ({ page }) => {
+  await ready(page, "pages.html");
+  const all = await shown(page);
+  const before = await widths(page);
+
+  // (As a table of more than 3,000 rows has them)
+  const errors = await open(page, "pages-hidden.html");
+  await expect(gtTable(page)).toHaveAttribute("data-gti-state", "ready");
+  expect(await visible(page)).toEqual(PAGE_1);
+  expect(await shown(page)).toEqual(all);
+  const now = await widths(page);
+  expectClose(now.columns, before.columns);
+  expect(Math.abs(now.table - before.table)).toBeLessThanOrEqual(2);
+
+  await pageButton(page, "Next").click();
+  expect(await visible(page)).toEqual(PAGE_2);
+  await pageButton(page, "Page 3").click();
+  expect(await visible(page)).toEqual(PAGE_3);
+  await page.locator("gt-table input.gt-i-search").fill("a");
+  await expect(info(page)).toHaveText("1–3 of 4 rows (filtered from 8)");
+  expect(await visible(page)).toEqual(["group:grp_b", 6, "summary:Total", "group:grp_a", 0, 1, "grand:Max"]);
+  await page.locator("th#p-char button.gt-i-sort").click();
+  await expect(pageButton(page, "Page 1")).toHaveAttribute("aria-current", "page");
+  expect(errors).toEqual([]);
+});
+
+/**
+ * Open the page with the rows in a file beside it, served (as a page opened from a file can't fetch
+ * another), with the file held till `release()`, or not found; returning the errors it logs.
+ */
+async function openAsset(page: Page, found = true): Promise<{ errors: string[]; warnings: string[]; release: () => void }> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route("http://gti.test/**", async (route) => {
+    const name = new URL(route.request().url()).pathname.slice(1);
+    if (!name.endsWith(".gti.json")) {
+      await route.fulfill({ path: join(fixtures, name) });
+      return;
+    }
+    await held;
+    await (found ? route.fulfill({ path: join(fixtures, name) }) : route.fulfill({ status: 404, body: "" }));
+  });
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  // (Not the loop Safari reports when the table, measured again as the rows come, is laid out
+  // again in the frame its observer sees it change)
+  const error = (text: string) => {
+    if (!text.startsWith("ResizeObserver loop")) {
+      errors.push(text);
+    }
+  };
+  page.on("pageerror", (err) => error(err.message));
+  page.on("console", (msg) => {
+    if (msg.type() === "error") {
+      error(msg.text());
+    } else if (msg.type() === "warning") {
+      warnings.push(msg.text());
+    }
+  });
+  await page.goto("http://gti.test/pages-asset.html");
+  await expect(gtTable(page)).toHaveAttribute("data-gti-state", "ready");
+  return { errors, warnings, release };
+}
+
+test("pages a table with the rows past its first page in a file beside it, once they've come", async ({ page }) => {
+  await ready(page, "pages.html");
+  const all = await shown(page);
+
+  const { errors, release } = await openAsset(page);
+  await expect(gtTable(page)).toHaveAttribute("aria-busy", "true");
+  await expect(info(page)).toHaveText("Loading rows…");
+  expect(await visible(page)).toEqual(PAGE_1);
+  release();
+  await expect(gtTable(page)).not.toHaveAttribute("aria-busy");
+  await expect(info(page)).toHaveText("1–3 of 8 rows");
+  expect(await shown(page)).toEqual(all);
+
+  await pageButton(page, "Next").click();
+  expect(await visible(page)).toEqual(PAGE_2);
+  await page.locator("gt-table input.gt-i-search").fill("a");
+  await expect(info(page)).toHaveText("1–3 of 4 rows (filtered from 8)");
+  expect(await visible(page)).toEqual(["group:grp_b", 6, "summary:Total", "group:grp_a", 0, 1, "grand:Max"]);
+  expect(errors).toEqual([]);
+});
+
+test("has only the first page if the file with the other rows doesn't come", async ({ page }) => {
+  const { errors, warnings, release } = await openAsset(page, false);
+  release();
+  await expect(gtTable(page)).not.toHaveAttribute("aria-busy");
+  await expect(info(page)).toHaveText("1–3 of 3 rows");
+  // (Group grp_b's rows past them left out, so its summary row is shown, after its last)
+  expect(await visible(page)).toEqual(["group:grp_b", 4, 5, 6, "summary:Total", "grand:Max"]);
+  await expect(pager(page).getByRole("button", { name: "Next" })).toHaveAttribute("aria-disabled", "true");
+  expect(warnings.some((text) => text.includes("pages-asset.gti.json are left out"))).toBe(true);
+  expect(errors.filter((text) => !text.includes("404"))).toEqual([]);
+});
+
+test("shows the rows hidden in its HTML when it has every row on one page", async ({ page }) => {
+  // (The page size set to none before the table is hydrated, as a reader's view kept in the URL
+  // can have it)
+  const errors = await ready(page, "pages-hidden-all.html");
+  expect(await visible(page)).toEqual(await shown(page));
+  expect(dataRows(await visible(page))).toHaveLength(8);
+  await expect(page.locator("tbody.gt_table_body > tr[hidden]")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test("fits the columns of a table of more than 1,000 rows to every row, from the rows that set their widths", async ({ page }) => {
+  const errors = await ready(page, "pages-many.html");
+  const before = await widths(page);
+  expectClose(before.columns, (await naturalWidths(page)).columns, 1);
+
+  // (The longest name, in row 700, and the longest note, in row 1,100)
+  for (const text of ["A much longer name", "by far"]) {
+    await page.locator("gt-table input.gt-i-search").fill(text);
+    await expect(info(page)).toHaveText("1 of 1 row (filtered from 1200)");
+    await expect(page.locator("gt-table tbody > tr:not([hidden])").first()).toContainText(text);
+    expectClose((await widths(page)).columns, before.columns);
+    const cut = await page.locator("gt-table tbody > tr:not([hidden]) > td").evaluateAll((cells) => cells.filter((td) => td.scrollWidth > td.clientWidth + 1).length);
+    expect(cut).toBe(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("caps the columns of a table of more than 1,000 rows without text wrapping by all their text", async ({ page }) => {
+  const errors = await ready(page, "pages-many-nowrap.html");
+  const before = await widths(page);
+
+  // (The longest name and the longest note are cut, as they're fewer than a tenth of them)
+  for (const [text, column] of [["A much longer name", 0], ["by far", 2]] as const) {
+    await page.locator("gt-table input.gt-i-search").fill(text);
+    await expect(info(page)).toHaveText("1 of 1 row (filtered from 1200)");
+    await expect(page.locator("gt-table tbody > tr:not([hidden])").first()).toContainText(text);
+    expectClose((await widths(page)).columns, before.columns);
+    const cell = page.locator("gt-table tbody > tr:not([hidden]) > td").nth(column);
+    expect(await cell.evaluate((td) => td.scrollWidth > td.clientWidth)).toBe(true);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("fits the columns of a table with rows as data to every row, from the rows that set their widths", async ({ page }) => {
+  const errors = await ready(page, "pages-wide.html");
+  // (The first page and, at most, each of the 26 columns' 5 rows of longest texts: not all 400)
+  const built = await page.locator("gt-table tbody > tr").count();
+  expect(built).toBeLessThanOrEqual(10 + 26 * 5);
+  const before = await widths(page);
+  expectClose(before.columns, (await naturalWidths(page)).columns, 1);
+
+  // (The longest name, in row 300, and the longest note, in row 350)
+  for (const text of ["A much longer name", "by far"]) {
+    await page.locator("gt-table input.gt-i-search").fill(text);
+    await expect(info(page)).toHaveText("1 of 1 row (filtered from 400)");
+    await expect(page.locator("gt-table tbody > tr:not([hidden])").first()).toContainText(text);
+    expectClose((await widths(page)).columns, before.columns);
+    const cut = await page.locator("gt-table tbody > tr:not([hidden]) > td").evaluateAll((cells) => cells.filter((td) => td.scrollWidth > td.clientWidth + 1).length);
+    expect(cut).toBe(0);
+  }
   expect(errors).toEqual([]);
 });
 
