@@ -1296,6 +1296,14 @@ def main() -> None:
                 ("-groups", {"group_by": "year"}),
             ]
         },
+        # Two lines tall, on a page whose elements are all border-box (as Bootstrap's are)
+        "lines-border-box.html": page(
+            '<div style="max-width: 560px">'
+            + lines_html("f", wrap=2)
+            + '</div>\n<p id="after">After the table</p>\n'
+            + runtime_src,
+            head=styles + "<style>*, ::before, ::after { box-sizing: border-box; }</style>\n",
+        ),
         # On one page, in a body that scrolls within 300px, its view kept in the URL
         "bar-scroll.html": page(
             bar_html("c", enabled=False, height="300px") + "\n" + runtime_src, head=styles

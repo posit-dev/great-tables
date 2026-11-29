@@ -101,6 +101,21 @@ test("has its rows as many lines tall as it's given", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("has its rows as many lines tall on a page whose cells are border-box", async ({ page }) => {
+  // (Where a cell's height has its padding in it)
+  const errors = await ready(page, "lines-border-box.html");
+  expect(await lines(page)).toBe("2");
+  const { heights } = await pagesOf(page);
+  expect(new Set(heights).size).toBe(1);
+  // (A row of one line as tall as one of two)
+  const rows = await tbody(page)
+    .locator("tr.gt-i-row:not([hidden])")
+    .evaluateAll((trs) => trs.map((tr) => Math.round(tr.getBoundingClientRect().height)));
+  expect(rows).toHaveLength(8);
+  expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(1);
+  expect(errors).toEqual([]);
+});
+
 test("grouped, has every page as tall, full or not, with a group's heading or two, a search's and another size's too", async ({ page }) => {
   const errors = await ready(page, "lines-groups.html");
   const headings = el(page).locator("tbody tr.gt_group_heading_row:not([hidden])");
