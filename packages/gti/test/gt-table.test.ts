@@ -1437,6 +1437,27 @@ describe("padding short pages", () => {
     expect(visible(el)).toEqual([4, "?", "?", "?", "grand:Max"]);
   });
 
+  it("pads every page with groups, full or not, to the tallest one's height", async () => {
+    const el = await paged(GROUPED);
+    const body = () => (el.querySelector("tbody") as HTMLElement).getBoundingClientRect().height;
+    // (The tallest, the second, has both groups' headings and the first's summary row)
+    expect(visible(el)).toEqual(["group:b", 3, 0, "?", "grand:Max"]);
+    expect(fillers(el).map((tr) => tr.style.height)).toEqual(["40px"]);
+    expect(body()).toBe(120);
+    el.page = 2;
+    expect(visible(el)).toEqual(["group:b", 4, "summary:Total", "group:a", 1, "grand:Max"]);
+    expect(fillers(el)).toEqual([]);
+    expect(body()).toBe(120);
+    el.page = 3;
+    expect(visible(el)).toEqual(["group:a", 2, "?", "grand:Max"]);
+    expect(body()).toBe(120);
+
+    // (Groups shown as a column have no headings)
+    const column = await paged(GROUPED, { groupsAsColumn: true });
+    expect(visible(column)).toEqual([3, 0, "?", "grand:Max"]);
+    expect(fillers(column).map((tr) => tr.style.height)).toEqual(["20px"]);
+  });
+
   it("has a cell in the selection column and the row group column, without a checkbox", async () => {
     const el = await paged(GROUPED, { groupsAsColumn: true, controls: { selection: "multiple" } });
     el.page = 3;
