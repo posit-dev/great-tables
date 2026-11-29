@@ -4895,6 +4895,19 @@ def test_fmt_markdown_latex_context():
     assert len(result[0]) > 0
 
 
+def test_fmt_markdown_link_with_space_in_url(frame_constructor: DataFrameConstructor):
+    # A link whose URL has a space is still a link (#788)
+    df = frame_constructor({"text": ["[map](http://x.com/?q=1&spaced attr=True)"]})
+    gt = GT(df).fmt_markdown(columns="text")
+
+    assert _get_column_of_values(gt, column_name="text", context="html") == [
+        '<a href="http://x.com/?q=1&amp;spaced%20attr=True">map</a>'
+    ]
+    assert _get_column_of_values(gt, column_name="text", context="latex") == [
+        "\\href{http://x.com/?q=1\\&spaced\\%20attr=True}{map}"
+    ]
+
+
 def test_format_number_compactly_zero_returns_zero_string():
     # return "0" when value == 0
     result = _format_number_compactly(
