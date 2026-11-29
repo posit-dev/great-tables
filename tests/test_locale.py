@@ -1,3 +1,5 @@
+import pytest
+
 from great_tables._locale import (
     Locale,
     _get_currencies_data,
@@ -70,3 +72,18 @@ def test_get_durations_data():
     assert isinstance(result, list)
     assert len(result) > 0
     assert "locale" in result[0]
+
+
+@pytest.mark.parametrize(
+    "loader",
+    [
+        _get_locales_data,
+        _get_default_locales_data,
+        _get_currencies_data,
+        _get_flags_data,
+        _get_durations_data,
+    ],
+)
+def test_locale_data_is_cached(loader):
+    # Formatters call these per column (currencies: per cell), so re-reading the CSV is costly
+    assert loader() is loader()

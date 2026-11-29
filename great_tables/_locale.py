@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from csv import DictReader
+from functools import cache
 from typing import Any, TypedDict, cast
 
 from importlib_resources import files
@@ -94,25 +95,30 @@ class FlagsDataDict(TypedDict):
 
 # Note that all the functions below cast the result hint of read_csv
 # to a more specific dict type, which contains item info.
+# They are cached, so every caller shares the same lists: treat them as read-only.
 
 
+@cache
 def _get_locales_data() -> list[LocalesDict]:
     fname = DATA_MOD / "x_locales.csv"
 
     return cast("list[LocalesDict]", read_csv(fname))
 
 
+@cache
 def _get_default_locales_data() -> list[DefaultLocalesDict]:
     fname = DATA_MOD / "x_default_locales.csv"
     return cast("list[DefaultLocalesDict]", read_csv(fname))
 
 
+@cache
 def _get_currencies_data() -> list[CurrenciesDataDict]:
     fname = DATA_MOD / "x_currencies.csv"
 
     return cast("list[CurrenciesDataDict]", read_csv(fname))
 
 
+@cache
 def _get_flags_data() -> list[FlagsDataDict]:
     fname = DATA_MOD / "x_flags.csv"
 
@@ -154,6 +160,7 @@ class DurationsDataDict(TypedDict):
     second_other: str
 
 
+@cache
 def _get_durations_data() -> list[DurationsDataDict]:
     fname = DATA_MOD / "x_durations.csv"
 

@@ -33,6 +33,7 @@ from ._locale import (
     FlagsDataDict,
     _get_currencies_data,
     _get_default_locales_data,
+    _get_durations_data,
     _get_flags_data,
     _get_locales_data,
 )
@@ -4455,9 +4456,6 @@ _UNIT_TO_CLDR = {
     "seconds": "second",
 }
 
-# Cache for duration locale data (loaded once)
-_DURATIONS_DATA_CACHE: list[dict[str, str]] | None = None
-
 
 def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str, str]] | None:
     """Get locale-specific duration unit patterns.
@@ -4478,12 +4476,6 @@ def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str
     if locale is None or locale == "en":
         return None
 
-    global _DURATIONS_DATA_CACHE
-    if _DURATIONS_DATA_CACHE is None:
-        from great_tables._locale import _get_durations_data
-
-        _DURATIONS_DATA_CACHE = _get_durations_data()
-
     # Map "wide" -> "wide", "narrow" -> "narrow" in CSV type column
     cldr_type = style
 
@@ -4493,7 +4485,7 @@ def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str
         locale_candidates.append(locale.split("-")[0])
 
     for loc_candidate in locale_candidates:
-        for row in _DURATIONS_DATA_CACHE:
+        for row in _get_durations_data():
             if row["locale"] == loc_candidate and row["type"] == cldr_type:
                 # Build the patterns dict
                 patterns: dict[str, dict[str, str]] = {}
