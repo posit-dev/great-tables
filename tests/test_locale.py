@@ -1,3 +1,5 @@
+from collections.abc import Callable, Sequence
+
 import pytest
 
 from great_tables._locale import (
@@ -84,6 +86,6 @@ def test_get_durations_data():
         _get_durations_data,
     ],
 )
-def test_locale_data_is_cached(loader):
+def test_locale_data_is_cached(loader: Callable[[], Sequence[object]]) -> None:
     # Formatters call these per column (currencies: per cell), so re-reading the CSV is costly
     assert loader() is loader()
