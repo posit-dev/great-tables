@@ -357,6 +357,7 @@ films = (
     .i_cols_profile(columns=["year", "minutes"])
     .i_cols_controls(columns="decade", groupable=True, hideable=True)
     .i_export(["csv", "clipboard", "code"], filename="cannes")
+    .i_display(wrap=2)
     .i_pagination(page_size=8)
     .i_responsive("scroll")
 )

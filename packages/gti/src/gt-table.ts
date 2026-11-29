@@ -1303,6 +1303,14 @@ export class GtTable extends HTMLElement {
   private padKey = "";
   private padHeight = 0;
   private rowHeight = 0;
+  /**
+   * With groups: a group's heading row's height, and a summary row's, measured with `rowHeight`;
+   * the tallest page's body height, and that page's height as `tallest()` reckons it.
+   */
+  private headHeight = 0;
+  private sumHeight = 0;
+  private tallHeight = 0;
+  private tallGuess = 0;
   /** While the page counter is dragged, the tallest the table has been since (see `hold()`), or -1. */
   private held = -1;
   private live: HTMLElement | null = null;
@@ -10237,8 +10245,10 @@ export class GtTable extends HTMLElement {
     this.showEmpty(this.matched !== null && total === 0);
     this.drawBorders();
     if (pads) {
-      // (The row saying that nothing matches is one of the page's)
-      this.pad(size - Math.max(1, shown.length));
+      // (The row saying that nothing matches is one of the page's.) With groups, every page is as
+      // tall as the tallest, by what's on them (as a search's pages may be taller or shorter)
+      const tall = this.groups.length > 0 && this.paged === null ? this.tallHeight + this.tallest(size)[0] - this.tallGuess : 0;
+      this.pad(size - Math.max(1, shown.length), tall);
     }
     this.hold();
     // Other rows (a new page, or search results) are shown from the top
@@ -11062,6 +11072,67 @@ export class GtTable extends HTMLElement {
     this.padHeight = this.bodyHeight();
     const heights = shown.map((tr) => this.rect(tr).height);
     this.rowHeight = heights.length === 0 ? 0 : heights.reduce((a, b) => a + b, 0) / heights.length;
+    if (this.groups.length === 0) {
+      return;
+    }
+    // With groups, the tallest page's too, which their headings and summary rows make taller: the
+    // one that's tallest by what's on it (a heading or a summary row shown a moment to be measured,
+    // if none is on the page), laid out
+    const tall = (rows: HTMLTableRowElement[]) => {
+      const tr = rows.find((tr) => !tr.hidden) ?? rows[0];
+      if (tr === undefined || !tr.hidden) {
+        return tr === undefined ? 0 : this.rect(tr).height;
+      }
+      tr.hidden = false;
+      const height = this.rect(tr).height;
+      tr.hidden = true;
+      // (Put back, as WebKit lays its collapsed borders out again only then: see `reinsertEdges()`)
+      tr.before(tr);
+      return height;
+    };
+    this.headHeight = tall(this.groups.flatMap((group) => group.headings));
+    this.sumHeight = tall(this.groups.flatMap((group) => [...group.top, ...group.bottom]));
+    const [guess, page] = this.tallest(size);
+    this.tallGuess = guess;
+    if (page > 1) {
+      this.measuring = true;
+      const { shown } = this.place(null, size, page);
+      this.measuring = false;
+      this.clampCells(shown);
+      this.borders?.redraw();
+    }
+    this.tallHeight = this.bodyHeight();
+    this.padHeight = Math.max(this.padHeight, this.tallHeight);
+  }
+
+  /**
+   * The tallest page of the matched rows (in `order`), by what's on each (its data rows, its
+   * groups' headings, and the summary rows of the groups starting or ending on it), without laying
+   * them out: its height, so reckoned, and its number.
+   */
+  private tallest(size: number): [number, number] {
+    const order = this.order;
+    const groupAt = (i: number) => this.rowGroups[order[i] as number] ?? null;
+    let most = 0;
+    let page = 1;
+    let height = 0;
+    for (let i = 0; i < order.length; i++) {
+      const group = groupAt(i);
+      const first = i % size === 0;
+      height = (first ? 0 : height) + this.rowHeight;
+      if (group !== null) {
+        const starts = groupAt(i - 1) !== group;
+        height +=
+          (first || starts ? group.headings.length * this.headHeight : 0) +
+          (starts ? group.top.length * this.sumHeight : 0) +
+          (groupAt(i + 1) !== group ? group.bottom.length * this.sumHeight : 0);
+      }
+      if ((i % size === size - 1 || i === order.length - 1) && height > most + 0.5) {
+        most = height;
+        page = Math.floor(i / size) + 1;
+      }
+    }
+    return [most, page];
   }
 
   // The body's height, but for the rows under rows open
@@ -11219,16 +11290,21 @@ export class GtTable extends HTMLElement {
   /**
    * Pad a short page (the last, or a search's) with up to `room` empty rows, so that the body is
    * as tall as on a full page (the first, or the tallest seen since): the table keeps its height
-   * from page to page. Each is about a data row's height, the last making up the difference.
+   * from page to page. Each is about a data row's height, the last making up the difference. Any
+   * page, full or not, is padded to `tall` px too (with one row at least).
    */
-  private pad(room: number): void {
+  private pad(room: number, tall: number): void {
     if (this.padKey === "" || this.rowHeight <= 0) {
       return;
     }
     const height = this.bodyHeight();
     this.padHeight = Math.max(this.padHeight, height);
-    const short = this.padHeight - height;
-    const count = Math.min(room, Math.round(short / this.rowHeight));
+    const target = Math.max(room > 0 ? this.padHeight : 0, tall);
+    const short = target - height;
+    let count = Math.min(room, Math.round(short / this.rowHeight));
+    if (count <= 0 && tall - height >= 1) {
+      count = 1;
+    }
     if (count <= 0) {
       return;
     }
@@ -11245,7 +11321,7 @@ export class GtTable extends HTMLElement {
     // (Their borders, and their pinned cells)
     this.drawBorders();
     const last = fillers[count - 1] as HTMLTableRowElement;
-    const off = this.padHeight - this.bodyHeight();
+    const off = target - this.bodyHeight();
     if (Math.abs(off) > 0.01) {
       last.style.height = `${Math.max(0, short / count + off)}px`;
     }
