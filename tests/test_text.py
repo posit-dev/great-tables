@@ -128,15 +128,70 @@ def test_md_html_valid_link_forms_unchanged():
 def test_md_html_link_with_escaped_char_in_url():
     # An escaped closing parenthesis does not end the destination scan, so the
     # space after it is still encoded and the escape itself is left to the parser
-    assert (
-        Md("[a](http://x.com/a\\)b c)").to_html() == '<a href="http://x.com/a)b%20c">a</a>'
-    )
+    assert Md("[a](http://x.com/a\\)b c)").to_html() == '<a href="http://x.com/a)b%20c">a</a>'
 
 
 def test_md_html_unterminated_link_left_as_text():
     # Without a closing parenthesis there is no destination to encode
     assert Md("[a](b c").to_html() == "[a](b c"
     assert Md("before [a](b c").to_html() == "before [a](b c"
+    # A link after an unterminated one is still encoded
+    assert (
+        Md("[a](b c [d](http://x.com/d e)").to_html()
+        == '[a](b c <a href="http://x.com/d%20e">d</a>'
+    )
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # The title is kept
+        ('[a](http://x.com/a b "t")', '<a href="http://x.com/a%20b" title="t">a</a>'),
+        ("[a](http://x.com/a\tb)", '<a href="http://x.com/a%09b">a</a>'),
+        ("[a](mailto:a b@x.com)", '<a href="mailto:a%20b@x.com">a</a>'),
+        ("[a](/docs/a b.html)", '<a href="/docs/a%20b.html">a</a>'),
+        ("[a](#a b)", '<a href="#a%20b">a</a>'),
+        ("[a](www.x.com/a b)", '<a href="www.x.com/a%20b">a</a>'),
+        (
+            "[a](http://x.com/a b) and [c](http://x.com/c d)",
+            '<a href="http://x.com/a%20b">a</a> and <a href="http://x.com/c%20d">c</a>',
+        ),
+        ("`code` [a](http://x.com/a b)", '<code>code</code> <a href="http://x.com/a%20b">a</a>'),
+        # An escaped backslash doesn't escape the bracket
+        ("\\\\[a](http://x.com/a b)", '\\<a href="http://x.com/a%20b">a</a>'),
+    ],
+)
+def test_md_html_link_dest_with_space_encoded(text: str, expected: str):
+    assert Md(text).to_html() == expected
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("``[a](http://x.com/a b)``", "<code>[a](http://x.com/a b)</code>"),
+        ("~~~\n[a](http://x.com/a b)\n~~~", "<pre><code>[a](http://x.com/a b)\n</code></pre>\n"),
+        ("    [a](http://x.com/a b)", "<pre><code>[a](http://x.com/a b)\n</code></pre>\n"),
+        ("\\[a](http://x.com/a b)", "[a](http://x.com/a b)"),
+        (
+            '<span title="[a](http://x.com/a b)">s</span>',
+            '<span title="[a](http://x.com/a b)">s</span>',
+        ),
+        # Prose in brackets and parentheses isn't a URL
+        ("see [the docs](and more)", "see [the docs](and more)"),
+        # Nor is a destination running over lines
+        ("[a](http://x.com/a\nb)", "[a](http://x.com/a\nb)"),
+    ],
+)
+def test_md_html_link_syntax_left_literal(text: str, expected: str):
+    assert Md(text).to_html() == expected
+
+
+def test_md_latex_link_with_space_in_url():
+    assert (
+        _md_latex("[map](http://x.com/?q=1&spaced attr=True)")
+        == "\\href{http://x.com/?q=1\\&spaced\\%20attr=True}{map}"
+    )
+    assert _md_latex("`[a](http://x.com/a b)`") == "\\texttt{{[}a{]}(http://x.com/a b)}"
 
 
 def test_html_to_latex_strips_tags():
