@@ -29,6 +29,8 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
+import narwhals as nw
+
 from .._gt_data import Boxhead, Stub
 from .._locations import LocBody, LocStub
 from .._tbl_data import (
@@ -75,31 +77,19 @@ class Lazy:
 
     def numbered(self, row: str) -> Any:
         """The frame (a Narwhals LazyFrame), with its rows' numbers (as column `row`)."""
-        frame = _narwhals().from_native(self.frame)
+        frame = nw.from_native(self.frame)
         return frame.with_row_index(row, order_by=None if self.order is None else list(self.order))
 
     def ordered(self) -> Any:
         """The frame (a Narwhals LazyFrame), its rows in their order (as they're numbered)."""
-        frame = _narwhals().from_native(self.frame)
+        frame = nw.from_native(self.frame)
         if self.order is None:
             return frame
         row = _free_name("__gti_row", set(frame.collect_schema().names()))
         return self.numbered(row).sort(row).drop(row)
 
 
-def _narwhals() -> Any:
-    try:
-        import narwhals
-    except ImportError:
-        raise ImportError(
-            "A `GTI` table of a lazy frame needs the narwhals package: "
-            "install it with `pip install narwhals`."
-        ) from None
-    return narwhals
-
-
 def _sortable(dtype: Any) -> bool:
-    nw = _narwhals()
     return not dtype.is_nested() and not isinstance(dtype, (nw.Object, nw.Unknown))
 
 
@@ -109,7 +99,6 @@ def lazy_table(
     """A frame of a LazyFrame's columns, without rows (a DataFrame), for `GTI()` to make a table
     of, and the LazyFrame, with what `GTI()` was given (`init`), and the order of its rows (by the
     columns of `order_by=`, then the rest: see the module's notes)."""
-    nw = _narwhals()
     lf = nw.from_native(frame)
     schema = lf.collect_schema()
     keys = [order_by] if isinstance(order_by, str) else list(order_by or [])
@@ -226,7 +215,6 @@ def few_rows(gti: GTI) -> bool:
 
 def count(gti: GTI) -> int:
     """How many rows a table of a LazyFrame has."""
-    nw = _narwhals()
     lazy = lazy_of(gti)
     assert lazy is not None
     if "count" not in lazy.cache:
@@ -274,7 +262,6 @@ class _PageRows(Stub):
 
 def _texts(dtype: Any) -> bool:
     # Whether a column's values have text (not nested values, objects, bytes, or of no type)
-    nw = _narwhals()
     return not dtype.is_nested() and not isinstance(dtype, (nw.Object, nw.Binary, nw.Unknown))
 
 
@@ -284,7 +271,7 @@ def _polars_text(column: str, dtype: Any) -> Any:
 
     if not _texts(dtype):
         return pl.lit(None, dtype=pl.String)
-    if isinstance(dtype, _narwhals().Duration):
+    if isinstance(dtype, nw.Duration):
         return pl.col(column).dt.to_string()
     return pl.col(column).cast(pl.String)
 
@@ -329,7 +316,6 @@ def _with_texts(frame: Any, schema: Any, texts: dict[str, tuple[str, bool]]) -> 
 
     (An Ibis table of a backend other than DuckDB has its text lowercased, but keeps its accents.)
     """
-    nw = _narwhals()
     native = frame.to_native()
     impl = frame.implementation
     if impl.is_polars():
@@ -386,13 +372,11 @@ class _Rows:
         self.nrows = nrows
 
     def distinct(self, column: str) -> int:
-        nw = _narwhals()
         col = nw.col(column)
         found = self._frame.filter(~col.is_null()).select(col.n_unique()).collect()
         return int(found.item())
 
     def values(self, column: str, type: str) -> list[Any]:
-        nw = _narwhals()
         col = nw.col(column)
         dtype = self._schema[column]
         if type in ("facet", "bool"):
@@ -414,7 +398,6 @@ class _Rows:
         return [_json_value(value) for value in sorted({v for v in found if v is not None})]
 
     def missing(self, column: str) -> list[int]:
-        nw = _narwhals()
         col = nw.col(column)
         missing = col.is_null() | col.is_nan() if self._schema[column].is_float() else col.is_null()
         found = self._frame.filter(missing).select(nw.col(self._row).min()).collect().item()
@@ -426,7 +409,6 @@ class LazyEngine(KernelEngine):
     Narwhals), and the tables of their pages made again from their rows (see `materialize()`)."""
 
     def __init__(self, gti: GTI) -> None:
-        nw = _narwhals()
         lazy = lazy_of(gti)
         assert lazy is not None
         self._gti = gti
@@ -450,7 +432,6 @@ class LazyEngine(KernelEngine):
 
     def _filtered(self, filter: Any, search: str, hidden: list[str]) -> Any:
         # The rows a query's filter and search keep (a Narwhals LazyFrame), in data order
-        nw = _narwhals()
         spec, schema = self.spec, self._schema
         taken = {*schema.names(), self._row}
         added: dict[str, tuple[str, bool]] = {}
@@ -537,7 +518,6 @@ class LazyEngine(KernelEngine):
         return rows
 
     def facet(self, query: Any, column: Any) -> list[list[int]]:
-        nw = _narwhals()
         found = next((f for f in self.spec["filters"] if f["column"] == column), None)
         if found is None:
             raise ValueError(f"The table has no filter on column {column!r}.")
@@ -561,7 +541,6 @@ class LazyEngine(KernelEngine):
 
     def _collect(self, rows: list[int]) -> Any:
         # The rows' data, in their order (a DataFrame, of the backend's)
-        nw = _narwhals()
         frame = self._frame.filter(nw.col(self._row).is_in(rows)).collect()
         places = {row: i for i, row in enumerate(rows)}
         numbers = frame.get_column(self._row).to_list()
@@ -610,7 +589,6 @@ class LazyEngine(KernelEngine):
     def _labels(self, column: str, count: int) -> list[str]:
         # Each value's label: the text of the first cell with it (in the table made again from
         # those rows)
-        nw = _narwhals()
         values = next(f["values"] for f in self.spec["filters"] if f["column"] == column) or []
         indices = {_value_key(value): i for i, value in enumerate(values)}
         firsts = self._frame.group_by(column).agg(nw.col(self._row).min()).collect()
