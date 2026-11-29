@@ -166,10 +166,13 @@ def scrub_html(table_id: str) -> str:
         return render_gti_html(GTI(data, id=table_id).i_pagination(page_size=2), runtime="none")
 
 
-def lines_html(table_id: str, wrap: object = "auto", **pagination) -> str:
+def lines_html(
+    table_id: str, wrap: object = "auto", group_by: str | None = None, **pagination
+) -> str:
     # The first 240 films in competition at Cannes, 8 to a page (30 pages): their titles (the
     # second's made longer than any other's), directors and countries, some long enough to wrap to
-    # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages.
+    # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages;
+    # grouped by a column, if given.
     from great_tables import data
 
     films = data.films.head(240)
@@ -184,10 +187,10 @@ def lines_html(table_id: str, wrap: object = "auto", **pagination) -> str:
             "length": films["run_time"],
         }
     )
-    return render_gti_html(
-        GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination),
-        runtime="none",
-    )
+    gti = GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination)
+    if group_by is not None:
+        gti = gti.i_cols_controls(columns=group_by, groupable=True).i_view(group_by=group_by)
+    return render_gti_html(gti, runtime="none")
 
 
 def display_html(table_id: str, groups_as_column: bool = False, **options) -> str:
@@ -1276,7 +1279,7 @@ def main() -> None:
         ),
         "scrub-many.html": page(scrub_html("s") + "\n" + runtime_src, head=styles),
         # Rows as many lines tall as the data needs (`wrap="auto"`), in a container up to 560px
-        # wide; two lines tall; wrapped freely; and without pages
+        # wide; two lines tall; wrapped freely; without pages; and grouped by year
         **{
             f"lines{suffix}.html": page(
                 '<div style="max-width: 560px">'
@@ -1290,6 +1293,7 @@ def main() -> None:
                 ("-two", {"wrap": 2}),
                 ("-free", {"wrap": True}),
                 ("-unpaged", {"enabled": False}),
+                ("-groups", {"group_by": "year"}),
             ]
         },
         # On one page, in a body that scrolls within 300px, its view kept in the URL

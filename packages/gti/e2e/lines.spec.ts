@@ -3,7 +3,7 @@ import { ready } from "./helpers";
 
 // GTI tables of 240 films, 8 to a page (30 pages), in a container up to 560px wide, stacked below
 // 420px: their rows as many lines tall as all but the tallest 5% of them need (`wrap="auto"`); two
-// lines tall; wrapped freely; and without pages. Each is followed by a paragraph.
+// lines tall; wrapped freely; without pages; and grouped by year. Each is followed by a paragraph.
 
 const el = (page: Page) => page.locator("gt-table");
 const tbody = (page: Page) => el(page).locator("tbody");
@@ -98,6 +98,32 @@ test("has its rows as many lines tall as it's given", async ({ page }) => {
   expect(new Set(heights).size).toBe(1);
   expect(cut).toContain(`1: ${LONG}`);
   expect(await linesShown(title(page, LONG))).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("grouped, has every page as tall, full or not, with a group's heading or two, a search's and another size's too", async ({ page }) => {
+  const errors = await ready(page, "lines-groups.html");
+  const headings = el(page).locator("tbody tr.gt_group_heading_row:not([hidden])");
+  // (The first page, full, has one heading, which a later one has two of)
+  await expect(headings).toHaveCount(1);
+  await expect(tbody(page).locator("tr.gt-i-filler")).toHaveCount(1);
+  const { heights } = await pagesOf(page);
+  expect(heights).toHaveLength(30);
+  expect(new Set(heights).size).toBe(1);
+
+  await el(page).evaluate((node: any) => (node.search = "an"));
+  const found = (await pagesOf(page)).heights;
+  expect(found.length).toBeGreaterThan(1);
+  expect(found.length).toBeLessThan(30);
+  expect(new Set(found)).toEqual(new Set(heights));
+
+  await el(page).evaluate((node: any) => {
+    node.search = "";
+    node.pageSize = 5;
+  });
+  const five = (await pagesOf(page)).heights;
+  expect(five).toHaveLength(48);
+  expect(new Set(five).size).toBe(1);
   expect(errors).toEqual([]);
 });
 

@@ -400,6 +400,13 @@ test.describe("the handle under the rows", () => {
       const { top, bottom } = (tr as HTMLTableRowElement).getBoundingClientRect();
       return { top, bottom };
     });
+  // The last row shown above the grand summary rows (a data row, or one padding the page)
+  const lastRow = (page: Page) =>
+    el(page).evaluate((node) => {
+      const trs = Array.from(node.querySelectorAll<HTMLTableRowElement>("tbody.gt_table_body > tr"));
+      const tr = trs.filter((tr) => tr.getClientRects().length > 0 && tr.querySelector(".gt_grand_summary_row") === null).pop();
+      return (tr as HTMLTableRowElement).getBoundingClientRect().bottom;
+    });
   const count = async (page: Page) => dataRows(await visible(page)).length;
   // A drag from the middle of the handle, `dy` down (or up), in steps
   const drag = async (page: Page, dy: number) => {
@@ -420,7 +427,7 @@ test.describe("the handle under the rows", () => {
     const errors = await ready(page, "bar.html");
     const at = await box(handle(page));
     const foot = (at.top + at.bottom) / 2;
-    expect(foot).toBeCloseTo((await lastData(page)).bottom, 0);
+    expect(foot).toBeCloseTo(await lastRow(page), 0);
     expect(foot).toBeCloseTo((await box(grand(page))).top, 0);
     const table = await box(el(page).locator("table"));
     expect(at.bottom).toBeLessThan(table.bottom);
@@ -447,7 +454,8 @@ test.describe("the handle under the rows", () => {
     // (Following the rows)
     expect((await box(handle(page))).top + 6).toBeCloseTo((await box(grand(page))).top, 0);
 
-    await drag(page, -height * 20);
+    // (Not out of the window: Firefox, as Playwright drives it, doesn't end a drag let go there)
+    await drag(page, -height * 8);
     expect(await count(page)).toBe(1);
     await expect(readout(page)).toHaveText("1/24");
 
