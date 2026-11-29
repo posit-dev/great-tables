@@ -70,7 +70,9 @@ def _md_html(x: str) -> str:
     else:
         processed_text = x
 
-    str_result = markdown_to_html(_encode_space_link_dests(processed_text), unsafe=True)
+    str_result = markdown_to_html(
+        _encode_space_link_dests(processed_text), unsafe=True, extensions=["table"]
+    )
     if str_result is None:  # pragma: no cover
         return processed_text
     return re.sub(r"^<p>|</p>\n$", "", str_result)
