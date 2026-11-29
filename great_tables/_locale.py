@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from csv import DictReader
 from functools import cache
-from typing import TYPE_CHECKING, TypedDict, cast
+from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
 
 from importlib_resources import files
 
@@ -12,9 +12,20 @@ if TYPE_CHECKING:
 DATA_MOD = files("great_tables") / "data"
 
 
-def read_csv(fname: Traversable) -> list[dict[str, str]]:
+T_Row = TypeVar("T_Row")
+
+
+def read_csv(fname: Traversable, row_type: type[T_Row]) -> list[T_Row]:
+    """Read a packaged CSV into rows typed as `row_type`, a TypedDict of `str` fields."""
     with fname.open(encoding="utf8", newline="") as f:
-        return list(DictReader(f))
+        reader = DictReader(f)
+        rows = list(reader)
+
+    # The cast below is only as good as this check that the header has every key of `row_type`
+    missing = set(getattr(row_type, "__required_keys__", ())) - set(reader.fieldnames or ())
+    if missing:
+        raise RuntimeError(f"Internal Error, {fname.name} lacks the columns {sorted(missing)}.")
+    return cast("list[T_Row]", rows)
 
 
 class Locale:
@@ -96,36 +107,34 @@ class FlagsDataDict(TypedDict):
     country_flag: str
 
 
-# Note that all the functions below cast the result hint of read_csv
-# to a more specific dict type, which contains item info.
-# They are cached, so every caller shares the same lists: treat them as read-only.
+# The loaders below are cached, so every caller shares the same lists: treat them as read-only.
 
 
 @cache
 def _get_locales_data() -> list[LocalesDict]:
     fname = DATA_MOD / "x_locales.csv"
 
-    return cast("list[LocalesDict]", read_csv(fname))
+    return read_csv(fname, LocalesDict)
 
 
 @cache
 def _get_default_locales_data() -> list[DefaultLocalesDict]:
     fname = DATA_MOD / "x_default_locales.csv"
-    return cast("list[DefaultLocalesDict]", read_csv(fname))
+    return read_csv(fname, DefaultLocalesDict)
 
 
 @cache
 def _get_currencies_data() -> list[CurrenciesDataDict]:
     fname = DATA_MOD / "x_currencies.csv"
 
-    return cast("list[CurrenciesDataDict]", read_csv(fname))
+    return read_csv(fname, CurrenciesDataDict)
 
 
 @cache
 def _get_flags_data() -> list[FlagsDataDict]:
     fname = DATA_MOD / "x_flags.csv"
 
-    return cast("list[FlagsDataDict]", read_csv(fname))
+    return read_csv(fname, FlagsDataDict)
 
 
 class DurationsDataDict(TypedDict):
@@ -167,4 +176,4 @@ class DurationsDataDict(TypedDict):
 def _get_durations_data() -> list[DurationsDataDict]:
     fname = DATA_MOD / "x_durations.csv"
 
-    return cast("list[DurationsDataDict]", read_csv(fname))
+    return read_csv(fname, DurationsDataDict)
