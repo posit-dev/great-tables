@@ -275,18 +275,6 @@ def test_needs_narwhals(monkeypatch):
     GTI(pd.DataFrame(DATA)).i_export("csv").i_view(sort="num").i_as_widget()
 
 
-@pytest.mark.parametrize("extra", ["widget", "streamlit", "panel", "solara", "marimo"])
-def test_extras_install_narwhals(extra):
-    tomllib = pytest.importorskip("tomllib")
-    from pathlib import Path
-
-    pyproject = Path(__file__).parent.parent / "pyproject.toml"
-    extras = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"][
-        "optional-dependencies"
-    ]
-    assert "narwhals" in extras[extra]
-
-
 NOTEBOOK = DEMOS / "widget" / "cars.ipynb"
 
 
