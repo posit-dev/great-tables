@@ -72,7 +72,9 @@ Perhaps the most complex, this involves new behavior not supported by **Great Ta
 def fmt_threshold(gt: GT, columns: str | list[str], threshold: float) -> GT:
     """Format values to 0 if they are under threshold."""
 
-    def _truncate(val: float) -> str:
+    def _truncate(val: float | None) -> str:
+        if val is None:
+            return ""
         return "0" if val < threshold else str(val)
 
     return gt.fmt(_truncate, columns=columns)

@@ -4,7 +4,7 @@ Set a column format with a formatter function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L145-L217)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L145-L219)
 
 ``` python
 GT.fmt(
@@ -22,7 +22,7 @@ Along with the `columns` and `rows` arguments that provide some precision in tar
 ## Parameters
 
 `fns: FormatFn`  
-A formatting function to apply to the targeted cells.
+A formatting function to apply to the targeted cells. It gets a missing value (`NaN`, `NaT`, `pd.NA`) as `None`.
 
 `columns: SelectExpr = None`  
 The columns to target. Can either be a single column name or a series of column names provided in a list.

@@ -197,7 +197,7 @@ The regex matches any cell starting with `"FAIL"` and replaces the entire conten
 
 ### Matching by Function
 
-The most flexible approach uses a custom function. The function receives a cell value and should return `True` for values that need to be replaced.
+The most flexible approach uses a custom function. The function receives a cell value and should return `True` for values that need to be replaced. A missing value arrives as `None`, so the example below checks for it before comparing.
 
 ``` python
 GT(df, rowname_col="item").sub_values(

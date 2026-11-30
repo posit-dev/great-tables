@@ -33,8 +33,8 @@ The specific value or values that should be replaced with a `replacement` value.
 `pattern: str | None = None`  
 A regex pattern that can target solely those values in character-based columns. If `values` is also supplied, `pattern` will take precedence.
 
-`fn: Callable[…, bool] | None = None`  
-A supplied function that operates on each cell value `x` and should return a boolean indicating whether that value should be replaced. It's called on missing values too (e.g., `None`, `NaN`, `pd.NA`), so it can target them (e.g., `fn=lambda x: x is None`); a value for which `fn` raises a `TypeError` or `ValueError` isn't replaced. If either of `values` or `pattern` is also supplied, `fn` will take precedence.
+`fn: Callable[[Any], bool] | None = None`  
+A supplied function that operates on each cell value `x` and should return a boolean indicating whether that value should be replaced. It gets missing values (`NaN`, `NaT`, `pd.NA`) too, as `None`, so `fn=lambda x: x is None` targets them. A value for which `fn` raises a `TypeError` or `ValueError` isn't replaced. If either of `values` or `pattern` is also supplied, `fn` will take precedence.
 
 `replacement: str | float | None = None`  
 The replacement value for any cell values matched by either `values`, `pattern`, or `fn`. Must be a string or numeric value.

@@ -4,7 +4,7 @@ Specify that a style value should be fetched from a column in the data.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L23-L80)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L23-L81)
 
 ``` python
 from_column(
@@ -23,7 +23,7 @@ A column name in the data containing the styling information.
 A single value to replace any NA values in the column (currently not supported).
 
 `fn: Callable[[Any], Any] | None = None`  
-A callable applied to transform each value extracted from `column=`.
+A callable applied to transform each value extracted from `column=`. In [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style), it gets a missing value (`NaN`, `NaT`, `pd.NA`) as `None`.
 
 ## Examples
 
