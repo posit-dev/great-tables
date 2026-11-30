@@ -1588,6 +1588,10 @@ def test_query_code_of_matches_clauses():
     )
 
 
+@pytest.mark.skipif(
+    older_than("narwhals", "2.25.0") and older_than("pandas", "3.0.0"),
+    reason="narwhals < 2.25 negates a pandas 2 object mask holding None as -1/-2, not booleans",
+)
 @pytest.mark.parametrize("pattern", ["^[a-c]$", "(?i)^[B-D]", "x|y$", "(?i)^X$", "[^x]"])
 def test_query_code_of_matches_clauses_keeps_the_rows_of_the_view(pattern: str):
     # (Of columns of strings, whose values are the text the table shows, a missing value none)

@@ -46,7 +46,7 @@ dependencies = [
     "typing_extensions>=3.10.0.0",
     "Babel>=2.13.1",
     "importlib-resources",
-    "narwhals>=2.25",
+    "narwhals>=2.11",
 ]
 requires-python = ">=3.10"
 

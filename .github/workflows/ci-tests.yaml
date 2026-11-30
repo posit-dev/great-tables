@@ -84,7 +84,7 @@ jobs:
     strategy:
       matrix:
         # The narwhals floor, and the newest narwhals, which is what users get on old backends
-        narwhals: ["narwhals==2.25.0", "narwhals"]
+        narwhals: ["narwhals==2.11.0", "narwhals"]
       fail-fast: false
     steps:
       - uses: actions/checkout@v5

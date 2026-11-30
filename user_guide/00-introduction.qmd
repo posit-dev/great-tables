@@ -44,12 +44,13 @@ DataFrame libraries themselves. These are the oldest versions it supports:
 
 | Library  | Minimum version |
 |----------|-----------------|
-| Narwhals | 2.25.0          |
+| Narwhals | 2.11.0          |
 | Pandas   | 2.1.0           |
 | Polars   | 0.20.31         |
 | PyArrow  | 14.0.0          |
 
-An interactive table (`GTI`) of a Polars LazyFrame needs Polars 1.20.
+An interactive table (`GTI`) of a Polars LazyFrame needs Polars 1.20. With Pandas 2, the
+Narwhals code that an interactive table exports for a negated text filter needs Narwhals 2.25.
 
 ## A Basic Table using **Great Tables**
 
