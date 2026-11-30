@@ -43,7 +43,7 @@ then you've basked in this beautiful example from our Paris [](`~great_tables.da
 # | code-fold: true
 from great_tables import GT
 from great_tables.data import metro
-from importlib_resources import files
+from importlib.resources import files
 
 img_paths = files("great_tables") / "data/metro_images"
 
