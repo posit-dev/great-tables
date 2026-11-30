@@ -4,7 +4,7 @@ Format Markdown text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6265-L6330)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6257-L6322)
 
 ``` python
 GT.fmt_markdown(
