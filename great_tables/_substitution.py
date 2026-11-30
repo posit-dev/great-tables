@@ -417,7 +417,7 @@ def sub_values(
     rows: RowSelectExpr = None,
     values: list[Any] | Any | None = None,
     pattern: str | None = None,
-    fn: Callable[..., bool] | None = None,
+    fn: Callable[[Any], bool] | None = None,
     replacement: str | float | None = None,
 ) -> GTSelf:
     """
@@ -446,10 +446,10 @@ def sub_values(
         is also supplied, `pattern` will take precedence.
     fn
         A supplied function that operates on each cell value `x` and should return a boolean
-        indicating whether that value should be replaced. It's called on missing values too (e.g.,
-        `None`, `NaN`, `pd.NA`), so it can target them (e.g., `fn=lambda x: x is None`); a value for
-        which `fn` raises a `TypeError` or `ValueError` isn't replaced. If either of `values` or
-        `pattern` is also supplied, `fn` will take precedence.
+        indicating whether that value should be replaced. It gets missing values (`NaN`, `NaT`,
+        `pd.NA`) too, as `None`, so `fn=lambda x: x is None` targets them. A value for which `fn`
+        raises a `TypeError` or `ValueError` isn't replaced. If either of `values` or `pattern` is
+        also supplied, `fn` will take precedence.
     replacement
         The replacement value for any cell values matched by either `values`, `pattern`, or `fn`.
         Must be a string or numeric value.
@@ -650,7 +650,7 @@ class SubValues(Substitution):
     dispatch_frame: DataFrameLike
     values: list[Any] | Any | None
     pattern: str | None
-    fn: Callable[..., bool] | None
+    fn: Callable[[Any], bool] | None
     replacement: str | int | float
 
     def substitute(self, x: Any, context: str) -> str | FormatterSkipElement:
@@ -660,11 +660,10 @@ class SubValues(Substitution):
         return FormatterSkipElement()
 
     def _is_match(self, x: Any) -> bool:
-        # Priority: fn > pattern > values. `fn` is called on every value, missing values (`None`,
-        # `NaN`, `pd.NA`, `NaT`) included, as in R gt, so it can target them
+        # Priority: fn > pattern > values. As in R gt, `fn` also gets missing values (as None)
         if self.fn is not None:
             try:
-                result = self.fn(x)
+                result = self.fn(None if is_na(self.dispatch_frame, x) else x)
                 return bool(result)
             except (TypeError, ValueError):
                 return False

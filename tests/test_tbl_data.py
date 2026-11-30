@@ -1054,15 +1054,20 @@ def test_values_handed_to_user_callables(
 
     result: dict[str, dict[str, list[str]]] = {
         "fmt": {},
+        "sub_values": {},
         "data_color": {},
         "text_transform": {},
     }
     for col in data:
         fmt_args: list[Any] = []
+        sub_values_args: list[Any] = []
         color_args: list[Any] = []
         text_args: list[Any] = []
 
         gt.fmt(_recorder(fmt_args, lambda x: ""), columns=col).as_raw_html()
+        gt.sub_values(
+            columns=col, fn=_recorder(sub_values_args, lambda x: False), replacement=""
+        ).as_raw_html()
         gt.data_color(
             columns=col, fn=_recorder(color_args, lambda xs: [None] * len(xs))
         ).as_raw_html()
@@ -1073,6 +1078,7 @@ def test_values_handed_to_user_callables(
         assert type(column_values) is list
 
         result["fmt"][col] = [_describe(value) for value in fmt_args]
+        result["sub_values"][col] = [_describe(value) for value in sub_values_args]
         result["data_color"][col] = [_describe(value) for value in column_values]
         # `text_transform()` gets the rendered text of non-missing cells
         result["text_transform"][col] = [_describe(arg) for arg in text_args]

@@ -1591,6 +1591,28 @@
         'NoneType: None',
       ]),
     }),
+    'sub_values': dict({
+      'datetime': list([
+        'Timestamp: 2024-01-01 12:30:00',
+        'NoneType: None',
+      ]),
+      'float': list([
+        'np.float64: 1.5',
+        'NoneType: None',
+      ]),
+      'float_nan': list([
+        'np.float64: 1.5',
+        'NoneType: None',
+      ]),
+      'int': list([
+        'np.float64: 1.0',
+        'NoneType: None',
+      ]),
+      'str': list([
+        'str: a',
+        'NoneType: None',
+      ]),
+    }),
     'text_transform': dict({
       'datetime': list([
         'str: 2024-01-01 12:30:00',
@@ -1635,6 +1657,28 @@
       ]),
     }),
     'fmt': dict({
+      'datetime': list([
+        'Timestamp: 2024-01-01 12:30:00',
+        'NoneType: None',
+      ]),
+      'float': list([
+        'np.float64: 1.5',
+        'NoneType: None',
+      ]),
+      'float_nan': list([
+        'np.float64: 1.5',
+        'NoneType: None',
+      ]),
+      'int': list([
+        'np.int64: 1',
+        'NoneType: None',
+      ]),
+      'str': list([
+        'str: a',
+        'NoneType: None',
+      ]),
+    }),
+    'sub_values': dict({
       'datetime': list([
         'Timestamp: 2024-01-01 12:30:00',
         'NoneType: None',
@@ -1721,6 +1765,28 @@
         'NoneType: None',
       ]),
     }),
+    'sub_values': dict({
+      'datetime': list([
+        'Timestamp: 2024-01-01 12:30:00',
+        'NoneType: None',
+      ]),
+      'float': list([
+        'float: 1.5',
+        'NoneType: None',
+      ]),
+      'float_nan': list([
+        'float: 1.5',
+        'NoneType: None',
+      ]),
+      'int': list([
+        'int: 1',
+        'NoneType: None',
+      ]),
+      'str': list([
+        'str: a',
+        'NoneType: None',
+      ]),
+    }),
     'text_transform': dict({
       'datetime': list([
         'str: 2024-01-01 12:30:00',
@@ -1786,6 +1852,28 @@
         'NoneType: None',
       ]),
     }),
+    'sub_values': dict({
+      'datetime': list([
+        'datetime: 2024-01-01 12:30:00',
+        'NoneType: None',
+      ]),
+      'float': list([
+        'float: 1.5',
+        'NoneType: None',
+      ]),
+      'float_nan': list([
+        'float: 1.5',
+        'NoneType: None',
+      ]),
+      'int': list([
+        'int: 1',
+        'NoneType: None',
+      ]),
+      'str': list([
+        'str: a',
+        'NoneType: None',
+      ]),
+    }),
     'text_transform': dict({
       'datetime': list([
         'str: 2024-01-01 12:30:00',
@@ -1830,6 +1918,28 @@
       ]),
     }),
     'fmt': dict({
+      'datetime': list([
+        'datetime: 2024-01-01 12:30:00',
+        'NoneType: None',
+      ]),
+      'float': list([
+        'float: 1.5',
+        'NoneType: None',
+      ]),
+      'float_nan': list([
+        'float: 1.5',
+        'NoneType: None',
+      ]),
+      'int': list([
+        'int: 1',
+        'NoneType: None',
+      ]),
+      'str': list([
+        'str: a',
+        'NoneType: None',
+      ]),
+    }),
+    'sub_values': dict({
       'datetime': list([
         'datetime: 2024-01-01 12:30:00',
         'NoneType: None',
