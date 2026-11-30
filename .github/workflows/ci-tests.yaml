@@ -125,11 +125,33 @@ jobs:
         run: |
           pytest --no-cov
 
+  test-narwhals-floor:
+    # The narwhals floor on current backends, with DuckDB and Ibis (test-min-versions' old Polars
+    # skips the tests of GTI's lazy tables); keep in sync with test-min-versions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+          activate-environment: true
+      - name: Install dependencies
+        run: |
+          # (Narwhals < 2.18 calls DuckDB 2's deprecated `fetch_arrow_table()`, which
+          # test_gti_lazy.py's engines() raises on)
+          uv pip install -e '.[all]' 'narwhals==2.11.0' 'duckdb<2'
+      - name: pytest unit tests
+        run: |
+          pytest --no-cov
+
   release-pypi:
     name: "Release to pypi"
     runs-on: ubuntu-latest
     environment: deploy-pypi
-    needs: [build, test-pandas, test-min-versions, test-polars-old]
+    needs: [build, test-pandas, test-min-versions, test-polars-old, test-narwhals-floor]
     if: github.event_name == 'release'
     steps:
       - uses: actions/checkout@v5
