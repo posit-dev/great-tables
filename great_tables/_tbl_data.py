@@ -900,12 +900,7 @@ def _(data: PlDataFrame, group_key: str) -> dict[Any, list[int]]:
     # TODO: should ensure row count name isn't already in data
     import polars as pl
 
-    # polars 0.20.4 renamed with_row_count to with_row_index
-    meth_row_number = getattr(data, "with_row_index", None)
-    if not meth_row_number:  # pragma: no cover
-        meth_row_number = data.with_row_count
-
-    groups = meth_row_number("__row_count__").group_by(group_key).agg(pl.col("__row_count__"))
+    groups = data.with_row_index("__row_count__").group_by(group_key).agg(pl.col("__row_count__"))
 
     res = dict(zip(groups[group_key].to_list(), groups["__row_count__"].to_list()))
     return res
@@ -985,14 +980,10 @@ def _(
     expr: list[str] | PlSelectExpr | Callable[[str], bool],
     strict: bool = True,
 ) -> _NamePos:
-    import polars as pl
     import polars.selectors as cs
     from polars import Expr
 
     from ._utils import OrderedSet
-
-    pl_version = _re_version(pl.__version__)
-    expand_opts = {"strict": False} if pl_version >= (0, 20, 30) else {}
 
     if isinstance(expr, (str, int)):
         expr = [expr]
@@ -1007,7 +998,7 @@ def _(
         ]
 
         # validate all entries ----
-        _validate_selector_list(all_selectors, **expand_opts)
+        _validate_selector_list(all_selectors)
 
         # this should be equivalent to reducing selectors using an "or" operator,
         # which isn't possible when there are selectors mixed with expressions
@@ -1015,10 +1006,10 @@ def _(
         final_columns = OrderedSet(
             col_name
             for sel in all_selectors
-            for col_name in cs.expand_selector(data, sel, **expand_opts)
+            for col_name in cs.expand_selector(data, sel, strict=False)
         ).as_list()
     elif isinstance(expr, (PlSelectExpr, Expr)):
-        final_columns = cs.expand_selector(data, expr, **expand_opts)
+        final_columns = cs.expand_selector(data, expr, strict=False)
     elif callable(expr):
         final_columns = [col for col in data.columns if expr(col)]
     else:
@@ -1044,18 +1035,12 @@ def _(data: PyArrowTable, expr: list[str] | PlSelectExpr, strict: bool = True) -
     raise NotImplementedError(f"Unsupported selection expr: {expr}")  # pragma: no cover
 
 
-def _validate_selector_list(selectors: list, strict=True):
+def _validate_selector_list(selectors: list) -> None:
     from polars import Expr
     from polars.selectors import is_selector
 
     for ii, sel in enumerate(selectors):
-        if isinstance(sel, Expr):
-            if strict:
-                raise TypeError(
-                    f"Expected a list of selectors, but entry {ii} is a polars Expr, which is only "
-                    "supported for polars versions >= 0.20.30."
-                )
-        elif not is_selector(sel):
+        if not isinstance(sel, Expr) and not is_selector(sel):
             raise TypeError(f"Expected a list of selectors, but entry {ii} is type: {type(sel)}.")
 
 
@@ -1094,28 +1079,22 @@ def _eval_select_from_list(columns: list[str], expr: list[str | int]) -> list[tu
 @singledispatch
 def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
     """Return a DataFrame with the same shape, but all nan string columns"""
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+    import narwhals.stable.v2 as nw
+
+    # Replacing columns, rather than casting them, works for any dtype (old polars can't cast
+    # Object or Struct columns to strings)
+    frame = nw.from_native(df, eager_only=True)
+    return frame.with_columns(
+        nw.lit(None, nw.String).alias(col) for col in frame.columns
+    ).to_native()
 
 
 @create_empty_frame.register
 def _(df: PdDataFrame):
     import pandas as pd
 
+    # Keeps the index, and the "string" dtype (pd.NA as missing value) whatever the pandas version
     return pd.DataFrame(pd.NA, index=df.index, columns=df.columns, dtype="string")
-
-
-@create_empty_frame.register
-def _(df: PlDataFrame):
-    import polars as pl
-
-    return df.clear(len(df)).cast(pl.Utf8)
-
-
-@create_empty_frame.register
-def _(df: PyArrowTable):
-    import pyarrow as pa
-
-    return pa.table({col: pa.nulls(df.num_rows, type=pa.string()) for col in df.column_names})
 
 
 @singledispatch

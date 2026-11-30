@@ -27,7 +27,7 @@ from great_tables._gti._render import (
 )
 from great_tables._render_checks import RenderWarning
 from great_tables._tbl_data import _get_column_kind, _get_column_ranks
-from tests.utils import cast_to_categorical
+from tests.utils import cast_to_categorical, older_than
 
 
 def spec_of(gt: GT) -> dict:
@@ -666,6 +666,8 @@ def test_ranks_ordered_categorical(frame_constructor):
 
 
 def test_ranks_unordered_categorical(frame_constructor):
+    if frame_constructor.__name__.startswith("polars_") and older_than("polars", "1.32.0"):
+        pytest.skip("polars < 1.32 sorts unordered categoricals by their physical order")
     ranks = ranks_of(frame_constructor, ["lo", "hi", None, "mid", "hi"], ordered=False)
 
     if is_pandas(frame_constructor):
@@ -1298,3 +1300,18 @@ def test_rows_past_the_first_page_written_beside_the_page(
 def test_i_scale_rows_rejects_other_values():
     with pytest.raises(ValueError, match='`rows=` must be "inline" or "asset"'):
         GTI(DF).i_scale(rows="file")  # type: ignore[arg-type]
+
+
+def test_polars_lazyframe_needs_polars_1_20(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(pl, "__version__", "1.19.0")
+    with pytest.raises(ImportError, match="needs Polars 1.20 or later, not 1.19.0"):
+        GTI(pl.DataFrame({"x": [1]}).lazy())
+
+
+def test_polars_lazyframe_order_by_needs_polars_1_30(monkeypatch: pytest.MonkeyPatch):
+    lf = pl.DataFrame({"x": [1]}).lazy()
+    monkeypatch.setattr(pl, "__version__", "1.29.0")
+    with pytest.raises(ImportError, match="`order_by=` .* needs Polars 1.30 or later, not 1.29.0"):
+        GTI(lf, order_by="x")
+    # (Without `order_by=`, Polars 1.20 does)
+    GTI(lf)

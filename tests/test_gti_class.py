@@ -22,6 +22,7 @@ from great_tables._gti._render import (
 )
 from great_tables._gti._spec import FACET_MAX_VALUES
 from great_tables.gti import _data_kind
+from tests.utils import older_than
 
 DF = pd.DataFrame({"id": [f"r{i}" for i in range(6)], "y": [10, 20, 30, 40, 50, 60]})
 
@@ -486,7 +487,11 @@ def test_i_display_parts():
     "make, kind",
     [
         (lambda: pl.DataFrame({"x": [1]}), "Polars DataFrame"),
-        (lambda: pl.LazyFrame({"x": [1]}), "Polars LazyFrame"),
+        pytest.param(
+            lambda: pl.LazyFrame({"x": [1]}),
+            "Polars LazyFrame",
+            marks=pytest.mark.skipif(older_than("polars", "1.20.0"), reason="needs Polars 1.20"),
+        ),
         (lambda: pd.DataFrame({"x": [1]}), "Pandas DataFrame"),
         (lambda: pa.table({"x": [1]}), "PyArrow Table"),
     ],
@@ -503,6 +508,7 @@ def test_data_kind_of_something_else_is_none():
     assert _data_kind([1, 2]) is None and _data_kind(None) is None
 
 
+@pytest.mark.skipif(older_than("polars", "1.20.0"), reason="a LazyFrame needs Polars 1.20")
 def test_row_start_is_the_datas_own():
     # (A DataFrame's rows from 0, as its index has them, and a database's from 1)
     assert spec_of(GTI(DF).i_inspect())["display"]["row_start"] == 0

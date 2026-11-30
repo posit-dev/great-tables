@@ -29,6 +29,8 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
+import narwhals.stable.v2 as nw
+
 from .._gt_data import Boxhead, Stub
 from .._locations import LocBody, LocStub
 from .._tbl_data import (
@@ -45,6 +47,11 @@ from ._render import MAX_ROWS, _build
 from ._spec import _json_value, build_spec
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Mapping
+
+    import narwhals.stable.v2.typing as nwt
+    import polars as pl
+
     from .._gt_data import GroupRowInfo, GTData
     from ..gt import GT
     from ..gti import GTI
@@ -57,7 +64,7 @@ class Lazy:
     """A table's LazyFrame, how `GTI()` was called with it (`init`), and the calls of the methods
     that made the table since (each one's name, and its arguments)."""
 
-    frame: Any
+    frame: nwt.IntoLazyFrame
     init: dict[str, Any]
     # (The table's columns as `GTI()` makes them, aligned by all of the rows)
     boxhead: Boxhead
@@ -73,44 +80,49 @@ class Lazy:
         cache = {"count": self.cache["count"]} if "count" in self.cache else {}
         return Lazy(self.frame, self.init, self.boxhead, self.order, calls, cache)
 
-    def numbered(self, row: str) -> Any:
+    def numbered(self, row: str) -> nw.LazyFrame[Any]:
         """The frame (a Narwhals LazyFrame), with its rows' numbers (as column `row`)."""
-        frame = _narwhals().from_native(self.frame)
-        return frame.with_row_index(row, order_by=None if self.order is None else list(self.order))
+        frame = nw.from_native(self.frame)
+        # (`order=None` is only a Polars LazyFrame's, which Narwhals numbers in its own order)
+        order_by = None if self.order is None else list(self.order)
+        return frame.with_row_index(row, order_by=order_by)  # pyright: ignore[reportArgumentType]
 
-    def ordered(self) -> Any:
+    def ordered(self) -> nw.LazyFrame[Any]:
         """The frame (a Narwhals LazyFrame), its rows in their order (as they're numbered)."""
-        frame = _narwhals().from_native(self.frame)
+        frame = nw.from_native(self.frame)
         if self.order is None:
             return frame
         row = _free_name("__gti_row", set(frame.collect_schema().names()))
         return self.numbered(row).sort(row).drop(row)
 
 
-def _narwhals() -> Any:
-    try:
-        import narwhals
-    except ImportError:
-        raise ImportError(
-            "A `GTI` table of a lazy frame needs the narwhals package: "
-            "install it with `pip install narwhals`."
-        ) from None
-    return narwhals
-
-
-def _sortable(dtype: Any) -> bool:
-    nw = _narwhals()
+def _sortable(dtype: nw.dtypes.DType) -> bool:
     return not dtype.is_nested() and not isinstance(dtype, (nw.Object, nw.Unknown))
 
 
 def lazy_table(
-    frame: Any, init: dict[str, Any], order_by: str | list[str] | None = None
-) -> tuple[Any, Lazy]:
+    frame: nwt.IntoLazyFrame, init: dict[str, Any], order_by: str | list[str] | None = None
+) -> tuple[nwt.IntoDataFrame, Lazy]:
     """A frame of a LazyFrame's columns, without rows (a DataFrame), for `GTI()` to make a table
     of, and the LazyFrame, with what `GTI()` was given (`init`), and the order of its rows (by the
     columns of `order_by=`, then the rest: see the module's notes)."""
-    nw = _narwhals()
     lf = nw.from_native(frame)
+    if lf.implementation.is_polars():
+        import polars as pl
+
+        from .._tbl_data import _re_version
+
+        # (For `str.normalize()`, which the search folds text with)
+        if _re_version(pl.__version__) < (1, 20, 0):
+            raise ImportError(
+                f"A `GTI` table of a Polars LazyFrame needs Polars 1.20 or later, not {pl.__version__}."
+            )
+        # (For `over(order_by=)`, which Narwhals numbers the rows with)
+        if order_by and _re_version(pl.__version__) < (1, 30, 0):
+            raise ImportError(
+                "`order_by=` of a `GTI` table of a Polars LazyFrame needs Polars 1.30 or later, "
+                f"not {pl.__version__}."
+            )
     schema = lf.collect_schema()
     keys = [order_by] if isinstance(order_by, str) else list(order_by or [])
     unknown = [key for key in keys if key not in schema]
@@ -198,7 +210,7 @@ def template(gti: GTI) -> GTI:
     return gti._replace(_lazy=None)
 
 
-def materialize(gti: GTI, frame: Any) -> GTI:
+def materialize(gti: GTI, frame: nwt.IntoDataFrame) -> GTI:
     """A table of a LazyFrame, made again from some of its rows (a DataFrame, of its columns)."""
     from ..gti import GTI
 
@@ -226,7 +238,6 @@ def few_rows(gti: GTI) -> bool:
 
 def count(gti: GTI) -> int:
     """How many rows a table of a LazyFrame has."""
-    nw = _narwhals()
     lazy = lazy_of(gti)
     assert lazy is not None
     if "count" not in lazy.cache:
@@ -272,24 +283,23 @@ class _PageRows(Stub):
         return self._numbers[index] + 1
 
 
-def _texts(dtype: Any) -> bool:
+def _texts(dtype: nw.dtypes.DType) -> bool:
     # Whether a column's values have text (not nested values, objects, bytes, or of no type)
-    nw = _narwhals()
     return not dtype.is_nested() and not isinstance(dtype, (nw.Object, nw.Binary, nw.Unknown))
 
 
-def _polars_text(column: str, dtype: Any) -> Any:
+def _polars_text(column: str, dtype: nw.dtypes.DType) -> pl.Expr:
     # A column's values (of Narwhals' `dtype`), as text, as Polars has them
     import polars as pl
 
     if not _texts(dtype):
         return pl.lit(None, dtype=pl.String)
-    if isinstance(dtype, _narwhals().Duration):
+    if isinstance(dtype, nw.Duration):
         return pl.col(column).dt.to_string()
     return pl.col(column).cast(pl.String)
 
 
-def _polars_folded(text: Any) -> Any:
+def _polars_folded(text: pl.Expr) -> pl.Expr:
     # Text folded, as `fold()` folds it: decomposed, without combining marks, lowercased (a
     # character at a time, so a capital sigma is a sigma, which Polars makes final at a word's end)
     text = text.str.normalize("NFD").str.replace_all(r"\p{M}", "")
@@ -310,7 +320,7 @@ def _ibis_folds(table: Any) -> bool:
         return False
 
 
-def refolder(frame: Any) -> Any:
+def refolder(frame: nw.LazyFrame[Any]) -> Callable[[str], str]:
     """How text folded by `fold()` is folded as a LazyFrame's backend folds its columns' text (see
     `_with_texts()`): DuckDB's `strip_accents()` composes what it leaves, as NFC does."""
     import unicodedata
@@ -322,14 +332,17 @@ def refolder(frame: Any) -> Any:
     return lambda text: unicodedata.normalize("NFC", text)
 
 
-def _with_texts(frame: Any, schema: Any, texts: dict[str, tuple[str, bool]]) -> Any:
+def _with_texts(
+    frame: nw.LazyFrame[Any],
+    schema: Mapping[str, nw.dtypes.DType],
+    texts: dict[str, tuple[str, bool]],
+) -> nw.LazyFrame[Any]:
     """A LazyFrame (Narwhals') with columns of other columns' values as text, folded or not
     (`texts`: each new column's data column, and whether it's folded): made with each backend's
     own expressions, as Narwhals has none for folding text, nor for a Polars duration's text.
 
     (An Ibis table of a backend other than DuckDB has its text lowercased, but keeps its accents.)
     """
-    nw = _narwhals()
     native = frame.to_native()
     impl = frame.implementation
     if impl.is_polars():
@@ -379,20 +392,20 @@ def _strip_accents(text: Any) -> Any:
 class _Rows:
     """What a table's filters need of the rows of its LazyFrame (see `FilterRows`)."""
 
-    def __init__(self, frame: Any, row: str, nrows: int, schema: Any):
+    def __init__(
+        self, frame: nw.LazyFrame[Any], row: str, nrows: int, schema: Mapping[str, nw.dtypes.DType]
+    ):
         self._frame = frame
         self._row = row
         self._schema = schema
         self.nrows = nrows
 
     def distinct(self, column: str) -> int:
-        nw = _narwhals()
         col = nw.col(column)
         found = self._frame.filter(~col.is_null()).select(col.n_unique()).collect()
         return int(found.item())
 
     def values(self, column: str, type: str) -> list[Any]:
-        nw = _narwhals()
         col = nw.col(column)
         dtype = self._schema[column]
         if type in ("facet", "bool"):
@@ -414,7 +427,6 @@ class _Rows:
         return [_json_value(value) for value in sorted({v for v in found if v is not None})]
 
     def missing(self, column: str) -> list[int]:
-        nw = _narwhals()
         col = nw.col(column)
         missing = col.is_null() | col.is_nan() if self._schema[column].is_float() else col.is_null()
         found = self._frame.filter(missing).select(nw.col(self._row).min()).collect().item()
@@ -426,7 +438,6 @@ class LazyEngine(KernelEngine):
     Narwhals), and the tables of their pages made again from their rows (see `materialize()`)."""
 
     def __init__(self, gti: GTI) -> None:
-        nw = _narwhals()
         lazy = lazy_of(gti)
         assert lazy is not None
         self._gti = gti
@@ -448,9 +459,8 @@ class LazyEngine(KernelEngine):
     # -----
     # Finding rows
 
-    def _filtered(self, filter: Any, search: str, hidden: list[str]) -> Any:
+    def _filtered(self, filter: Any, search: str, hidden: list[str]) -> nw.LazyFrame[Any]:
         # The rows a query's filter and search keep (a Narwhals LazyFrame), in data order
-        nw = _narwhals()
         spec, schema = self.spec, self._schema
         taken = {*schema.names(), self._row}
         added: dict[str, tuple[str, bool]] = {}
@@ -496,8 +506,15 @@ class LazyEngine(KernelEngine):
                 }
             )
         predicates = filter_exprs(filter, spec, schema, folded, matched, refold=self._refold)
+        kept: list[str] = []
         if predicates:
-            frame = frame.filter(*predicates)
+            # (As columns first: DuckDB can't filter on a window function, like a top-n's rank,
+            # which Narwhals < 2.16 puts in its `WHERE`)
+            for _ in predicates:
+                kept.append(_free_name("__gti_kept", taken))
+                taken.add(kept[-1])
+            frame = frame.with_columns(**dict(zip(kept, predicates)))
+            frame = frame.filter(*[nw.col(name) for name in kept])
         for term in terms:
             found = [
                 nw.col(name).str.contains(term, literal=True).fill_null(False) for name in searched
@@ -505,7 +522,7 @@ class LazyEngine(KernelEngine):
             frame = frame.filter(
                 nw.any_horizontal(*found, ignore_nulls=False) if found else nw.lit(False)
             )
-        dropped = [*added, *patterns]
+        dropped = [*added, *patterns, *kept]
         return frame.drop(dropped) if dropped else frame
 
     def find(self, query: Any, sort: bool = True) -> list[int]:
@@ -537,7 +554,6 @@ class LazyEngine(KernelEngine):
         return rows
 
     def facet(self, query: Any, column: Any) -> list[list[int]]:
-        nw = _narwhals()
         found = next((f for f in self.spec["filters"] if f["column"] == column), None)
         if found is None:
             raise ValueError(f"The table has no filter on column {column!r}.")
@@ -555,13 +571,12 @@ class LazyEngine(KernelEngine):
             counts[key] += n
         return [[key, n] for key, n in counts.items()]
 
-    def data(self, rows: list[int]) -> Any:
+    def data(self, rows: list[int]) -> nwt.IntoDataFrame:
         """The data of the rows, in their order (a DataFrame, of the backend's)."""
         return self._collect(rows)
 
-    def _collect(self, rows: list[int]) -> Any:
+    def _collect(self, rows: list[int]) -> nwt.IntoDataFrame:
         # The rows' data, in their order (a DataFrame, of the backend's)
-        nw = _narwhals()
         frame = self._frame.filter(nw.col(self._row).is_in(rows)).collect()
         places = {row: i for i, row in enumerate(rows)}
         numbers = frame.get_column(self._row).to_list()
@@ -610,7 +625,6 @@ class LazyEngine(KernelEngine):
     def _labels(self, column: str, count: int) -> list[str]:
         # Each value's label: the text of the first cell with it (in the table made again from
         # those rows)
-        nw = _narwhals()
         values = next(f["values"] for f in self.spec["filters"] if f["column"] == column) or []
         indices = {_value_key(value): i for i, value in enumerate(values)}
         firsts = self._frame.group_by(column).agg(nw.col(self._row).min()).collect()

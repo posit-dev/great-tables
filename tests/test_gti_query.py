@@ -42,8 +42,8 @@ from great_tables._gti._query import (
 )
 from great_tables._gti._render import render_gti_html, render_parts
 from great_tables._tbl_data import _get_column_kind
+from tests.utils import older_than
 
-nw = pytest.importorskip("narwhals")
 pl = pytest.importorskip("polars")
 pa = pytest.importorskip("pyarrow")
 hypothesis = pytest.importorskip("hypothesis")
@@ -1588,6 +1588,10 @@ def test_query_code_of_matches_clauses():
     )
 
 
+@pytest.mark.skipif(
+    older_than("narwhals", "2.25.0") and older_than("pandas", "3.0.0"),
+    reason="narwhals < 2.25 negates a pandas 2 object mask holding None as -1/-2, not booleans",
+)
 @pytest.mark.parametrize("pattern", ["^[a-c]$", "(?i)^[B-D]", "x|y$", "(?i)^X$", "[^x]"])
 def test_query_code_of_matches_clauses_keeps_the_rows_of_the_view(pattern: str):
     # (Of columns of strings, whose values are the text the table shows, a missing value none)
@@ -2379,7 +2383,14 @@ def test_random_views(engine: Callable[[GT], dict], backend: str, data: Any):
 # without row groups, which the code doesn't keep rows within)
 
 CODE_BACKENDS = [
-    ("polars", "polars"),
+    pytest.param(
+        "polars",
+        "polars",
+        marks=pytest.mark.skipif(
+            older_than("polars", "1.38.0"),
+            reason="polars < 1.38 reverses tied nulls in a descending sort with maintain_order",
+        ),
+    ),
     ("pandas", "pandas"),
     ("narwhals", "pandas"),
     ("narwhals", "polars"),

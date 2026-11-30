@@ -142,7 +142,7 @@ class GTI(GT):
         For a lazy frame, the columns its rows are in the order of (and numbered by): the rows sort
         by them first, then by the frame's other columns (see above). A column of unique values
         (an ID) is best, which leaves them nothing to sort. Not for a DataFrame (which can be
-        sorted first, for the table).
+        sorted first, for the table). For a Polars LazyFrame, it needs Polars 1.30.
 
     Returns
     -------
@@ -1763,8 +1763,7 @@ class GTI(GT):
         data, at first). The code works on the data's values, so it leaves out the search, and
         a `contains` or `matches` match is of a column's values as text (not of the text the
         table shows; and `contains` ignores case, but not accents); it doesn't keep rows within
-        their row groups. (It needs the [Narwhals](https://narwhals-dev.github.io/narwhals/)
-        package, to know the data's types: `pip install narwhals`.)
+        their row groups.
 
         Parameters
         ----------
@@ -1812,11 +1811,6 @@ class GTI(GT):
                 )
             if fmt not in chosen:
                 chosen.append(fmt)
-        if "code" in chosen:
-            from ._gti._query import require_narwhals
-
-            require_narwhals('The "code" export (`i_export("code")`)')
-
         if filename is None:
             filename = Settings().export_filename
         if not isinstance(filename, str):

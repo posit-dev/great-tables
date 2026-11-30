@@ -25,6 +25,10 @@ from great_tables._gti._lazy import LazyEngine, collected, lazy_of
 from great_tables._gti._query import query_code, view_rows
 from great_tables._gti._render import GTIEngineWarning, GTISizeWarning
 from great_tables._gti._state import check_query_value
+from tests.utils import older_than
+
+# (A GTI table of a Polars LazyFrame needs Polars 1.20, for `str.normalize()`)
+pytestmark = pytest.mark.skipif(older_than("polars", "1.20.0"), reason="needs Polars 1.20")
 
 DATA = {
     "char": ["apricot", "Banana", "coconut", "durian", "fig", "grape", "kiwi", "Éclair"],
@@ -365,7 +369,11 @@ def test_relations_rows_are_numbered_by_their_columns():
 def test_lazyframes_rows_are_in_its_order_or_order_by():
     lf = pl.LazyFrame({"n": [3, 1, 2], "t": ["c", "a", "b"]})
     assert collected(GTI(lf))._tbl_data["n"].to_list() == [3, 1, 2]
-    assert collected(GTI(lf, order_by="t"))._tbl_data["n"].to_list() == [1, 2, 3]
+    if older_than("polars", "1.30.0"):
+        with pytest.raises(ImportError, match="needs Polars 1.30"):
+            GTI(lf, order_by="t")
+    else:
+        assert collected(GTI(lf, order_by="t"))._tbl_data["n"].to_list() == [1, 2, 3]
 
 
 def test_ibis_table_of_another_backend_is_queried_there():

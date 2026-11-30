@@ -46,7 +46,7 @@ A column has at most one clause with each `op` (in the query, and in each `and` 
 `<gt-table>` shows; and they're compiled, with a sort, to Narwhals expressions (`view_rows()`, the
 rows a table's view shows) and to code for Polars, pandas, or Narwhals (`query_code()`).
 
-Narwhals is needed only for compiling, and is imported by the functions that do it.
+Narwhals is imported by the functions that compile, so that importing this module stays cheap.
 """
 
 from __future__ import annotations
@@ -82,22 +82,12 @@ from ._spec import (
 )
 
 if TYPE_CHECKING:
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     from .._tbl_data import ColumnKind
     from ..gt import GT
 
 Query = dict[str, list[dict[str, Any]]]
-
-
-def require_narwhals(what: str) -> None:
-    """Raise an `ImportError` if the narwhals package isn't installed, saying `what` needs it."""
-    try:
-        import narwhals  # noqa: F401
-    except ImportError:
-        raise ImportError(
-            f"{what} needs the narwhals package: install it with `pip install narwhals`."
-        ) from None
 
 
 # A sort: column names, each with whether it's descending
@@ -1143,7 +1133,7 @@ _Predicate = _In | _Compare | _Extreme | _Contains | _Matches | _IsNull | _Group
 
 def _plan(query: Query | None, spec: Spec, schema: Mapping[str, Any]) -> list[_Predicate]:
     """A query's parts as predicates on a frame with the table's data (of `schema`)."""
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     kinds = {c["id"]: c["kind"] for c in [*spec["columns"], *spec.get("query_columns", [])]}
 
@@ -1208,7 +1198,7 @@ def _date_bound(text: str, kind: str | None) -> dt.date:
 
 def _from_json(value: Any, kind: str | None, dtype: Any, col: str) -> Any:
     """A value of a facet, as JSON holds it, as the column holds it."""
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         if dtype.is_integer() and float(value).is_integer():
@@ -1236,7 +1226,7 @@ def _expr(
     matched: Mapping[tuple[str, str], str],
     refold: Callable[[str], str] | None = None,
 ) -> nw.Expr:
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     if isinstance(predicate, _Not):
         # (A clause leaves out a row with a missing value, which its expression is missing for)
@@ -1330,10 +1320,7 @@ def view_rows(gt: GT) -> list[int]:
     table whose stub has cells merged across rows keeps its rows as they are, as the runtime does.
     (A PyArrow dictionary column is sorted as its text; an ordered one, by its levels.)
     """
-    require_narwhals(
-        "Finding a view's rows in Python (for a widget's, Streamlit's or Panel's table)"
-    )
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     from .._tbl_data import _get_column_levels
     from ._lazy import eager
@@ -1480,7 +1467,7 @@ def query_code(gt: GT, backend: Backend = "polars") -> str:
     gt = eager(gt)
     if backend not in ("polars", "pandas", "narwhals"):
         raise ValueError(f'`backend=` must be "polars", "pandas", or "narwhals", not {backend!r}.')
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     _, spec = render_parts(gt)
     frame = nw.from_native(gt._tbl_data, eager_only=True)
@@ -1582,7 +1569,7 @@ def code_spec(
     dates and times) and (for a facet or a bool filter) its values as Python, as the code writes
     them.
     """
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     frame = nw.from_native(data, eager_only=True)
     schema = frame.schema
@@ -1692,7 +1679,7 @@ def _polars_code(
     schema: Any,
     imports: set[str],
 ) -> str:
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     imports.add("import polars as pl")
 
@@ -1745,7 +1732,7 @@ def _pandas_code(
     data: Any,
     imports: set[str],
 ) -> str:
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     def leaf(p: _Clause) -> _Term:
         col = f"df[{_literal(p.col)}]"
@@ -1809,7 +1796,7 @@ def _narwhals_code(
     schema: Any,
     imports: set[str],
 ) -> str:
-    import narwhals as nw
+    import narwhals.stable.v2 as nw
 
     imports.add("import narwhals as nw")
 

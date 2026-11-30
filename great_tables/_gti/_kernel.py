@@ -50,7 +50,6 @@ from ._query import (
     fold,
     label_text,
     match_text,
-    require_narwhals,
 )
 from ._render import (
     MAX_BYTES,
@@ -147,11 +146,7 @@ class KernelEngine:
     """A table's rows, in Python: the pages of its views, as the runtime would show them."""
 
     def __init__(self, gti: GTI) -> None:
-        require_narwhals(
-            "Keeping a table's rows in Python (`i_scale()`, as a widget or an app does for one of "
-            "more than 3,000 rows)"
-        )
-        import narwhals as nw
+        import narwhals.stable.v2 as nw
 
         self._gti = gti
         self._built = built = _build(gti)
@@ -178,7 +173,7 @@ class KernelEngine:
     # Columns of the frame, added as they're needed
 
     def _add(self, base: str, values: list[Any], dtype: Any) -> str:
-        import narwhals as nw
+        import narwhals.stable.v2 as nw
 
         name = _free_name(base, self._taken)
         self._taken.add(name)
@@ -189,7 +184,7 @@ class KernelEngine:
     def _rank_columns(self, column: str) -> tuple[str, str]:
         # A column's ranks, for sorting: whether each row's is missing (as missing values go last,
         # in either direction), and the rank
-        import narwhals as nw
+        import narwhals.stable.v2 as nw
 
         if column not in self._ranks:
             ranks = self.spec["ranks"][column]
@@ -246,7 +241,7 @@ class KernelEngine:
         return self._cells
 
     def _folded_column(self, column: str) -> str:
-        import narwhals as nw
+        import narwhals.stable.v2 as nw
 
         if column not in self._folded:
             folded = [fold(text) for text in self._text(column)]
@@ -255,7 +250,7 @@ class KernelEngine:
 
     def _matched_column(self, column: str, pattern: str) -> str:
         # (With Python's `re`, as the runtime matches them, rather than the data's library)
-        import narwhals as nw
+        import narwhals.stable.v2 as nw
 
         if (column, pattern) not in self._matched:
             search = pattern_search(pattern)
@@ -294,7 +289,7 @@ class KernelEngine:
     def find(self, query: Any, sort: bool = True) -> list[int]:
         """The data rows a query (as the browser asks, a `RowQuery` or a `PageQuery`) keeps, in
         order (if `sort`, else in data order)."""
-        import narwhals as nw
+        import narwhals.stable.v2 as nw
 
         filter, search, hidden, keys = self._query(query)
         key = json.dumps([filter, search, hidden, keys if sort else None], sort_keys=True)

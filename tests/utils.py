@@ -2,10 +2,18 @@ from __future__ import annotations
 
 import difflib
 import re
+from functools import cache
+from importlib.metadata import version
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal, TypedDict, TypeVar
 
-from great_tables._tbl_data import DataFrameLike, PdDataFrame, PlDataFrame, SeriesLike
+from great_tables._tbl_data import (
+    DataFrameLike,
+    PdDataFrame,
+    PlDataFrame,
+    SeriesLike,
+    _re_version,
+)
 from great_tables._utils_render_html import (
     create_body_component_h,
     create_columns_component_h,
@@ -30,6 +38,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # (The docs' live app demos, each run in the browser where its code is shown)
 DEMOS = ROOT / "demos"
+
+
+@cache
+def older_than(distribution: str, minimum: str) -> bool:
+    """Whether the installed `distribution` is older than `minimum`, e.g. "1.0.0"."""
+    return _re_version(version(distribution)) < _re_version(minimum)
 
 
 class Divergent(TypedDict, total=False):

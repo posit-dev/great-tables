@@ -45,7 +45,8 @@ dependencies = [
     "nokap>=0.1.0",
     "typing_extensions>=3.10.0.0",
     "Babel>=2.13.1",
-    "importlib-resources"
+    "importlib-resources",
+    "narwhals>=2.11",
 ]
 requires-python = ">=3.10"
 
@@ -70,7 +71,6 @@ extra = [
 
 widget = [
     "anywidget>=0.9",
-    "narwhals",
 ]
 
 # For `GT.gtsave()` to SVG, Word, Excel, PowerPoint, RTF, and Typst
@@ -80,24 +80,20 @@ gridwell = [
 
 streamlit = [
     "streamlit>=1.56",
-    "narwhals",
 ]
 
 panel = [
     "panel>=1.6.2",
-    "narwhals",
 ]
 
 solara = [
     "solara>=1.40",
     "anywidget>=0.9",
-    "narwhals",
 ]
 
 marimo = [
     "marimo>=0.19.8",
     "anywidget>=0.9",
-    "narwhals",
 ]
 
 # For `Theme.from_brand()`
@@ -109,7 +105,7 @@ dev = [
     "great_tables[dev-no-pandas]",
     "ibis-framework[duckdb]",
     "sqlglot!=30.34.0",  # writes Ibis's `IS NOT NULL` as `IS (NOT NULL)`, which DuckDB can't parse
-    "pandas",
+    "pandas>=2.1.0",
     "plotnine",
     "numpy>=1.22.4",
     "streamlit",
@@ -130,10 +126,9 @@ dev-no-pandas = [
     "gt-extras>=0.0.7",
     "hypothesis",
     "jsonschema",
-    "narwhals",
-    "polars",
+    "polars>=0.20.31",
     "pre-commit>=3.2.0",
-    "pyarrow",
+    "pyarrow>=14.0.0",
     "pyright>=1.1.244",
     "pytest>=3",
     "pytest-cov",

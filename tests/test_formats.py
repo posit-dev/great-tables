@@ -3856,7 +3856,7 @@ def test_fmt_nanoplot_accept_pl_uint():
     single_vals_df = pl.DataFrame({"bars": [1, 2, 3, 5]})
 
     # Call `as_raw_html()` to trigger `_generate_nanoplot()` and expose the rendering issue.
-    single_vals_df.select("bars").cast(pl.UInt32).style.fmt_nanoplot(
+    GT(single_vals_df.select("bars").cast(pl.UInt32)).fmt_nanoplot(
         columns="bars", plot_type="bar"
     ).as_raw_html()
 
