@@ -1014,6 +1014,66 @@
   </tbody>
   '''
 # ---
+# name: test_unformatted[float_nan][all]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.5</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">NaN</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_unformatted[float_nan][pandas_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.5</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_unformatted[float_nan][pandas_nullable_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.5</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_unformatted[float_nan][pandas_pyarrow_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.5</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_unformatted[int][all]
   '''
   <tbody class="gt_table_body">

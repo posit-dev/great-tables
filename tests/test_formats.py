@@ -1739,9 +1739,8 @@ def test_fmt_engineering_with_missing_values(frame_constructor: DataFrameConstru
     df = frame_constructor({"x": [1234.5, None, float("nan"), 0.000123]})
     gt = GT(df).fmt_engineering(columns="x", decimals=2)
 
-    # Undecided: how a float NaN should render. Formatters skip it as missing on every backend,
-    # and `sub_missing()` replaces it, but polars and pyarrow keep NaN apart from null, so left as
-    # is it renders `NaN` there and `None` on pandas, where NaN is the missing value
+    # Formatters and `sub_missing()` treat a float NaN as missing on every backend. Left as is, it
+    # renders `NaN` on polars and pyarrow, which keep NaN apart from null, and `None` on pandas
     nan_cell = by_backend(df, pandas="None", polars="NaN", pyarrow="NaN")
     assert body_cells(gt) == [
         "1.23&nbsp;×&nbsp;10<sup style='font-size: 65%;'>3</sup>",
