@@ -11,8 +11,6 @@ from contextvars import ContextVar
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
-from typing_extensions import Self
-
 from ._gt_data import ColInfoTypeEnum
 from ._gti._settings import (
     DATA_COLOR_MODES,
@@ -46,6 +44,8 @@ from .gt import GT
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from typing_extensions import Self
 
     from ._gti._lazy import Lazy
     from ._gti._widget import GTIWidget

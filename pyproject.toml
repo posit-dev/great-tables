@@ -41,11 +41,8 @@ classifiers = [
 ]
 dependencies = [
     "multimark>=0.1.3",
-    "importlib-metadata",
     "nokap>=0.1.0",
-    "typing_extensions>=3.10.0.0",
     "Babel>=2.13.1",
-    "importlib-resources",
     "narwhals>=2.11",
 ]
 requires-python = ">=3.10"

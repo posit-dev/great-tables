@@ -121,7 +121,7 @@ Here's an example using the `metro` dataset that's included within **Great Table
 
 ```{python}
 from great_tables.data import metro
-from importlib_resources import files
+from importlib.resources import files
 
 img_paths = files("great_tables") / "data/metro_images"
 metro_mini = metro[["name", "lines", "passengers"]].head(5)

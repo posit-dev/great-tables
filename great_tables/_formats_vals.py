@@ -2,9 +2,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from functools import partial, wraps
-from typing import TYPE_CHECKING, Any, Concatenate, TypeAlias, overload
-
-from typing_extensions import ParamSpec
+from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeAlias, overload
 
 # TODO: these imports make it so that vals.fmt_integer does not require pandas
 # as part of broader work to remove the pandas dependency from val functions.
