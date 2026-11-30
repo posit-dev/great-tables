@@ -5,7 +5,7 @@ import re
 from functools import cache
 from importlib.metadata import version
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Literal, TypedDict, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, Literal, TypeAlias, TypedDict, TypeVar
 
 from great_tables._tbl_data import (
     DataFrameLike,
@@ -22,7 +22,6 @@ from great_tables._utils_render_html import (
 
 if TYPE_CHECKING:
     from syrupy.assertion import SnapshotAssertion
-    from typing_extensions import TypeAlias
 
     from great_tables import GT
 

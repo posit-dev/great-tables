@@ -1,9 +1,9 @@
+import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pytest
-from importlib_resources.abc import Traversable
 
 from great_tables._locale import (
     FlagsDataDict,
@@ -15,6 +15,12 @@ from great_tables._locale import (
     _get_locales_data,
     read_csv,
 )
+
+if TYPE_CHECKING:
+    if sys.version_info >= (3, 11):
+        from importlib.resources.abc import Traversable
+    else:
+        from importlib.abc import Traversable
 
 
 def test_locale_default():
@@ -104,4 +110,4 @@ def test_read_csv_rejects_missing_columns(tmp_path: Path) -> None:
         RuntimeError, match=r"x_flags.csv lacks the columns \['country_code_3', 'country_flag'\]"
     ):
         # files() returns a Path at runtime too; the stubs just don't match Traversable exactly
-        read_csv(cast(Traversable, fname), FlagsDataDict)
+        read_csv(cast("Traversable", fname), FlagsDataDict)
