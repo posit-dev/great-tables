@@ -4,7 +4,7 @@ Create an interactive **Great Tables** object.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L56-L2299)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L56-L2293)
 
 ``` python
 GTI(
@@ -59,7 +59,7 @@ An optional locale identifier that can be set as the default locale for all func
 The settings the table starts with: `"report"` (the default) for a table to be read, with the controls above; or `"explorer"` for a look through data, as if made with [i_cols_filter()](../reference/GTI.i_cols_filter.md#great_tables.GTI.i_cols_filter) and [i_cols_profile()](../reference/GTI.i_cols_profile.md#great_tables.GTI.i_cols_profile) (every column filtered and profiled, as its kind suggests), `i_cols_controls(hideable=True, reorderable=True)` (every column can be hidden and moved), `i_display(compact=True, wrap=False, monospace=True)` (compact rows of one line each, in a monospaced font), `i_export("csv")` and [i_inspect()](../reference/GTI.i_inspect.md#great_tables.GTI.i_inspect) (row numbers, dtypes under the labels, what the data is and its number of rows and columns, and missing values tinted). The stub is left out of these, as those methods leave it out. The `i_` methods change a preset as they change any table: each sets all of its feature's settings (so `i_display(wrap=True)` on an explorer lets its text wrap, but also makes its rows less compact and puts them in the table's own font, unless it's given `compact=True` and `monospace=True` too), and the `i_cols_` methods set those of the columns they're given.
 
 `order_by: str | list[str] | None = None`  
-For a lazy frame, the columns its rows are in the order of (and numbered by): the rows sort by them first, then by the frame's other columns (see above). A column of unique values (an ID) is best, which leaves them nothing to sort. Not for a DataFrame (which can be sorted first, for the table).
+For a lazy frame, the columns its rows are in the order of (and numbered by): the rows sort by them first, then by the frame's other columns (see above). A column of unique values (an ID) is best, which leaves them nothing to sort. Not for a DataFrame (which can be sorted first, for the table). For a Polars LazyFrame, it needs Polars 1.30.
 
 ## Returns
 

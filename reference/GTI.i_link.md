@@ -4,7 +4,7 @@ Link the table to others on the page, so that the rows selected in one filter th
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1941-L2022)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1935-L2016)
 
 ``` python
 GTI.i_link(

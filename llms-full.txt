@@ -13137,7 +13137,7 @@ LazyFrame, and a PyArrow table, for DuckDB and Ibis.
 :   For a lazy frame, the columns its rows are in the order of (and numbered by): the rows sort
     by them first, then by the frame's other columns (see above). A column of unique values
     (an ID) is best, which leaves them nothing to sort. Not for a DataFrame (which can be
-    sorted first, for the table).
+    sorted first, for the table). For a Polars LazyFrame, it needs Polars 1.30.
 :::
 
 ## Returns {.doc-returns}
@@ -14139,8 +14139,7 @@ With `"code"`, readers can also copy code that filters and sorts the table's dat
 data, at first). The code works on the data's values, so it leaves out the search, and
 a `contains` or `matches` match is of a column's values as text (not of the text the
 table shows; and `contains` ignores case, but not accents); it doesn't keep rows within
-their row groups. (It needs the [Narwhals](https://narwhals-dev.github.io/narwhals/)
-package, to know the data's types: `pip install narwhals`.)
+their row groups.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19275,6 +19274,21 @@ pip install great_tables
 ```
 
 Once installed, you are ready to build your first table.
+
+Great Tables makes tables from Pandas and Polars DataFrames and PyArrow Tables, and installs
+[Narwhals](https://narwhals-dev.github.io/narwhals/) to work with them. It doesn't install the
+DataFrame libraries themselves. These are the oldest versions it supports:
+
+| Library  | Minimum version |
+|----------|-----------------|
+| Narwhals | 2.11.0          |
+| Pandas   | 2.1.0           |
+| Polars   | 0.20.31         |
+| PyArrow  | 14.0.0          |
+
+An interactive table (`GTI`) of a Polars LazyFrame needs Polars 1.20, or Polars 1.30 if it's
+given an `order_by=`. With Pandas 2, the Narwhals code that an interactive table exports for a
+negated text filter needs Narwhals 2.25.
 
 ## A Basic Table using **Great Tables**
 

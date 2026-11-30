@@ -20,6 +20,17 @@ pip install great_tables
 
 Once installed, you are ready to build your first table.
 
+Great Tables makes tables from Pandas and Polars DataFrames and PyArrow Tables, and installs [Narwhals](https://narwhals-dev.github.io/narwhals/) to work with them. It doesn't install the DataFrame libraries themselves. These are the oldest versions it supports:
+
+| Library  | Minimum version |
+|----------|-----------------|
+| Narwhals | 2.11.0          |
+| Pandas   | 2.1.0           |
+| Polars   | 0.20.31         |
+| PyArrow  | 14.0.0          |
+
+An interactive table ([GTI](../reference/GTI.md#great_tables.GTI)) of a Polars LazyFrame needs Polars 1.20, or Polars 1.30 if it's given an `order_by=`. With Pandas 2, the Narwhals code that an interactive table exports for a negated text filter needs Narwhals 2.25.
+
 ## A Basic Table using **Great Tables**
 
 Let's use a subset of the [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops) dataset available within `great_tables.data`, keeping the ten most populous countries in 2022:
