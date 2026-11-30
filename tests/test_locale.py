@@ -1,10 +1,19 @@
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from typing import cast
+
+import pytest
+from importlib_resources.abc import Traversable
+
 from great_tables._locale import (
+    FlagsDataDict,
     Locale,
     _get_currencies_data,
     _get_default_locales_data,
     _get_durations_data,
     _get_flags_data,
     _get_locales_data,
+    read_csv,
 )
 
 
@@ -70,3 +79,29 @@ def test_get_durations_data():
     assert isinstance(result, list)
     assert len(result) > 0
     assert "locale" in result[0]
+
+
+@pytest.mark.parametrize(
+    "loader",
+    [
+        _get_locales_data,
+        _get_default_locales_data,
+        _get_currencies_data,
+        _get_flags_data,
+        _get_durations_data,
+    ],
+)
+def test_locale_data_is_cached(loader: Callable[[], Sequence[object]]) -> None:
+    # Formatters call these per column (currencies: per cell), so re-reading the CSV is costly
+    assert loader() is loader()
+
+
+def test_read_csv_rejects_missing_columns(tmp_path: Path) -> None:
+    fname = tmp_path / "x_flags.csv"
+    fname.write_text("country_code_2,country_name\nIT,Italy\n", encoding="utf8")
+
+    with pytest.raises(
+        RuntimeError, match=r"x_flags.csv lacks the columns \['country_code_3', 'country_flag'\]"
+    ):
+        # files() returns a Path at runtime too; the stubs just don't match Traversable exactly
+        read_csv(cast(Traversable, fname), FlagsDataDict)

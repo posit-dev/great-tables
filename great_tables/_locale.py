@@ -1,20 +1,35 @@
 from __future__ import annotations
 
 from csv import DictReader
-from typing import Any, TypedDict, cast
+from functools import cache
+from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
 
 from importlib_resources import files
+
+if TYPE_CHECKING:
+    from importlib_resources.abc import Traversable
 
 DATA_MOD = files("great_tables") / "data"
 
 
-def read_csv(fname: str) -> list[dict[str, Any]]:
-    with open(fname, encoding="utf8") as f:
-        return list(DictReader(f))
+T_Row = TypeVar("T_Row")
+
+
+def read_csv(fname: Traversable, row_type: type[T_Row]) -> list[T_Row]:
+    """Read a packaged CSV into rows typed as `row_type`, a TypedDict of `str` fields."""
+    with fname.open(encoding="utf8", newline="") as f:
+        reader = DictReader(f)
+        rows = list(reader)
+
+    # The cast below is only as good as this check that the header has every key of `row_type`
+    missing = set(getattr(row_type, "__required_keys__", ())) - set(reader.fieldnames or ())
+    if missing:
+        raise RuntimeError(f"Internal Error, {fname.name} lacks the columns {sorted(missing)}.")
+    return cast("list[T_Row]", rows)
 
 
 class Locale:
-    locale: str | None
+    _locale: str
 
     def __init__(self, locale: str | None = ""):
         if locale is None or locale == "":
@@ -23,66 +38,66 @@ class Locale:
 
 
 class LocalesDict(TypedDict):
-    locale: object
-    lang_name: object
-    lang_desc: object
-    script_name: object
-    script_desc: object
-    territory_name: object
-    territory_desc: object
-    variant_name: object
-    variant_desc: object
-    chr_index: object
-    decimal: object
-    group: object
-    percent_sign: object
-    plus_sign: object
-    minus_sign: object
-    approx_sign: object
-    exp_sign: object
-    sup_exp: object
-    per_mille: object
-    infinity: object
-    nan: object
-    approx_pattern: object
-    at_least_pattern: object
-    at_most_pattern: object
-    range_pattern: object
-    decimal_format: object
-    sci_format: object
-    percent_format: object
-    currency_format: object
-    accounting_format: object
-    default_numbering_system: object
-    minimum_grouping_digits: int
-    currency_code: object
-    no_table_data_text: object
-    sort_label_text: object
-    filter_label_text: object
-    search_placeholder_text: object
-    page_next_text: object
-    page_previous_text: object
-    page_numbers_text: object
-    page_info_text: object
-    page_size_options_text: object
-    page_next_label_text: object
-    page_previous_label_text: object
-    page_number_label_text: object
-    page_jump_label_text: object
-    page_size_options_label_text: object
+    locale: str
+    lang_name: str
+    lang_desc: str
+    script_name: str
+    script_desc: str
+    territory_name: str
+    territory_desc: str
+    variant_name: str
+    variant_desc: str
+    chr_index: str
+    decimal: str
+    group: str
+    percent_sign: str
+    plus_sign: str
+    minus_sign: str
+    approx_sign: str
+    exp_sign: str
+    sup_exp: str
+    per_mille: str
+    infinity: str
+    nan: str
+    approx_pattern: str
+    at_least_pattern: str
+    at_most_pattern: str
+    range_pattern: str
+    decimal_format: str
+    sci_format: str
+    percent_format: str
+    currency_format: str
+    accounting_format: str
+    default_numbering_system: str
+    minimum_grouping_digits: str
+    currency_code: str
+    no_table_data_text: str
+    sort_label_text: str
+    filter_label_text: str
+    search_placeholder_text: str
+    page_next_text: str
+    page_previous_text: str
+    page_numbers_text: str
+    page_info_text: str
+    page_size_options_text: str
+    page_next_label_text: str
+    page_previous_label_text: str
+    page_number_label_text: str
+    page_jump_label_text: str
+    page_size_options_label_text: str
 
 
 class DefaultLocalesDict(TypedDict):
-    default_locale: object
-    base_locale: object
+    default_locale: str
+    base_locale: str
 
 
 class CurrenciesDataDict(TypedDict):
-    curr_code: object
-    curr_number: object
-    exponent: object
-    curr_name: object
-    symbol: object
+    curr_code: str
+    curr_number: str
+    exponent: str
+    curr_name: str
+    symbol: str
 
 
 class FlagsDataDict(TypedDict):
@@ -92,31 +107,34 @@ class FlagsDataDict(TypedDict):
     country_flag: str
 
 
-# Note that all the functions below cast the result hint of read_csv
-# to a more specific dict type, which contains item info.
+# The loaders below are cached, so every caller shares the same lists: treat them as read-only.
 
 
+@cache
 def _get_locales_data() -> list[LocalesDict]:
     fname = DATA_MOD / "x_locales.csv"
 
-    return cast("list[LocalesDict]", read_csv(fname))
+    return read_csv(fname, LocalesDict)
 
 
+@cache
 def _get_default_locales_data() -> list[DefaultLocalesDict]:
     fname = DATA_MOD / "x_default_locales.csv"
-    return cast("list[DefaultLocalesDict]", read_csv(fname))
+    return read_csv(fname, DefaultLocalesDict)
 
 
+@cache
 def _get_currencies_data() -> list[CurrenciesDataDict]:
     fname = DATA_MOD / "x_currencies.csv"
 
-    return cast("list[CurrenciesDataDict]", read_csv(fname))
+    return read_csv(fname, CurrenciesDataDict)
 
 
+@cache
 def _get_flags_data() -> list[FlagsDataDict]:
     fname = DATA_MOD / "x_flags.csv"
 
-    return cast("list[FlagsDataDict]", read_csv(fname))
+    return read_csv(fname, FlagsDataDict)
 
 
 class DurationsDataDict(TypedDict):
@@ -154,7 +172,8 @@ class DurationsDataDict(TypedDict):
     second_other: str
 
 
+@cache
 def _get_durations_data() -> list[DurationsDataDict]:
     fname = DATA_MOD / "x_durations.csv"
 
-    return cast("list[DurationsDataDict]", read_csv(fname))
+    return read_csv(fname, DurationsDataDict)
