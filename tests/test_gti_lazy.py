@@ -268,6 +268,23 @@ def test_pages_are_the_eager_tables(backend, rowname_col):
     }
 
 
+def test_callable_mask_is_run_on_each_page():
+    def has_long_char(data):
+        return (data["char"].str.len_chars() > 4).to_list()
+
+    def make(data, order):
+        return (
+            GTI(data, id="t", **order)
+            .tab_style(style.fill("red"), loc.body("char", rows=has_long_char))
+            .i_pagination(page_size=3)
+        )
+
+    eager, lazy = engines(*pair("polars", make))
+    pages = [lazy.page(page_query(start=start)) for start in (0, 3, 6)]
+    assert pages == [eager.page(page_query(start=start)) for start in (0, 3, 6)]
+    assert sum(page["html"].count("background-color: red") for page in pages) == 6
+
+
 def test_page_is_made_from_its_rows_only():
     calls = []
 
@@ -335,6 +352,11 @@ def test_text_that_looks_like_numbers_is_aligned_by_every_row():
         (lambda t: t.tab_footnote("A note", loc.body("num", rows=pl.col("num") > 1)), "footnote"),
         (lambda t: t.tab_footnote("A note", [loc.title(), loc.stub()]), "footnote"),
         (lambda t: t.tab_style(style.fill("red"), loc.body("num", rows=[1])), "positions"),
+        # A lazy table first runs the callable on 0 rows, so a fixed-length mask fails
+        (
+            lambda t: t.tab_style(style.fill("red"), loc.body("num", rows=lambda d: [True] * 8)),
+            "0 rows, not 8",
+        ),
     ],
 )
 def test_methods_needing_every_row_raise(make, message):

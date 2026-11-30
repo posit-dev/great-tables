@@ -3,7 +3,7 @@ from __future__ import annotations
 import itertools
 from dataclasses import dataclass, replace
 from functools import singledispatch
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeGuard
 
 # note that types like Spanners are only used in annotations for concretes of the
 # resolve generic, but we need to import at runtime, due to singledispatch looking
@@ -24,12 +24,15 @@ from ._tbl_data import (
     eval_transform,
     get_column_names,
     is_na,
+    is_series,
     to_list,
 )
 from ._text import _process_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from numpy.typing import NDArray
 
     from ._gt_data import TblData
     from ._tbl_data import SelectExpr, SeriesLike
@@ -71,9 +74,12 @@ def footnotes_split_style_list(
 # Misc Types ===========================================================================
 
 PlacementOptions: TypeAlias = Literal["auto", "left", "right"]
-RowSelectExpr: TypeAlias = (
-    "bool | list[int] | int | PlExpr | Callable[[TblData], SeriesLike | PlExpr] | None"
-)
+RowMask: TypeAlias = "list[bool] | list[bool | None] | NDArray[Any]"
+RowSelectCallable: TypeAlias = "Callable[[TblData], SeriesLike | PlExpr | RowMask]"
+RowList: TypeAlias = "list[int] | list[str] | list[int | str] | list[bool] | NDArray[Any]"
+# Rows chosen without evaluating the data (summary rows have no frame to evaluate)
+RowIdSelectExpr: TypeAlias = "bool | int | str | RowList | None"
+RowSelectExpr: TypeAlias = "RowIdSelectExpr | PlExpr | RowSelectCallable"
 
 # Locations ============================================================================
 # TODO: these are called cells_* in gt. I prefixed them with Loc just to keep things
@@ -608,7 +614,7 @@ class LocSummaryStub(Loc):
     """
 
     groups: list[str] | str | None = None
-    rows: RowSelectExpr = None
+    rows: RowIdSelectExpr = None
 
 
 @dataclass
@@ -666,7 +672,7 @@ class LocGrandSummaryStub(Loc):
     ```
     """
 
-    rows: RowSelectExpr = None
+    rows: RowIdSelectExpr = None
 
 
 @dataclass
@@ -799,7 +805,7 @@ class LocSummary(Loc):
 
     groups: list[str] | str | None = None
     columns: SelectExpr = None
-    rows: RowSelectExpr = None
+    rows: RowIdSelectExpr = None
 
 
 @dataclass
@@ -861,7 +867,7 @@ class LocGrandSummary(Loc):
 
     # TODO: these can be tidyselectors
     columns: SelectExpr = None
-    rows: RowSelectExpr = None
+    rows: RowIdSelectExpr = None
     mask: PlExpr | None = None
 
 
@@ -1157,6 +1163,39 @@ def resolve_cols_i(
 # resolving rows ----
 
 
+_CALLABLE_ROWS_ERROR = (
+    "If you select rows using a callable, it must take a DataFrame, and return a boolean "
+    "Series (or a list or NumPy array of booleans)."
+)
+
+
+def _numpy_to_python(value: Any) -> Any:
+    """Convert a NumPy array, or the NumPy scalars in a list, to Python values."""
+    from narwhals.stable.v2.dependencies import get_numpy
+
+    numpy = get_numpy()  # None unless the user already imported NumPy
+    if numpy is None:
+        return value
+    if isinstance(value, numpy.ndarray):
+        return value.tolist()
+    if isinstance(value, list):
+        return [x.item() if isinstance(x, numpy.generic) else x for x in value]
+    return value
+
+
+def _is_bool_list(values: list[Any]) -> TypeGuard[list[bool]]:
+    return all(isinstance(x, bool) for x in values)
+
+
+def _select_rows_by_mask(mask: list[bool], row_names: list[Any]) -> list[tuple[str, int]]:
+    if len(mask) != len(row_names):
+        raise ValueError(
+            f"A mask of rows needs a `True` or `False` for each of the table's "
+            f"{len(row_names)} rows, not {len(mask)}."
+        )
+    return [(name, ii) for ii, name in enumerate(row_names) if mask[ii]]
+
+
 def resolve_rows_i(
     data: GTData | list[str],
     expr: RowSelectExpr = None,
@@ -1173,6 +1212,8 @@ def resolve_rows_i(
     the order they appear in the data (rather than ordered by selectors).
     """
 
+    expr = _numpy_to_python(expr)
+
     # bool is a subclass of int; handle it before the int check to avoid True/False
     # being interpreted as row indices 1/0.
     if expr is True:
@@ -1181,7 +1222,7 @@ def resolve_rows_i(
         return []
 
     if isinstance(expr, (str, int)):
-        expr: list[str | int] = [expr]
+        expr = [expr]
 
     if isinstance(data, GTData):
         row_names = [getattr(row, row_name_attr) for row in data._stub]
@@ -1205,17 +1246,17 @@ def resolve_rows_i(
             )
         # (A list of bools is a mask, not the positions 0 and 1)
         if any(isinstance(x, bool) for x in expr):
-            if not all(isinstance(x, bool) for x in expr):
+            if not _is_bool_list(expr):
                 raise ValueError(
                     "A list of rows can be of their names and positions, or a mask of `True` and "
                     f"`False` for every row, but not both (as {expr!r})."
                 )
-            if len(expr) != len(row_names):
-                raise ValueError(
-                    f"A mask of rows needs a `True` or `False` for each of the table's "
-                    f"{len(row_names)} rows, not {len(expr)}."
-                )
-            return [(name, ii) for ii, name in enumerate(row_names) if expr[ii]]
+            return _select_rows_by_mask(expr, row_names)
+        if not all(isinstance(x, (str, int)) for x in expr):
+            raise ValueError(
+                "A list of rows can be of their names and positions, or a mask of `True` and "
+                f"`False` for every row, not {expr!r}."
+            )
 
         # TODO: manually doing row selection here for now
         target_names = {x for x in expr if isinstance(x, str)}
@@ -1230,6 +1271,12 @@ def resolve_rows_i(
         ]
         return selected
 
+    elif not isinstance(data, GTData):
+        raise ValueError(
+            "Summary rows can only be chosen by their names, positions or a mask of `True` and "
+            f"`False`, not by an expression or a function (as {expr!r})."
+        )
+
     elif isinstance(expr, PlExpr):
         # TODO: decide later on the name supplied to `name`
         frame: PlDataFrame = data._tbl_data
@@ -1238,14 +1285,19 @@ def resolve_rows_i(
 
     elif callable(expr):
         tbl_data = data._tbl_data
-        mask = eval_transform(tbl_data, expr)
+        result = _numpy_to_python(expr(tbl_data))
+        if isinstance(result, PlExpr) and isinstance(tbl_data, PlDataFrame):
+            mask = eval_transform(tbl_data, result)
+        elif is_series(result):
+            mask = to_list(result)
+        elif isinstance(result, list):
+            mask = result
+        else:
+            raise ValueError(_CALLABLE_ROWS_ERROR)
         # a missing value leaves its row unselected, as polars' `filter` does
         if not all(isinstance(val, bool) or is_na(tbl_data, val) for val in mask):
-            raise ValueError(
-                "If you select rows using a callable, it must take a DataFrame, "
-                "and return a boolean Series."
-            )
-        return [(row_names[ii], ii) for ii, val in enumerate(mask) if val is True]
+            raise ValueError(_CALLABLE_ROWS_ERROR)
+        return _select_rows_by_mask([val is True for val in mask], row_names)
 
     # TODO: identify filter-like selectors using some backend check
     # e.g. if it's a siuba expression vs tidyselect expression, etc..
@@ -1253,9 +1305,11 @@ def resolve_rows_i(
     # function, similar in spirit to where()?
     raise NotImplementedError(
         "Currently, rows can only be selected using these approaches:\n\n"
-        "  * a list of integers\n"
+        "  * an integer or a string, or a list of integers and strings (row positions and names)\n"
+        "  * a list or NumPy array of booleans, one for each row\n"
         "  * a polars expression\n"
-        "  * a callable that takes a DataFrame and returns a boolean Series"
+        "  * a callable that takes a DataFrame and returns a boolean Series (or a list or NumPy "
+        "array of booleans)"
     )
 
 
@@ -1386,8 +1440,9 @@ def _(loc: LocStub, data: GTData) -> set[int]:
     return cell_pos
 
 
-def _is_row_names(rows: RowSelectExpr) -> bool:
+def _is_row_names(rows: RowSelectExpr) -> TypeGuard[str | list[str] | NDArray[Any]]:
     """Whether a `rows=` expression is a row name or a list of row names."""
+    rows = _numpy_to_python(rows)
     return isinstance(rows, str) or (
         isinstance(rows, list) and all(isinstance(x, str) for x in rows)
     )

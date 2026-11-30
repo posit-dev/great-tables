@@ -1,3 +1,4 @@
+import numpy as np
 import pandas as pd
 import polars as pl
 import polars.selectors as cs
@@ -17,6 +18,7 @@ from great_tables._locations import (
     LocTitle,
     LocGrandSummaryStub,
     LocGrandSummary,
+    RowSelectExpr,
     resolve,
     resolve_cols_i,
     resolve_rows_i,
@@ -98,12 +100,27 @@ def test_resolve_rows_i_bools_are_a_mask():
 
 
 @pytest.mark.parametrize(
+    "rows",
+    [
+        pytest.param([np.False_, np.True_, np.True_, np.False_], id="numpy-bools"),
+        pytest.param(np.array([False, True, True, False]), id="numpy-bool-array"),
+        pytest.param([np.int64(1), np.int64(2)], id="numpy-ints"),
+        pytest.param(np.array([1, 2]), id="numpy-int-array"),
+    ],
+)
+def test_resolve_rows_i_numpy_rows(rows):
+    assert resolve_rows_i(["a", "x", "a", "b"], rows) == [("x", 1), ("a", 2)]
+
+
+@pytest.mark.parametrize(
     "rows, message",
     [
         ([True, False], "each of the table's 4 rows, not 2"),
         ([True, False, True, False, True], "each of the table's 4 rows, not 5"),
         ([True, 2, False, False], "but not both"),
         (["x", True, False, False], "but not both"),
+        ([1.5], r"not \[1\.5\]"),
+        ([None], r"not \[None\]"),
     ],
 )
 def test_resolve_rows_i_bools_raises(rows: list, message: str):
@@ -118,6 +135,77 @@ def test_tab_style_rows_mask(frame_constructor: DataFrameConstructor):
         style.fill("red"), loc.body(rows=[False, True, True])
     )
     assert [info.rownum for info in gt._styles] == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "mask",
+    [
+        pytest.param(lambda D: [False, True, True], id="list"),
+        pytest.param(lambda D: [np.False_, np.True_, np.True_], id="numpy-bools"),
+        pytest.param(lambda D: np.array([False, True, True]), id="numpy-array"),
+        pytest.param(lambda D: pl.Series([False, True, True]), id="polars-series-any-frame"),
+    ],
+)
+def test_tab_style_rows_callable_mask(frame_constructor: DataFrameConstructor, mask):
+    from great_tables import loc, style
+
+    gt = GT(frame_constructor({"x": [1, 2, 3]})).tab_style(style.fill("red"), loc.body(rows=mask))
+    assert [info.rownum for info in gt._styles] == [1, 2]
+
+
+@pytest.mark.parametrize(
+    "mask, error",
+    [
+        ([True, False], "each of the table's 3 rows, not 2"),
+        ([], "each of the table's 3 rows, not 0"),
+        ([True, 1, False], "If you select rows using a callable"),
+        ([1, 2], "If you select rows using a callable"),
+        (["a", "b"], "If you select rows using a callable"),
+        ((True, False, True), "If you select rows using a callable"),
+        ("x", "If you select rows using a callable"),
+    ],
+)
+def test_resolve_rows_i_callable_mask_raises(
+    frame_constructor: DataFrameConstructor, mask: object, error: str
+):
+    gt = GT(frame_constructor({"x": [1, 2, 3]}))
+    with pytest.raises(ValueError, match=error):
+        resolve_rows_i(gt, lambda D: mask)
+
+
+@pytest.mark.parametrize("df", [pd.DataFrame({"x": [1, 2, 3]}), pa.table({"x": [1, 2, 3]})])
+def test_resolve_rows_i_callable_polars_expr_needs_polars_frame(df):
+    with pytest.raises(ValueError, match="If you select rows using a callable"):
+        resolve_rows_i(GT(df), lambda D: pl.col("x") > 1)
+
+
+@pytest.mark.parametrize(
+    "mask",
+    [
+        pytest.param(lambda D: [True, None, False], id="list"),
+        pytest.param(lambda D: np.array([True, None, False], dtype=object), id="numpy-array"),
+    ],
+)
+def test_resolve_rows_i_callable_mask_missing_is_unselected(
+    frame_constructor: DataFrameConstructor, mask
+):
+    gt = GT(frame_constructor({"x": [1, 2, 3]}))
+    assert [ii for _, ii in resolve_rows_i(gt, mask)] == [0]
+
+
+def test_resolve_rows_i_callable_mask_of_empty_table(frame_constructor: DataFrameConstructor):
+    gt = GT(frame_constructor({"x": []}))
+    assert resolve_rows_i(gt, lambda D: []) == []
+
+
+def test_resolve_rows_i_callable_mask_of_one_polars_row():
+    # Polars' `select()` reads a list as one column per item, so `[True, True]` would raise
+    # Polars' DuplicateError instead of GT's length error
+    gt = GT(pl.DataFrame({"x": [1]}))
+    assert resolve_rows_i(gt, lambda D: [True]) == [(None, 0)]
+    assert resolve_rows_i(gt, lambda D: [False]) == []
+    with pytest.raises(ValueError, match="each of the table's 1 rows, not 2"):
+        resolve_rows_i(gt, lambda D: [True, True])
 
 
 def test_resolve_rows_i_polars_expr():
@@ -193,10 +281,9 @@ def test_resolve_rows_i_func_expr_return_non_bool_series(
     with pytest.raises(ValueError) as exc_info:
         resolve_rows_i(GT(df, rowname_col="x"), rows)
 
-    assert (
-        "If you select rows using a callable, it must take a DataFrame, "
-        + "and return a boolean Series."
-        in exc_info.value.args[0]
+    assert exc_info.value.args[0] == (
+        "If you select rows using a callable, it must take a DataFrame, and return a boolean "
+        "Series (or a list or NumPy array of booleans)."
     )
 
 
@@ -451,6 +538,17 @@ def test_resolve_loc_grand_summary(cols, rows, resolved_subset, length):
     assert resolved_subset in cells
 
 
+@pytest.mark.parametrize("rows", [pl.col("x") > 1, lambda D: [True, False]])
+@pytest.mark.parametrize("loc_cls", [LocGrandSummary, LocGrandSummaryStub])
+def test_resolve_loc_grand_summary_rows_reject_expr_and_callable(loc_cls, rows):
+    gt = GT(pd.DataFrame({"x": [1, 2]})).grand_summary_rows(
+        fns={"min": lambda x: x.min(), "max": lambda x: x.max()}
+    )
+
+    with pytest.raises(ValueError, match="Summary rows can only be chosen by their names"):
+        resolve(loc_cls(rows=rows), gt)
+
+
 def test_set_style_singledispatch_fallback_raises():
     fallback = set_style.dispatch(object)
     with pytest.raises(NotImplementedError, match="Unsupported location type"):
@@ -524,6 +622,17 @@ def _stub_gt(constructor: DataFrameConstructor = pl.DataFrame) -> GT:
         }
     )
     return GT(df, rowname_col=["a", "b"], groupname_col="g")
+
+
+@pytest.mark.parametrize("columns", [None, "a"])
+def test_loc_stub_numpy_row_names_match_list(columns: str | None):
+    from great_tables import loc, style
+
+    def styled_cells(rows: RowSelectExpr) -> list[tuple[int | None, str | None]]:
+        gt = _stub_gt().tab_style(style.fill("red"), loc.stub(rows=rows, columns=columns))
+        return [(info.rownum, info.colname) for info in gt._styles]
+
+    assert styled_cells(np.array(["A"])) == styled_cells(["A"]) != []
 
 
 @pytest.mark.parametrize("columns", ["b", ["a", "n1"], stub, stub(2)])
