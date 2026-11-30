@@ -1201,6 +1201,10 @@ def _(df: PyArrowTable):
     import pyarrow.compute as pc
 
     def _to_string(column: pa.ChunkedArray) -> pa.Array:
+        # decode first, so a dictionary of floats or booleans is spelled like a plain column
+        if pa.types.is_dictionary(column.type):
+            column = _decode_arrow_dictionary(column)
+
         if pa.types.is_boolean(column.type):
             # pyarrow spells booleans "true"/"false"
             return pa.array(pc.if_else(column, pa.scalar("True"), pa.scalar("False")))
@@ -1218,9 +1222,6 @@ def _(df: PyArrowTable):
             return pa.array(
                 [None if v is None else str(v) for v in column.to_pylist()], pa.string()
             )
-
-        if pa.types.is_dictionary(column.type):
-            column = _decode_arrow_dictionary(column)
 
         return pa.array(column.cast(pa.string()))
 

@@ -1013,6 +1013,21 @@ def test_cast_frame_to_string_nan(
     assert snapshot == to_list(cast_frame_to_string(df)["x"])
 
 
+def test_cast_frame_to_string_pyarrow_dictionary_col():
+    # a decoded dictionary gets the same spelling as a plain column of its value type
+    df = pa.table(
+        {
+            "f": pa.array([1.5, math.nan, -0.0, None]).dictionary_encode(),
+            "b": pa.array([True, False, None, True]).dictionary_encode(),
+        }
+    )
+
+    assert cast_frame_to_string(df).to_pydict() == {
+        "f": ["1.5", "NaN", "0", None],
+        "b": ["True", "False", None, "True"],
+    }
+
+
 def test_cast_frame_to_string_pyarrow_struct_col():
     # pyarrow can't cast nested types to strings. polars spells structs "{1}" instead
     df = pa.table({"x": [{"a": 1}, {"a": 2}, None]})
