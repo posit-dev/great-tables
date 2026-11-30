@@ -30,7 +30,7 @@ To ensure a smooth walkthrough, we'll manipulate the [data](../../reference/pane
 ``` python
 import pandas as pd
 from great_tables import GT, vals, html
-from importlib_resources import files
+from importlib.resources import files
 
 pd.set_option('display.max_colwidth', 150)
 

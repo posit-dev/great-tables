@@ -4,7 +4,7 @@ Format image paths to generate images in cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L8263-L8407)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L8263-L8408)
 
 ``` python
 GT.fmt_image(
@@ -58,12 +58,13 @@ The GT object is returned. This is the same object that the method is called on 
 
 ## Examples
 
-Using a small portion of [metro](../reference/data.metro.md#great_tables.data.metro) dataset, let's create a new table. We will only include a few columns and rows from that table. The `lines` column has comma-separated listings of numbers corresponding to lines served at each station. We have a directory of SVG graphics for all of these lines in the package (the path for the image directory can be accessed via `files("great_tables") / "data/metro_images"`, using the `importlib_resources` package). The filenames roughly corresponds to the data in the `lines` column. The [`fmt_image()`](../reference/GT.fmt_image.md#great_tables.GT.fmt_image) method can be used with these inputs since the `path=` and `file_pattern=` arguments allow us to compose complete and valid file locations. What you get from this are sequences of images in the table cells, taken from the referenced graphics files on disk.
+Using a small portion of [metro](../reference/data.metro.md#great_tables.data.metro) dataset, let's create a new table. We will only include a few columns and rows from that table. The `lines` column has comma-separated listings of numbers corresponding to lines served at each station. We have a directory of SVG graphics for all of these lines in the package (the path for the image directory can be accessed via `files("great_tables") / "data/metro_images"`, using the standard library's `importlib.resources`). The filenames roughly corresponds to the data in the `lines` column. The [`fmt_image()`](../reference/GT.fmt_image.md#great_tables.GT.fmt_image) method can be used with these inputs since the `path=` and `file_pattern=` arguments allow us to compose complete and valid file locations. What you get from this are sequences of images in the table cells, taken from the referenced graphics files on disk.
 
 ``` python
+from importlib.resources import files
+
 from great_tables import GT
 from great_tables.data import metro
-from importlib_resources import files
 
 img_paths = files("great_tables") / "data/metro_images"
 

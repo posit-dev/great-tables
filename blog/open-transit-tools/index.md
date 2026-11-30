@@ -36,7 +36,7 @@ If you've seen the Great Tables documentation for [`GT.fmt_image()`](../../refer
 ``` python
 from great_tables import GT
 from great_tables.data import metro
-from importlib_resources import files
+from importlib.resources import files
 
 img_paths = files("great_tables") / "data/metro_images"
 

@@ -4,7 +4,7 @@ Load a dataset from the library as a specified table type.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/data/__init__.py#L1399-L1462)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/data/__init__.py#L1398-L1461)
 
 ``` python
 load_dataset(

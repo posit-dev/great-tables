@@ -4,7 +4,7 @@ Format values to scientific notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L387-L515)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L385-L513)
 
 ``` python
 vals.fmt_scientific(

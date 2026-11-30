@@ -4,7 +4,7 @@ Provide a structured way to chain a function for a GT object.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_pipe.py#L16-L102)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_pipe.py#L14-L100)
 
 ``` python
 GT.pipe(
