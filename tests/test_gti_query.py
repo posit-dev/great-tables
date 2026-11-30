@@ -44,7 +44,6 @@ from great_tables._gti._render import render_gti_html, render_parts
 from great_tables._tbl_data import _get_column_kind
 from tests.utils import older_than
 
-nw = pytest.importorskip("narwhals")
 pl = pytest.importorskip("polars")
 pa = pytest.importorskip("pyarrow")
 hypothesis = pytest.importorskip("hypothesis")

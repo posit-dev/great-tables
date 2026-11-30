@@ -46,7 +46,7 @@ A column has at most one clause with each `op` (in the query, and in each `and` 
 `<gt-table>` shows; and they're compiled, with a sort, to Narwhals expressions (`view_rows()`, the
 rows a table's view shows) and to code for Polars, pandas, or Narwhals (`query_code()`).
 
-Narwhals is needed only for compiling, and is imported by the functions that do it.
+Narwhals is imported by the functions that compile, so that importing this module stays cheap.
 """
 
 from __future__ import annotations
