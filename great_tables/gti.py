@@ -142,7 +142,7 @@ class GTI(GT):
         For a lazy frame, the columns its rows are in the order of (and numbered by): the rows sort
         by them first, then by the frame's other columns (see above). A column of unique values
         (an ID) is best, which leaves them nothing to sort. Not for a DataFrame (which can be
-        sorted first, for the table).
+        sorted first, for the table). For a Polars LazyFrame, it needs Polars 1.30.
 
     Returns
     -------
