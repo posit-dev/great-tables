@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, Union
 from typing_extensions import Self
 
 from ._helpers import GoogleFont, px
-from ._tbl_data import PlExpr, TblData, _get_cell, eval_transform
+from ._tbl_data import PlExpr, TblData, _get_cell, eval_transform, is_na
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -31,7 +31,8 @@ class FromColumn:
     na_value
         A single value to replace any NA values in the column (currently not supported).
     fn
-        A callable applied to transform each value extracted from `column=`.
+        A callable applied to transform each value extracted from `column=`. In `tab_style()`, it
+        gets a missing value (`NaN`, `NaT`, `pd.NA`) as `None`.
 
     Examples
     --------
@@ -121,7 +122,9 @@ class CellStyle:
                 # e.g. that color is a string, etc..
                 val = _get_cell(data, row, attr.column)
 
-                new_fields[field.name] = attr.fn(val) if attr.fn is not None else val
+                new_fields[field.name] = (
+                    val if attr.fn is None else attr.fn(None if is_na(data, val) else val)
+                )
             elif isinstance(attr, FromValues):
                 new_fields[field.name] = attr.values[row]
 

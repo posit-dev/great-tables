@@ -11,7 +11,7 @@ from great_tables import GT, md
 from great_tables._gt_data import FormatterSkipElement
 from great_tables._substitution import SubMissing, SubZero, SubSmallVals, SubLargeVals, SubValues
 from great_tables._tbl_data import DataFrameLike, to_list
-from tests.utils import DataFrameConstructor
+from tests.utils import DataFrameConstructor, body_cells
 
 params_frames = [
     pytest.param(pd.DataFrame, id="pandas"),
@@ -514,19 +514,16 @@ class TestSubValues:
         assert subber.to_html(None) == "x"
         assert isinstance(subber.to_html(1), FormatterSkipElement)
 
-    @pytest.mark.filterwarnings("ignore:PyArrow Table support is currently experimental")
-    @pytest.mark.parametrize("frame", [pl.DataFrame, pa.table])
-    def test_method_fn_targets_nulls(self, frame):
-        from great_tables.gt import _get_column_of_values
+    def test_method_fn_targets_nulls(self, frame_constructor: DataFrameConstructor):
+        df = frame_constructor({"col": [1.5, None]})
 
-        df = frame({"col": [1.0, None]})
-
+        # A missing value reaches `fn` as None on every backend
         gt = GT(df).sub_values(columns="col", fn=lambda x: x is None, replacement="missing")
-        assert _get_column_of_values(gt, column_name="col", context="html") == ["1.0", "missing"]
+        assert body_cells(gt) == ["1.5", "missing"]
 
         # An `fn` that raises on a null (`None > 0`) doesn't replace it
         gt = GT(df).sub_values(columns="col", fn=lambda x: x > 0, replacement="positive")
-        assert _get_column_of_values(gt, column_name="col", context="html") == ["positive", "None"]
+        assert body_cells(gt) == ["positive", "None"]
 
     def test_array_cell_doesnt_match_single_value(self):
         """A cell holding an array is compared element-wise, so it doesn't match a value."""

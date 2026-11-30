@@ -473,12 +473,14 @@ methods, including values with a `%` or other suffix.
 
 When none of the built-in formatters fit your needs, the generic `~~GT.fmt()` method lets you supply
 any function as a formatter. The function receives a raw cell value and should return a formatted
-string.
+string. A missing value arrives as `None`, whatever the DataFrame library.
 
 ```{python}
 def format_score(value):
     """Convert a 0-100 score to a letter grade."""
-    if value >= 90:
+    if value is None:
+        return ""
+    elif value >= 90:
         return "A"
     elif value >= 80:
         return "B"
