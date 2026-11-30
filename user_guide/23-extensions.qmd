@@ -116,7 +116,9 @@ alone. Formatting values is a common way to do this:
 def fmt_threshold(gt: GT, columns: str | list[str], threshold: float) -> GT:
     """Format values to 0 if they are under threshold."""
 
-    def _truncate(val: float) -> str:
+    def _truncate(val: float | None) -> str:
+        if val is None:
+            return ""
         return "0" if val < threshold else str(val)
 
     return gt.fmt(_truncate, columns=columns)
