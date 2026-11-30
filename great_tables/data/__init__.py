@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import sys
 import warnings
+from importlib.resources import files
 from typing import Any, Literal, get_args
-
-from importlib_resources import files
 
 # Star imports (`from great_tables.data import *`) give the official datasets and `load_dataset()`
 # only; in particular they don't bring in the `pd` and `pl` backend namespaces, which would replace

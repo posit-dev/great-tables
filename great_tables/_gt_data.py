@@ -7,8 +7,6 @@ from enum import Enum, auto
 from itertools import chain, product
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
 
-from typing_extensions import Self
-
 from ._cols_merge import ColMergeInfo  # noqa: F401 (re-exported)
 from ._helpers import GoogleFontImports
 
@@ -35,6 +33,8 @@ from ._tbl_data_align import (
 from ._utils import OrderedSet
 
 if TYPE_CHECKING:
+    from typing_extensions import Self
+
     from ._cols_merge import ColMerges
     from ._helpers import UnitStr
     from ._locations import Loc

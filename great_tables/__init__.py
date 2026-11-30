@@ -1,5 +1,5 @@
 # Set version ----
-from importlib_metadata import version as _v
+from importlib.metadata import version as _v
 
 __version__ = _v("great_tables")
 

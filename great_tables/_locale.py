@@ -1,13 +1,17 @@
 from __future__ import annotations
 
+import sys
 from csv import DictReader
 from functools import cache
+from importlib.resources import files
+from io import TextIOWrapper
 from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
 
-from importlib_resources import files
-
 if TYPE_CHECKING:
-    from importlib_resources.abc import Traversable
+    if sys.version_info >= (3, 11):
+        from importlib.resources.abc import Traversable
+    else:
+        from importlib.abc import Traversable
 
 DATA_MOD = files("great_tables") / "data"
 
@@ -17,7 +21,8 @@ T_Row = TypeVar("T_Row")
 
 def read_csv(fname: Traversable, row_type: type[T_Row]) -> list[T_Row]:
     """Read a packaged CSV into rows typed as `row_type`, a TypedDict of `str` fields."""
-    with fname.open(encoding="utf8", newline="") as f:
+    # The stdlib's `Traversable.open()` is typed without `newline=`, so wrap the binary stream
+    with TextIOWrapper(fname.open("rb"), encoding="utf8", newline="") as f:
         reader = DictReader(f)
         rows = list(reader)
 

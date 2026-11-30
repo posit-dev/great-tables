@@ -3,10 +3,9 @@ from __future__ import annotations
 import re
 from dataclasses import fields
 from functools import cache, partial
+from importlib.resources import files
 from string import Template
 from typing import TYPE_CHECKING, Any, Literal
-
-from importlib_resources import files
 
 from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color

@@ -6,12 +6,12 @@ import string
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
-from typing_extensions import Self
-
 from ._text import BaseText, Html, Md, _latex_escape, _md_html, _md_latex
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from typing_extensions import Self
 
 FontStackName: TypeAlias = Literal[
     "system-ui",
