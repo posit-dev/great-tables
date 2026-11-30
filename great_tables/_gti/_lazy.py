@@ -117,6 +117,12 @@ def lazy_table(
             raise ImportError(
                 f"A `GTI` table of a Polars LazyFrame needs Polars 1.20 or later, not {pl.__version__}."
             )
+        # (For `over(order_by=)`, which Narwhals numbers the rows with)
+        if order_by and _re_version(pl.__version__) < (1, 30, 0):
+            raise ImportError(
+                "`order_by=` of a `GTI` table of a Polars LazyFrame needs Polars 1.30 or later, "
+                f"not {pl.__version__}."
+            )
     schema = lf.collect_schema()
     keys = [order_by] if isinstance(order_by, str) else list(order_by or [])
     unknown = [key for key in keys if key not in schema]
@@ -500,8 +506,15 @@ class LazyEngine(KernelEngine):
                 }
             )
         predicates = filter_exprs(filter, spec, schema, folded, matched, refold=self._refold)
+        kept: list[str] = []
         if predicates:
-            frame = frame.filter(*predicates)
+            # (As columns first: DuckDB can't filter on a window function, like a top-n's rank,
+            # which Narwhals < 2.16 puts in its `WHERE`)
+            for _ in predicates:
+                kept.append(_free_name("__gti_kept", taken))
+                taken.add(kept[-1])
+            frame = frame.with_columns(**dict(zip(kept, predicates)))
+            frame = frame.filter(*[nw.col(name) for name in kept])
         for term in terms:
             found = [
                 nw.col(name).str.contains(term, literal=True).fill_null(False) for name in searched
@@ -509,7 +522,7 @@ class LazyEngine(KernelEngine):
             frame = frame.filter(
                 nw.any_horizontal(*found, ignore_nulls=False) if found else nw.lit(False)
             )
-        dropped = [*added, *patterns]
+        dropped = [*added, *patterns, *kept]
         return frame.drop(dropped) if dropped else frame
 
     def find(self, query: Any, sort: bool = True) -> list[int]:
