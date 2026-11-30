@@ -84,7 +84,7 @@ _FAMILY_COLORS = {
 
 
 def _chip(method: object) -> str:
-    # Missing values arrive as None, NaN or pd.NA depending on the DataFrame library
+    # A missing value arrives as None
     if not isinstance(method, str):
         return ""
 

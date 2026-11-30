@@ -160,7 +160,8 @@ def fmt(
     Parameters
     ----------
     fns
-        A formatting function to apply to the targeted cells.
+        A formatting function to apply to the targeted cells. It gets a missing value (`NaN`,
+        `NaT`, `pd.NA`) as `None`.
     columns
         The columns to target. Can either be a single column name or a series of column names
         provided in a list.
@@ -198,7 +199,8 @@ def fmt(
     if isinstance(fns, FormatFns):
         pass
     elif isinstance(fns, Callable):
-        fns = FormatFns(default=fns)
+        # `partial` of a module-level function, unlike a closure, keeps the GT object picklable
+        fns = FormatFns(default=partial(_call_with_missing_as_none, fns, self._tbl_data))
     else:
         raise TypeError("Input to fns= should be a callable.")
 
@@ -214,6 +216,12 @@ def fmt(
         return self._replace(_substitutions=[*self._substitutions, formatter])
 
     return self._replace(_formats=[*self._formats, formatter])
+
+
+def _call_with_missing_as_none(
+    fn: FormatFn, tbl_data: DataFrameLike, x: Any
+) -> str | FormatterSkipElement:
+    return fn(None if is_na(tbl_data, x) else x)
 
 
 def fmt_number(

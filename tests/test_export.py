@@ -193,6 +193,14 @@ def test_pickle():
     assert _get_column_labels(gt=gt_tbl2, context="html")[0] == "new_col"
 
 
+def test_pickle_fmt_with_user_function():
+    import pickle
+
+    gt_tbl = GT(exibble, id="tbl").fmt(str, columns="char")
+
+    assert pickle.loads(pickle.dumps(gt_tbl)).as_raw_html() == gt_tbl.as_raw_html()
+
+
 def test_infer_render_target_no_args():
     result = _infer_render_target()
     assert result in ("browser", "notebook")
