@@ -1306,3 +1306,12 @@ def test_polars_lazyframe_needs_polars_1_20(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(pl, "__version__", "1.19.0")
     with pytest.raises(ImportError, match="needs Polars 1.20 or later, not 1.19.0"):
         GTI(pl.DataFrame({"x": [1]}).lazy())
+
+
+def test_polars_lazyframe_order_by_needs_polars_1_30(monkeypatch: pytest.MonkeyPatch):
+    lf = pl.DataFrame({"x": [1]}).lazy()
+    monkeypatch.setattr(pl, "__version__", "1.29.0")
+    with pytest.raises(ImportError, match="`order_by=` .* needs Polars 1.30 or later, not 1.29.0"):
+        GTI(lf, order_by="x")
+    # (Without `order_by=`, Polars 1.20 does)
+    GTI(lf)
