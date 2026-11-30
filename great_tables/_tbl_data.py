@@ -1208,6 +1208,10 @@ def _(df: PyArrowTable):
         if pa.types.is_floating(column.type):
             # adding zero turns -0.0 into 0.0 and leaves every other value alone
             column = pc.add(column, pa.scalar(0.0, type=column.type))
+            # pyarrow spells NaN "nan"; polars and `_set_cells` spell it "NaN"
+            return pa.array(
+                pc.if_else(pc.is_nan(column), pa.scalar("NaN"), column.cast(pa.string()))
+            )
 
         if pa.types.is_nested(column.type):
             # pyarrow can't cast nested values to strings; spell them as Python does

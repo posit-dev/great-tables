@@ -350,7 +350,7 @@
 # name: test_cast_frame_to_string_nan[pyarrow_table_constructor]
   list([
     '1.5',
-    'nan',
+    'NaN',
     None,
   ])
 # ---

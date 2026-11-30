@@ -30,6 +30,10 @@ from tests.utils import (
 )
 
 DURATION_SPELLING = f"inherited from native data (pd.Timedelta spelling), {ISSUES}/1048"
+NAN_AS_MISSING = (
+    "inherited from native data (pandas stores a float NaN as its missing value), "
+    f"{ISSUES}/737#issuecomment-6800797199"
+)
 
 # every column has a missing value, and floats are non-integral because the pandas nullable and
 # pyarrow-backed constructors turn whole floats into ints
@@ -108,6 +112,15 @@ def test_fmt(
     [
         pytest.param([1, 2, None], Divergent(pandas_constructor=INT_UPCAST), id="int"),
         pytest.param([1.5, -0.25, None], {}, id="float"),
+        pytest.param(
+            [1.5, float("nan"), None],
+            Divergent(
+                pandas_constructor=NAN_AS_MISSING,
+                pandas_nullable_constructor=NAN_AS_MISSING,
+                pandas_pyarrow_constructor=NAN_AS_MISSING,
+            ),
+            id="float_nan",
+        ),
         pytest.param(["a", "b", None], {}, id="str"),
         pytest.param([True, False, None], {}, id="bool"),
         pytest.param([date(2024, 1, 1), date(2024, 2, 29), None], {}, id="date"),
