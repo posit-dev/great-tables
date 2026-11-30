@@ -29,7 +29,7 @@ from collections import Counter
 from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING, Any
 
-import narwhals as nw
+import narwhals.stable.v2 as nw
 
 from .._gt_data import Boxhead, Stub
 from .._locations import LocBody, LocStub
@@ -47,9 +47,9 @@ from ._render import MAX_ROWS, _build
 from ._spec import _json_value, build_spec
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Mapping
 
-    import narwhals.typing as nwt
+    import narwhals.stable.v2.typing as nwt
     import polars as pl
 
     from .._gt_data import GroupRowInfo, GTData
@@ -327,7 +327,9 @@ def refolder(frame: nw.LazyFrame[Any]) -> Callable[[str], str]:
 
 
 def _with_texts(
-    frame: nw.LazyFrame[Any], schema: nw.Schema, texts: dict[str, tuple[str, bool]]
+    frame: nw.LazyFrame[Any],
+    schema: Mapping[str, nw.dtypes.DType],
+    texts: dict[str, tuple[str, bool]],
 ) -> nw.LazyFrame[Any]:
     """A LazyFrame (Narwhals') with columns of other columns' values as text, folded or not
     (`texts`: each new column's data column, and whether it's folded): made with each backend's
@@ -384,7 +386,9 @@ def _strip_accents(text: Any) -> Any:
 class _Rows:
     """What a table's filters need of the rows of its LazyFrame (see `FilterRows`)."""
 
-    def __init__(self, frame: nw.LazyFrame[Any], row: str, nrows: int, schema: nw.Schema):
+    def __init__(
+        self, frame: nw.LazyFrame[Any], row: str, nrows: int, schema: Mapping[str, nw.dtypes.DType]
+    ):
         self._frame = frame
         self._row = row
         self._schema = schema
