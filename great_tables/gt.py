@@ -3,8 +3,6 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, Any
 
-from typing_extensions import Self
-
 # Main gt imports ----
 from ._body import body_reassemble
 from ._boxhead import (
@@ -130,6 +128,8 @@ from ._utils_render_html import (
 )
 
 if TYPE_CHECKING:
+    from typing_extensions import Self
+
     from ._gt_data import Body, Boxhead, Stub
     from ._helpers import BaseText
     from ._locations import CellPos
