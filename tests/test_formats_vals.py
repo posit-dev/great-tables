@@ -3,7 +3,7 @@ import polars as pl
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from importlib_resources import files
+from importlib.resources import files
 
 import pytest
 from great_tables import vals
