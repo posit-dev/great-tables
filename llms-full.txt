@@ -19359,7 +19359,7 @@ and may change in the future. Using `GT` on a **Polars** DataFrame will always w
 
 What `.style` gives you is a `GT` table, so anything you'd do to a `GT` table can follow it. That
 includes making it interactive: `GTI.from_gt()` turns it into a `GTI` table, which readers can sort,
-search, and page through (see [Interactive Tables](25-interactive-tables.qmd)).
+search, and page through (see [Interactive Tables](26-interactive-tables.qmd)).
 
 ```{python}
 from great_tables import GTI
@@ -19970,7 +19970,7 @@ For example, you can use a lambda function:
 ```
 
 Inputs like strings, integers, and Polars selectors are also supported. For more information, see
-[Column Selection](./19-column-selection.qmd).
+[Column Selection](./20-column-selection.qmd).
 
 Between spanners, relabeling, and reordering, you have full control over how your column labels
 communicate the structure of your data. These tools let you transform raw DataFrame column names
@@ -20744,7 +20744,7 @@ that was created elsewhere to suit your needs.
 ### Formatting Values
 
 Raw data values in a table are rarely in their ideal presentation form. Numbers might need
-consistent decimal places, dates should appear in a readable format, and currencies require the
+consistent decimal places, large values need digit separators, and currencies require the
 appropriate symbols. The `fmt_*()` family of methods in **Great Tables** handles all of this,
 letting you transform cell values into well-formatted text while preserving the underlying data for
 things like sorting and colorization.
@@ -20756,9 +20756,12 @@ things like sorting and colorization.
 
 Unformatted numbers are hard to scan. When every number has a different number of decimal places, or
 when large numbers lack digit separators, readers slow down as they try to parse each value.
-Consistent formatting reduces cognitive load and makes comparisons across rows immediate. The same
-principle applies to dates and currencies: a reader should never have to guess whether "03/04" means
-March 4th or April 3rd.
+Consistent formatting reduces cognitive load and makes comparisons across rows immediate.
+
+This page covers numbers: plain numbers, integers, percentages, currencies and scientific notation,
+along with the options they share. [Formatting Dates and Times](./09-formatting-dates-and-times.qmd)
+covers dates, times and durations, and [More Formatting Options](./10-more-formatting.qmd) covers
+the specialized formatters (byte sizes, units, chemical formulas, flags, images and more).
 
 ## Formatting Cells in the Table Body
 
@@ -20771,7 +20774,7 @@ table without any cell formatting applied.
 ```{python}
 from great_tables import GT, data, vals
 
-gt_ex = GT(data.pl.exibble.select("num", "date", "time", "currency").head(5))
+gt_ex = GT(data.pl.exibble.select("num", "currency").head(5))
 
 gt_ex
 ```
@@ -20789,27 +20792,11 @@ gt_ex
 
 Formatting methods can be called in any order and on overlapping column selections. The last
 formatter to touch a given cell wins, which gives you flexibility to set a broad default across an
-entire column and then override specific rows or subsets afterward.
-
-Dates and times can be formatted as well. As long as they are in ISO 8601 form, the
-`~~GT.fmt_date()` and `~~GT.fmt_time()` methods can be used to format such values. These methods
-have corresponding `date_style=` and `time_style=` arguments that accept a number of keywords that
-act as preset formatting styles.
+entire column and then override specific rows or subsets afterward. Formatting the `num` column
+again, this time in scientific notation, replaces the earlier formatting.
 
 ```{python}
-gt_ex = (
-    gt_ex.fmt_date(columns="date", date_style="m_day_year")
-    .fmt_time(columns="time", time_style="h_m_p")
-)
-
-gt_ex
-```
-
-It's possible to format cells that have already been formatted. Using a formatting method again on
-previously formatted cells will always work within the 'last-formatted-wins' rule.
-
-```{python}
-gt_ex = gt_ex.fmt_date(columns="date", date_style="wday_day_month_year")
+gt_ex = gt_ex.fmt_scientific(columns="num", decimals=1)
 
 gt_ex
 ```
@@ -20824,14 +20811,250 @@ gt_ex
 ```
 
 Now the first two rows display in USD and the last three in GBP, demonstrating how the same column
-can present different currencies by targeting specific rows.
+can present different currencies by targeting specific rows. The `rows=` argument also takes a
+Polars expression (like `pl.col("currency") > 100`) or, with a Pandas DataFrame, a function that
+returns a boolean Series; [Row Selection](./21-row-selection.qmd) has all the options.
 
 Per-row formatting like this is particularly useful for international datasets where different rows
-may need different currency symbols, date formats, or number conventions. Rather than splitting the
-data into separate tables by locale, you can handle everything in a single table with targeted
-formatting calls.
+may need different currency symbols or number conventions. Rather than splitting the data into
+separate tables by locale, you can handle everything in a single table with targeted formatting
+calls.
 
-## Arguments Common to Several Formatting Methods/Functions
+## Precision
+
+How many digits to show is the most important formatting decision for a numeric column. Show
+enough that the values differ where they should, no more than the measurement supports, and the
+same number of decimals down the column so that the digits line up. There are three ways to set it
+with `~~GT.fmt_number()`:
+
+- `decimals=`: a fixed number of decimal places (the default is `2`)
+- `n_sigfig=`: a fixed number of significant figures, whatever the size of the value
+- `drop_trailing_zeros=True`: drop zeros at the end of the decimal part (`2.50` becomes `2.5`)
+
+```{python}
+import polars as pl
+
+precision_df = pl.DataFrame({
+    "sample": ["A", "B", "C", "D"],
+    "concentration": [0.0012345, 0.12345, 12.345, 12345.6],
+    "reading": [2.5, 12.25, 0.125, 100.0],
+})
+
+(
+    GT(precision_df, rowname_col="sample")
+    .fmt_number(columns="concentration", n_sigfig=3)
+    .fmt_number(columns="reading", decimals=3, drop_trailing_zeros=True)
+)
+```
+
+Significant figures suit values spanning several orders of magnitude, where a fixed number of
+decimals would either show nothing for the smallest values or false precision for the largest.
+For values spanning many more, scientific notation (see below) is the better choice. With
+`drop_trailing_zeros=True` the decimal marks no longer line up; `~~GT.cols_align_decimal()` (on the
+[More Formatting Options](./10-more-formatting.qmd) page) puts them back in line.
+
+## Integers
+
+The `~~GT.fmt_integer()` method rounds to whole numbers and adds digit separators. Counts,
+populations and other whole quantities belong here.
+
+Not every number is a quantity, though. Years, ZIP codes and identifiers are labels that happen to
+be written in digits, and digit separators make them wrong: the year 2021 shouldn't appear as
+"2,021". Set `use_seps=False` for these, or leave them unformatted.
+
+```{python}
+city_df = pl.DataFrame({
+    "city": ["Toronto", "Montreal", "Calgary"],
+    "founded": [1793, 1642, 1884],
+    "population": [2794356, 1762949, 1306784],
+})
+
+(
+    GT(city_df, rowname_col="city")
+    .fmt_integer(columns="founded", use_seps=False)
+    .fmt_integer(columns="population")
+)
+```
+
+Polars selectors like `cs.numeric()` are a convenient way to format every numeric column at once,
+but they also catch year and ID columns, so format those afterward (the last formatter wins) or
+leave them out of the selection.
+
+## Percentages
+
+The `~~GT.fmt_percent()` method formats numeric values as percentages. By default, it assumes the
+input values are proportions (e.g., `0.25` becomes `"25.00%"`). If your values are already in
+percent form, set `scale_values=False`.
+
+```{python}
+pct_df = pl.DataFrame({
+    "metric": ["Conversion rate", "Bounce rate", "Click-through"],
+    "proportion": [0.034, 0.621, 0.158],
+    "already_pct": [3.4, 62.1, 15.8],
+})
+
+(
+    GT(pct_df, rowname_col="metric")
+    .fmt_percent(columns="proportion", decimals=1)
+    .fmt_percent(columns="already_pct", decimals=1, scale_values=False)
+)
+```
+
+Both columns display correctly as percentages, but the `proportion` column needed scaling (the
+default behavior) while `already_pct` did not. Getting this wrong is easy to miss in a table of
+small values: a share of `0.45` left unscaled appears as "0.45%", which looks plausible.
+
+## Signs and Negative Values
+
+A column of changes reads more easily when every value carries its sign, so that a rise and a fall
+look different at a glance. Set `force_sign=True` to put a plus sign on positive values. Financial
+tables often show negative values in parentheses instead of with a minus sign, which
+`accounting=True` does.
+
+```{python}
+change_df = pl.DataFrame({
+    "region": ["North", "South", "East", "West"],
+    "growth": [0.042, -0.013, 0.0, 0.087],
+    "net_income": [125000.0, -48200.0, 3900.0, -1250.0],
+})
+
+(
+    GT(change_df, rowname_col="region")
+    .fmt_percent(columns="growth", decimals=1, force_sign=True)
+    .fmt_currency(columns="net_income", decimals=0, accounting=True)
+)
+```
+
+Zero gets no sign with `force_sign=True`, since it is neither a rise nor a fall.
+
+## Large Numbers
+
+Large values are easier to compare when they're short. With `compact=True`, values in the
+thousands, millions, billions and trillions are scaled and given a suffix (`"K"`, `"M"`, `"B"`,
+`"T"`). The `scale_by=` argument multiplies every value first, and `pattern=` decorates the
+formatted value, where `{x}` stands for the value.
+
+```{python}
+company_df = pl.DataFrame({
+    "company": ["Alpha", "Beta", "Gamma", "Delta"],
+    "revenue": [1_420_000_000, 1_610_000_000, 845_000_000, 52_300_000],
+})
+
+(
+    GT(company_df, rowname_col="company")
+    .cols_label(revenue="Revenue")
+    .fmt_number(columns="revenue", compact=True)
+)
+```
+
+Compact values keep only a little precision, so check that they still separate the values a
+reader needs to tell apart: with `decimals=0`, 1.42B and 1.61B would become "1B" and "2B", which
+looks like a doubling.
+When every value in a column has the same magnitude, an alternative is to scale them all to one
+unit and say so in the label.
+
+```{python}
+(
+    GT(company_df, rowname_col="company")
+    .cols_label(revenue="Revenue (USD millions)")
+    .fmt_number(columns="revenue", scale_by=1e-6, decimals=1)
+)
+```
+
+Here every value is in the same unit, so the column can be compared digit by digit, and the unit
+appears once in the label rather than in every cell.
+
+## Currencies
+
+The `~~GT.fmt_currency()` method takes a currency code (like `"USD"`, `"EUR"`, `"JPY"` or `"INR"`)
+through `currency=`, and uses the right symbol and the usual number of decimal places for it.
+
+```{python}
+price_df = pl.DataFrame({
+    "item": ["Coffee", "Sandwich", "Dinner"],
+    "usd": [4.5, 11.25, 68.0],
+    "jpy": [680.0, 1650.0, 9800.0],
+    "eur": [4.2, 10.4, 62.75],
+})
+
+(
+    GT(price_df, rowname_col="item")
+    .fmt_currency(columns="usd", currency="USD")
+    .fmt_currency(columns="jpy", currency="JPY")
+    .fmt_currency(columns="eur", currency="EUR", placement="right", incl_space=True)
+)
+```
+
+The yen has no subunits, so it gets no decimal places. Other options include:
+
+- `use_subunits=False`: drop the cents (or other subunits) for whole amounts
+- `placement="right"` with `incl_space=True`: put the symbol after the amount, as is usual in many
+  European countries
+- `compact=True`: short forms like `"$1.4B"`
+- `accounting=True`: negative amounts in parentheses
+
+## Scientific Notation
+
+For very large or very small values, `~~GT.fmt_scientific()` writes a mantissa and a power of ten.
+The `decimals=` (or `n_sigfig=`) argument sets the precision of the mantissa.
+
+```{python}
+constants_df = pl.DataFrame({
+    "constant": ["Planck", "Boltzmann", "Avogadro", "Speed of light"],
+    "value": [6.62607015e-34, 1.380649e-23, 6.02214076e23, 299792458.0],
+})
+
+(
+    GT(constants_df, rowname_col="constant")
+    .fmt_scientific(columns="value", decimals=3)
+)
+```
+
+Use `exp_style="E"` for the `1.23E5` form, and `force_sign_m=` or `force_sign_n=` to put a sign on
+the mantissa or the exponent. When your readers think in SI prefixes (kilo, mega, micro), the
+engineering notation of `~~GT.fmt_engineering()` or the prefixes of `~~GT.fmt_number_si()` may suit
+them better; both are on the [More Formatting Options](./10-more-formatting.qmd) page.
+
+## Locales
+
+Number conventions differ around the world. In much of Europe, `1,234.5` is written `1.234,5`. Set
+a locale for the whole table with `GT(locale=...)`, or for one formatting call with the `locale=`
+argument of any `fmt_*()` method.
+
+```{python}
+sales_df = pl.DataFrame({
+    "store": ["Berlin", "Munich", "Hamburg"],
+    "revenue": [1234567.5, 987654.25, 456789.0],
+    "share": [0.462, 0.369, 0.169],
+})
+
+(
+    GT(sales_df, rowname_col="store", locale="de")
+    .fmt_currency(columns="revenue", currency="EUR", placement="right", incl_space=True)
+    .fmt_percent(columns="share", decimals=1)
+)
+```
+
+A locale ID is a language code (`"de"`, `"fr"`, `"ja"`), optionally with a region (`"de-AT"`,
+`"fr-CA"`, `"en-IN"`). The locale sets the decimal mark, the digit separators and the month and day
+names used by date formatters. It doesn't move the currency symbol, which `~~GT.fmt_currency()`
+puts before the amount unless you set `placement="right"` (with `incl_space=True` for the space
+that German and French use). To set only the marks, `sep_mark=` and `dec_mark=` override them
+directly.
+
+Digits can also be grouped with the Indian numbering system by using `system="ind"` in
+`~~GT.fmt_number()` and `~~GT.fmt_integer()`. Here, the last three digits are separated and then
+groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large
+values are then expressed in lakhs (`Lac`) and crores (`Cr`).
+
+```{python}
+fmt_number_ind_1 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind")
+fmt_number_ind_2 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind", compact=True)
+
+print(fmt_number_ind_1, fmt_number_ind_2, sep="\n")
+```
+
+## Formatting Values Outside a Table
 
 While we can use the `fmt_*()` methods on a table, we can also use the functional versions of these
 methods on scalar values or lists of values. These variants exist within the `vals` module. While
@@ -20861,18 +21084,6 @@ fmt_number_5 = vals.fmt_number([1.64, 3.26, 3000.63, 236742.37], locale="es")
 print(fmt_number_1, fmt_number_2, fmt_number_3, fmt_number_4, fmt_number_5, sep="\n")
 ```
 
-Both `vals.fmt_number()` and `vals.fmt_integer()` (along with their `GT` method counterparts) can
-also group digits with the Indian numbering system by using `system="ind"`. Here, the last three
-digits are separated and then groups of two follow, which corresponds to thousands, lakhs, and
-crores. With `compact=True`, large values are then expressed in lakhs (`Lac`) and crores (`Cr`).
-
-```{python}
-fmt_number_ind_1 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind")
-fmt_number_ind_2 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind", compact=True)
-
-print(fmt_number_ind_1, fmt_number_ind_2, sep="\n")
-```
-
 Scientific notation can be done with `vals.fmt_scientific()`.
 
 ```{python}
@@ -20884,24 +21095,11 @@ fmt_sci_4 = vals.fmt_scientific([1.64, 3.26, 3000.63], locale="de")
 print(fmt_sci_1, fmt_sci_2, fmt_sci_3, fmt_sci_4, sep="\n")
 ```
 
-Dates and times are handled with `vals.fmt_date()` and `vals.fmt_time()`.
-
-```{python}
-fmt_date_1 = vals.fmt_date(
-    ["2015-03-15", "2017-08-18", "2020-04-12"], date_style="wday_month_day_year"
-)
-fmt_date_2 = vals.fmt_date(["2015-03-15", "2017-08-18", "2020-04-12"], date_style="month_day_year")
-fmt_time_1 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_m_p")
-fmt_time_2 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_p")
-
-print(fmt_date_1, fmt_date_2, fmt_time_1, fmt_time_2, sep="\n")
-```
-
 The `vals` functions are especially handy during development, when you want to quickly test how a
-formatting option looks without building a full table. Sometimes it's easier and more convenient to
-experiment with formatting using the formatting functions in the `vals` module. There are many
-options to explore with each type of formatting and so visiting the
-[API Reference](/reference/index.qmd) is certainly worthwhile.
+formatting option looks without building a full table. They're also what summary rows use: the
+`fmt=` argument of `~~GT.summary_rows()` takes a `vals` function (see
+[Summary Rows](./06-summary-rows.qmd)). There are many options to explore with each type of
+formatting and so visiting the [API Reference](/reference/index.qmd) is certainly worthwhile.
 
 ## HTML Escaping of Cell Values
 
@@ -20918,7 +21116,6 @@ To include raw HTML or Markdown in cells that would otherwise be escaped, use a 
 with the `html()` or `md()` helpers:
 
 ```{python}
-import polars as pl
 from great_tables import html, md
 
 df = pl.DataFrame({
@@ -20964,19 +21161,271 @@ when you do want it interpreted as Markdown or HTML.
 
 ## Conclusion
 
-Formatting is one of the most impactful things you can do to improve a table's readability. With the
-`fmt_*()` methods on a `GT` object and the corresponding functions in the `vals` module, you have a
-comprehensive toolkit for turning raw values into polished, publication-ready content.
+Formatting is one of the most impactful things you can do to improve a table's readability. Choose
+the precision a column needs, keep it the same down the column, give changes a sign, and keep years
+and IDs free of separators. With the `fmt_*()` methods on a `GT` object and the corresponding
+functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into
+polished, publication-ready content. Next, [Formatting Dates and
+Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and durations.
+
+
+### Formatting Dates and Times
+
+Dates and times are some of the most ambiguous values a table can show. Is "03/04/2025" the 3rd of
+April or the 4th of March? Is "18:00" the same as "6:00 PM"? The answer depends on where the reader
+lives, and a reader should never have to guess. **Great Tables** has formatters for dates, times,
+date-times and durations, each with a set of styles and support for the conventions of many
+locales.
+
+This page follows [Formatting Values](./08-formatting-values.qmd), which covers numbers.
+
+## Formatting Dates
+
+The `~~GT.fmt_date()` method formats date values with a style chosen through `date_style=`. Let's
+take a few rows of the `exibble` dataset, whose `date`, `time` and `datetime` columns hold ISO 8601
+text.
+
+```{python}
+from great_tables import GT, data, vals
+
+gt_ex = GT(data.pl.exibble.select("date", "time", "datetime").head(5))
+
+gt_ex
+```
+
+The ISO form (`2015-01-15`) is unambiguous but not easy to read. Let's give the `date` column a
+style that spells out the month.
+
+```{python}
+gt_ex.fmt_date(columns="date", date_style="m_day_year")
+```
+
+The values to format can be ISO 8601 strings (as here), Python `date` or `datetime` objects, or the
+date and datetime types of Polars and Pandas. A `pattern=` argument decorates the result, so
+`pattern="({x})"` puts each date in parentheses.
+
+## Date Styles
+
+There are 41 date styles, and they come in two kinds:
+
+- **Fixed styles** have descriptive names like `"day_month_year"` or `"wd_m_day_year"`. The name
+  says which parts appear and in what order, and that order is the same in every locale.
+- **Flexible styles** are named with CLDR skeleton codes, like `"yMMMd"` or `"MMMd"`. The code says
+  which parts appear (`y` for the year, `MMM` for an abbreviated month, `d` for the day, `E` for the
+  weekday), and the locale decides their order and punctuation.
+
+Here are some of each, applied to the same date:
+
+```{python}
+import polars as pl
+import polars.selectors as cs
+
+styles = [
+    "iso", "wday_month_day_year", "wd_m_day_year", "month_day_year", "m_day_year",
+    "day_m_year", "day_month_year", "day_month", "year_quarter",
+    "yMd", "yMMMd", "yMMMEd", "yMMM", "yMMMM", "MMMd", "MMMEd", "yQQQ",
+]
+
+style_df = pl.DataFrame({
+    "date_style": styles,
+    "kind": ["fixed"] * 9 + ["flexible"] * 8,
+    "output": [vals.fmt_date("2000-02-29", date_style=s)[0] for s in styles],
+})
+
+(
+    GT(style_df, rowname_col="date_style", groupname_col="kind")
+    .tab_stubhead(label="date_style=")
+    .cols_label(output="2000-02-29")
+)
+```
+
+The reference page for `~~GT.fmt_date()` lists all 41. Names that aren't in that list, such as
+`"long"` or `"short"`, raise an error. When you need a date without its year, `"day_month"`
+(`"29 February"`), `"MMMd"` (`"Feb 29"`) and `"MMMMd"` (`"February 29"`) are the styles to reach
+for.
+
+## Dates in Other Locales
+
+Set a locale with `GT(locale=...)` for the whole table, or with the `locale=` argument of
+`~~GT.fmt_date()` for one call, and the month and weekday names appear in that language.
+
+The two kinds of style behave differently here. A fixed style keeps its order whatever the locale,
+which suits a table that must look the same everywhere but can read oddly: `"month_day_year"` in
+German gives "Februar 29, 2000", where a German reader expects "29. Februar 2000". A flexible style
+follows the locale's own conventions.
+
+```{python}
+locales = ["en", "de", "fr", "es", "ja"]
+
+locale_df = pl.DataFrame({
+    "locale": locales,
+    "month_day_year": [
+        vals.fmt_date("2000-02-29", date_style="month_day_year", locale=loc)[0] for loc in locales
+    ],
+    "yMMMd": [vals.fmt_date("2000-02-29", date_style="yMMMd", locale=loc)[0] for loc in locales],
+})
+
+GT(locale_df, rowname_col="locale").tab_spanner(label="date_style=", columns=cs.all())
+```
+
+So for a table in a single locale other than English, either choose a fixed style whose order
+matches that locale (a day-first style like `"day_month_year"` for German or French) or use a
+flexible style and let the locale decide.
+
+## Formatting Times
+
+The `~~GT.fmt_time()` method works like `~~GT.fmt_date()`, with a `time_style=` argument. There are
+25 time styles, again in fixed and flexible kinds. The fixed styles include `"iso"` (`14:35:00`),
+`"iso-short"` (`14:35`), `"h_m_s_p"` (`2:35:00 PM`), `"h_m_p"` (`2:35 PM`) and `"h_p"` (`2 PM`).
+In the flexible styles, `H` is the hour on the 24-hour clock and `h` the hour on the 12-hour clock.
+
+```{python}
+time_styles = ["iso", "iso-short", "h_m_s_p", "h_m_p", "h_p", "Hms", "Hm", "hms", "hm", "Ehm"]
+
+time_df = pl.DataFrame({
+    "time_style": time_styles,
+    "en": [vals.fmt_time("2000-02-29T14:35:00", time_style=s)[0] for s in time_styles],
+    "de": [vals.fmt_time("2000-02-29T14:35:00", time_style=s, locale="de")[0] for s in time_styles],
+})
+
+GT(time_df, rowname_col="time_style").tab_stubhead(label="time_style=")
+```
+
+In German, only the weekday name changes: the 12-hour styles still end in "AM" or "PM". Many
+locales use the 24-hour clock by default, so for a table aimed at one, a 24-hour style like `"Hm"`
+or `"iso-short"` is usually the better choice.
+
+## Date-Times
+
+The `~~GT.fmt_date()` and `~~GT.fmt_time()` methods each handle half of a timestamp. For values
+holding both a date and a time, `~~GT.fmt_datetime()` takes a `date_style=` and a `time_style=`
+together and joins the two parts with `sep=`.
+
+```{python}
+from datetime import datetime
+
+datetime_df = pl.DataFrame({
+    "event": ["Doors open", "Keynote", "Reception"],
+    "starts": [
+        datetime(2024, 9, 16, 8, 30),
+        datetime(2024, 9, 16, 9, 15),
+        datetime(2024, 9, 17, 18, 0),
+    ],
+})
+
+(
+    GT(datetime_df, rowname_col="event")
+    .fmt_datetime(columns="starts", date_style="wd_m_day_year", time_style="h_m_p")
+)
+```
+
+The style keywords are the same ones used by `~~GT.fmt_date()` and `~~GT.fmt_time()`, so a table
+that mixes date, time, and date-time columns can present them consistently.
+
+When no combination of styles gives the form you want, `format_str=` takes a format string instead.
+It can be a CLDR pattern, which is localized (`"EEEE, d MMMM y 'at' HH:mm"`), or a `strftime()`
+string containing `%` (`"%d.%m.%Y %H:%M"`), which isn't.
+
+```{python}
+(
+    GT(datetime_df, rowname_col="event")
+    .fmt_datetime(columns="starts", format_str="EEEE d MMMM, HH:mm")
+)
+```
+
+## Durations
+
+The `~~GT.fmt_duration()` method formats numeric values (or `timedelta` objects) as styled time
+duration strings. You specify the input unit and the method handles the conversion and display.
+
+```{python}
+duration_df = pl.DataFrame({
+    "event": ["Sprint", "Marathon", "Triathlon", "Ultra"],
+    "seconds": [58, 7_380, 21_900, 187_265],
+})
+
+(
+    GT(duration_df, rowname_col="event")
+    .fmt_duration(columns="seconds", input_units="seconds")
+)
+```
+
+The `duration_style=` argument controls the output format. The available styles are:
+
+- `"narrow"` (the default): compact format like `"2d 3h 15m"`
+- `"wide"`: spelled out like `"2 days 3 hours 15 minutes"`
+- `"colon-sep"`: clock format like `"2/03:15:00"`
+- `"iso"`: ISO 8601 format like `"P2DT3H15M"`
+
+```{python}
+(
+    GT(duration_df, rowname_col="event")
+    .fmt_duration(columns="seconds", input_units="seconds", duration_style="wide")
+)
+```
+
+You can limit the number of output units with `max_output_units=` to keep the display concise.
+
+```{python}
+(
+    GT(duration_df, rowname_col="event")
+    .fmt_duration(columns="seconds", input_units="seconds", max_output_units=2)
+)
+```
+
+Limiting the output to two units (e.g., `"2d 4h"` instead of `"2d 4h 1m 5s"`) keeps the display
+compact when exact precision is not required. To choose the units yourself, give `output_units=` a
+list such as `["hours", "minutes"]`; larger amounts are then expressed in the largest unit listed,
+and amounts below the smallest one are shown as less than one of it (`"<1m"`).
+
+```{python}
+(
+    GT(duration_df, rowname_col="event")
+    .fmt_duration(columns="seconds", input_units="seconds", output_units=["hours", "minutes"])
+)
+```
+
+By default, units with a value of zero are left out (`trim_zero_units=True`), so 3,600 seconds is
+`"1h"` rather than `"1h 0m 0s"`.
+
+## Formatting Dates and Times Outside a Table
+
+As with numbers, the `vals` module has functional versions of these formatters that work on single
+values or lists. They're a quick way to try out a style before using it in a table, and they're how
+the style tables above were built.
+
+```{python}
+fmt_date_1 = vals.fmt_date(
+    ["2015-03-15", "2017-08-18", "2020-04-12"], date_style="wday_month_day_year"
+)
+fmt_date_2 = vals.fmt_date(["2015-03-15", "2017-08-18", "2020-04-12"], date_style="month_day_year")
+fmt_date_3 = vals.fmt_date(
+    ["2015-03-15", "2017-08-18", "2020-04-12"], date_style="yMMMd", locale="fr"
+)
+fmt_time_1 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_m_p")
+fmt_time_2 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_p")
+
+print(fmt_date_1, fmt_date_2, fmt_date_3, fmt_time_1, fmt_time_2, sep="\n")
+```
+
+## Conclusion
+
+Pick a date style for what the reader needs (the full date, the month and year, or only the day and
+month) and for where the reader is. Fixed styles keep one order everywhere; flexible styles adapt to
+the locale. For times, choose between the 12-hour and 24-hour clocks to match your readers, and for
+durations, show only as many units as the comparison needs.
+[More Formatting Options](./10-more-formatting.qmd) covers the remaining formatters, from byte sizes
+and units to flags, images and custom functions.
 
 
 ### More Formatting Options
 
-The [Formatting Values](./08-formatting-values.qmd) page introduced the basics of
-`~~GT.fmt_number()`, `~~GT.fmt_currency()`, `~~GT.fmt_date()`, and `~~GT.fmt_time()`. But **Great
-Tables** has a much larger formatting toolkit. This page covers additional formatters that handle
-percentages, fractions, byte sizes, date-times, durations, scientific units, chemical formulas,
-icons, flags, images, boolean values, Markdown, and more. Each formatter transforms raw cell data
-into presentation-ready content.
+The [Formatting Values](./08-formatting-values.qmd) page covered numbers, percentages and
+currencies, and [Formatting Dates and Times](./09-formatting-dates-and-times.qmd) covered dates,
+times and durations. But **Great Tables** has a much larger formatting toolkit. This page covers
+the specialized formatters that handle fractions, byte sizes, engineering notation, SI prefixes,
+scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each
+formatter transforms raw cell data into presentation-ready content.
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -20985,35 +21434,10 @@ into presentation-ready content.
 
 When choosing a formatter, start with the semantic meaning of your data. If a column represents a
 file size, reach for `~~GT.fmt_bytes()` rather than `~~GT.fmt_number()` with manual suffix logic. If
-a column holds time durations, use `~~GT.fmt_duration()` instead of formatting seconds by hand.
+a column holds time durations, use `~~GT.fmt_duration()` (on the [previous
+page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
 Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and
 scaling) automatically, so you get correct results without writing extra logic.
-
-## Percentage Formatting
-
-The `~~GT.fmt_percent()` method formats numeric values as percentages. By default, it assumes the
-input values are proportions (e.g., `0.25` becomes `"25.00%"`). If your values are already in
-percent form, set `scale_values=False`.
-
-```{python}
-import polars as pl
-from great_tables import GT
-
-pct_df = pl.DataFrame({
-    "metric": ["Conversion rate", "Bounce rate", "Click-through"],
-    "proportion": [0.034, 0.621, 0.158],
-    "already_pct": [3.4, 62.1, 15.8],
-})
-
-(
-    GT(pct_df, rowname_col="metric")
-    .fmt_percent(columns="proportion", decimals=1)
-    .fmt_percent(columns="already_pct", decimals=1, scale_values=False)
-)
-```
-
-Both columns display correctly as percentages, but the `proportion` column needed scaling (the
-default behavior) while `already_pct` did not.
 
 ## Fraction Formatting
 
@@ -21021,6 +21445,9 @@ The `~~GT.fmt_fraction()` method shows decimal values as mixed fractions. This s
 are conventionally given as fractions, like recipe amounts or measurements in inches.
 
 ```{python}
+import polars as pl
+from great_tables import GT
+
 fraction_df = pl.DataFrame({
     "ingredient": ["Flour", "Sugar", "Butter", "Vanilla"],
     "cups": [2.25, 0.75, 0.5, 0.0625],
@@ -21071,76 +21498,6 @@ cloud storage quotas, and network transfer speeds all use powers of 1000). Use b
 MiB, GiB) for memory and technical contexts where powers of 1024 are precise, such as RAM capacity,
 cache sizes, and buffer allocations. Picking the right standard avoids confusing your readers with
 numbers that don't match what they see elsewhere.
-
-## Date-Time Formatting
-
-The `~~GT.fmt_date()` and `~~GT.fmt_time()` methods covered earlier each handle half of a
-timestamp. For values holding both a date and a time, `~~GT.fmt_datetime()` takes a `date_style=`
-and a `time_style=` together and joins the two parts with `sep=`.
-
-```{python}
-from datetime import datetime
-
-datetime_df = pl.DataFrame({
-    "event": ["Doors open", "Keynote", "Reception"],
-    "starts": [
-        datetime(2024, 9, 16, 8, 30),
-        datetime(2024, 9, 16, 9, 15),
-        datetime(2024, 9, 17, 18, 0),
-    ],
-})
-
-(
-    GT(datetime_df, rowname_col="event")
-    .fmt_datetime(columns="starts", date_style="wd_m_day_year", time_style="h_m_p")
-)
-```
-
-The style keywords are the same ones used by `~~GT.fmt_date()` and `~~GT.fmt_time()`, so a table
-that mixes date, time, and date-time columns can present them consistently.
-
-## Duration Formatting
-
-The `~~GT.fmt_duration()` method formats numeric values (or `timedelta` objects) as styled time
-duration strings. You specify the input unit and the method handles the conversion and display.
-
-```{python}
-duration_df = pl.DataFrame({
-    "event": ["Sprint", "Marathon", "Triathlon", "Ultra"],
-    "seconds": [58, 7_380, 21_900, 187_265],
-})
-
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds")
-)
-```
-
-The `duration_style=` argument controls the output format. The available styles are:
-
-- `"narrow"` (the default): compact format like `"2d 3h 15m"`
-- `"wide"`: spelled out like `"2 days 3 hours 15 minutes"`
-- `"colon-sep"`: clock format like `"2/03:15:00"`
-- `"iso"`: ISO 8601 format like `"P2DT3H15M"`
-
-```{python}
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds", duration_style="wide")
-)
-```
-
-You can limit the number of output units with `max_output_units=` to keep the display concise.
-
-```{python}
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds", max_output_units=2)
-)
-```
-
-Limiting the output to two units (e.g., `"2d 4h"` instead of `"2d 4h 1m 5s"`) keeps the display
-compact when exact precision is not required.
 
 ## Engineering Notation
 
@@ -21475,7 +21832,7 @@ methods do not cover. Your function can return plain text or HTML strings for ri
 can express in Python (lookups, conditional logic, external API calls) can become a cell formatter.
 If you find yourself writing the same custom formatter repeatedly, consider wrapping it in a
 reusable function and sharing it across tables. This is exactly the pattern described in the
-[Extending Great Tables](./23-extensions.qmd) page.
+[Extending Great Tables](./24-extensions.qmd) page.
 
 The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation
 needs. From scientific notation to country flags, from boolean indicators to custom functions, you
@@ -22221,7 +22578,7 @@ gt_weather.tab_style(
 )
 ```
 
-See [Column Selection](./19-column-selection.qmd) for details on selecting columns.
+See [Column Selection](./20-column-selection.qmd) for details on selecting columns.
 
 ### Using a Function
 
@@ -22438,10 +22795,10 @@ you are highlighting outliers, applying conditional formatting, or using column-
 tools let you communicate data insights through visual cues that complement the numeric values
 themselves.
 
-The next page, [Styling the Whole Table](./13-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
 on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
 their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./14-colorizing-with-data.qmd).
+[Colorizing with Data](./15-colorizing-with-data.qmd).
 
 For further reference, consult the API documentation:
 
@@ -22454,7 +22811,7 @@ For further reference, consult the API documentation:
 
 ### Styling the Whole Table
 
-In [Styling the Table Body](./12-styling-the-table-body.qmd), we discussed styling table data with
+In [Styling the Table Body](./13-styling-the-table-body.qmd), we discussed styling table data with
 `~~GT.tab_style()`. In this article we'll cover how the same method can be used to style many other
 parts of the table, like the header, specific spanner labels, the footer, and more. By targeting
 different location specifiers, you can apply fill colors, borders, and text styles to virtually any
@@ -22473,7 +22830,7 @@ styling works well alongside the cell-level techniques covered on the previous p
 ## All Locations Example
 
 Below is a comprehensive example that shows most of the `loc` specifiers being used (the
-[Location Selection](./21-location-selection.qmd) page lists them all). Each table
+[Location Selection](./22-location-selection.qmd) page lists them all). Each table
 part receives a distinct background color so you can see exactly which region each specifier
 targets.
 
@@ -22548,7 +22905,7 @@ visual separation without overwhelming the content).
 ## Body
 
 The table body is styled using `loc.body()`, which targets all data cells at once, leaving headers,
-stubs, and footers unchanged. [Styling the Table Body](./12-styling-the-table-body.qmd) covers it in
+stubs, and footers unchanged. [Styling the Table Body](./13-styling-the-table-body.qmd) covers it in
 depth: targeting columns and rows, taking style values from columns, and styling cells by their
 values with `~~GT.tab_style_body()`.
 
@@ -22661,10 +23018,10 @@ With `~~GT.tab_style()` and the full set of `loc` specifiers, you can style ever
 **Great Tables** output. This gives you the ability to draw attention to specific structural
 elements, and ensure your table communicates effectively at every level.
 
-The next page, [Colorizing with Data](./14-colorizing-with-data.qmd), colors body cells by their
+The next page, [Colorizing with Data](./15-colorizing-with-data.qmd), colors body cells by their
 values. To set a look for whole table parts instead (every column label, or every line between body
-rows), use the options on [Table Options](./15-table-options.qmd). For a look you can reuse across
-tables, and one that follows light and dark pages, see [Themes](./16-themes.qmd).
+rows), use the options on [Table Options](./16-table-options.qmd). For a look you can reuse across
+tables, and one that follows light and dark pages, see [Themes](./17-themes.qmd).
 
 
 ### Colorizing with Data
@@ -23166,10 +23523,10 @@ visualization.
 
 Not every value-driven style needs a color scale. To give one style to the cells that meet a
 condition (values above a threshold, or text that matches a pattern), use `~~GT.tab_style_body()`,
-covered in [Styling the Table Body](./12-styling-the-table-body.qmd). The fills from
+covered in [Styling the Table Body](./13-styling-the-table-body.qmd). The fills from
 `~~GT.data_color()` are written as computed, so they keep their colors on dark pages
-([Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
-[Table Options](./15-table-options.qmd), turns from cells to the look of whole table parts.
+([Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
+[Table Options](./16-table-options.qmd), turns from cells to the look of whole table parts.
 
 
 ### Table Options
@@ -23775,7 +24132,7 @@ options you need, and `~~GT.opt_css()` covers what the options don't.
 
 Options set this way belong to one table. To give many tables the same look, put the options in a
 `Theme` and apply it with `~~GT.opt_theme()`, or start from one of the premade looks of
-`~~GT.opt_stylize()`. The next page, [Themes](./16-themes.qmd), covers both.
+`~~GT.opt_stylize()`. The next page, [Themes](./17-themes.qmd), covers both.
 
 
 ### Themes
@@ -23934,7 +24291,7 @@ leaves any `mode=` as it is.
 ### Colors for Dark Mode
 
 A table turns dark when the page around it is dark (the next page,
-[Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
+[Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
 with `opt_theme(mode=)`). A theme's light color tokens are not used in dark mode: a theme with no
 colors for dark mode still goes dark, with the built-in dark colors.
 
@@ -24024,7 +24381,7 @@ When several things set the same option, the first of these that exists is used:
 
 1. A value set with `~~GT.tab_options()` or an `opt_*()` method (`~~GT.opt_stylize()` included). It
    applies in both modes (a border color is blended in dark mode, as described in
-   [Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
+   [Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
 2. In dark mode, the option in the theme's `dark=`.
 3. The option in the theme.
 4. In dark mode, for an option fed by a color token: the token in the theme's `dark=`, then the
@@ -24048,7 +24405,7 @@ The order of the calls does not matter. A theme is stored apart from the table's
 `~~GT.opt_theme()` before or after `~~GT.tab_options()` gives the same table.
 
 A theme gives your tables a consistent look wherever they are shown. The next page,
-[Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
+[Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
 pages, how a web page can restyle its tables with CSS variables, and the outputs that have only one
 mode.
 
@@ -24059,7 +24416,7 @@ A table follows the light or dark look of the page it is shown in, with no code 
 covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
 mode, the CSS variables that let a web page restyle the tables on it, and the outputs and pages where
 a table can't follow the page. To write a theme of your own, with colors for dark mode, see
-[Themes](./16-themes.qmd).
+[Themes](./17-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
@@ -24132,7 +24489,7 @@ same is done for border colors set with `~~GT.tab_options()`. Give the option a 
 In HTML, every option that is written to the table's stylesheet is a CSS variable on that table. The
 name is `--gt-` followed by the option name, with underscores turned into hyphens: `data_row_padding`
 is `--gt-data-row-padding`, and `table_body_hlines_color` is `--gt-table-body-hlines-color`. The
-tokens of a `Theme` have variables too, listed on the [Themes](./16-themes.qmd#writing-a-theme) page.
+tokens of a `Theme` have variables too, listed on the [Themes](./17-themes.qmd#writing-a-theme) page.
 These options are not part of the stylesheet and have no variable: the footnote marks, order, and
 spec (`footnotes_marks`, `footnotes_order`, `footnotes_spec_ref`, `footnotes_spec_ftr`); the source
 note separator and multiline setting (`source_notes_sep`, `source_notes_multiline`); the container
@@ -24263,7 +24620,7 @@ details from the page either.
   2024); in a browser without it, an `"auto"` table is always light.
 
 For the image, document, and email formats a table can be saved to, see
-[Exporting and Saving](./22-exporting-and-saving.qmd).
+[Exporting and Saving](./23-exporting-and-saving.qmd).
 
 
 ### Nanoplots
@@ -24624,7 +24981,7 @@ charts, box plots, reference annotations, and extensive customization through `n
 you can tailor these compact visualizations to match your data and your presentation style.
 
 For a chart type that nanoplots don't draw,
-[Extending Great Tables](./23-extensions.qmd#extending-with-plots) shows how to put plots of your own
+[Extending Great Tables](./24-extensions.qmd#extending-with-plots) shows how to put plots of your own
 in cells with `~~GT.fmt()`.
 
 
@@ -25015,7 +25372,7 @@ basis.
 )
 ```
 
-This is discussed in detail in [Styling the Table Body](./12-styling-the-table-body.qmd).
+This is discussed in detail in [Styling the Table Body](./13-styling-the-table-body.qmd).
 
 ## Column Labels
 
@@ -25104,8 +25461,8 @@ gt_stub.tab_style(
 The `loc` module provides a complete vocabulary for addressing any part of your table. By combining
 location specifiers with column selectors, row filters, and Polars expressions, you can apply styles
 to exactly the right cells. For more details on styling itself, see
-[Styling the Table Body](./12-styling-the-table-body.qmd) and
-[Styling the Whole Table](./13-styling-the-whole-table.qmd).
+[Styling the Table Body](./13-styling-the-table-body.qmd) and
+[Styling the Whole Table](./14-styling-the-whole-table.qmd).
 
 
 ### Exporting and Saving Tables
@@ -25509,8 +25866,8 @@ def some_theme(gt: GT) -> GT:
 
 This is where composing really shines. Maybe you want a very standardized look, or you want all of
 your tables to mimic your favorite one. Take advantage of `~~GT.tab_options()` for your own versions
-of the [premade themes](./16-themes.qmd), with styles from any of the
-[table options](./15-table-options.qmd) of your choosing.
+of the [premade themes](./17-themes.qmd), with styles from any of the
+[table options](./16-table-options.qmd) of your choosing.
 
 ### Extending
 
@@ -25554,7 +25911,7 @@ adding new behavior.
 ## Extending with Plots
 
 Embedded plots in tables (also known as sparklines) are a powerful tool. So much so that some
-plotting is already built in, called [nanoplots](./18-nanoplots.qmd). But there are endless plot
+plotting is already built in, called [nanoplots](./19-nanoplots.qmd). But there are endless plot
 types you could want in your great tables, and for these `~~GT.fmt()` is your friend.
 
 When deciding between nanoplots and custom plot extensions, consider what you need. Nanoplots handle
@@ -25815,7 +26172,7 @@ There are two ways to make an interactive table, and they render it with the sam
   filters they get, which columns they can hide, move, or pin, how they can export the rows, how
   the table is first shown, and whether their view is kept for the next visit. A control bar below
   the table brings these together. `GTI.from_gt()` turns a `GT` table into a `GTI` one.
-  [GTI Tables](26-gti-tables.qmd) is about them.
+  [GTI Tables](27-gti-tables.qmd) is about them.
 
 If you're publishing a table and want readers to be able to sort, search and page through it,
 `opt_interactive()` is all you need. If the table is a focal point of the page (a lookup tool, a
@@ -26011,7 +26368,7 @@ each cell based on the underlying value, and the colors follow the data when you
 Each column uses its own independent scale: orange for `HP` and blue for `MSRP`. The scales are
 computed from the full dataset, so a cell keeps its color when you filter by `Make`. (A `GTI` table
 can color them again from the rows a filter keeps instead: see
-[Colors from the rows kept](26-gti-tables.qmd#colors-from-the-rows-kept).)
+[Colors from the rows kept](27-gti-tables.qmd#colors-from-the-rows-kept).)
 
 ### Multiple columns, shared scale
 
@@ -26040,16 +26397,16 @@ Pass `domain=` to lock the color range across columns so they share a common sca
 
 When readers need more than `opt_interactive()` gives them, make the table a `GTI` table: its
 filters, column profiles, grouping, linked tables and the explorer preset are in
-[GTI Tables](26-gti-tables.qmd). Reading and setting an interactive table's view from Python (in a
+[GTI Tables](27-gti-tables.qmd). Reading and setting an interactive table's view from Python (in a
 notebook, in marimo, or in a Shiny, Streamlit, Panel or Solara app, which take `opt_interactive()`
-tables too) is in [GTI in Python and Apps](27-gti-in-python-and-apps.qmd), as is showing tables in
+tables too) is in [GTI in Python and Apps](28-gti-in-python-and-apps.qmd), as is showing tables in
 pages an app makes itself, with Flask, Django or FastHTML.
 
 
 ### GTI Tables
 
 When readers need more than `~~GT.opt_interactive()` gives them (see
-[Making Tables Interactive](25-interactive-tables.qmd)), make the table a `GTI` table. Here, the
+[Making Tables Interactive](26-interactive-tables.qmd)), make the table a `GTI` table. Here, the
 `Make` column gets a list of its values to choose from and `HP` a range, the table is first shown
 with the most powerful cars at the top, and readers can download the rows they've filtered as CSV.
 
@@ -26315,7 +26672,7 @@ checked, only they're exported.
 
 The selection stays as the rows are sorted, searched, filtered and paged. It's what links tables
 together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget
-or in an app (see [GTI in Python and Apps](27-gti-in-python-and-apps.qmd)).
+or in an app (see [GTI in Python and Apps](28-gti-in-python-and-apps.qmd)).
 
 ## Keeping the view
 
@@ -26880,7 +27237,7 @@ readers can export the rows they've selected instead.
 Python can read what readers do with a `GTI` table and change it: in a notebook, with the table as a
 widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app
 makes itself, with Flask, Django or FastHTML, can show it. See
-[GTI in Python and Apps](27-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
+[GTI in Python and Apps](28-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
 and a Panel app with a `GTI` table can be run in the browser, to see a selection reach Python and
 Python sort the table.
 
@@ -26888,7 +27245,7 @@ Python sort the table.
 ### GTI in Python and Apps
 
 An interactive table works in the browser on its own, but Python can also read what readers do with
-it, and change it: in a notebook, with a `GTI` table (see [GTI Tables](26-gti-tables.qmd)) as a
+it, and change it: in a notebook, with a `GTI` table (see [GTI Tables](27-gti-tables.qmd)) as a
 widget; in a marimo notebook or app, as a UI element; and in Shiny, Streamlit, Panel and Solara
 apps. These take a `GTI` table or a `GT` table with `opt_interactive()`, get its view and
 selection, and can set them. A page an app makes itself (with Flask, Django or FastHTML) shows
@@ -26929,7 +27286,7 @@ widget
 
 With `~~GTI.i_responsive()` set to `"scroll"`, the table scrolls sideways in a narrow container (as
 on a phone), rather than its rows being stacked as cards (see
-[Narrow containers](26-gti-tables.qmd#narrow-containers)), as each app's table on this page does.
+[Narrow containers](27-gti-tables.qmd#narrow-containers)), as each app's table on this page does.
 
 Then, in another cell (as the browser gives Python the table's state once the cell is done), the
 cars selected, as a table of their own:

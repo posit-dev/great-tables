@@ -1,8 +1,10 @@
 # Formatting Values
 
-Raw data values in a table are rarely in their ideal presentation form. Numbers might need consistent decimal places, dates should appear in a readable format, and currencies require the appropriate symbols. The `fmt_*()` family of methods in **Great Tables** handles all of this, letting you transform cell values into well-formatted text while preserving the underlying data for things like sorting and colorization.
+Raw data values in a table are rarely in their ideal presentation form. Numbers might need consistent decimal places, large values need digit separators, and currencies require the appropriate symbols. The `fmt_*()` family of methods in **Great Tables** handles all of this, letting you transform cell values into well-formatted text while preserving the underlying data for things like sorting and colorization.
 
-Unformatted numbers are hard to scan. When every number has a different number of decimal places, or when large numbers lack digit separators, readers slow down as they try to parse each value. Consistent formatting reduces cognitive load and makes comparisons across rows immediate. The same principle applies to dates and currencies: a reader should never have to guess whether "03/04" means March 4th or April 3rd.
+Unformatted numbers are hard to scan. When every number has a different number of decimal places, or when large numbers lack digit separators, readers slow down as they try to parse each value. Consistent formatting reduces cognitive load and makes comparisons across rows immediate.
+
+This page covers numbers: plain numbers, integers, percentages, currencies and scientific notation, along with the options they share. [Formatting Dates and Times](formatting-dates-and-times.md) covers dates, times and durations, and [More Formatting Options](more-formatting.md) covers the specialized formatters (byte sizes, units, chemical formulas, flags, images and more).
 
 ## Formatting Cells in the Table Body
 
@@ -11,18 +13,18 @@ The values within the table body, specifically those within the body cells, can 
 ``` python
 from great_tables import GT, data, vals
 
-gt_ex = GT(data.pl.exibble.select("num", "date", "time", "currency").head(5))
+gt_ex = GT(data.pl.exibble.select("num", "currency").head(5))
 
 gt_ex
 ```
 
-| num    | date       | time  | currency |
-|--------|------------|-------|----------|
-| 0.1111 | 2015-01-15 | 13:35 | 49.95    |
-| 2.222  | 2015-02-15 | 14:40 | 17.95    |
-| 33.33  | 2015-03-15 | 15:45 | 1.39     |
-| 444.4  | 2015-04-15 | 16:50 | 65100.0  |
-| 5550.0 | 2015-05-15 | 17:55 | 1325.81  |
+| num    | currency |
+|--------|----------|
+| 0.1111 | 49.95    |
+| 2.222  | 17.95    |
+| 33.33  | 1.39     |
+| 444.4  | 65100.0  |
+| 5550.0 | 1325.81  |
 
 The `num` column contains both small and much larger numbers. We can use the [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) method to obtain formatted values that have a fixed level of decimal precision and grouping separators. At the same time, we'll format the numeric values in the `currency` column to get monetary values.
 
@@ -32,50 +34,29 @@ gt_ex = gt_ex.fmt_number(columns="num", decimals=2).fmt_currency(columns="curren
 gt_ex
 ```
 
-| num      | date       | time  | currency    |
-|----------|------------|-------|-------------|
-| 0.11     | 2015-01-15 | 13:35 | \$49.95     |
-| 2.22     | 2015-02-15 | 14:40 | \$17.95     |
-| 33.33    | 2015-03-15 | 15:45 | \$1.39      |
-| 444.40   | 2015-04-15 | 16:50 | \$65,100.00 |
-| 5,550.00 | 2015-05-15 | 17:55 | \$1,325.81  |
+| num      | currency    |
+|----------|-------------|
+| 0.11     | \$49.95     |
+| 2.22     | \$17.95     |
+| 33.33    | \$1.39      |
+| 444.40   | \$65,100.00 |
+| 5,550.00 | \$1,325.81  |
 
-Formatting methods can be called in any order and on overlapping column selections. The last formatter to touch a given cell wins, which gives you flexibility to set a broad default across an entire column and then override specific rows or subsets afterward.
-
-Dates and times can be formatted as well. As long as they are in ISO 8601 form, the [fmt_date()](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) and [fmt_time()](../reference/GT.fmt_time.md#great_tables.GT.fmt_time) methods can be used to format such values. These methods have corresponding `date_style=` and `time_style=` arguments that accept a number of keywords that act as preset formatting styles.
+Formatting methods can be called in any order and on overlapping column selections. The last formatter to touch a given cell wins, which gives you flexibility to set a broad default across an entire column and then override specific rows or subsets afterward. Formatting the `num` column again, this time in scientific notation, replaces the earlier formatting.
 
 ``` python
-gt_ex = (
-    gt_ex.fmt_date(columns="date", date_style="m_day_year")
-    .fmt_time(columns="time", time_style="h_m_p")
-)
+gt_ex = gt_ex.fmt_scientific(columns="num", decimals=1)
 
 gt_ex
 ```
 
-| num      | date         | time    | currency    |
-|----------|--------------|---------|-------------|
-| 0.11     | Jan 15, 2015 | 1:35 PM | \$49.95     |
-| 2.22     | Feb 15, 2015 | 2:40 PM | \$17.95     |
-| 33.33    | Mar 15, 2015 | 3:45 PM | \$1.39      |
-| 444.40   | Apr 15, 2015 | 4:50 PM | \$65,100.00 |
-| 5,550.00 | May 15, 2015 | 5:55 PM | \$1,325.81  |
-
-It's possible to format cells that have already been formatted. Using a formatting method again on previously formatted cells will always work within the 'last-formatted-wins' rule.
-
-``` python
-gt_ex = gt_ex.fmt_date(columns="date", date_style="wday_day_month_year")
-
-gt_ex
-```
-
-| num      | date                     | time    | currency    |
-|----------|--------------------------|---------|-------------|
-| 0.11     | Thursday 15 January 2015 | 1:35 PM | \$49.95     |
-| 2.22     | Sunday 15 February 2015  | 2:40 PM | \$17.95     |
-| 33.33    | Sunday 15 March 2015     | 3:45 PM | \$1.39      |
-| 444.40   | Wednesday 15 April 2015  | 4:50 PM | \$65,100.00 |
-| 5,550.00 | Friday 15 May 2015       | 5:55 PM | \$1,325.81  |
+| num        | currency    |
+|------------|-------------|
+| 1.1 × 10⁻¹ | \$49.95     |
+| 2.2        | \$17.95     |
+| 3.3 × 10¹  | \$1.39      |
+| 4.4 × 10²  | \$65,100.00 |
+| 5.6 × 10³  | \$1,325.81  |
 
 Within the selected `columns=` we can choose to target specific cells with the `rows=` argument. The latter argument allows us to pass in a list of row indices.
 
@@ -85,19 +66,272 @@ gt_ex = gt_ex.fmt_currency(columns="currency", rows=[2, 3, 4], currency="GBP")
 gt_ex
 ```
 
-| num      | date                     | time    | currency   |
-|----------|--------------------------|---------|------------|
-| 0.11     | Thursday 15 January 2015 | 1:35 PM | \$49.95    |
-| 2.22     | Sunday 15 February 2015  | 2:40 PM | \$17.95    |
-| 33.33    | Sunday 15 March 2015     | 3:45 PM | £1.39      |
-| 444.40   | Wednesday 15 April 2015  | 4:50 PM | £65,100.00 |
-| 5,550.00 | Friday 15 May 2015       | 5:55 PM | £1,325.81  |
+| num        | currency   |
+|------------|------------|
+| 1.1 × 10⁻¹ | \$49.95    |
+| 2.2        | \$17.95    |
+| 3.3 × 10¹  | £1.39      |
+| 4.4 × 10²  | £65,100.00 |
+| 5.6 × 10³  | £1,325.81  |
 
-Now the first two rows display in USD and the last three in GBP, demonstrating how the same column can present different currencies by targeting specific rows.
+Now the first two rows display in USD and the last three in GBP, demonstrating how the same column can present different currencies by targeting specific rows. The `rows=` argument also takes a Polars expression (like `pl.col("currency") > 100`) or, with a Pandas DataFrame, a function that returns a boolean Series; [Row Selection](row-selection.md) has all the options.
 
-Per-row formatting like this is particularly useful for international datasets where different rows may need different currency symbols, date formats, or number conventions. Rather than splitting the data into separate tables by locale, you can handle everything in a single table with targeted formatting calls.
+Per-row formatting like this is particularly useful for international datasets where different rows may need different currency symbols or number conventions. Rather than splitting the data into separate tables by locale, you can handle everything in a single table with targeted formatting calls.
 
-## Arguments Common to Several Formatting Methods/Functions
+## Precision
+
+How many digits to show is the most important formatting decision for a numeric column. Show enough that the values differ where they should, no more than the measurement supports, and the same number of decimals down the column so that the digits line up. There are three ways to set it with [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number):
+
+- `decimals=`: a fixed number of decimal places (the default is `2`)
+- `n_sigfig=`: a fixed number of significant figures, whatever the size of the value
+- `drop_trailing_zeros=True`: drop zeros at the end of the decimal part (`2.50` becomes `2.5`)
+
+``` python
+import polars as pl
+
+precision_df = pl.DataFrame({
+    "sample": ["A", "B", "C", "D"],
+    "concentration": [0.0012345, 0.12345, 12.345, 12345.6],
+    "reading": [2.5, 12.25, 0.125, 100.0],
+})
+
+(
+    GT(precision_df, rowname_col="sample")
+    .fmt_number(columns="concentration", n_sigfig=3)
+    .fmt_number(columns="reading", decimals=3, drop_trailing_zeros=True)
+)
+```
+
+|     | concentration | reading |
+|-----|---------------|---------|
+| A   | 0.00123       | 2.5     |
+| B   | 0.123         | 12.25   |
+| C   | 12.3          | 0.125   |
+| D   | 12,300        | 100     |
+
+Significant figures suit values spanning several orders of magnitude, where a fixed number of decimals would either show nothing for the smallest values or false precision for the largest. For values spanning many more, scientific notation (see below) is the better choice. With `drop_trailing_zeros=True` the decimal marks no longer line up; [cols_align_decimal()](../reference/GT.cols_align_decimal.md#great_tables.GT.cols_align_decimal) (on the [More Formatting Options](more-formatting.md) page) puts them back in line.
+
+## Integers
+
+The [fmt_integer()](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer) method rounds to whole numbers and adds digit separators. Counts, populations and other whole quantities belong here.
+
+Not every number is a quantity, though. Years, ZIP codes and identifiers are labels that happen to be written in digits, and digit separators make them wrong: the year 2021 shouldn't appear as "2,021". Set `use_seps=False` for these, or leave them unformatted.
+
+``` python
+city_df = pl.DataFrame({
+    "city": ["Toronto", "Montreal", "Calgary"],
+    "founded": [1793, 1642, 1884],
+    "population": [2794356, 1762949, 1306784],
+})
+
+(
+    GT(city_df, rowname_col="city")
+    .fmt_integer(columns="founded", use_seps=False)
+    .fmt_integer(columns="population")
+)
+```
+
+|          | founded | population |
+|----------|---------|------------|
+| Toronto  | 1793    | 2,794,356  |
+| Montreal | 1642    | 1,762,949  |
+| Calgary  | 1884    | 1,306,784  |
+
+Polars selectors like `cs.numeric()` are a convenient way to format every numeric column at once, but they also catch year and ID columns, so format those afterward (the last formatter wins) or leave them out of the selection.
+
+## Percentages
+
+The [fmt_percent()](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent) method formats numeric values as percentages. By default, it assumes the input values are proportions (e.g., `0.25` becomes `"25.00%"`). If your values are already in percent form, set `scale_values=False`.
+
+``` python
+pct_df = pl.DataFrame({
+    "metric": ["Conversion rate", "Bounce rate", "Click-through"],
+    "proportion": [0.034, 0.621, 0.158],
+    "already_pct": [3.4, 62.1, 15.8],
+})
+
+(
+    GT(pct_df, rowname_col="metric")
+    .fmt_percent(columns="proportion", decimals=1)
+    .fmt_percent(columns="already_pct", decimals=1, scale_values=False)
+)
+```
+
+|                 | proportion | already_pct |
+|-----------------|------------|-------------|
+| Conversion rate | 3.4%       | 3.4%        |
+| Bounce rate     | 62.1%      | 62.1%       |
+| Click-through   | 15.8%      | 15.8%       |
+
+Both columns display correctly as percentages, but the `proportion` column needed scaling (the default behavior) while `already_pct` did not. Getting this wrong is easy to miss in a table of small values: a share of `0.45` left unscaled appears as "0.45%", which looks plausible.
+
+## Signs and Negative Values
+
+A column of changes reads more easily when every value carries its sign, so that a rise and a fall look different at a glance. Set `force_sign=True` to put a plus sign on positive values. Financial tables often show negative values in parentheses instead of with a minus sign, which `accounting=True` does.
+
+``` python
+change_df = pl.DataFrame({
+    "region": ["North", "South", "East", "West"],
+    "growth": [0.042, -0.013, 0.0, 0.087],
+    "net_income": [125000.0, -48200.0, 3900.0, -1250.0],
+})
+
+(
+    GT(change_df, rowname_col="region")
+    .fmt_percent(columns="growth", decimals=1, force_sign=True)
+    .fmt_currency(columns="net_income", decimals=0, accounting=True)
+)
+```
+
+|       | growth | net_income |
+|-------|--------|------------|
+| North | +4.2%  | \$125,000  |
+| South | −1.3%  | (\$48,200) |
+| East  | 0.0%   | \$3,900    |
+| West  | +8.7%  | (\$1,250)  |
+
+Zero gets no sign with `force_sign=True`, since it is neither a rise nor a fall.
+
+## Large Numbers
+
+Large values are easier to compare when they're short. With `compact=True`, values in the thousands, millions, billions and trillions are scaled and given a suffix (`"K"`, `"M"`, `"B"`, `"T"`). The `scale_by=` argument multiplies every value first, and `pattern=` decorates the formatted value, where `{x}` stands for the value.
+
+``` python
+company_df = pl.DataFrame({
+    "company": ["Alpha", "Beta", "Gamma", "Delta"],
+    "revenue": [1_420_000_000, 1_610_000_000, 845_000_000, 52_300_000],
+})
+
+(
+    GT(company_df, rowname_col="company")
+    .cols_label(revenue="Revenue")
+    .fmt_number(columns="revenue", compact=True)
+)
+```
+
+|       | Revenue |
+|-------|---------|
+| Alpha | 1.42B   |
+| Beta  | 1.61B   |
+| Gamma | 845.00M |
+| Delta | 52.30M  |
+
+Compact values keep only a little precision, so check that they still separate the values a reader needs to tell apart: with `decimals=0`, 1.42B and 1.61B would become "1B" and "2B", which looks like a doubling. When every value in a column has the same magnitude, an alternative is to scale them all to one unit and say so in the label.
+
+``` python
+(
+    GT(company_df, rowname_col="company")
+    .cols_label(revenue="Revenue (USD millions)")
+    .fmt_number(columns="revenue", scale_by=1e-6, decimals=1)
+)
+```
+
+|       | Revenue (USD millions) |
+|-------|------------------------|
+| Alpha | 1,420.0                |
+| Beta  | 1,610.0                |
+| Gamma | 845.0                  |
+| Delta | 52.3                   |
+
+Here every value is in the same unit, so the column can be compared digit by digit, and the unit appears once in the label rather than in every cell.
+
+## Currencies
+
+The [fmt_currency()](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) method takes a currency code (like `"USD"`, `"EUR"`, `"JPY"` or `"INR"`) through `currency=`, and uses the right symbol and the usual number of decimal places for it.
+
+``` python
+price_df = pl.DataFrame({
+    "item": ["Coffee", "Sandwich", "Dinner"],
+    "usd": [4.5, 11.25, 68.0],
+    "jpy": [680.0, 1650.0, 9800.0],
+    "eur": [4.2, 10.4, 62.75],
+})
+
+(
+    GT(price_df, rowname_col="item")
+    .fmt_currency(columns="usd", currency="USD")
+    .fmt_currency(columns="jpy", currency="JPY")
+    .fmt_currency(columns="eur", currency="EUR", placement="right", incl_space=True)
+)
+```
+
+|          | usd     | jpy    | eur     |
+|----------|---------|--------|---------|
+| Coffee   | \$4.50  | ¥680   | 4.20 €  |
+| Sandwich | \$11.25 | ¥1,650 | 10.40 € |
+| Dinner   | \$68.00 | ¥9,800 | 62.75 € |
+
+The yen has no subunits, so it gets no decimal places. Other options include:
+
+- `use_subunits=False`: drop the cents (or other subunits) for whole amounts
+- `placement="right"` with `incl_space=True`: put the symbol after the amount, as is usual in many European countries
+- `compact=True`: short forms like `"$1.4B"`
+- `accounting=True`: negative amounts in parentheses
+
+## Scientific Notation
+
+For very large or very small values, [fmt_scientific()](../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific) writes a mantissa and a power of ten. The `decimals=` (or `n_sigfig=`) argument sets the precision of the mantissa.
+
+``` python
+constants_df = pl.DataFrame({
+    "constant": ["Planck", "Boltzmann", "Avogadro", "Speed of light"],
+    "value": [6.62607015e-34, 1.380649e-23, 6.02214076e23, 299792458.0],
+})
+
+(
+    GT(constants_df, rowname_col="constant")
+    .fmt_scientific(columns="value", decimals=3)
+)
+```
+
+|                | value         |
+|----------------|---------------|
+| Planck         | 6.626 × 10⁻³⁴ |
+| Boltzmann      | 1.381 × 10⁻²³ |
+| Avogadro       | 6.022 × 10²³  |
+| Speed of light | 2.998 × 10⁸   |
+
+Use `exp_style="E"` for the `1.23E5` form, and `force_sign_m=` or `force_sign_n=` to put a sign on the mantissa or the exponent. When your readers think in SI prefixes (kilo, mega, micro), the engineering notation of [fmt_engineering()](../reference/GT.fmt_engineering.md#great_tables.GT.fmt_engineering) or the prefixes of [fmt_number_si()](../reference/GT.fmt_number_si.md#great_tables.GT.fmt_number_si) may suit them better; both are on the [More Formatting Options](more-formatting.md) page.
+
+## Locales
+
+Number conventions differ around the world. In much of Europe, `1,234.5` is written `1.234,5`. Set a locale for the whole table with `GT(locale=...)`, or for one formatting call with the `locale=` argument of any `fmt_*()` method.
+
+``` python
+sales_df = pl.DataFrame({
+    "store": ["Berlin", "Munich", "Hamburg"],
+    "revenue": [1234567.5, 987654.25, 456789.0],
+    "share": [0.462, 0.369, 0.169],
+})
+
+(
+    GT(sales_df, rowname_col="store", locale="de")
+    .fmt_currency(columns="revenue", currency="EUR", placement="right", incl_space=True)
+    .fmt_percent(columns="share", decimals=1)
+)
+```
+
+|         | revenue        | share |
+|---------|----------------|-------|
+| Berlin  | 1.234.567,50 € | 46,2% |
+| Munich  | 987.654,25 €   | 36,9% |
+| Hamburg | 456.789,00 €   | 16,9% |
+
+A locale ID is a language code (`"de"`, `"fr"`, `"ja"`), optionally with a region (`"de-AT"`, `"fr-CA"`, `"en-IN"`). The locale sets the decimal mark, the digit separators and the month and day names used by date formatters. It doesn't move the currency symbol, which [fmt_currency()](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) puts before the amount unless you set `placement="right"` (with `incl_space=True` for the space that German and French use). To set only the marks, `sep_mark=` and `dec_mark=` override them directly.
+
+Digits can also be grouped with the Indian numbering system by using `system="ind"` in [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) and [fmt_integer()](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer). Here, the last three digits are separated and then groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large values are then expressed in lakhs (`Lac`) and crores (`Cr`).
+
+``` python
+fmt_number_ind_1 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind")
+fmt_number_ind_2 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind", compact=True)
+
+print(fmt_number_ind_1, fmt_number_ind_2, sep="\n")
+```
+
+    ['3,000.63', '2,36,742.37', '1,23,45,678.90']
+    ['3,000.63', '2.37 Lac', '1.23 Cr']
+
+## Formatting Values Outside a Table
 
 While we can use the `fmt_*()` methods on a table, we can also use the functional versions of these methods on scalar values or lists of values. These variants exist within the `vals` module. While arguments across these functions and their corresponding method aren't exactly the same, there are nonetheless many arguments that are shared among them. Here are some of the most commonly used arguments:
 
@@ -126,18 +360,6 @@ print(fmt_number_1, fmt_number_2, fmt_number_3, fmt_number_4, fmt_number_5, sep=
     ['[1.64]', '[3.26]', '[3,000.63]', '[236,742.37]']
     ['1,64', '3,26', '3000,63', '236.742,37']
 
-Both [vals.fmt_number()](../reference/vals.fmt_number.md#great_tables.vals.fmt_number) and [vals.fmt_integer()](../reference/vals.fmt_integer.md#great_tables.vals.fmt_integer) (along with their [GT](../reference/GT.md#great_tables.GT) method counterparts) can also group digits with the Indian numbering system by using `system="ind"`. Here, the last three digits are separated and then groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large values are then expressed in lakhs (`Lac`) and crores (`Cr`).
-
-``` python
-fmt_number_ind_1 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind")
-fmt_number_ind_2 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind", compact=True)
-
-print(fmt_number_ind_1, fmt_number_ind_2, sep="\n")
-```
-
-    ['3,000.63', '2,36,742.37', '1,23,45,678.90']
-    ['3,000.63', '2.37 Lac', '1.23 Cr']
-
 Scientific notation can be done with [vals.fmt_scientific()](../reference/vals.fmt_scientific.md#great_tables.vals.fmt_scientific).
 
 ``` python
@@ -154,25 +376,7 @@ print(fmt_sci_1, fmt_sci_2, fmt_sci_3, fmt_sci_4, sep="\n")
     ['1.64E00', '3.26E00', '3.00E03']
     ['1,64', '3,26', "3,00&nbsp;×&nbsp;10<sup style='font-size: 65%;'>3</sup>"]
 
-Dates and times are handled with [vals.fmt_date()](../reference/vals.fmt_date.md#great_tables.vals.fmt_date) and [vals.fmt_time()](../reference/vals.fmt_time.md#great_tables.vals.fmt_time).
-
-``` python
-fmt_date_1 = vals.fmt_date(
-    ["2015-03-15", "2017-08-18", "2020-04-12"], date_style="wday_month_day_year"
-)
-fmt_date_2 = vals.fmt_date(["2015-03-15", "2017-08-18", "2020-04-12"], date_style="month_day_year")
-fmt_time_1 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_m_p")
-fmt_time_2 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_p")
-
-print(fmt_date_1, fmt_date_2, fmt_time_1, fmt_time_2, sep="\n")
-```
-
-    ['Sunday, March 15, 2015', 'Friday, August 18, 2017', 'Sunday, April 12, 2020']
-    ['March 15, 2015', 'August 18, 2017', 'April 12, 2020']
-    ['11:03 PM', '12:55 AM', '8:23 AM']
-    ['11 PM', '12 AM', '8 AM']
-
-The `vals` functions are especially handy during development, when you want to quickly test how a formatting option looks without building a full table. Sometimes it's easier and more convenient to experiment with formatting using the formatting functions in the `vals` module. There are many options to explore with each type of formatting and so visiting the [API Reference](../reference/index.md) is certainly worthwhile.
+The `vals` functions are especially handy during development, when you want to quickly test how a formatting option looks without building a full table. They're also what summary rows use: the `fmt=` argument of [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) takes a `vals` function (see [Summary Rows](summary-rows.md)). There are many options to explore with each type of formatting and so visiting the [API Reference](../reference/index.md) is certainly worthwhile.
 
 ## HTML Escaping of Cell Values
 
@@ -183,7 +387,6 @@ Cells that *have* been formatted (e.g., with [fmt_number()](../reference/GT.fmt_
 To include raw HTML or Markdown in cells that would otherwise be escaped, use a formatting method with the [html()](../reference/html.md#great_tables.md) or [md()](../reference/md.md#great_tables.md) helpers:
 
 ``` python
-import polars as pl
 from great_tables import html, md
 
 df = pl.DataFrame({
@@ -232,4 +435,4 @@ The same escaping applies to row group labels, summary row labels, column labels
 
 ## Conclusion
 
-Formatting is one of the most impactful things you can do to improve a table's readability. With the `fmt_*()` methods on a [GT](../reference/GT.md#great_tables.GT) object and the corresponding functions in the `vals` module, you have a comprehensive toolkit for turning raw values into polished, publication-ready content.
+Formatting is one of the most impactful things you can do to improve a table's readability. Choose the precision a column needs, keep it the same down the column, give changes a sign, and keep years and IDs free of separators. With the `fmt_*()` methods on a [GT](../reference/GT.md#great_tables.GT) object and the corresponding functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into polished, publication-ready content. Next, [Formatting Dates and Times](./09-formatting-dates-and-times.md) does the same for dates, times and durations.

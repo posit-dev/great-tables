@@ -1,43 +1,17 @@
 # More Formatting Options
 
-The [Formatting Values](formatting-values.md) page introduced the basics of [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [fmt_currency()](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency), [fmt_date()](../reference/GT.fmt_date.md#great_tables.GT.fmt_date), and [fmt_time()](../reference/GT.fmt_time.md#great_tables.GT.fmt_time). But **Great Tables** has a much larger formatting toolkit. This page covers additional formatters that handle percentages, fractions, byte sizes, date-times, durations, scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each formatter transforms raw cell data into presentation-ready content.
+The [Formatting Values](formatting-values.md) page covered numbers, percentages and currencies, and [Formatting Dates and Times](formatting-dates-and-times.md) covered dates, times and durations. But **Great Tables** has a much larger formatting toolkit. This page covers the specialized formatters that handle fractions, byte sizes, engineering notation, SI prefixes, scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each formatter transforms raw cell data into presentation-ready content.
 
-When choosing a formatter, start with the semantic meaning of your data. If a column represents a file size, reach for [fmt_bytes()](../reference/GT.fmt_bytes.md#great_tables.GT.fmt_bytes) rather than [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with manual suffix logic. If a column holds time durations, use [fmt_duration()](../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) instead of formatting seconds by hand. Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and scaling) automatically, so you get correct results without writing extra logic.
-
-## Percentage Formatting
-
-The [fmt_percent()](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent) method formats numeric values as percentages. By default, it assumes the input values are proportions (e.g., `0.25` becomes `"25.00%"`). If your values are already in percent form, set `scale_values=False`.
-
-``` python
-import polars as pl
-from great_tables import GT
-
-pct_df = pl.DataFrame({
-    "metric": ["Conversion rate", "Bounce rate", "Click-through"],
-    "proportion": [0.034, 0.621, 0.158],
-    "already_pct": [3.4, 62.1, 15.8],
-})
-
-(
-    GT(pct_df, rowname_col="metric")
-    .fmt_percent(columns="proportion", decimals=1)
-    .fmt_percent(columns="already_pct", decimals=1, scale_values=False)
-)
-```
-
-|                 | proportion | already_pct |
-|-----------------|------------|-------------|
-| Conversion rate | 3.4%       | 3.4%        |
-| Bounce rate     | 62.1%      | 62.1%       |
-| Click-through   | 15.8%      | 15.8%       |
-
-Both columns display correctly as percentages, but the `proportion` column needed scaling (the default behavior) while `already_pct` did not.
+When choosing a formatter, start with the semantic meaning of your data. If a column represents a file size, reach for [fmt_bytes()](../reference/GT.fmt_bytes.md#great_tables.GT.fmt_bytes) rather than [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with manual suffix logic. If a column holds time durations, use [fmt_duration()](../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) (on the [previous page](./09-formatting-dates-and-times.md#durations)) instead of formatting seconds by hand. Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and scaling) automatically, so you get correct results without writing extra logic.
 
 ## Fraction Formatting
 
 The [fmt_fraction()](../reference/GT.fmt_fraction.md#great_tables.GT.fmt_fraction) method shows decimal values as mixed fractions. This suits quantities that are conventionally given as fractions, like recipe amounts or measurements in inches.
 
 ``` python
+import polars as pl
+from great_tables import GT
+
 fraction_df = pl.DataFrame({
     "ingredient": ["Flour", "Sugar", "Butter", "Vanilla"],
     "cups": [2.25, 0.75, 0.5, 0.0625],
@@ -100,98 +74,6 @@ The `standard=` argument controls the unit system. Use `"decimal"` for powers of
 With the binary standard, the same byte values display in KiB, MiB, and GiB units. Choose whichever standard matches the conventions of your domain.
 
 As a rule of thumb, use decimal units (kB, MB, GB) for storage marketed to consumers (disk drives, cloud storage quotas, and network transfer speeds all use powers of 1000). Use binary units (KiB, MiB, GiB) for memory and technical contexts where powers of 1024 are precise, such as RAM capacity, cache sizes, and buffer allocations. Picking the right standard avoids confusing your readers with numbers that don't match what they see elsewhere.
-
-## Date-Time Formatting
-
-The [fmt_date()](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) and [fmt_time()](../reference/GT.fmt_time.md#great_tables.GT.fmt_time) methods covered earlier each handle half of a timestamp. For values holding both a date and a time, [fmt_datetime()](../reference/GT.fmt_datetime.md#great_tables.GT.fmt_datetime) takes a `date_style=` and a `time_style=` together and joins the two parts with `sep=`.
-
-``` python
-from datetime import datetime
-
-datetime_df = pl.DataFrame({
-    "event": ["Doors open", "Keynote", "Reception"],
-    "starts": [
-        datetime(2024, 9, 16, 8, 30),
-        datetime(2024, 9, 16, 9, 15),
-        datetime(2024, 9, 17, 18, 0),
-    ],
-})
-
-(
-    GT(datetime_df, rowname_col="event")
-    .fmt_datetime(columns="starts", date_style="wd_m_day_year", time_style="h_m_p")
-)
-```
-
-|            | starts                    |
-|------------|---------------------------|
-| Doors open | Mon, Sep 16, 2024 8:30 AM |
-| Keynote    | Mon, Sep 16, 2024 9:15 AM |
-| Reception  | Tue, Sep 17, 2024 6:00 PM |
-
-The style keywords are the same ones used by [fmt_date()](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) and [fmt_time()](../reference/GT.fmt_time.md#great_tables.GT.fmt_time), so a table that mixes date, time, and date-time columns can present them consistently.
-
-## Duration Formatting
-
-The [fmt_duration()](../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) method formats numeric values (or `timedelta` objects) as styled time duration strings. You specify the input unit and the method handles the conversion and display.
-
-``` python
-duration_df = pl.DataFrame({
-    "event": ["Sprint", "Marathon", "Triathlon", "Ultra"],
-    "seconds": [58, 7_380, 21_900, 187_265],
-})
-
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds")
-)
-```
-
-|           | seconds     |
-|-----------|-------------|
-| Sprint    | 58s         |
-| Marathon  | 2h 3m       |
-| Triathlon | 6h 5m       |
-| Ultra     | 2d 4h 1m 5s |
-
-The `duration_style=` argument controls the output format. The available styles are:
-
-- `"narrow"` (the default): compact format like `"2d 3h 15m"`
-- `"wide"`: spelled out like `"2 days 3 hours 15 minutes"`
-- `"colon-sep"`: clock format like `"2/03:15:00"`
-- `"iso"`: ISO 8601 format like `"P2DT3H15M"`
-
-``` python
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds", duration_style="wide")
-)
-```
-
-|           | seconds                           |
-|-----------|-----------------------------------|
-| Sprint    | 58 seconds                        |
-| Marathon  | 2 hours 3 minutes                 |
-| Triathlon | 6 hours 5 minutes                 |
-| Ultra     | 2 days 4 hours 1 minute 5 seconds |
-
-You can limit the number of output units with `max_output_units=` to keep the display concise.
-
-``` python
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds", max_output_units=2)
-)
-```
-
-|           | seconds |
-|-----------|---------|
-| Sprint    | 58s     |
-| Marathon  | 2h 3m   |
-| Triathlon | 6h 5m   |
-| Ultra     | 2d 4h   |
-
-Limiting the output to two units (e.g., `"2d 4h"` instead of `"2d 4h 1m 5s"`) keeps the display compact when exact precision is not required.
 
 ## Engineering Notation
 
