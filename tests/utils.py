@@ -75,6 +75,12 @@ def by_backend(df: DataFrameLike, *, pandas: T, polars: T, pyarrow: T) -> T:
 def cast_to_categorical(df: DataFrameLike, column: str, *, ordered: bool) -> DataFrameLike:
     # Python values can't build categorical columns. Ordered categories follow first appearance.
     # Imports are deferred so this module can be loaded in the no-pandas test environment.
+    import narwhals.stable.v2 as nw
+
+    if isinstance(df, nw.DataFrame):
+        native = cast_to_categorical(df.to_native(), column, ordered=ordered)
+        return nw.from_native(native, eager_only=True)
+
     if isinstance(df, PdDataFrame):
         import pandas as pd
 
@@ -179,9 +185,14 @@ def assert_parity(
 
 def assert_frame_equal(src: DataFrameLike, target: DataFrameLike):
     # Imports are deferred so this module can be loaded in the no-pandas test environment
+    import narwhals.stable.v2 as nw
+
     type_name = f"{type(src).__module__}.{type(src).__name__}"
 
-    if type_name.startswith("pandas."):
+    if isinstance(src, nw.DataFrame):
+        assert isinstance(target, nw.DataFrame)
+        assert_frame_equal(src.to_native(), target.to_native())
+    elif type_name.startswith("pandas."):
         import pandas as pd
 
         pd.testing.assert_frame_equal(src, target)
