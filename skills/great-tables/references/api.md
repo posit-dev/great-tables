@@ -3,7 +3,8 @@
 Every method returns a new GT, so chain them. `columns=` takes a name, a list of names or a
 Polars selector (`cs.starts_with("pop_")`, with `import polars.selectors as cs`); always the
 original column names. `rows=` takes a row index, a list of indices, a list of stub labels, a
-Polars expression (`pl.col("x") > 0`) or, for Pandas, a function returning a boolean Series.
+Polars expression (`pl.col("x") > 0`) or, for Pandas, a function returning a boolean Series
+(not a NumPy array or a list).
 
 ```python
 import polars as pl
@@ -34,7 +35,8 @@ from great_tables import GT, Theme, loc, style, md, html, vals
 | `cols_label(x="Label", y=md("**Y**"))` or `cols_label({"x": "Label"})` | Column labels; units in `{{...}}` |
 | `cols_label_with(fn=str.title)` | Label every column with a function |
 | `cols_move(columns=[...], after="x")` | Reorder (`after=` can't be a stub or group column) |
-| `cols_move_to_start(columns=[...])`, `cols_move_to_end(columns=[...])` | Reorder |
+| `cols_move_to_start(columns=[...])` | Also puts columns right after the stub |
+| `cols_move_to_end(columns=[...])` | Reorder |
 | `cols_reorder(columns=[...])` | Set the whole order |
 | `cols_hide(columns=[...])`, `cols_unhide(columns=[...])` | Hide columns still used for styling |
 | `cols_width({"name": "160px", "x": "80px"})` | Widths in px (or %) |
@@ -82,7 +84,8 @@ Some `date_style` values, for 2021-03-07: `"iso"` (2021-03-07), `"day_m_year"` (
 (March 2021), `"MMMd"` (Mar 7), `"day_m"` (7 Mar), `"year_quarter"` (2021-Q1), `"yQQQ"`
 (Q1 2021), `"year"` (2021), `"month"` (March), `"MMM"` (Mar).
 
-There is no `"long"`, `"short"`, `"full"`, `"year_mon"` or `"mon_day"`. `date_style` fixes the
+There is no `"long"`, `"short"`, `"full"`, `"year_mon"`, `"mon_day"`, `"md"` or
+`"month_day"`. `date_style` fixes the
 order of the parts in every locale, so with a day-first locale (`"de"`, `"fr"`, ...) use a
 day-first style (`"day_month_year"`, `"day_m_year"`, `"wday_day_month_year"`).
 
@@ -118,8 +121,10 @@ GT(df).grand_summary_rows(fns={"Total": pl.col("sales").sum()}, fmt=vals.fmt_int
 `summary_rows(fns=...)` needs row groups (`groupname_col=`); for the whole table use
 `grand_summary_rows(fns=...)`. There is no `columns=`: columns without an expression
 are left empty (`missing_text`). With Pandas, use functions that return a Series by column:
-`fns={"Total": lambda d: d[["sales"]].sum()}`. `fmt=` takes one `vals` function
-(`vals.fmt_number`, ...), used for every summarized column.
+`fns={"Total": lambda d: d[["sales"]].sum()}`. `fmt=` takes one function, used for every
+summarized column; it is called with a list of values and must return a list of strings, as
+the `vals` functions do. For a custom format wrap one:
+`fmt=lambda x: vals.fmt_number(x, scale_by=1e-9, decimals=1, pattern="{x}B")` (4.0B).
 
 ## Styling
 
