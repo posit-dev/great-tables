@@ -1,0 +1,56 @@
+---
+title: "When a Pizza Place Is Busiest"
+description: "A year of orders by the day of the week made in Polars, with an hour-by-hour bar plot in each row and the year's totals."
+image: thumbnail.webp
+categories: [Business, nanoplots, summary rows]
+dataset: pizzaplace
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `pizzaplace` dataset has every pizza sold at a pizza place in 2015, nearly 50,000 of them,
+with the order each was part of, its time, its size and its price. Friday is the busiest day and
+Sunday the quietest, but an order comes to about $38 whatever the day. On weekdays the orders
+peak at lunch, from 12:00 to 14:00, and again in the early evening. Weekends have no lunch rush,
+and on Fridays and Saturdays the evening runs late.
+
+## How it's built
+
+The table uses Polars.
+
+1. **Orders are counted, not pizzas.** The pizzas of one order share its `id`, so
+   `n_unique()` on it counts the orders, while `len()` counts the pizzas. Dividing the sales by
+   the orders gives the average order.
+2. **Each day gets a list of hourly averages.** The orders in each hour of each weekday are
+   divided by the number of those weekdays the place was open, then `pivot()` and
+   `concat_list()` gather the twelve hours, from 11:00 to 23:00, into one list a row (an hour
+   with no orders on that day of the week counts as 0).
+3. **The bars share a scale.** `~~GT.fmt_nanoplot()` draws each list as bars, and
+   `autoscale=True` puts every row on the same scale, so Friday evening's bars stand taller than
+   Sunday's.
+4. **A grand summary row adds up the year.** `~~GT.grand_summary_rows()` sums the days, orders,
+   pizzas and sales. The average order and the plots are left blank (with `missing_text=""`),
+   since an average of the averages would be wrong, and `~~style.text()` sets the row in bold.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.cols_label()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_integer()`, `~~GT.fmt_number()`
+- `~~GT.fmt_nanoplot()` with `~~nanoplot_options()`
+- `~~GT.grand_summary_rows()` with `~~vals.fmt_integer()`
+- `~~GT.tab_style()` with `~~style.text()`, at `~~loc.grand_summary()`
+
+See also the User Guide on [nanoplots](/user-guide/nanoplots.qmd) and
+[summary rows](/user-guide/summary-rows.qmd).

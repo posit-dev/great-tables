@@ -1,0 +1,55 @@
+---
+title: "Every Film in Competition at Cannes"
+description: "All 1,851 films in an interactive table made in Polars, to search, filter by year and running time, sort and page through."
+image: thumbnail.webp
+categories: [Interactive Tables, interactive, links]
+dataset: films
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `films` dataset has the 1,851 films in competition at the Cannes Film Festival from 1946 to
+2024, with each one's director, its original title when it was released in English under
+another, its running time and its page on IMDb. That's too many rows for a static table, so this
+one is interactive: search for a title or a director, narrow the years or the running times with
+the filters under the column labels, sort by any column, and page through the rest.
+
+## How it's built
+
+The table uses Polars.
+
+1. **The running times become numbers.** The data writes them like `"1h 30m"`, so
+   `str.extract()` pulls out the hours and the minutes, and the table has the total in minutes,
+   which can be sorted and filtered as a number.
+2. **A `GTI` table is built like a `GT` table.** `GTI()` takes the data, and `~~GT.tab_header()`,
+   `~~GT.cols_label()`, the `fmt_*()` methods and `~~GT.tab_source_note()` work as they do
+   for a static table. `~~GT.fmt_url()` makes each title a link to its IMDb page.
+3. **Searching, sorting and paging come with the table.** The search button in the bar below
+   the table (or the `/` key) opens a field that finds a title, an original title or a director
+   in any row, not only those on the page. Each column sorts from the arrows under its label, and
+   the rows come in pages of ten.
+4. **Two columns get range filters.** `~~GTI.i_cols_filter()` with `type="range"` gives the
+   year and the running time a filter of a lowest and a highest value.
+5. **The table opens sorted.** `~~GTI.i_view()` with `sort="-year"` shows the latest films
+   first, as the table's starting view, and the reader can sort by any column from there.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GTI`, with `~~GT.tab_header()`, `~~GT.cols_label()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_integer()`, `~~GT.fmt_url()`, `~~GT.sub_missing()`
+- `~~GTI.i_cols_filter()`, `~~GTI.i_view()`
+
+See also the User Guide on [GTI tables](/user-guide/gti-tables.qmd) and
+[interactive tables](/user-guide/interactive-tables.qmd).

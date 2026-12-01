@@ -1,0 +1,55 @@
+---
+title: "The Most Powerful Cars From Each Country"
+description: "A spec sheet made in Polars, with each figure and the engine speed it peaks at merged into one two-line cell, grouped by country."
+image: thumbnail.webp
+categories: [Engineering, merging, row groups]
+dataset: gtcars
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `gtcars` dataset has 47 high-performance cars from the 2014 to 2017 model years, with their
+engines' power and torque, the engine speeds those peak at, their fuel economy, their drivetrain
+and gearbox, and their price. The most powerful, the Ferrari LaFerrari, has 949 hp and cost
+$1.4 million, while the Corvette, the most powerful American car, has 650 hp for about $88,000.
+
+## How it's built
+
+The table uses Polars.
+
+1. **The top three of each country are kept.** Sorting by power before
+   `group_by(maintain_order=True).head(3)` keeps each country's three most powerful cars, with
+   the countries in the order of their most powerful car.
+2. **The codes are spelled out.** The data writes a gearbox like `7a`, so `str.extract()` pulls
+   out the number of speeds and the type, and `replace_strict()` turns the type into words, like
+   `7-speed automatic`.
+3. **Each pair of values becomes one cell.** `~~GT.cols_merge()` with a `pattern=` like
+   `"{0} hp<br>at {1} rpm"` joins a figure and its engine speed, and the `<br>` puts them on two
+   lines, so each cell stays narrow. The fuel economy, and the drivetrain and gearbox, are paired
+   the same way.
+4. **Rows are grouped by country.** `groupname_col=` makes a row group of each country, and
+   `rowname_col=` puts each car's name in the stub.
+5. **The numbers are formatted before they're merged.** `~~GT.fmt_integer()` adds the thousands
+   separators to the engine speeds, and `~~GT.fmt_currency()` writes the prices in whole dollars.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()`, `~~GT.cols_align()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_integer()`, `~~GT.fmt_currency()`
+- `~~GT.cols_merge()`
+
+See also the User Guide on [merging columns](/user-guide/merging-columns.qmd) and
+[the header, footer and stub](/user-guide/header-footer-stub.qmd).

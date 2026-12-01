@@ -1,0 +1,58 @@
+---
+title: "The Pizza Place's Best Sellers"
+description: "The top pizzas of each kind made in Pandas, with counts and shares merged into one cell, price ranges, and the best-selling size in bold."
+image: thumbnail.webp
+categories: [Business, merging, row groups, styling]
+dataset: pizzaplace
+order: 2
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `pizzaplace` dataset has every pizza sold at a pizza place in 2015, each with its name, its
+kind (classic, chicken, supreme or veggie), its size and its price. The best sellers don't share a
+favorite size: the Hawaiian sold best as a small, the Thai Chicken and the Mexicana mostly as
+larges, and the Four Cheese wasn't sold as a small at all.
+
+## How it's built
+
+The table uses Pandas.
+
+1. **The best sellers are picked in two steps.** `groupby().size()` counts each pizza's sales,
+   and sorting them before `groupby("type").head(3)` keeps the top three of each kind.
+2. **The sizes are pivoted into columns.** `pivot_table()` counts the sales of each pizza in each
+   size, and dividing each row by its total gives the shares. Both are joined on with a prefix,
+   as `n_S` and `pct_S`, so the columns of each size can be found by name.
+3. **The counts and shares are merged.** `~~GT.cols_merge_n_pct()` puts each count and its share
+   in one cell, like `992 (41%)`, so there's one column for each size rather than two.
+4. **The best size is in bold, not in a color.** `idxmax()` finds the size each pizza sold the
+   most in, and a `~~GT.tab_style()` for each size, with `~~style.text()`, bolds those rows' cells
+   in that size's column. A source note says what the bold means.
+5. **The prices become a range.** `~~GT.fmt_currency()` formats the cheapest and the dearest
+   price, and `~~GT.cols_merge_range()` joins them with a dash, like `$12.75–$20.75`.
+6. **Missing sizes and stripes.** `~~GT.sub_missing()` shows the Four Cheese's small as a dash,
+   and `~~GT.opt_row_striping()` shades every other row, in light mode and in dark.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_spanner()`, `~~GT.cols_label()`, `~~GT.cols_hide()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_integer()`, `~~GT.fmt_percent()`, `~~GT.fmt_currency()`, `~~GT.sub_missing()`
+- `~~GT.cols_merge_n_pct()`, `~~GT.cols_merge_range()`
+- `~~GT.tab_style()` with `~~style.text()`, at `~~loc.body()`
+- `~~GT.opt_row_striping()`
+
+See also the User Guide on [merging columns](/user-guide/merging-columns.qmd),
+[styling the table body](/user-guide/styling-the-table-body.qmd) and
+[substituting values](/user-guide/substituting-values.qmd).
