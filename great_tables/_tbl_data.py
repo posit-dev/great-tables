@@ -18,6 +18,7 @@ from ._databackend import AbstractBackend
 # or imported directly during type checking.
 
 if TYPE_CHECKING:
+    import narwhals.stable.v2 as nw
     import numpy as np
     import pandas as pd
     import polars as pl
@@ -32,6 +33,7 @@ if TYPE_CHECKING:
     PdDataFrame = pd.DataFrame
     PlDataFrame = pl.DataFrame
     PyArrowTable = pa.Table
+    NwDataFrame = nw.DataFrame[Any]
 
     PlSelectExpr = Selector
     PlExpr = pl.Expr
@@ -40,6 +42,7 @@ if TYPE_CHECKING:
     PlSeries = pl.Series
     PyArrowArray = pa.Array[Any]
     PyArrowChunkedArray = pa.ChunkedArray[Any]
+    NwSeries = nw.Series[Any]
 
     PdNA = pd.NA
     PlNull = pl.Null
@@ -47,8 +50,8 @@ if TYPE_CHECKING:
     NpInteger = np.integer
     NpBool = np.bool_
 
-    DataFrameLike = PdDataFrame | PlDataFrame | PyArrowTable
-    SeriesLike = PdSeries | PlSeries | PyArrowArray | PyArrowChunkedArray
+    DataFrameLike = PdDataFrame | PlDataFrame | PyArrowTable | NwDataFrame
+    SeriesLike = PdSeries | PlSeries | PyArrowArray | PyArrowChunkedArray | NwSeries
     TblData = DataFrameLike
 
 else:
@@ -66,6 +69,9 @@ else:
 
     class PyArrowTable(AbstractBackend):
         _backends: ClassVar = [("pyarrow", "Table")]
+
+    class NwDataFrame(AbstractBackend):
+        _backends: ClassVar = [("narwhals", "DataFrame")]
 
     class PlSelectExpr(AbstractBackend):
         _backends: ClassVar = [
@@ -88,6 +94,9 @@ else:
 
     class PyArrowChunkedArray(AbstractBackend):
         _backends: ClassVar = [("pyarrow", "ChunkedArray")]
+
+    class NwSeries(AbstractBackend):
+        _backends: ClassVar = [("narwhals", "Series")]
 
     class PdNA(AbstractBackend):
         _backends: ClassVar = [("pandas", "NA")]
@@ -112,10 +121,12 @@ else:
     DataFrameLike.register(PdDataFrame)
     DataFrameLike.register(PlDataFrame)
     DataFrameLike.register(PyArrowTable)
+    DataFrameLike.register(NwDataFrame)
     SeriesLike.register(PdSeries)
     SeriesLike.register(PlSeries)
     SeriesLike.register(PyArrowArray)
     SeriesLike.register(PyArrowChunkedArray)
+    SeriesLike.register(NwSeries)
 
     TblData = DataFrameLike
 
