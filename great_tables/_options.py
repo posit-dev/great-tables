@@ -1520,6 +1520,10 @@ def opt_table_font(
     - `"didone"`
     - `"handwritten"`
 
+    To see how each of these stacks looks, on your own device and in an example table, see the
+    [*Themed Font Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the
+    **User Guide**.
+
     Examples
     --------
     Let's use a subset of the `sp500` dataset to create a small table. With `opt_table_font()` we

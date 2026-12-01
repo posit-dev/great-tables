@@ -447,7 +447,10 @@ def system_fonts(name: FontStackName = "system-ui") -> list[str]:
     A font stack can be obtained from `system_fonts()` using one of various keywords such as
     `"system-ui"`, `"old-style"`, and `"humanist"` (there are 15 in total) representing a themed set
     of fonts. These sets comprise a font family that has been tested to work across a wide range of
-    computer systems.
+    computer systems. To see every stack drawn with the fonts on your own device, along with an
+    example table in each one, see the
+    [*Themed Font Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the
+    **User Guide**.
 
     Parameters
     ----------
