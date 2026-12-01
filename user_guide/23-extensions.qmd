@@ -177,7 +177,7 @@ def create_my_plot(value):
 gt_tbl.fmt(fns=create_my_plot, columns="my_data_column")
 ```
 
-Check out this [blog post](/blog/plots-in-tables/index.qmd) for a deeper dive into different
+Check out this [blog post](https://opensource.posit.co/blog/2025-07-03_plots-in-tables/) for a deeper dive into different
 approaches for creating plots in tables.
 
 ## Extending with Icons

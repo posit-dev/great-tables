@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Great Tables blog</title>
+<link>https://opensource.posit.co/blog/q/great-tables/</link>
+<description>The Great Tables blog has moved to the Posit Open Source blog.</description>
+<item>
+<title>The Great Tables blog has moved</title>
+<link>https://opensource.posit.co/blog/q/great-tables/</link>
+<guid isPermaLink="false">great-tables-blog-moved</guid>
+<pubDate>Tue, 01 Dec 2026 00:00:00 GMT</pubDate>
+<description>New posts are on the Posit Open Source blog at https://opensource.posit.co/blog/q/great-tables/, and its feed is https://opensource.posit.co/blog/index.xml.</description>
+</item>
+</channel>
+</rss>
