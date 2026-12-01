@@ -1,5 +1,25 @@
 [
   {
+    "listing": "/examples/index.html",
+    "items": [
+      "/examples/physics/si-constants/index.html",
+      "/examples/physics/stable-isotopes/index.html",
+      "/examples/physics/half-lives/index.html",
+      "/examples/physics/solar-zenith-angles/index.html",
+      "/examples/chemistry/voc-lifetimes/index.html",
+      "/examples/chemistry/arrhenius-parameters/index.html",
+      "/examples/chemistry/photolysis-spectra/index.html",
+      "/examples/earth/gibraltar-week/index.html",
+      "/examples/medicine/lab-results/index.html",
+      "/examples/medicine/cohort-characteristics/index.html",
+      "/examples/social/most-populous-countries/index.html",
+      "/examples/social/oceania-populations/index.html",
+      "/examples/social/ontario-municipalities/index.html",
+      "/examples/engineering/spec-correlations/index.html",
+      "/examples/interactive/gti-in-apps/index.html"
+    ]
+  },
+  {
     "listing": "/blog/index.html",
     "items": [
       "/blog/septa-timetables/index.html",
