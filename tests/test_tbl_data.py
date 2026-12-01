@@ -1356,10 +1356,24 @@ def test_eval_transform_polars_multiple_columns_raises():
         eval_transform(df, pl.col("a", "b") > 1)
 
 
-def test_is_na_singledispatch_fallback_raises():
+def test_is_na_singledispatch_fallback():
+    # A frame type with no registration (e.g. modin) still counts pandas' NA and NaT as missing
     fallback = is_na.dispatch(object)
-    with pytest.raises(NotImplementedError, match="Unsupported type"):
-        fallback("not_a_dataframe", None)
+    values = [None, math.nan, np.float64("nan"), pd.NA, pd.NaT, 1, "", np.array([math.nan])]
+
+    assert [fallback(object(), x) for x in values] == [True] * 5 + [False] * 3
+
+
+def test_validate_frame_singledispatch_fallback(df: DataFrameLike):
+    # A frame type with no registration (e.g. modin) is accepted as is, if Narwhals accepts it
+    assert validate_frame.dispatch(object)(df) is df
+
+
+def test_validate_frame_singledispatch_fallback_dupe_cols():
+    df = pd.DataFrame([[1, 2, 3]], columns=["x", "x", "y"])
+
+    with pytest.raises(ValueError, match="Column names must be unique"):
+        validate_frame.dispatch(object)(df)
 
 
 @pytest.mark.parametrize("generic", [copy_data, get_column_names, n_rows])
@@ -1368,6 +1382,18 @@ def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any]
     # infinite recursion)
     with pytest.raises(NotImplementedError, match="Unsupported data type"):
         generic(object())
+
+
+def test_gt_unsupported_type_raises():
+    with pytest.raises(NotImplementedError, match="Unsupported type"):
+        GT(object())  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("frame_constructor", narwhals_frame_constructors)
+def test_gt_narwhals_frame_raises(frame_constructor: DataFrameConstructor):
+    # Rendering a Narwhals frame isn't supported yet, so GT() must refuse it upfront
+    with pytest.raises(NotImplementedError, match="Unsupported type"):
+        GT(frame_constructor({"x": [1]}))
 
 
 def test_eval_select_singledispatch_fallback_raises():

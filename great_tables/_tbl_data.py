@@ -1337,7 +1337,14 @@ def _(
 
 @singledispatch
 def is_na(df: DataFrameLike, x: Any) -> bool:
-    raise NotImplementedError(f"Unsupported type: {type(df)}")
+    from math import isnan
+
+    # Covers pandas-like frames with no registration (e.g. modin) without importing pandas
+    return (
+        x is None
+        or (isinstance(x, float) and isnan(x))
+        or type(x).__name__ in ("NAType", "NaTType")
+    )
 
 
 @is_na.register
@@ -1373,7 +1380,22 @@ def validate_frame(df: DataFrameLike) -> DataFrameLike:
     Note that this is only relevant for pandas, which allows duplicate names
     on DataFrames, and multi-index columns (and probably other things).
     """
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+    from narwhals.exceptions import DuplicateError
+
+    try:
+        _to_nw(df)
+    except DuplicateError as err:
+        raise ValueError("Column names must be unique.") from err
+    except NotImplementedError:
+        raise NotImplementedError(f"Unsupported type: {type(df)}") from None
+    return df
+
+
+@validate_frame.register
+def _(df: NwDataFrame) -> NoReturn:
+    # shortcut: GT can't render Narwhals frames yet, remove once every generic has a Narwhals
+    # registration
+    raise NotImplementedError(f"Unsupported type: {type(df)}")
 
 
 @validate_frame.register
