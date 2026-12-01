@@ -179,6 +179,8 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 # (A marimo notebook's cells show their last expression, and each returns what it defines)
 "demos/marimo/*" = ["B018", "PLR1711"]
+# (An example's code ends with the name of its table, which its page shows)
+"examples/*/*/table.py" = ["B018"]
 
 [tool.coverage.report]
 exclude_also = [

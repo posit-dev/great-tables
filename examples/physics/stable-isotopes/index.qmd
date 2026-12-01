@@ -1,0 +1,59 @@
+---
+title: "The Stable Isotopes, Hydrogen to Oxygen"
+description: "Sixteen nuclei in isotope notation, grouped by element, with a quantity computed from the data."
+image: thumbnail.webp
+categories: [Physics, chemical notation, row groups, merging]
+dataset: nuclides
+order: 2
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `nuclides` dataset describes all 3,383 known nuclides, the stable and the radioactive. Only 16
+of the nuclides of the first eight elements are stable, and they're the ones this table shows.
+Most elements are dominated by a single isotope, and the binding energy shows why helium-4 is
+so common: it's bound far more tightly than its neighbors.
+
+## How it's built
+
+The table uses Polars.
+
+1. **The isotope notation is built in Polars** as a string like `^{12}_{6}C`, with the mass
+   number after `^` and the atomic number after `_`. `~~GT.fmt_chem()` reads that notation and
+   stacks the two numbers before the symbol, as in a textbook.
+2. **Each element is a row group.** A dictionary maps the symbols in `element` to names, and
+   `groupname_col="element"` turns the names into group labels. Sorting by `z` and `n` first
+   puts the groups and the isotopes inside them in order.
+3. **A column is computed from the data.** The binding energy per nucleon is the mass lost when
+   the protons and neutrons come together, converted to energy and divided by the mass number.
+   It's one Polars expression, using constants defined at the top of the code.
+4. **Units go in the column labels.** `~~GT.cols_label()` reads units notation inside `{{ }}`,
+   so `"Charge radius, {{fm}}"` sets the unit apart from the label. The same notation
+   handles exponents and subscripts when a unit needs them.
+5. **The trace isotopes stay readable.** Helium-3 makes up about 0.0002% of helium, which
+   would round to 0.00. `~~GT.sub_small_vals()` shows it as <0.01 instead, so it doesn't look
+   absent.
+6. **Each uncertainty sits beside its value.** `~~GT.cols_merge_uncert()` folds
+   `radius_uncert` into `radius` as `0.8783 ± 0.0086` and drops the uncertainty column. Both
+   columns are formatted first with `~~GT.fmt_number()`, so the merge combines formatted values.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_chem()`, `~~GT.fmt_number()`, `~~GT.sub_small_vals()`
+- `~~GT.cols_merge_uncert()`
+
+See also the User Guide on [merging columns](/user-guide/merging-columns.qmd),
+[column labels](/user-guide/column-labels.qmd) and
+[more formatting](/user-guide/more-formatting.qmd).

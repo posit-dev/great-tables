@@ -1,0 +1,68 @@
+---
+title: "Which Reactions Speed Up in the Heat?"
+description: "Activation energies and rate changes computed from Arrhenius parameters, with spanners built from the column names."
+image: thumbnail.webp
+categories: [Chemistry, spanners, merging, units, footnotes]
+dataset: reactions
+order: 2
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+Besides each rate constant at 25 °C, the `reactions` dataset gives the parameters that describe
+how it changes with temperature: k(T) = A exp(-B/T) (T/300)<sup>n</sup>, along with the range
+of temperatures they were measured over. Those parameters are hard to compare by eye, so the
+table turns them into two quantities that are easier to read: the activation energy, and how
+much faster or slower the reaction runs on a day 10 °C warmer. The compounds are alkenes,
+including the ones that trees release, and the pattern is clear: OH reacts a little more slowly
+in warmer air, while ozone reacts faster.
+
+## How it's built
+
+The table uses Polars.
+
+1. **The quantities are computed in Polars.** A small `rate()` function returns a Polars
+   expression for k(T), so the rate change is `rate(ox, 308.15) / rate(ox, 298.15) - 1`. The
+   activation energy is R (B + nT). A nested list comprehension writes the same four columns
+   for each oxidant.
+2. **The column names carry the structure.** The columns are named like `OH.Valid range` and
+   `O3.Valid range`. `~~GT.tab_spanner_delim()` splits each name at the `.`, makes the first
+   part a spanner and the second the column label, so the three labels are written once in the
+   code rather than once per oxidant.
+3. **The spanners are relabeled.** `~~GT.tab_spanner_label_with()` runs a function over the
+   spanner labels. Here the function looks each one up in `oxidants`, which turns `O3` into
+   `Reaction with {{O_3}}`, set in units notation. The labels can use units notation too, as in
+   `{{E_a}}, kJ/mol`.
+4. **Selectors pick a column of each kind.** `cs.contains("E_a")` and `cs.ends_with("°C")`
+   from `polars.selectors` find the matching column under both spanners, so each format is
+   written once. `~~GT.fmt_percent()` with `force_sign=True` puts a `+` in front of the
+   increases.
+5. **Two columns become a range.** `~~GT.cols_merge_range()` joins the low and high
+   temperatures into `290–425 K` and hides the second column. Only the high end gets the
+   `pattern="{x} K"`, so the unit is written once.
+6. **One footnote, two marks.** `~~GT.tab_footnote()` targets both `Valid range` labels with a
+   selector in `loc.column_labels()`, and the note appears once in the footer.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.tab_source_note()`
+- `~~GT.tab_spanner_delim()`, `~~GT.tab_spanner_label_with()`
+- `~~GT.fmt_number()`, `~~GT.fmt_percent()`
+- `~~GT.cols_merge_range()`
+- `~~GT.tab_footnote()` with `~~loc.column_labels()`
+
+See also the User Guide on
+[making spanners from column names](/user-guide/column-labels.qmd#making-spanners-from-column-names),
+[merging columns](/user-guide/merging-columns.qmd) and
+[footnotes](/user-guide/footnotes.qmd).
