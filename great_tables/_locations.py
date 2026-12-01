@@ -32,6 +32,7 @@ from ._text import _process_text
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    import numpy as np
     from numpy.typing import NDArray
 
     from ._gt_data import TblData
@@ -75,11 +76,12 @@ def footnotes_split_style_list(
 
 PlacementOptions: TypeAlias = Literal["auto", "left", "right"]
 RowMask: TypeAlias = "list[bool] | list[bool | None] | NDArray[Any]"
+RowList: TypeAlias = "list[int] | list[str] | list[int | str] | RowMask"
+RowScalar: TypeAlias = "bool | int | str | np.bool_ | np.integer[Any] | np.str_"
 RowSelectCallable: TypeAlias = "Callable[[TblData], SeriesLike | PlExpr | RowMask]"
-RowList: TypeAlias = "list[int] | list[str] | list[int | str] | list[bool] | NDArray[Any]"
-# Rows chosen without evaluating the data (summary rows have no frame to evaluate)
-RowIdSelectExpr: TypeAlias = "bool | int | str | RowList | None"
-RowSelectExpr: TypeAlias = "RowIdSelectExpr | PlExpr | RowSelectCallable"
+# Rows chosen without the data, as summary rows have no frame
+RowLiteralSelectExpr: TypeAlias = "RowScalar | RowList | None"
+RowSelectExpr: TypeAlias = "RowLiteralSelectExpr | PlExpr | RowSelectCallable"
 
 # Locations ============================================================================
 # TODO: these are called cells_* in gt. I prefixed them with Loc just to keep things
@@ -614,7 +616,7 @@ class LocSummaryStub(Loc):
     """
 
     groups: list[str] | str | None = None
-    rows: RowIdSelectExpr = None
+    rows: RowLiteralSelectExpr = None
 
 
 @dataclass
@@ -672,7 +674,7 @@ class LocGrandSummaryStub(Loc):
     ```
     """
 
-    rows: RowIdSelectExpr = None
+    rows: RowLiteralSelectExpr = None
 
 
 @dataclass
@@ -805,7 +807,7 @@ class LocSummary(Loc):
 
     groups: list[str] | str | None = None
     columns: SelectExpr = None
-    rows: RowIdSelectExpr = None
+    rows: RowLiteralSelectExpr = None
 
 
 @dataclass
@@ -867,7 +869,7 @@ class LocGrandSummary(Loc):
 
     # TODO: these can be tidyselectors
     columns: SelectExpr = None
-    rows: RowIdSelectExpr = None
+    rows: RowLiteralSelectExpr = None
     mask: PlExpr | None = None
 
 
