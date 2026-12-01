@@ -1,0 +1,55 @@
+---
+title: "The World's Most Populous Countries"
+description: "The ten largest countries made in Pandas, with flags, compact numbers, and their growth since 1960 drawn on one shared scale."
+image: thumbnail.webp
+categories: [Social Sciences, flags, nanoplots, merging]
+dataset: countrypops
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `countrypops` dataset has the population of 215 countries in every year from 1960 to 2022,
+from the World Bank. In its last year, India has just passed China. Some of the other eight have
+grown far faster: Pakistan and Nigeria are about five times their size in 1960, while Russia's
+population peaked in 1992 and is smaller now.
+
+## How it's built
+
+The table uses Pandas.
+
+1. **The table is computed in a few lines.** `nlargest()` picks the ten countries, and
+   `assign()` adds their rank, their share of the total for 2022 and their growth since 1960,
+   which `map()` looks up from a Series of the 1960 populations indexed by country code.
+2. **A list in each cell holds a whole history.** `groupby().agg(list)` gives each country its
+   63 yearly populations as one list, each divided by the 1960 value, and `map()` puts it in a
+   column of the table.
+3. **The plots share a scale.** By default, each nanoplot spans its own values, so every line
+   would look alike. `expand_y=` widens every row to the same range, from 1 (no growth) to the
+   largest growth, so the steeper lines are the faster-growing countries.
+4. **Codes become flags.** `~~GT.fmt_flag()` turns the two-letter codes into flag icons, and
+   `~~GT.cols_merge()` puts the name beside each flag.
+5. **Large numbers are made compact.** `~~GT.fmt_number()` with `compact=True` and `n_sigfig=3`
+   writes 1,417,173,173 as `1.42B`, and a `pattern=` adds the `×` to the growth.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.cols_label()`, `~~GT.cols_align()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_flag()`, `~~GT.fmt_number()`, `~~GT.fmt_percent()`
+- `~~GT.fmt_nanoplot()` with `~~nanoplot_options()`
+- `~~GT.cols_merge()`
+
+See also the User Guide on [nanoplots](/user-guide/nanoplots.qmd),
+[formatting values](/user-guide/formatting-values.qmd) and
+[merging columns](/user-guide/merging-columns.qmd).

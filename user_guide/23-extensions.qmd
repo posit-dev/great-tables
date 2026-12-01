@@ -104,8 +104,8 @@ def some_theme(gt: GT) -> GT:
 
 This is where composing really shines. Maybe you want a very standardized look, or you want all of
 your tables to mimic your favorite one. Take advantage of `~~GT.tab_options()` for your own versions
-of the [premade themes](./16-premade-themes.qmd), with styles from any of the
-[table theme options](./15-table-theme-options.qmd) of your choosing.
+of the [premade themes](./16-themes.qmd), with styles from any of the
+[table options](./15-table-options.qmd) of your choosing.
 
 ### Extending
 
@@ -177,7 +177,7 @@ def create_my_plot(value):
 gt_tbl.fmt(fns=create_my_plot, columns="my_data_column")
 ```
 
-Check out this [blog post](/blog/plots-in-tables/index.qmd) for a deeper dive into different
+Check out this [blog post](https://opensource.posit.co/blog/2025-07-03_plots-in-tables/) for a deeper dive into different
 approaches for creating plots in tables.
 
 ## Extending with Icons

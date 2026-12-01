@@ -1,0 +1,54 @@
+---
+title: "One Number and One Date, in Twelve Locales"
+description: "The same number and date formatted in twelve locales made in Polars, row by row, with each country's flag."
+image: thumbnail.webp
+categories: [Computing, locales, flags]
+dataset: exibble
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `exibble` dataset is a small table of every common type of value, made for trying out the
+formatting methods. This example takes the number and the date of one row, 8,880,000 and
+Saturday, August 15, 2015, and writes them as software would for readers in twelve places. The
+digits are grouped with commas, periods, spaces or apostrophes, the decimal mark is a period or
+a comma, and the day, the month and the year come in a different order from one language to the
+next.
+
+## How it's built
+
+The table uses Polars.
+
+1. **One row becomes twelve.** A cross join with a frame of the locales repeats the number and
+   the date once for each, and `str.extract()` takes each locale's country code for its flag.
+2. **Each row is formatted in its own locale.** `locale=` applies to a whole method call, so a
+   loop calls `~~GT.fmt_number()` and `~~GT.fmt_date()` once for each row, with `rows=[i]` and
+   that row's locale.
+3. **Flexible date styles follow the locale's order.** `date_style="yMMMEd"` asks for the year,
+   the short month, the day and the weekday, and each locale puts them in its own order, with its
+   own words and marks. `"yQQQQ"` does the same for the quarter of the year.
+4. **Codes become flags.** `~~GT.fmt_flag()` turns the two-letter country codes into flag icons,
+   each with the country's name as its text alternative, and an empty label keeps their column
+   narrow.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()`, `~~GT.cols_align()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_number()`, `~~GT.fmt_date()` with `locale=` and `rows=`
+- `~~GT.fmt_flag()`
+
+See also the User Guide on [formatting values](/user-guide/formatting-values.qmd) and
+[row selection](/user-guide/row-selection.qmd).

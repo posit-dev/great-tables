@@ -1,0 +1,64 @@
+---
+title: "How Long Pollutants Last in the Air"
+description: "Atmospheric lifetimes computed from rate constants, written as durations, with each compound's fastest sink in bold."
+image: thumbnail.webp
+categories: [Chemistry, durations, chemical notation, styling, row groups]
+dataset: reactions
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `reactions` dataset holds rate constants for the reactions of 1,683 compounds with
+the air's main oxidants: the hydroxyl radical (OH), ozone (O₃), the nitrate radical (NO₃) and
+chlorine atoms. A rate constant is hard to read on its own. Multiplied by a typical
+concentration of the oxidant and inverted, it becomes a lifetime: roughly how long a molecule
+lasts before it reacts. That shows which compounds linger for weeks, and which ones plants
+release only to lose within minutes after dark.
+
+## How it's built
+
+The table uses Polars.
+
+1. **A dictionary picks the compounds and groups them.** Its keys are names in the dataset and
+   its values are the group labels, so the same dictionary filters the rows, orders them (by
+   casting to a Polars `Enum`) and builds the `group` column for `groupname_col=`.
+2. **The lifetimes are computed in Polars**, one column per oxidant, as 1 / (k [X]) in
+   seconds. A list comprehension writes the three expressions from the `oxidants` dictionary.
+   Lifetimes beyond a year are set to null, because the oxidant plays no real part then.
+3. **Seconds become durations.** `~~GT.fmt_duration()` with `input_units="seconds"` writes
+   `3w 2d` and `51m 16s`. `max_output_units=2` keeps the two largest units, and
+   `trim_zero_units="leading"` keeps a zero that falls between them, so 1 day and 48 minutes
+   reads `1d 0h` and doesn't look more precise than its neighbors.
+4. **The formulas and labels use chemical notation.** `~~GT.fmt_chem()` writes the subscripts
+   in `C10H16`, and the labels `{{O_3}}` and `{{NO_3}}` in `~~GT.cols_label()` are set in
+   units notation.
+5. **The fastest sink is bold.** A loop calls `~~GT.tab_style()` once per oxidant, with a
+   Polars expression in `loc.body(rows=)` that compares that column with
+   `pl.min_horizontal()` across all three. Bold, not color, marks the winner, and a source note
+   says what it means.
+6. **Assumptions go in a footnote.** The lifetimes depend on the concentrations chosen, so
+   `~~GT.tab_footnote()` states them on the spanner, along with what the dashes mean.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.tab_spanner()`, `~~GT.cols_label()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_chem()`, `~~GT.fmt_duration()`, `~~GT.sub_missing()`
+- `~~GT.tab_style()` with `~~style.text()` and `~~loc.body()`
+- `~~GT.tab_footnote()` with `~~loc.spanner_labels()`
+
+See also the User Guide on [styling the table body](/user-guide/styling-the-table-body.qmd),
+[row selection](/user-guide/row-selection.qmd) and
+[more formatting](/user-guide/more-formatting.qmd).

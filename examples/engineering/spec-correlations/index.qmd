@@ -1,0 +1,55 @@
+---
+title: "What Goes with What in a Supercar?"
+description: "A correlation matrix made in Pandas, with only the lower triangle, rotated labels and a diverging palette."
+image: thumbnail.webp
+categories: [Engineering, colors, rotated labels]
+dataset: gtcars
+order: 2
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `gtcars` dataset has 47 high-performance cars from the 2014 to 2017 model years, with their
+engines' power and torque, the engine speeds those peak at, their fuel economy and their price.
+More power goes with a higher price and with fewer miles to the gallon, while the torque has
+almost nothing to do with how fast the engine spins when the power peaks.
+
+## How it's built
+
+The table uses Pandas.
+
+1. **Pandas computes the correlations.** `corr()` gives the matrix of Pearson correlations between
+   the seven specs, and renaming its index and columns gives the labels of both.
+2. **Only the lower triangle is kept.** The cells above the diagonal mirror those below it, so
+   `where()` turns them into missing values, `iloc[]` drops the first row and the last column
+   (which are then empty), and `~~GT.sub_missing()` shows the rest as blanks.
+3. **The colors run from red to blue on a fixed domain.** `~~GT.data_color()` uses the `"RdBu"`
+   palette over `domain=[-1, 1]`, so a correlation of 0 is always the pale middle of the palette,
+   whatever the range of the values. The blank cells get `na_color="transparent"`, which keeps
+   them the color of the page in light and dark mode.
+4. **The column labels are rotated.** `~~GT.cols_label_rotate()` sets the labels sideways, so
+   long names fit over narrow columns. The columns of numbers then come out about the same
+   width, which keeps the cells nearly square.
+5. **The numbers are there as well as the colors.** `~~GT.fmt_number()` shows each correlation to
+   two decimals, and `~~GT.data_color()` sets its text in black or white to contrast with its cell.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_source_note()`, `~~GT.cols_label_rotate()`, `~~GT.cols_align()`
+- `~~GT.fmt_number()`, `~~GT.sub_missing()`
+- `~~GT.data_color()`
+
+See also the User Guide on [colorizing with data](/user-guide/colorizing-with-data.qmd),
+[column labels](/user-guide/column-labels.qmd) and
+[substituting values](/user-guide/substituting-values.qmd).

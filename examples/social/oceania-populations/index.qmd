@@ -1,0 +1,57 @@
+---
+title: "The Populations of Oceania"
+description: "Long data pivoted to one column per year, with the countries grouped by region and a total for each."
+image: thumbnail.webp
+categories: [Social Sciences, row groups, summary rows, spanners]
+dataset: countrypops
+order: 2
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `countrypops` dataset is long: a row for each country in each year, from 1960 to 2022. This
+table takes the seventeen countries of Oceania in three of those years. Australia and New Zealand
+hold more than two thirds of the region's people, and Papua New Guinea has grown fastest. Three
+of the islands of Micronesia have fewer people now than in 2000.
+
+## How it's built
+
+The table uses Polars.
+
+1. **Codes are mapped to regions.** `oceania` lists the countries of each region, which is easy
+   to read and to edit, and a dictionary comprehension turns it around so that
+   `replace_strict()` can look up each country's region.
+2. **The long data is pivoted wide.** `pivot(on="year", ...)` gives one column per year, named
+   `2000`, `2010` and `2020`, and the change over the twenty years is computed from two of them.
+3. **The regions become row groups.** `groupname_col="region"` groups the countries, which stay
+   sorted by their 2020 populations within each group.
+4. **Each group gets a total.** `~~GT.summary_rows()` adds a `Total` row to every group, with a
+   Polars expression that sums the three year columns, and `~~vals.fmt_integer()` formats the
+   results. `missing_text=""` leaves the change blank in those rows.
+5. **The groups are put in order.** `~~GT.row_group_order()` sets the regions from the most
+   populous to the least, rather than in the order in which they first appear.
+6. **The table is made compact.** `~~GT.opt_vertical_padding()` with `scale=0.5` halves the
+   space above and below the text, so the 21 rows take less room.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.tab_spanner()`, `~~GT.cols_label()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_integer()`, `~~GT.fmt_percent()`
+- `~~GT.summary_rows()` with `~~vals.fmt_integer()`
+- `~~GT.row_group_order()`, `~~GT.opt_vertical_padding()`
+
+See also the User Guide on [summary rows](/user-guide/summary-rows.qmd),
+[the header, footer and stub](/user-guide/header-footer-stub.qmd) and
+[table options](/user-guide/table-options.qmd).

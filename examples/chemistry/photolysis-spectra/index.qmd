@@ -1,0 +1,63 @@
+---
+title: "How Fast Sunlight Breaks Molecules Apart"
+description: "Absorption spectra drawn as nanoplots on a shared wavelength axis, beside photolysis lifetimes computed from the data."
+image: thumbnail.webp
+categories: [Chemistry, nanoplots, chemical notation, durations, row groups]
+dataset: photolysis
+order: 3
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+Some molecules in the air are broken apart by sunlight itself. How quickly depends on which
+wavelengths a molecule absorbs, and the `photolysis` dataset holds each compound's absorption
+spectrum as two comma-separated strings, one of wavelengths and one of cross sections. It also
+gives three parameters, `l`, `m` and `n`, for the photolysis rate as a function of the sun's
+angle: J = l cos(χ)<sup>m</sup> exp(-n sec χ). Nitrous acid absorbs the near-UV light that
+reaches the ground, and lasts minutes. Nitric acid absorbs mostly at wavelengths the ozone layer
+filters out, and lasts weeks.
+
+## How it's built
+
+The table uses Polars.
+
+1. **A spectrum is one cell.** `pl.struct(x="wavelength_nm", y="sigma_298_cm2")` packs the two
+   strings into a struct. `~~GT.fmt_nanoplot()` reads a struct (or a dictionary) with `x` and
+   `y` keys as paired values, so each line is drawn at its true wavelengths rather than evenly
+   spaced.
+2. **The spectra share a wavelength axis.** By default, each nanoplot fills its own width.
+   `expand_x=[180, 700]` widens every plot's x range to the same span, so a spectrum in the UV
+   sits to the left of one in the visible. The y axes stay separate, since the peak cross
+   sections differ by a factor of several hundred.
+3. **The lines are drawn plainly.** A spectrum has hundreds of points, so `~~nanoplot_options()`
+   turns off the data points and joins them with straight segments; a curved line isn't
+   available with x values. Hovering over a plot still shows the values under the pointer.
+4. **Lifetimes are computed in Polars.** A small `j_rate()` function returns the expression for
+   J at a given solar zenith angle, and 1 / J is the lifetime in seconds. `~~GT.fmt_duration()`
+   turns those seconds into `8m 24s` or `2w 2d`.
+5. **The reactions use chemical notation.** `pl.concat_str()` joins the formula to the products,
+   which the dataset writes as `-> OH + NO`, and `~~GT.fmt_chem()` sets the arrow and the
+   subscripts.
+6. **The dataset's labels become row groups.** `replace_strict()` maps the `type` values to
+   shorter group names, merging the two smallest families into one group.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.tab_spanner()`, `~~GT.cols_label()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_nanoplot()` with `~~nanoplot_options()`
+- `~~GT.fmt_chem()`, `~~GT.fmt_scientific()`, `~~GT.fmt_duration()`
+
+See also the User Guide on [nanoplots](/user-guide/nanoplots.qmd) and
+[more formatting](/user-guide/more-formatting.qmd).

@@ -1,0 +1,58 @@
+---
+title: "How High the Sun Climbs at 40°N"
+description: "A heatmap of the sun's angle through the morning of every month, from long data pivoted wide."
+image: thumbnail.webp
+categories: [Physics, colors, pivoting, footnotes]
+dataset: sza
+order: 4
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `sza` dataset holds the solar zenith angle, the angle between the sun and the point
+straight overhead, averaged over each month. It's given for four latitudes, every half hour
+from 4:00 to noon. At 40°N (Madrid, Philadelphia or Beijing), the June sun climbs to within 18°
+of overhead, while the December sun never gets higher than 28° above the horizon.
+
+## How it's built
+
+The table uses Polars.
+
+1. **Long data becomes a grid.** The dataset has one row per month and time. After filtering to
+   one latitude, `pivot()` makes a column per time. Dropping the null angles first leaves out
+   the times before any sunrise, and the pivot leaves the remaining gaps as nulls.
+2. **The time columns share one selector.** All 15 are numeric and the month isn't, so
+   `cs.numeric()` from `polars.selectors` picks them out for every call: the spanner, the
+   labels, the format and the colors.
+3. **The labels are computed.** The columns are named `0530` and so on. `~~GT.cols_label_with()`
+   runs a function over those names to write `5:30` without a long dictionary of labels.
+4. **The color carries the shape of the day.** `~~GT.data_color()` maps 90° (the horizon) to
+   deep purple and 0° (overhead) to yellow. Listing the domain as `[90, 0]` reverses the scale,
+   so a higher sun is brighter. The palette has no white end, so it holds up in dark mode.
+5. **Night stays blank.** `na_color="transparent"` leaves the missing cells unfilled, and
+   `~~GT.sub_missing()` with empty text keeps them from saying "None". A source note says what
+   the blanks mean.
+6. **A footnote explains the spanner.** True solar time isn't clock time, so
+   `~~GT.tab_footnote()` attaches a note to the spanner, found by its `id` with
+   `loc.spanner_labels()`.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_spanner()`, `~~GT.cols_label_with()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_number()`, `~~GT.data_color()`, `~~GT.sub_missing()`
+- `~~GT.tab_footnote()` with `~~loc.spanner_labels()`
+
+See also the User Guide on [colorizing with data](/user-guide/colorizing-with-data.qmd),
+[column selection](/user-guide/column-selection.qmd) and
+[footnotes](/user-guide/footnotes.qmd).

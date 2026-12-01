@@ -1,0 +1,65 @@
+---
+title: "A Stormy Week at Gibraltar"
+description: "Half-hourly weather observations summarized by day, with icons for the conditions and each day's temperatures as a nanoplot."
+image: thumbnail.webp
+categories: [Earth Sciences, icons, nanoplots, merging, footnotes]
+dataset: gibraltar
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `gibraltar` dataset has the observations made at Gibraltar Airport every half hour through
+May 2023: temperature, humidity, wind, pressure, and a description of the conditions such as
+`Mostly Cloudy` or `Light Rain with Thunder`. That's 1,431 rows, too many to read, so this table
+summarizes one week of them by day. Midweek, the strongest winds start to come from the east,
+and the two days with thunderstorms are among the coolest of the month.
+
+## How it's built
+
+The table uses Polars.
+
+1. **The conditions are ranked.** `kinds` lists the kinds of weather from the worst to the best,
+   each with a pattern for the conditions it covers. `pl.coalesce()` over one
+   `pl.when().then()` per kind gives each observation the position of the first pattern it
+   matches, so the lowest number in a day is its worst weather.
+2. **The observations are grouped by day.** `group_by("date")` collects the times and the
+   temperatures into lists, and finds the extremes, the mean humidity and the direction of the
+   strongest wind. `pl.struct(x="hours", y="temps")` then packs the two lists into one value.
+3. **Icons and words go in one cell.** `~~GT.fmt_icon()` turns names like `cloud-bolt` into
+   Font Awesome icons, and its `fill_color=` takes a dictionary of a color for each icon, made
+   from `kinds`.
+   `~~GT.cols_merge()` then puts the description beside the icon, so it doesn't depend on the
+   picture alone.
+4. **The days share a scale.** `~~GT.fmt_nanoplot()` with `expand_x=[0, 24]` runs every plot from
+   midnight to midnight, and `expand_y=[13, 28]` gives them the same temperature range, so a flat
+   line means a day that stayed cool rather than a day with a narrow range of its own.
+5. **Values and their units are merged.** `~~GT.cols_merge_range()` makes `18.9–27.2 °C` from
+   the low and the high, and a second `~~GT.cols_merge()` makes `11.2 from E` from the wind
+   speed and its direction. The wind's units are in units notation in the column label,
+   `{{m s^-1}}`.
+6. **A footnote explains a label.** `~~GT.tab_footnote()` with `~~loc.column_labels()` says what
+   "Worst weather" means.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_date()`, `~~GT.fmt_icon()`, `~~GT.fmt_number()`, `~~GT.fmt_percent()`
+- `~~GT.fmt_nanoplot()` with `~~nanoplot_options()`
+- `~~GT.cols_merge()`, `~~GT.cols_merge_range()`
+- `~~GT.tab_footnote()` with `~~loc.column_labels()`
+
+See also the User Guide on [nanoplots](/user-guide/nanoplots.qmd),
+[merging columns](/user-guide/merging-columns.qmd) and
+[more formatting](/user-guide/more-formatting.qmd).

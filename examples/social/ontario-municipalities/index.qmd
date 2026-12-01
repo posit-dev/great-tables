@@ -1,0 +1,53 @@
+---
+title: "Ontario's Most Crowded Places"
+description: "The densest municipalities in Ontario made in Pandas, with linked websites, units in the labels and the growth shaded by size."
+image: thumbnail.webp
+categories: [Social Sciences, links, units, colors]
+dataset: towny
+order: 3
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `towny` dataset has every one of Ontario's 414 local municipalities, with its census
+populations from 1996 to 2021, its land area, its website and the census division it's in. Most of
+the densest ten are around Toronto, and they've grown at very different rates: Toronto itself by
+13% in twenty years, and Brampton, next door, has doubled.
+
+## How it's built
+
+The table uses Pandas.
+
+1. **The rows are chosen and the new columns made in one chain.** `nlargest()` picks the ten
+   densest municipalities, `assign()` adds the growth since 2001 and capitalizes the type, and
+   `loc[]` keeps the columns in the order of the table.
+2. **The units are in the labels.** `~~GT.cols_label()` reads units notation between double
+   braces, so `"Area, {{km^2}}"` sets the 2 as a superscript, with no HTML.
+3. **The websites are links.** `~~GT.fmt_url()` makes each address a link, and its `label=`
+   takes a function, which here drops the `https://` and the `www.` to leave the short name.
+4. **The growth is shaded.** `~~GT.data_color()` fills the cells from white for no growth to dark
+   green for the most, and sets each value's text in black or white to contrast with its cell.
+5. **A spanner marks the year.** `~~GT.tab_spanner()` puts "In 2021" over the population and
+   density, which the other columns aren't tied to.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.tab_spanner()`, `~~GT.cols_label()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_number()`, `~~GT.fmt_integer()`, `~~GT.fmt_percent()`, `~~GT.fmt_url()`
+- `~~GT.data_color()`
+
+See also the User Guide on [column labels](/user-guide/column-labels.qmd),
+[colorizing with data](/user-guide/colorizing-with-data.qmd) and
+[more formatting](/user-guide/more-formatting.qmd).

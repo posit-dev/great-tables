@@ -1,0 +1,59 @@
+---
+title: "Ten Years of the S&P 500, Month by Month"
+description: "A calendar of monthly returns made in Polars, with gains and losses on a diverging palette and the year's return set apart by a rule."
+image: thumbnail.webp
+categories: [Finance, colors, pivoting, styling]
+dataset: sp500
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `sp500` dataset has the daily prices of the S&P 500 index, an index of 500 large U.S.
+companies, from 1950 to 2015. These ten years take in the financial crisis: the index lost 38.5%
+in 2008, falling 16.9% in October alone, and then rose in four of the next five years, by the
+most in 2013, at 29.6%.
+
+## How it's built
+
+The table uses Polars.
+
+1. **Each month is reduced to its last close.** `group_by_dynamic()` buckets the days by month,
+   and `last()` keeps the close of each month's last trading day. Starting from December 2005
+   gives January 2006 a month before it to be measured from.
+2. **The changes are computed, then pivoted.** `pct_change()` gives each month's change from the
+   month before, and `pivot()` turns the long table of months into one row a year with a column
+   for each month. The year's own change, from the December closes, is joined on as a last column.
+3. **The colors run from red to blue on domains that center no change.** `~~GT.data_color()` uses
+   the `"RdBu"` palette on a domain set around zero, so a month that went nowhere is the pale
+   middle. The year gets a wider domain of its own, since a year's change can be far larger than
+   a month's.
+4. **The numbers carry their sign.** `~~GT.fmt_percent()` with `force_sign=True` writes a gain as
+   `+2.5%`, so a loss is told from a gain by more than its color.
+5. **A rule sets the year apart.** `~~GT.tab_style()` with `~~style.borders()` draws a thick line
+   to the left of the year's column, over its label and its cells, and `~~style.text()` sets its
+   values in bold.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_spanner()`, `~~GT.cols_label()`, `~~GT.cols_align()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_percent()`
+- `~~GT.data_color()`
+- `~~GT.tab_style()` with `~~style.borders()` and `~~style.text()`, at `~~loc.body()` and
+  `~~loc.column_labels()`
+
+See also the User Guide on [colorizing with data](/user-guide/colorizing-with-data.qmd),
+[formatting values](/user-guide/formatting-values.qmd) and
+[styling the table body](/user-guide/styling-the-table-body.qmd).

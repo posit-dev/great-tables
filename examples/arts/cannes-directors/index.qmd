@@ -1,0 +1,56 @@
+---
+title: "The Regulars of Cannes"
+description: "The directors with the most films in competition made in Polars, grouped by the decade of their first, with flags, languages and a link to their latest film."
+image: thumbnail.webp
+categories: [Arts and Media, flags, links, row groups, merging]
+dataset: films
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `films` dataset has the 1,851 films in competition at the Cannes Film Festival from 1946 to
+2024, with each one's director, its countries of origin, its languages, its running time and its
+page on IMDb. Ten directors have had eight or more films in competition, and Ken Loach the most,
+with 15 from 1981 to 2023. Seven of the ten made their films in more than one country, and half
+of them in more than one language.
+
+## How it's built
+
+The table uses Polars.
+
+1. **Each director's films are gathered in one pass.** Sorting the films by year before
+   `group_by().agg()` lets `first()` and `last()` give each director's first and latest year, and
+   their latest film's title and IMDb page, which `pl.format()` writes as a Markdown link.
+2. **The main country and language of each film are kept.** The data lists them like
+   `"fr,it"`, with the main one first. A small function, `leading()`, takes the first of each
+   film's and keeps those that differ, in the order the director first used them.
+3. **The codes become flags and names.** `~~GT.fmt_flag()` turns the country codes into a row of
+   flags, each with the country's name as its text alternative, while a dictionary and
+   `replace_strict()` give the languages their names.
+4. **Rows are grouped by decade.** A column of each director's first decade, used as
+   `groupname_col=`, makes a row group for each, and sorting by the first year keeps the groups
+   in order.
+5. **Two years become a range, and a title a link.** `~~GT.cols_merge_range()` joins the first
+   and last years with a dash, and `~~GT.fmt_url()` turns each Markdown link into a link.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_flag()`, `~~GT.fmt_url()`
+- `~~GT.cols_merge_range()`
+
+See also the User Guide on [the header, footer and stub](/user-guide/header-footer-stub.qmd),
+[merging columns](/user-guide/merging-columns.qmd) and
+[more formatting](/user-guide/more-formatting.qmd).
