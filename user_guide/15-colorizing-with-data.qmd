@@ -502,7 +502,7 @@ visualization.
 
 Not every value-driven style needs a color scale. To give one style to the cells that meet a
 condition (values above a threshold, or text that matches a pattern), use `~~GT.tab_style_body()`,
-covered in [Styling the Table Body](./12-styling-the-table-body.qmd). The fills from
+covered in [Styling the Table Body](./13-styling-the-table-body.qmd). The fills from
 `~~GT.data_color()` are written as computed, so they keep their colors on dark pages
-([Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
-[Table Options](./15-table-options.qmd), turns from cells to the look of whole table parts.
+([Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
+[Table Options](./16-table-options.qmd), turns from cells to the look of whole table parts.

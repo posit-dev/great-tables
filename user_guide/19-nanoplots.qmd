@@ -361,5 +361,5 @@ charts, box plots, reference annotations, and extensive customization through `n
 you can tailor these compact visualizations to match your data and your presentation style.
 
 For a chart type that nanoplots don't draw,
-[Extending Great Tables](./23-extensions.qmd#extending-with-plots) shows how to put plots of your own
+[Extending Great Tables](./24-extensions.qmd#extending-with-plots) shows how to put plots of your own
 in cells with `~~GT.fmt()`.

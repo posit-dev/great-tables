@@ -159,7 +159,7 @@ leaves any `mode=` as it is.
 ### Colors for Dark Mode
 
 A table turns dark when the page around it is dark (the next page,
-[Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
+[Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
 with `opt_theme(mode=)`). A theme's light color tokens are not used in dark mode: a theme with no
 colors for dark mode still goes dark, with the built-in dark colors.
 
@@ -249,7 +249,7 @@ When several things set the same option, the first of these that exists is used:
 
 1. A value set with `~~GT.tab_options()` or an `opt_*()` method (`~~GT.opt_stylize()` included). It
    applies in both modes (a border color is blended in dark mode, as described in
-   [Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
+   [Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
 2. In dark mode, the option in the theme's `dark=`.
 3. The option in the theme.
 4. In dark mode, for an option fed by a color token: the token in the theme's `dark=`, then the
@@ -273,6 +273,6 @@ The order of the calls does not matter. A theme is stored apart from the table's
 `~~GT.opt_theme()` before or after `~~GT.tab_options()` gives the same table.
 
 A theme gives your tables a consistent look wherever they are shown. The next page,
-[Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
+[Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
 pages, how a web page can restyle its tables with CSS variables, and the outputs that have only one
 mode.

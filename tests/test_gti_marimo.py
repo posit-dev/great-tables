@@ -192,5 +192,5 @@ def test_demo_notebook():
 
 def test_demo_notebook_is_the_docs():
     # (The code shown is the notebook that's run)
-    code = docs_code("27-gti-in-python-and-apps.qmd", "Using the table in a marimo notebook or app")
+    code = docs_code("28-gti-in-python-and-apps.qmd", "Using the table in a marimo notebook or app")
     assert code == demo_cells()
