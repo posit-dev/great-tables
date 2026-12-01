@@ -61,10 +61,11 @@ read.
 
 1. **Look at the data**: `df.head()`, the dtypes, the nulls, what one row stands for.
 2. **Read `references/api.md`** (in this skill's directory) before you write any GT code. It
-   lists every method by task, with the arguments this version accepts. If the table is like one
-   of the kinds in `references/examples.md` (a ranking, a grouped summary with totals, values by
-   year, measurements with uncertainties, flagged rows, dates and missing values, a localized
-   table), read that example too and start from it.
+   lists every method by task, with the arguments this version accepts. Print the whole file,
+   not a slice of it: the rules for dates, summary rows and styling come after the first
+   screen. If the table is like one of the kinds in `references/examples.md` (a ranking, a
+   grouped summary with totals, values by year, measurements with uncertainties, flagged rows,
+   dates and missing values, a localized table), read that example too and start from it.
 3. **Prepare the DataFrame first.** It should already be in presentation shape before it goes to
    `GT(df)`: filter, aggregate, pivot, rank, compute, sort, and put the columns in display order
    in Polars or Pandas. Great Tables is the presentation layer, not a wrangling tool. Check every
@@ -178,32 +179,35 @@ wrong table.
   `loc.*` all take the DataFrame's column names, also after relabeling. Methods are on the GT,
   so chain them: `gt_tbl.fmt_number(columns=["a", "b"])`, never on a list of columns.
 - **`rows=`** takes a row index, a list of indices, a list of stub labels, a Polars expression
-  (`pl.col("p99") > 1000`) or a function of the DataFrame returning booleans (Pandas:
-  `lambda d: d["p99"] > 1000`, `lambda d: d["x"].isna()`). Not a Series computed outside the
-  call, and not a string expression.
+  (`pl.col("p99") > 1000`) or a function of the DataFrame returning a boolean Series (Pandas:
+  `lambda d: d["p99"] > 1000`, `lambda d: d["x"].isna()`). Not a NumPy array or a list, not a
+  Series computed outside the call, and not a string expression.
 - **`groups=`** (in `summary_rows()`, `loc.summary()`, `row_group_order()`) takes a list of
   group names. Leave it out for all groups; there is no `groups=True`.
 - **Summary rows**: `summary_rows(fns=...)` needs row groups (`groupname_col=`); for the whole
   table use `grand_summary_rows(fns=...)`. There is no `columns=`: say which columns inside
   `fns`. With Polars data the values are expressions (`{"Total": pl.col("sales").sum()}`); with
-  Pandas, functions returning a Series (`{"Total": lambda d: d[["sales"]].sum()}`). `fmt=` takes
-  a `vals` function (`fmt=vals.fmt_integer`, or
-  `fmt=lambda x: vals.fmt_currency(x, currency="EUR")`), not a GT method. Columns with no
-  expression show `missing_text`, which defaults to `"---"`; pass `missing_text=""` to leave them
-  blank.
+  Pandas, functions returning a Series (`{"Total": lambda d: d[["sales"]].sum()}`). `fmt=` is
+  called with a list of values and must return a list of strings, as the `vals` functions do
+  (`fmt=vals.fmt_integer`, or
+  `fmt=lambda x: vals.fmt_number(x, scale_by=1e-9, decimals=1, pattern="{x}B")`); it is not a
+  GT method. Columns with no expression show `missing_text`, which defaults to `"---"`; pass
+  `missing_text=""` to leave them blank.
 - **`cols_merge(columns=["value", "unc"], pattern="{0} +/- {1}")`**: placeholders are 0-based
   over `columns`. Format the columns first; the merge uses the formatted text. For the common
   cases use `cols_merge_uncert("value", "unc")`, `cols_merge_range("lo", "hi")` or
   `cols_merge_n_pct("n", "pct")`.
 - **The stub and group columns are placed by `GT(rowname_col=, groupname_col=)`.**
-  `tab_spanner(label=..., columns=...)` leaves them out silently, and `cols_move(after=)` can't name
-  them. If a column must sit under a spanner or be moved, keep it as an ordinary column.
+  `tab_spanner(label=..., columns=...)` leaves them out silently, and `cols_move(after=)` raises
+  if it names one; `cols_move_to_start(columns=[...])` puts columns right after the stub. If a
+  column must sit under a spanner or be moved, keep it as an ordinary column.
 - **Locations**: the stub is `loc.stub()`, row group headings `loc.row_groups()`, column labels
   `loc.column_labels()`; there is no `row_labels`. `loc.spanner_labels(ids=["Population"])` takes
   a list.
 - **`date_style`** takes exact names (`"iso"`, `"day_month_year"`, `"month_day_year"`,
-  `"wd_m_day_year"`, `"yMMM"`, ...; the list is in `references/api.md`). There is no `"long"`
-  or `"short"`.
+  `"wd_m_day_year"`, ...; the list is in `references/api.md`) or a CLDR skeleton such as
+  `"yMMM"` (Mar 2021) or `"MMMd"` (Mar 7, for a date without the year). There is no `"long"`,
+  `"short"`, `"md"` or `"month_day"`.
 - **`fmt_percent()`** multiplies by 100; for values already in percent use
   `scale_values=False`.
 - **`fmt_icon()`** takes the Font Awesome icon name from the cell's text; there is no mapping
@@ -231,7 +235,8 @@ wide empty columns; highlights explained; every part of the request present.
 Every method returns a new GT, so chain them. `columns=` takes a name, a list of names or a
 Polars selector (`cs.starts_with("pop_")`, with `import polars.selectors as cs`); always the
 original column names. `rows=` takes a row index, a list of indices, a list of stub labels, a
-Polars expression (`pl.col("x") > 0`) or, for Pandas, a function returning a boolean Series.
+Polars expression (`pl.col("x") > 0`) or, for Pandas, a function returning a boolean Series
+(not a NumPy array or a list).
 
 ```python
 import polars as pl
@@ -262,7 +267,8 @@ from great_tables import GT, Theme, loc, style, md, html, vals
 | `cols_label(x="Label", y=md("**Y**"))` or `cols_label({"x": "Label"})` | Column labels; units in `{...}` |
 | `cols_label_with(fn=str.title)` | Label every column with a function |
 | `cols_move(columns=[...], after="x")` | Reorder (`after=` can't be a stub or group column) |
-| `cols_move_to_start(columns=[...])`, `cols_move_to_end(columns=[...])` | Reorder |
+| `cols_move_to_start(columns=[...])` | Also puts columns right after the stub |
+| `cols_move_to_end(columns=[...])` | Reorder |
 | `cols_reorder(columns=[...])` | Set the whole order |
 | `cols_hide(columns=[...])`, `cols_unhide(columns=[...])` | Hide columns still used for styling |
 | `cols_width({"name": "160px", "x": "80px"})` | Widths in px (or %) |
@@ -310,7 +316,8 @@ Some `date_style` values, for 2021-03-07: `"iso"` (2021-03-07), `"day_m_year"` (
 (March 2021), `"MMMd"` (Mar 7), `"day_m"` (7 Mar), `"year_quarter"` (2021-Q1), `"yQQQ"`
 (Q1 2021), `"year"` (2021), `"month"` (March), `"MMM"` (Mar).
 
-There is no `"long"`, `"short"`, `"full"`, `"year_mon"` or `"mon_day"`. `date_style` fixes the
+There is no `"long"`, `"short"`, `"full"`, `"year_mon"`, `"mon_day"`, `"md"` or
+`"month_day"`. `date_style` fixes the
 order of the parts in every locale, so with a day-first locale (`"de"`, `"fr"`, ...) use a
 day-first style (`"day_month_year"`, `"day_m_year"`, `"wday_day_month_year"`).
 
@@ -346,8 +353,10 @@ GT(df).grand_summary_rows(fns={"Total": pl.col("sales").sum()}, fmt=vals.fmt_int
 `summary_rows(fns=...)` needs row groups (`groupname_col=`); for the whole table use
 `grand_summary_rows(fns=...)`. There is no `columns=`: columns without an expression
 are left empty (`missing_text`). With Pandas, use functions that return a Series by column:
-`fns={"Total": lambda d: d[["sales"]].sum()}`. `fmt=` takes one `vals` function
-(`vals.fmt_number`, ...), used for every summarized column.
+`fns={"Total": lambda d: d[["sales"]].sum()}`. `fmt=` takes one function, used for every
+summarized column; it is called with a list of values and must return a list of strings, as
+the `vals` functions do. For a custom format wrap one:
+`fmt=lambda x: vals.fmt_number(x, scale_by=1e-9, decimals=1, pattern="{x}B")` (4.0B).
 
 ## Styling
 
