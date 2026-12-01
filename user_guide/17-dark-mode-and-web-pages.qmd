@@ -1,21 +1,20 @@
 ---
-title: Themes and Dark Mode
+title: Dark Mode and Web Pages
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
 ---
 
-A table follows the light or dark look of the page it is shown in, with no code from you. When you
-want to change more than that, a `Theme` is a reusable set of colors, fonts, and `~~GT.tab_options()`
-values that you apply to one table with `~~GT.opt_theme()`. This page covers the automatic light and
-dark behavior, how to write a theme, which value wins when several apply, the CSS variables that make
-this work in HTML, and how to build a theme from a [brand.yml](https://posit-dev.github.io/brand-yml/)
-file.
+A table follows the light or dark look of the page it is shown in, with no code from you. This page
+covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
+mode, the CSS variables that let a web page restyle the tables on it, and the outputs and pages where
+a table can't follow the page. To write a theme of your own, with colors for dark mode, see
+[Themes](./16-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
 ```{python}
-from great_tables import GT, Theme, data
+from great_tables import GT, data
 
 small = data.pl.exibble.select("num", "char", "currency", "row")
 
@@ -61,68 +60,13 @@ gt_small.opt_theme(mode="light")
 Use `mode="dark"` for a table on a page that is always dark but doesn't say so, and `mode="light"`
 for a table that should stay light on a dark page.
 
+## How Colors Go Dark
+
 A table with a background color set through `~~GT.tab_options()` or `~~GT.opt_stylize()` stays light
 in `"auto"` mode. Those colors were picked for a light table, and they apply in both modes, so
 switching would give pale stripes on a dark table. `mode="dark"` still forces dark. The same goes for
 a background option set in a `Theme`, unless the theme's `dark=` gives that option a value of its own:
 then the table has a color for each mode, and it follows the page.
-
-## Writing a Theme
-
-A `Theme` holds values for a few tokens, plus any option that `~~GT.tab_options()` accepts. Give only
-what you want to change. Everything else keeps its built-in value.
-
-| Argument        | CSS variable               | What it sets                                                                  |
-| --------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| `background`    | `--gt-color-background`    | The table background. Sections without a color of their own use it.           |
-| `foreground`    | `--gt-color-foreground`    | The text color on that background.                                            |
-| `border`        | `--gt-color-border`        | The lines and borders that are light gray (`#D3D3D3`) by default.             |
-| `border_strong` | `--gt-color-border-strong` | The top and bottom table borders.                                             |
-| `stripe`        | `--gt-color-stripe`        | The background of striped rows.                                               |
-| `accent`        | `--gt-color-accent`        | For your own CSS. Interactive tables' controls get it as `--gt-i-accent`.     |
-| `font`          | `--gt-font-family`         | The font, one name or a list. It goes ahead of the default font stack.        |
-| `font_size`     | `--gt-font-size`           | The base font size, as a CSS length or a number of pixels.                    |
-
-Any other argument is the name of a `~~GT.tab_options()` option, checked the same way. An unknown
-name raises an error.
-
-A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table
-picks the light or the dark one for that background, as it does for
-`~~GT.tab_options(table_background_color=...)`.
-
-```{python}
-compact = Theme(
-    border="#9AA5B1",
-    font="Georgia",
-    data_row_padding="3px",
-    column_labels_font_weight="bold",
-)
-
-gt_small.opt_theme(compact)
-```
-
-There are no tokens for spacing, since the default padding differs by table part. Set the padding
-options (`data_row_padding`, `column_labels_padding`, and so on) in the theme instead.
-
-A table has one theme at a time: a second `~~GT.opt_theme()` call with a theme replaces the first.
-`opt_theme(False)` removes the theme, and leaves the mode as it is.
-
-### Colors for dark mode
-
-`dark=` takes a second `Theme` with the values to use in dark mode. It can hold the five color tokens
-(`background`, `foreground`, `border`, `border_strong`, `stripe`) and color options that are written
-to the table's stylesheet, such as `table_body_hlines_color`. Anything else (a padding or a font, for
-example) raises an error, because it cannot vary by mode in CSS. A `dark` theme cannot have its own `dark=`.
-
-```{python}
-navy = Theme(
-    border="#9AA5B1",
-    font="Georgia",
-    dark=Theme(background="#101418", border="#2A3038"),
-)
-
-gt_small.opt_theme(navy)
-```
 
 The built-in dark theme supplies a background, text, border, strong border, and stripe color. A
 theme's light color tokens are not used in dark mode. A theme that sets `background` and has no
@@ -130,53 +74,25 @@ theme's light color tokens are not used in dark mode. A theme that sets `backgro
 fonts, the accent, and any color option the theme sets directly carry over to dark mode unless
 `dark=` replaces them. A border or line color that carries over is blended toward the dark text
 color, since a color chosen for a light table (black lines, say) would barely show on a dark one. The
-same is done for border colors set with `~~GT.tab_options()`. Give the option a value in `dark=` to
-choose the dark color yourself.
-
-## What Wins
-
-When several things set the same option, the first of these that exists is used:
-
-1. A value set with `~~GT.tab_options()` or an `opt_*()` method. It applies in both modes (a border
-   color is blended in dark mode, as described above).
-2. In dark mode, the option in the theme's `dark=`.
-3. The option in the theme.
-4. In dark mode, for an option fed by a color token: the token in the theme's `dark=`, then the
-   built-in dark token.
-5. The token in the theme.
-6. The built-in value.
-
-Setting an option to its default value with `~~GT.tab_options()` still counts as setting it.
-
-Values from `~~GT.tab_options()` and the `opt_*()` methods are absolute. They are not scaled from the
-theme. `~~GT.opt_vertical_padding()`, `~~GT.opt_horizontal_padding()`, and `~~GT.opt_table_font()`
-with `add=True` compute from the built-in values, and what they compute then replaces the theme's
-value. Below, the theme asks for `3px` of padding, and the `scale=2` in `opt_vertical_padding()`
-doubles the built-in `8px`, so the rows get `16px`.
-
-```{python}
-gt_small.opt_theme(Theme(data_row_padding="3px")).opt_vertical_padding(scale=2)
-```
-
-The order of the calls does not matter. A theme is stored apart from the table's options, so
-`~~GT.opt_theme()` before or after `~~GT.tab_options()` gives the same table.
+same is done for border colors set with `~~GT.tab_options()`. Give the option a value in the theme's
+`dark=` to choose the dark color yourself.
 
 ## CSS Variables
 
 In HTML, every option that is written to the table's stylesheet is a CSS variable on that table. The
 name is `--gt-` followed by the option name, with underscores turned into hyphens: `data_row_padding`
 is `--gt-data-row-padding`, and `table_body_hlines_color` is `--gt-table-body-hlines-color`. The
-tokens use the names in the table above. These options are not part of the stylesheet and have no
-variable: the footnote marks, order, and spec (`footnotes_marks`, `footnotes_order`,
-`footnotes_spec_ref`, `footnotes_spec_ftr`); the source note separator and multiline setting
-(`source_notes_sep`, `source_notes_multiline`); the container options (`container_width`,
-`container_height`, `container_padding_x`, `container_padding_y`, `container_overflow_x`,
-`container_overflow_y`); the Quarto options (`quarto_disable_processing`, `quarto_use_bootstrap`);
-the options that say whether a part is included or shown (`table_border_top_include`,
-`table_border_bottom_include`, `row_striping_include_stub`, `row_striping_include_table_body`,
-`column_labels_hidden`, `row_group_as_column`); `table_id`, `table_caption`, and
-`table_additional_css`; and the `ihtml_*` options. `table_font_names` has no variable of its own: it
-is written through `--gt-font-family`.
+tokens of a `Theme` have variables too, listed on the [Themes](./16-themes.qmd#writing-a-theme) page.
+These options are not part of the stylesheet and have no variable: the footnote marks, order, and
+spec (`footnotes_marks`, `footnotes_order`, `footnotes_spec_ref`, `footnotes_spec_ftr`); the source
+note separator and multiline setting (`source_notes_sep`, `source_notes_multiline`); the container
+options (`container_width`, `container_height`, `container_padding_x`, `container_padding_y`,
+`container_overflow_x`, `container_overflow_y`); the Quarto options (`quarto_disable_processing`,
+`quarto_use_bootstrap`); the options that say whether a part is included or shown
+(`table_border_top_include`, `table_border_bottom_include`, `row_striping_include_stub`,
+`row_striping_include_table_body`, `column_labels_hidden`, `row_group_as_column`); `table_id`,
+`table_caption`, and `table_additional_css`; and the `ihtml_*` options. `table_font_names` has no
+variable of its own: it is written through `--gt-font-family`.
 
 `--gt-color-accent` is not read by any CSS. A static table has no accent, and an interactive table
 reads `--gt-i-accent`: a theme's `accent` is written to that variable on the interactive table's
@@ -252,67 +168,6 @@ interactive tables are the exception: the outer table's variables are reset arou
 also blocks page CSS, so a variable that the outer table sets does not reach a table in its row
 details from the page either.
 
-## brand.yml
-
-If your organization describes its colors and fonts in a brand.yml file, `Theme.from_brand()` turns
-it into a `Theme`. This needs the [brand_yml](https://pypi.org/project/brand-yml/) package, which is
-installed with `pip install great_tables[brand]`. Without it, `Theme.from_brand()` raises an
-`ImportError` that names the extra.
-
-Take this `_brand.yml`.
-
-```yaml
-color:
-  palette:
-    navy: "#001F3F"
-  background: "#FDF6E3"
-  foreground: "#073642"
-  primary: navy
-typography:
-  fonts:
-    - family: Inter
-      source: system
-  base:
-    family: Inter
-    size: 14px
-```
-
-Pass its path to `Theme.from_brand()` and apply the result like any other theme.
-
-```python
-from great_tables import GT, Theme, data
-
-theme = Theme.from_brand("_brand.yml")
-
-GT(data.pl.exibble).opt_theme(theme)
-```
-
-These fields are used:
-
-| brand.yml field          | `Theme` argument |
-| ------------------------ | ---------------- |
-| `color.background`       | `background`     |
-| `color.foreground`       | `foreground`     |
-| `color.primary`          | `accent`         |
-| `typography.base.family` | `font`           |
-| `typography.base.size`   | `font_size`      |
-
-A color that names an entry of `color.palette` becomes that entry's color. A field the file does not
-have is left out of the theme. The `border`, `border_strong`, and `stripe` tokens are not taken from
-the brand, so they keep their built-in values. Font files and Google Font imports are not loaded; only
-the family name is used.
-
-A brand.yml file has one set of colors. For dark mode, pass a second file with `dark=`. Only its
-`background` and `foreground` are used, as the colors of the theme's `dark=`.
-
-```python
-theme = Theme.from_brand("_brand.yml", dark="_brand-dark.yml")
-```
-
-Each argument can also be a `brand_yml.Brand` object. With no argument, `Theme.from_brand()` leaves
-the search for a file to `brand_yml`. In `brand_yml` 0.2.0 that needs the `BRAND_YML_PATH`
-environment variable to be set, so pass a path when you can.
-
 ## Limits
 
 * **Colors you set on cells are not themed.** Literal colors from `~~GT.tab_style()`,
@@ -356,3 +211,6 @@ environment variable to be set, so pass a path when you can.
   page is always dark.
 * **Older browsers show the light table.** Switching needs CSS `light-dark()` (in browsers since
   2024); in a browser without it, an `"auto"` table is always light.
+
+For the image, document, and email formats a table can be saved to, see
+[Exporting and Saving](./22-exporting-and-saving.qmd).
