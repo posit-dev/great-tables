@@ -33,6 +33,12 @@
         return _i18nCache[key] || fallback;
     }
 
+    // The directory of the API, CLI and MCP references, which `reference.output` sets
+    var REF_DIR = (function() {
+        var meta = document.querySelector('meta[name="gd-reference-dir"]');
+        return ((meta && meta.content) || 'reference') + '/';
+    })();
+
     // State
     var overlay = null;
     var isOverlayOpen = false;
@@ -125,7 +131,7 @@
     }
 
     function hasUserGuide() { return !!findNavbarLink('user-guide/'); }
-    function hasReference() { return !!findNavbarLink('reference/'); }
+    function hasReference() { return !!findNavbarLink(REF_DIR); }
 
     function navigateUserGuide() {
         var link = findNavbarLink('user-guide/');
@@ -133,7 +139,7 @@
     }
 
     function navigateReference() {
-        var link = findNavbarLink('reference/');
+        var link = findNavbarLink(REF_DIR);
         if (link) window.location.href = link.getAttribute('href');
     }
 
@@ -264,14 +270,14 @@
      * Detect whether the current page is CLI Reference (vs API Reference).
      */
     function isCliReferencePage() {
-        return window.location.pathname.indexOf('/reference/cli/') !== -1;
+        return window.location.pathname.indexOf('/' + REF_DIR + 'cli/') !== -1;
     }
 
     /**
      * Detect whether the current page is MCP Reference.
      */
     function isMcpReferencePage() {
-        return window.location.pathname.indexOf('/reference/mcp/') !== -1;
+        return window.location.pathname.indexOf('/' + REF_DIR + 'mcp/') !== -1;
     }
 
     /**
@@ -283,11 +289,11 @@
         // Fallback detection
         var sections = ['api'];
         if (document.querySelector('.reference-switcher-container') ||
-            document.querySelector('a[href*="/reference/cli/"]') ||
+            document.querySelector('a[href*="/' + REF_DIR + 'cli/"]') ||
             isCliReferencePage()) {
             sections.push('cli');
         }
-        if (document.querySelector('a[href*="/reference/mcp/"]') ||
+        if (document.querySelector('a[href*="/' + REF_DIR + 'mcp/"]') ||
             isMcpReferencePage()) {
             sections.push('mcp');
         }
@@ -302,7 +308,7 @@
         // reference-switcher.js into the hidden sidebar), any <a> to CLI docs,
         // or being on a CLI page itself.
         return !!document.querySelector('.reference-switcher-container') ||
-               !!document.querySelector('a[href*="/reference/cli/"]') ||
+               !!document.querySelector('a[href*="/' + REF_DIR + 'cli/"]') ||
                isCliReferencePage();
     }
 
@@ -504,7 +510,7 @@
         var buttons = overlay.querySelectorAll('.gd-menu-ref-switcher-btn');
         if (!buttons.length) return;
 
-        var basePath = window.location.pathname.split('/reference/')[0];
+        var basePath = window.location.pathname.split('/' + REF_DIR)[0];
         var cache = {}; // cache fetched items by ref type
 
         // Pre-populate current section's items from what's already rendered
@@ -513,9 +519,9 @@
         else if (isCliReferencePage()) currentType = 'cli';
 
         var refPaths = {
-            api: basePath + '/reference/index.html',
-            cli: basePath + '/reference/cli/index.html',
-            mcp: basePath + '/reference/mcp/index.html'
+            api: basePath + '/' + REF_DIR + 'index.html',
+            cli: basePath + '/' + REF_DIR + 'cli/index.html',
+            mcp: basePath + '/' + REF_DIR + 'mcp/index.html'
         };
 
         for (var i = 0; i < buttons.length; i++) {
@@ -541,7 +547,7 @@
                     }
 
                     // Fetch the target section's index page and parse its sidebar
-                    var url = refPaths[refType] || basePath + '/reference/index.html';
+                    var url = refPaths[refType] || refPaths.api;
 
                     fetch(url)
                         .then(function(res) { return res.text(); })

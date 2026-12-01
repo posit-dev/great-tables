@@ -36,6 +36,21 @@
         wrapper.appendChild(el);
     }
 
+    // A navbar from `quarto.website` can hold other icon-only items, so the build
+    // then names the repository icon's address in a meta tag, empty when the
+    // navbar has no repository icon. Otherwise the only icon-only item is it.
+    function repositoryIcon(containerFluid) {
+        var items = containerFluid.querySelectorAll('#navbarCollapse .nav-item.compact');
+        var marker = document.querySelector('meta[name="gd-repository-icon"]');
+        if (!marker) return items[0] || null;
+        if (!marker.content) return null;
+        for (var i = 0; i < items.length; i++) {
+            var link = items[i].querySelector('.nav-link');
+            if (link && link.getAttribute('href') === marker.content) return items[i];
+        }
+        return null;
+    }
+
     function collect() {
         var containerFluid = document.querySelector('.navbar .container-fluid');
         if (!containerFluid) return;
@@ -59,9 +74,7 @@
         }
 
         // 3. Repository icon — compact nav-item (unwrap the <a> from its <li>)
-        var compactItem = containerFluid.querySelector(
-            '#navbarCollapse .nav-item.compact'
-        );
+        var compactItem = repositoryIcon(containerFluid);
         if (compactItem) {
             var link = compactItem.querySelector('.nav-link');
             if (link) {
@@ -89,7 +102,8 @@
         var search = document.getElementById('quarto-search');
         if (search) moveToWrapper(wrapper, search);
 
-        // Clean up the now-empty ul.ms-auto
+        // Clean up the now-empty ul.ms-auto. An icon-only item has no text
+        // but is not empty: a `quarto.website` navbar may put one there.
         var msAuto = containerFluid.querySelector(
             '#navbarCollapse .navbar-nav.ms-auto'
         );
@@ -99,7 +113,7 @@
                 function (li) {
                     if (
                         !li.textContent.trim() &&
-                        !li.querySelector('button, input, img, svg')
+                        !li.querySelector('button, input, img, svg, i.bi')
                     ) {
                         li.remove();
                     }

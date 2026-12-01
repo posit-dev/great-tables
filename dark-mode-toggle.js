@@ -91,8 +91,44 @@
             html.setAttribute('data-bs-theme', 'light');
         }
 
+        syncQuartoColorScheme(theme);
+
         // Update toggle button state
         updateToggleButton(theme);
+    }
+
+    /**
+     * Get the mode of Quarto's active Bootstrap stylesheet
+     *
+     * A `site.theme` with `light` and `dark` entries makes Quarto emit one
+     * stylesheet per mode. Quarto layers the alternate stylesheet over the
+     * primary one, so the last enabled stylesheet sets the mode. Returns
+     * null when the theme has a single mode.
+     */
+    function getQuartoColorMode() {
+        const sheets = document.querySelectorAll(
+            'link#quarto-bootstrap.quarto-color-scheme[data-mode]'
+        );
+        let mode = null;
+        sheets.forEach(function(sheet) {
+            if (sheet.rel === 'stylesheet') mode = sheet.getAttribute('data-mode');
+        });
+        return mode;
+    }
+
+    /**
+     * Switch Quarto's stylesheets to the user's theme for this mode
+     *
+     * Quarto's own toggle is hidden in favour of this one, so this toggle
+     * drives Quarto's switch. Quarto's switch also records the mode that
+     * Quarto restores on the next page load.
+     */
+    function syncQuartoColorScheme(theme) {
+        if (typeof window.quartoToggleColorScheme !== 'function') return;
+        const mode = getQuartoColorMode();
+        if (mode && mode !== theme) {
+            window.quartoToggleColorScheme();
+        }
     }
 
     /**

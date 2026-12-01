@@ -93,11 +93,14 @@
 
     /**
      * Check if we're on an API reference page (where the filter should show).
-     * Returns true only for /reference/ pages that are NOT CLI reference pages.
+     * Returns true only for pages in the reference directory that are NOT CLI
+     * reference pages. `reference.output` sets the directory.
      */
     function isApiReferencePage() {
+        const meta = document.querySelector('meta[name="gd-reference-dir"]');
+        const dir = '/' + ((meta && meta.content) || 'reference') + '/';
         const path = window.location.pathname;
-        return path.includes('/reference/') && !path.includes('/reference/cli/');
+        return path.includes(dir) && !path.includes(dir + 'cli/');
     }
 
     /**
