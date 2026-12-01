@@ -196,12 +196,15 @@ single call, so you don't need to remember the option names. Each one is a short
 
 ### Align the Table Header
 
+The title and subtitle are centered by default. `~~GT.opt_align_table_header()` sets the
+`heading_align` option, taking `align="left"`, `"center"`, or `"right"`.
+
 ```{python}
 gt_ex.opt_align_table_header(align="left")
 ```
 
-The title and subtitle are now left-aligned rather than centered, which works well for tables
-embedded in text-heavy documents.
+A left-aligned heading works well for tables embedded in text-heavy documents, where it lines up
+with the text around it.
 
 ### Make Text ALL CAPS
 
