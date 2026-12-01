@@ -1,8 +1,5 @@
 ---
 title: Examples
-jupyter: python3
-html-table-processing: none
-notebook-links: false
 toc: false
 listing:
   - id: physics
@@ -29,6 +26,18 @@ listing:
     grid-columns: 3
     sort: order
     fields: [image, title, description]
+  - id: finance
+    contents: "finance/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
+  - id: business
+    contents: "business/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
   - id: social
     contents: "social/*/index.qmd"
     type: grid
@@ -37,6 +46,18 @@ listing:
     fields: [image, title, description]
   - id: engineering
     contents: "engineering/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
+  - id: computing
+    contents: "computing/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
+  - id: arts
+    contents: "arts/*/index.qmd"
     type: grid
     grid-columns: 3
     sort: order
@@ -63,9 +84,6 @@ Here are tables made with **Great Tables**, grouped by the field their data come
 has a page of its own with the complete code and a walk through the decisions behind it: which
 methods did what, and why. Every example uses a dataset that ships with the package, so the code
 runs as it is. Borrow whatever you like for tables of your own.
-
-Looking for a particular method? [Find an example by feature](#find-an-example-by-feature) lists
-the examples that use each one.
 :::
 
 ## Physics
@@ -88,6 +106,16 @@ the examples that use each one.
 ::: {#medicine}
 :::
 
+## Finance
+
+::: {#finance}
+:::
+
+## Business
+
+::: {#business}
+:::
+
 ## Social Sciences
 
 ::: {#social}
@@ -96,6 +124,16 @@ the examples that use each one.
 ## Engineering
 
 ::: {#engineering}
+:::
+
+## Computing
+
+::: {#computing}
+:::
+
+## Arts and Media
+
+::: {#arts}
 :::
 
 ## Interactive Tables
