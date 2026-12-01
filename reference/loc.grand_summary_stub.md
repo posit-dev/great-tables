@@ -4,7 +4,7 @@ Target the grand summary stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L614-L669)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L622-L677)
 
 ``` python
 loc.grand_summary_stub(rows=None)
@@ -14,7 +14,7 @@ With [loc.grand_summary_stub()](../reference/loc.grand_summary_stub.md#great_tab
 
 ## Parameters
 
-`rows: RowSelectExpr = None`  
+`rows: RowLiteralSelectExpr = None`  
 The rows to target within the grand summary stub. Can either be a single row name or a series of row names provided in a list. If no rows are specified, all grand summary rows are targeted. Note that if rows are targeted by index, top and bottom grand summary rows are indexed as one combined list starting with the top rows.
 
 ## Returns

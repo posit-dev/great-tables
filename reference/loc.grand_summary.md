@@ -4,7 +4,7 @@ Target the data cells in grand summary rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L805-L865)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L813-L873)
 
 ``` python
 loc.grand_summary(
@@ -21,7 +21,7 @@ With [loc.grand_summary()](../reference/loc.grand_summary.md#great_tables.loc.gr
 `columns: SelectExpr = None`  
 The columns to target. Can either be a single column name or a series of column names provided in a list.
 
-`rows: RowSelectExpr = None`  
+`rows: RowLiteralSelectExpr = None`  
 The rows to target. Can either be a single row name or a series of row names provided in a list. Note that if rows are targeted by index, top and bottom grand summary rows are indexed as one combined list starting with the top rows.
 
 ## Returns

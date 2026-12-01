@@ -10238,7 +10238,7 @@ from great_tables.data import gtcars
 )
 ```
 
-grand_summary_stub(rows: RowSelectExpr = None)
+grand_summary_stub(rows: RowLiteralSelectExpr = None)
 
 Target the grand summary stub.
 
@@ -10253,7 +10253,7 @@ this class should be used there to perform the targeting.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [RowSelectExpr]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [RowLiteralSelectExpr]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The rows to target within the grand summary stub. Can either be a single row name or a
     series of row names provided in a list. If no rows are specified, all grand summary rows
@@ -10443,7 +10443,7 @@ from great_tables.data import gtcars
 )
 ```
 
-grand_summary(columns: SelectExpr = None, rows: RowSelectExpr = None, mask: PlExpr | None = None)
+grand_summary(columns: SelectExpr = None, rows: RowLiteralSelectExpr = None, mask: PlExpr | None = None)
 
 Target the data cells in grand summary rows.
 
@@ -10463,7 +10463,7 @@ the targeting.
 :   The columns to target. Can either be a single column name or a series of column names
     provided in a list.
 
-<code>[rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [RowSelectExpr]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [RowLiteralSelectExpr]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   The rows to target. Can either be a single row name or a series of row names provided in a
     list. Note that if rows are targeted by index, top and bottom grand summary rows are indexed
@@ -24422,8 +24422,11 @@ Rows may be specified using any of the following:
 * `None` (the default), to select everything.
 * an integer for the row's position.
 * a list of integers.
+* a list (or NumPy array) of booleans, one for each row, as a mask (`None` leaves its row
+  unselected).
 * a **Polars** expression for filtering.
-* a function that takes a DataFrame and returns a boolean Series.
+* a function that takes a DataFrame and returns a boolean Series (or a list or NumPy array of
+  booleans).
 
 The following sections will use a subset of the `exibble` data to demonstrate these options.
 
@@ -24492,7 +24495,9 @@ based on category membership (all without any imperative filtering logic).
 
 Since libraries like Pandas don't have lazy expressions, the `rows=` argument also accepts a
 function for selecting rows. The function should take a DataFrame and return a boolean Series. A
-missing value in that Series leaves its row unselected, as it does with a Polars expression.
+missing value in that Series leaves its row unselected, as it does with a Polars expression. The
+function can also return a list or NumPy array with a `True` or `False` for each row, where a
+missing value likewise leaves its row unselected.
 
 Here's the same example as the previous Polars section, but with Pandas data and a lambda for
 selecting rows.

@@ -1,1336 +1,1336 @@
 {
-  "build_time": "2026-12-01T17:41:05Z",
-  "total_seconds": 1988.833,
+  "build_time": "2026-12-01T17:49:09Z",
+  "total_seconds": 2771.43,
   "pages": [
     {
-      "page": "index.qmd",
-      "seconds": 89.532,
+      "page": "reference/GT.qmd",
+      "seconds": 131.93,
       "frozen": true
     },
     {
-      "page": "reference/GT.qmd",
-      "seconds": 88.067,
+      "page": "index.qmd",
+      "seconds": 130.946,
       "frozen": true
     },
     {
       "page": "reference/from_column.qmd",
-      "seconds": 87.707,
+      "seconds": 128.48,
       "frozen": true
     },
     {
-      "page": "license.qmd",
-      "seconds": 86.679,
-      "frozen": false
-    },
-    {
       "page": "reference/index.qmd",
-      "seconds": 86.459,
+      "seconds": 127.937,
       "frozen": false
     },
     {
-      "page": "skills.qmd",
-      "seconds": 86.19,
+      "page": "license.qmd",
+      "seconds": 127.161,
       "frozen": false
     },
     {
       "page": "reference/GT.data_color.qmd",
-      "seconds": 85.648,
+      "seconds": 126.494,
       "frozen": true
     },
     {
+      "page": "skills.qmd",
+      "seconds": 125.329,
+      "frozen": false
+    },
+    {
       "page": "reference/GT.pipe.qmd",
-      "seconds": 84.647,
+      "seconds": 122.109,
       "frozen": true
     },
     {
       "page": "reference/html.qmd",
-      "seconds": 82.466,
+      "seconds": 121.33,
       "frozen": false
     },
     {
       "page": "package-info.qmd",
-      "seconds": 82.189,
+      "seconds": 121.053,
       "frozen": false
     },
     {
       "page": "reference/md.qmd",
-      "seconds": 77.131,
+      "seconds": 111.274,
       "frozen": false
     },
     {
       "page": "reference/nanoplot_options.qmd",
-      "seconds": 74.718,
+      "seconds": 102.154,
       "frozen": false
     },
     {
       "page": "reference/panel.GTIPane.qmd",
-      "seconds": 60.144,
+      "seconds": 83.175,
       "frozen": false
     },
     {
       "page": "user-guide/gti-tables.qmd",
-      "seconds": 25.736,
+      "seconds": 35.65,
       "frozen": true
     },
     {
       "page": "reference/data.pizzaplace.qmd",
-      "seconds": 15.37,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/accessibility.qmd",
-      "seconds": 10.453,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.qmd",
-      "seconds": 9.929,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.from_gt.qmd",
-      "seconds": 9.791,
-      "frozen": true
-    },
-    {
-      "page": "reference/data.sp500.qmd",
-      "seconds": 9.427,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_cols_controls.qmd",
-      "seconds": 9.328,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/interactive-tables.qmd",
-      "seconds": 9.061,
+      "seconds": 21.768,
       "frozen": true
     },
     {
       "page": "reference/GTI.i_view.qmd",
-      "seconds": 8.703,
+      "seconds": 14.797,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.from_gt.qmd",
+      "seconds": 13.837,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.qmd",
+      "seconds": 12.952,
+      "frozen": true
+    },
+    {
+      "page": "reference/data.sp500.qmd",
+      "seconds": 12.901,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/accessibility.qmd",
+      "seconds": 12.763,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/interactive-tables.qmd",
+      "seconds": 12.325,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_cols_controls.qmd",
+      "seconds": 12.097,
       "frozen": true
     },
     {
       "page": "reference/data.nuclides.qmd",
-      "seconds": 7.514,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/this.qmd",
-      "seconds": 7.295,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/nanoplots.qmd",
-      "seconds": 7.289,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt.qmd",
-      "seconds": 7.126,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.title.qmd",
-      "seconds": 7.025,
+      "seconds": 10.241,
       "frozen": true
     },
     {
       "page": "reference/data.reactions.qmd",
-      "seconds": 6.955,
+      "seconds": 9.888,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/this.qmd",
+      "seconds": 9.867,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt.qmd",
+      "seconds": 9.787,
       "frozen": true
     },
     {
       "page": "examples/interactive/cannes-films/index.qmd",
-      "seconds": 6.739,
+      "seconds": 9.595,
       "frozen": true
     },
     {
-      "page": "reference/data.countrypops.qmd",
-      "seconds": 6.237,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_cols_filter.qmd",
-      "seconds": 6.019,
-      "frozen": true
-    },
-    {
-      "page": "reference/data.constants.qmd",
-      "seconds": 6.015,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_cols_profile.qmd",
-      "seconds": 5.895,
+      "page": "user-guide/nanoplots.qmd",
+      "seconds": 9.525,
       "frozen": true
     },
     {
       "page": "reference/GT.fmt_url.qmd",
-      "seconds": 5.665,
+      "seconds": 8.145,
+      "frozen": true
+    },
+    {
+      "page": "reference/data.countrypops.qmd",
+      "seconds": 7.99,
+      "frozen": true
+    },
+    {
+      "page": "reference/data.constants.qmd",
+      "seconds": 7.94,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_cols_filter.qmd",
+      "seconds": 7.737,
       "frozen": true
     },
     {
       "page": "reference/data.metro.qmd",
-      "seconds": 5.525,
+      "seconds": 7.295,
       "frozen": true
     },
     {
-      "page": "user-guide/styling-the-table-body.qmd",
-      "seconds": 5.487,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/more-formatting.qmd",
-      "seconds": 5.424,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/table-options.qmd",
-      "seconds": 5.298,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_responsive.qmd",
-      "seconds": 5.223,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/colorizing-with-data.qmd",
-      "seconds": 5.2,
-      "frozen": true
-    },
-    {
-      "page": "reference/define_units.qmd",
-      "seconds": 5.153,
+      "page": "reference/GTI.i_cols_profile.qmd",
+      "seconds": 7.239,
       "frozen": true
     },
     {
       "page": "reference/data.sza.qmd",
-      "seconds": 5.13,
+      "seconds": 7.214,
       "frozen": true
     },
     {
-      "page": "reference/GT.summary_rows.qmd",
-      "seconds": 5.092,
+      "page": "reference/define_units.qmd",
+      "seconds": 6.968,
       "frozen": true
     },
     {
-      "page": "user-guide/themes.qmd",
-      "seconds": 4.906,
+      "page": "user-guide/table-options.qmd",
+      "seconds": 6.799,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_row_details.qmd",
-      "seconds": 4.799,
+      "page": "user-guide/colorizing-with-data.qmd",
+      "seconds": 6.78,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_nanoplot.qmd",
-      "seconds": 4.734,
+      "page": "user-guide/styling-the-table-body.qmd",
+      "seconds": 6.756,
       "frozen": true
     },
     {
-      "page": "reference/GT.tab_footnote.qmd",
-      "seconds": 4.711,
-      "frozen": true
-    },
-    {
-      "page": "reference/data.peeps.qmd",
-      "seconds": 4.704,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/substituting-values.qmd",
-      "seconds": 4.692,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.tab_options.qmd",
-      "seconds": 4.692,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/introduction.qmd",
-      "seconds": 4.666,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.grand_summary_rows.qmd",
-      "seconds": 4.654,
+      "page": "reference/GTI.i_responsive.qmd",
+      "seconds": 6.75,
       "frozen": true
     },
     {
       "page": "reference/GT.cols_width.qmd",
-      "seconds": 4.641,
+      "seconds": 6.541,
       "frozen": true
     },
     {
-      "page": "reference/GT.with_locale.qmd",
-      "seconds": 4.631,
+      "page": "reference/GT.summary_rows.qmd",
+      "seconds": 6.513,
       "frozen": true
     },
     {
-      "page": "reference/data.films.qmd",
-      "seconds": 4.612,
+      "page": "user-guide/more-formatting.qmd",
+      "seconds": 6.502,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_export.qmd",
-      "seconds": 4.609,
+      "page": "reference/GT.tab_options.qmd",
+      "seconds": 6.492,
       "frozen": true
     },
     {
-      "page": "reference/GT.as_latex.qmd",
-      "seconds": 4.529,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/header-footer-stub.qmd",
-      "seconds": 4.523,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_view_state.qmd",
-      "seconds": 4.507,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/location-selection.qmd",
-      "seconds": 4.484,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/summary-rows.qmd",
-      "seconds": 4.476,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_bytes.qmd",
-      "seconds": 4.445,
-      "frozen": true
-    },
-    {
-      "page": "reference/col_bin.qmd",
-      "seconds": 4.439,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/text-transforms.qmd",
-      "seconds": 4.432,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_display.qmd",
-      "seconds": 4.425,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.show.qmd",
-      "seconds": 4.414,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.with_id.qmd",
-      "seconds": 4.38,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/footnotes.qmd",
-      "seconds": 4.373,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/merging-columns.qmd",
-      "seconds": 4.345,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.text_transform.qmd",
-      "seconds": 4.343,
-      "frozen": true
-    },
-    {
-      "page": "reference/Theme.qmd",
-      "seconds": 4.317,
+      "page": "user-guide/introduction.qmd",
+      "seconds": 6.411,
       "frozen": true
     },
     {
       "page": "examples/arts/cannes-directors/index.qmd",
-      "seconds": 4.286,
+      "seconds": 6.283,
       "frozen": true
     },
     {
-      "page": "user-guide/formatting-values.qmd",
-      "seconds": 4.284,
+      "page": "reference/GT.as_latex.qmd",
+      "seconds": 6.249,
       "frozen": true
     },
     {
-      "page": "reference/data.towny.qmd",
-      "seconds": 4.284,
+      "page": "reference/GT.grand_summary_rows.qmd",
+      "seconds": 6.195,
       "frozen": true
     },
     {
-      "page": "user-guide/styling-the-whole-table.qmd",
-      "seconds": 4.282,
-      "frozen": true
-    },
-    {
-      "page": "reference/col_numeric.qmd",
-      "seconds": 4.276,
+      "page": "reference/GT.with_locale.qmd",
+      "seconds": 6.186,
       "frozen": true
     },
     {
       "page": "reference/system_fonts.qmd",
-      "seconds": 4.269,
+      "seconds": 6.177,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_link.qmd",
-      "seconds": 4.252,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.as_raw_html.qmd",
-      "seconds": 4.244,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.opt_align_table_header.qmd",
-      "seconds": 4.229,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_pagination.qmd",
-      "seconds": 4.226,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.rm_footnotes.qmd",
-      "seconds": 4.218,
-      "frozen": true
-    },
-    {
-      "page": "user-guide/removing-parts.qmd",
-      "seconds": 4.212,
+      "page": "reference/GTI.i_row_details.qmd",
+      "seconds": 6.17,
       "frozen": true
     },
     {
       "page": "reference/GT.cols_align.qmd",
-      "seconds": 4.21,
+      "seconds": 6.169,
       "frozen": true
     },
     {
-      "page": "reference/GT.opt_vertical_padding.qmd",
-      "seconds": 4.179,
+      "page": "user-guide/themes.qmd",
+      "seconds": 6.154,
       "frozen": true
     },
     {
-      "page": "reference/data.gtcars.qmd",
-      "seconds": 4.179,
+      "page": "reference/GT.fmt_nanoplot.qmd",
+      "seconds": 6.142,
       "frozen": true
     },
     {
-      "page": "user-guide/datasets.qmd",
-      "seconds": 4.156,
+      "page": "reference/GT.show.qmd",
+      "seconds": 6.1,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_inspect.qmd",
-      "seconds": 4.155,
+      "page": "user-guide/formatting-values.qmd",
+      "seconds": 6.07,
       "frozen": true
     },
     {
-      "page": "user-guide/dark-mode-and-web-pages.qmd",
-      "seconds": 4.15,
+      "page": "reference/GT.text_transform.qmd",
+      "seconds": 6.033,
       "frozen": true
     },
     {
-      "page": "reference/google_font.qmd",
-      "seconds": 4.147,
+      "page": "reference/GTI.i_display.qmd",
+      "seconds": 6.032,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_scroll.qmd",
-      "seconds": 4.101,
+      "page": "user-guide/footnotes.qmd",
+      "seconds": 6.016,
       "frozen": true
     },
     {
-      "page": "reference/data.photolysis.qmd",
-      "seconds": 4.093,
+      "page": "reference/GT.opt_align_table_header.qmd",
+      "seconds": 5.952,
       "frozen": true
     },
     {
-      "page": "reference/data.gibraltar.qmd",
-      "seconds": 4.081,
+      "page": "reference/data.peeps.qmd",
+      "seconds": 5.943,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.as_raw_html.qmd",
+      "seconds": 5.938,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/text-transforms.qmd",
+      "seconds": 5.922,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_view_state.qmd",
+      "seconds": 5.906,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_bytes.qmd",
+      "seconds": 5.898,
       "frozen": true
     },
     {
       "page": "changelog.qmd",
-      "seconds": 4.08,
+      "seconds": 5.896,
       "frozen": false
     },
     {
-      "page": "user-guide/column-labels.qmd",
-      "seconds": 4.073,
+      "page": "reference/GT.tab_footnote.qmd",
+      "seconds": 5.895,
       "frozen": true
     },
     {
-      "page": "user-guide/row-selection.qmd",
-      "seconds": 4.069,
+      "page": "reference/data.films.qmd",
+      "seconds": 5.851,
       "frozen": true
     },
     {
-      "page": "user-guide/exporting-and-saving.qmd",
-      "seconds": 4.048,
+      "page": "reference/data.towny.qmd",
+      "seconds": 5.84,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_duration.qmd",
-      "seconds": 3.944,
+      "page": "reference/GTI.i_export.qmd",
+      "seconds": 5.821,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_number_si.qmd",
-      "seconds": 3.943,
+      "page": "reference/data.gibraltar.qmd",
+      "seconds": 5.801,
       "frozen": true
     },
     {
-      "page": "reference/GT.tab_style_body.qmd",
-      "seconds": 3.909,
+      "page": "reference/GTI.i_link.qmd",
+      "seconds": 5.793,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_icon.qmd",
-      "seconds": 3.909,
+      "page": "reference/col_bin.qmd",
+      "seconds": 5.765,
       "frozen": true
     },
     {
-      "page": "reference/data.exibble.qmd",
-      "seconds": 3.908,
+      "page": "user-guide/summary-rows.qmd",
+      "seconds": 5.748,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_datetime.qmd",
-      "seconds": 3.885,
+      "page": "user-guide/location-selection.qmd",
+      "seconds": 5.745,
       "frozen": true
     },
     {
-      "page": "reference/data.illness.qmd",
-      "seconds": 3.857,
+      "page": "user-guide/substituting-values.qmd",
+      "seconds": 5.73,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_chem.qmd",
-      "seconds": 3.856,
+      "page": "reference/col_numeric.qmd",
+      "seconds": 5.716,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_number.qmd",
-      "seconds": 3.835,
+      "page": "user-guide/header-footer-stub.qmd",
+      "seconds": 5.646,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.with_id.qmd",
+      "seconds": 5.629,
+      "frozen": true
+    },
+    {
+      "page": "reference/Theme.qmd",
+      "seconds": 5.612,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.rm_footnotes.qmd",
+      "seconds": 5.593,
+      "frozen": true
+    },
+    {
+      "page": "reference/data.gtcars.qmd",
+      "seconds": 5.56,
       "frozen": true
     },
     {
       "page": "reference/GT.opt_interactive.qmd",
-      "seconds": 3.814,
+      "seconds": 5.512,
       "frozen": true
     },
     {
-      "page": "reference/GT.tab_spanner.qmd",
-      "seconds": 3.813,
+      "page": "reference/GT.opt_vertical_padding.qmd",
+      "seconds": 5.504,
       "frozen": true
     },
     {
-      "page": "user-guide/column-selection.qmd",
-      "seconds": 3.792,
+      "page": "reference/data.illness.qmd",
+      "seconds": 5.497,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_engineering.qmd",
-      "seconds": 3.787,
+      "page": "user-guide/dark-mode-and-web-pages.qmd",
+      "seconds": 5.462,
       "frozen": true
     },
     {
-      "page": "reference/GT.tab_spanner_delim.qmd",
-      "seconds": 3.763,
+      "page": "reference/GTI.i_inspect.qmd",
+      "seconds": 5.444,
+      "frozen": true
+    },
+    {
+      "page": "reference/data.photolysis.qmd",
+      "seconds": 5.434,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_pagination.qmd",
+      "seconds": 5.399,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/datasets.qmd",
+      "seconds": 5.337,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.title.qmd",
+      "seconds": 5.332,
+      "frozen": true
+    },
+    {
+      "page": "reference/google_font.qmd",
+      "seconds": 5.297,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/column-labels.qmd",
+      "seconds": 5.217,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/exporting-and-saving.qmd",
+      "seconds": 5.212,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_scroll.qmd",
+      "seconds": 5.211,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/merging-columns.qmd",
+      "seconds": 5.204,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/styling-the-whole-table.qmd",
+      "seconds": 5.199,
       "frozen": true
     },
     {
       "page": "reference/GT.fmt_units.qmd",
-      "seconds": 3.715,
+      "seconds": 5.174,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_label.qmd",
-      "seconds": 3.71,
+      "page": "user-guide/removing-parts.qmd",
+      "seconds": 5.147,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_fraction.qmd",
-      "seconds": 3.703,
+      "page": "reference/GT.tab_style_body.qmd",
+      "seconds": 5.1,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_cols_pin.qmd",
-      "seconds": 3.678,
+      "page": "reference/data.exibble.qmd",
+      "seconds": 5.071,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_cols_priority.qmd",
-      "seconds": 3.673,
+      "page": "reference/GT.fmt_duration.qmd",
+      "seconds": 5.062,
       "frozen": true
     },
     {
-      "page": "examples/social/oceania-populations/index.qmd",
-      "seconds": 3.661,
+      "page": "user-guide/row-selection.qmd",
+      "seconds": 5.058,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_currency.qmd",
-      "seconds": 3.653,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.cols_merge_range.qmd",
-      "seconds": 3.647,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_email.qmd",
-      "seconds": 3.64,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.cols_merge_uncert.qmd",
-      "seconds": 3.638,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_partsper.qmd",
-      "seconds": 3.634,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_flag.qmd",
-      "seconds": 3.627,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_index.qmd",
-      "seconds": 3.627,
+      "page": "reference/GT.fmt_number_si.qmd",
+      "seconds": 5.04,
       "frozen": true
     },
     {
       "page": "reference/GTI.i_selection.qmd",
-      "seconds": 3.601,
+      "seconds": 5.022,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_merge.qmd",
-      "seconds": 3.594,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_sorting.qmd",
-      "seconds": 3.576,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.cols_merge_n_pct.qmd",
-      "seconds": 3.551,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.opt_theme.qmd",
-      "seconds": 3.544,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_search.qmd",
-      "seconds": 3.543,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.opt_css.qmd",
-      "seconds": 3.542,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.sub_small_vals.qmd",
-      "seconds": 3.522,
+      "page": "reference/GT.fmt_chem.qmd",
+      "seconds": 4.963,
       "frozen": true
     },
     {
       "page": "reference/GT.fmt_tf.qmd",
-      "seconds": 3.508,
+      "seconds": 4.896,
       "frozen": true
     },
     {
-      "page": "reference/GT.tab_stub.qmd",
-      "seconds": 3.498,
+      "page": "reference/GT.cols_merge.qmd",
+      "seconds": 4.845,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_label_rotate.qmd",
-      "seconds": 3.49,
+      "page": "reference/GT.tab_spanner_delim.qmd",
+      "seconds": 4.841,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_percent.qmd",
-      "seconds": 3.481,
+      "page": "reference/GT.cols_merge_range.qmd",
+      "seconds": 4.827,
       "frozen": true
     },
     {
-      "page": "reference/vals.fmt_number.qmd",
-      "seconds": 3.478,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.tab_stub_indent.qmd",
-      "seconds": 3.457,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_bytes.qmd",
-      "seconds": 3.453,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_time.qmd",
-      "seconds": 3.451,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.sub_values.qmd",
-      "seconds": 3.451,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_scientific.qmd",
-      "seconds": 3.45,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.sub_missing.qmd",
-      "seconds": 3.446,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.body.qmd",
-      "seconds": 3.445,
+      "page": "reference/GT.tab_spanner.qmd",
+      "seconds": 4.814,
       "frozen": true
     },
     {
       "page": "reference/GT.tab_spanner_label_with.qmd",
-      "seconds": 3.439,
+      "seconds": 4.801,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_number.qmd",
+      "seconds": 4.8,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/column-selection.qmd",
+      "seconds": 4.797,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_icon.qmd",
+      "seconds": 4.791,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_cols_pin.qmd",
+      "seconds": 4.786,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_label.qmd",
+      "seconds": 4.777,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_email.qmd",
+      "seconds": 4.761,
       "frozen": true
     },
     {
       "page": "reference/GT.opt_table_font.qmd",
-      "seconds": 3.437,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_image.qmd",
-      "seconds": 3.437,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_integer.qmd",
-      "seconds": 3.42,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_time.qmd",
-      "seconds": 3.418,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_number_si.qmd",
-      "seconds": 3.412,
-      "frozen": true
-    },
-    {
-      "page": "reference/GTI.i_resizing.qmd",
-      "seconds": 3.405,
+      "seconds": 4.747,
       "frozen": true
     },
     {
       "page": "reference/GT.fmt_date.qmd",
-      "seconds": 3.4,
+      "seconds": 4.734,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_move.qmd",
-      "seconds": 3.395,
+      "page": "reference/GT.fmt_datetime.qmd",
+      "seconds": 4.682,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_align_decimal.qmd",
-      "seconds": 3.373,
+      "page": "reference/GT.fmt_fraction.qmd",
+      "seconds": 4.669,
       "frozen": true
     },
     {
-      "page": "reference/GT.sub_zero.qmd",
-      "seconds": 3.345,
+      "page": "reference/GT.tab_stub_indent.qmd",
+      "seconds": 4.661,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_reorder.qmd",
-      "seconds": 3.339,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.text_replace.qmd",
-      "seconds": 3.33,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.cols_label_with.qmd",
-      "seconds": 3.32,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_currency.qmd",
-      "seconds": 3.31,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.tab_style.qmd",
-      "seconds": 3.307,
+      "page": "reference/GT.fmt_engineering.qmd",
+      "seconds": 4.643,
       "frozen": true
     },
     {
       "page": "reference/GT.sub_large_vals.qmd",
-      "seconds": 3.306,
+      "seconds": 4.641,
       "frozen": true
     },
     {
-      "page": "reference/GT.opt_stylize.qmd",
-      "seconds": 3.3,
+      "page": "reference/GT.fmt_scientific.qmd",
+      "seconds": 4.609,
       "frozen": true
     },
     {
-      "page": "reference/vals.fmt_percent.qmd",
-      "seconds": 3.291,
+      "page": "reference/GTI.i_search.qmd",
+      "seconds": 4.602,
       "frozen": true
     },
     {
-      "page": "reference/vals.fmt_engineering.qmd",
-      "seconds": 3.283,
+      "page": "reference/GT.cols_merge_uncert.qmd",
+      "seconds": 4.594,
       "frozen": true
     },
     {
-      "page": "reference/GT.text_case_when.qmd",
-      "seconds": 3.278,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.cols_move_to_start.qmd",
-      "seconds": 3.274,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_date.qmd",
-      "seconds": 3.272,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.opt_horizontal_padding.qmd",
-      "seconds": 3.265,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_partsper.qmd",
-      "seconds": 3.26,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_markdown.qmd",
-      "seconds": 3.259,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_duration.qmd",
-      "seconds": 3.254,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_datetime.qmd",
-      "seconds": 3.253,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.header.qmd",
-      "seconds": 3.248,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.tab_header.qmd",
-      "seconds": 3.238,
+      "page": "reference/GTI.i_sorting.qmd",
+      "seconds": 4.588,
       "frozen": true
     },
     {
       "page": "reference/loc.stub.qmd",
-      "seconds": 3.232,
+      "seconds": 4.586,
       "frozen": true
     },
     {
-      "page": "reference/vals.fmt_scientific.qmd",
-      "seconds": 3.231,
+      "page": "reference/GTI.i_resizing.qmd",
+      "seconds": 4.584,
       "frozen": true
     },
     {
-      "page": "reference/GT.opt_footnote_spec.qmd",
-      "seconds": 3.225,
+      "page": "reference/GT.text_case_when.qmd",
+      "seconds": 4.56,
       "frozen": true
     },
     {
-      "page": "reference/GT.rm_spanners.qmd",
-      "seconds": 3.223,
+      "page": "reference/GT.tab_stub.qmd",
+      "seconds": 4.548,
       "frozen": true
     },
     {
-      "page": "user-guide/gti-in-python-and-apps.qmd",
-      "seconds": 3.22,
+      "page": "reference/GT.opt_horizontal_padding.qmd",
+      "seconds": 4.547,
       "frozen": true
     },
     {
-      "page": "reference/GT.opt_all_caps.qmd",
-      "seconds": 3.215,
+      "page": "reference/GT.fmt_bytes.qmd",
+      "seconds": 4.54,
       "frozen": true
     },
     {
-      "page": "reference/GT.rm_source_notes.qmd",
-      "seconds": 3.21,
+      "page": "reference/vals.fmt_currency.qmd",
+      "seconds": 4.529,
       "frozen": true
     },
     {
-      "page": "reference/GT.fmt_passthrough.qmd",
-      "seconds": 3.199,
+      "page": "reference/loc.body.qmd",
+      "seconds": 4.504,
       "frozen": true
     },
     {
-      "page": "reference/vals.fmt_fraction.qmd",
-      "seconds": 3.191,
+      "page": "reference/GT.opt_css.qmd",
+      "seconds": 4.503,
       "frozen": true
     },
     {
-      "page": "reference/GT.opt_footnote_order.qmd",
-      "seconds": 3.186,
+      "page": "reference/GT.opt_theme.qmd",
+      "seconds": 4.494,
       "frozen": true
     },
     {
-      "page": "reference/loc.column_header.qmd",
-      "seconds": 3.183,
-      "frozen": true
-    },
-    {
-      "page": "examples/social/ontario-municipalities/index.qmd",
-      "seconds": 3.182,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.footnotes.qmd",
-      "seconds": 3.181,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.row_groups.qmd",
-      "seconds": 3.174,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_markdown.qmd",
-      "seconds": 3.166,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_roman.qmd",
-      "seconds": 3.164,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.tab_stubhead.qmd",
-      "seconds": 3.162,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.tab_source_note.qmd",
-      "seconds": 3.155,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.text_case_match.qmd",
-      "seconds": 3.152,
+      "page": "reference/GT.cols_reorder.qmd",
+      "seconds": 4.483,
       "frozen": true
     },
     {
       "page": "reference/loc.footer.qmd",
-      "seconds": 3.152,
+      "seconds": 4.482,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_hide.qmd",
-      "seconds": 3.144,
+      "page": "reference/GT.cols_label_rotate.qmd",
+      "seconds": 4.468,
       "frozen": true
     },
     {
-      "page": "reference/loc.source_notes.qmd",
-      "seconds": 3.143,
+      "page": "reference/GT.text_replace.qmd",
+      "seconds": 4.451,
       "frozen": true
     },
     {
-      "page": "reference/loc.spanner_labels.qmd",
-      "seconds": 3.14,
+      "page": "reference/GT.fmt_flag.qmd",
+      "seconds": 4.446,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.sub_missing.qmd",
+      "seconds": 4.444,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_cols_priority.qmd",
+      "seconds": 4.443,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.sub_small_vals.qmd",
+      "seconds": 4.423,
+      "frozen": true
+    },
+    {
+      "page": "examples/social/ontario-municipalities/index.qmd",
+      "seconds": 4.411,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.opt_all_caps.qmd",
+      "seconds": 4.348,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_date.qmd",
+      "seconds": 4.343,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_engineering.qmd",
+      "seconds": 4.339,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_index.qmd",
+      "seconds": 4.338,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_align_decimal.qmd",
+      "seconds": 4.325,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_label_with.qmd",
+      "seconds": 4.324,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.sub_values.qmd",
+      "seconds": 4.316,
       "frozen": true
     },
     {
       "page": "reference/loc.column_labels.qmd",
-      "seconds": 3.133,
+      "seconds": 4.311,
       "frozen": true
     },
     {
-      "page": "reference/GT.cols_unhide.qmd",
-      "seconds": 3.133,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.subtitle.qmd",
-      "seconds": 3.122,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.stubhead.qmd",
-      "seconds": 3.116,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_index.qmd",
-      "seconds": 3.11,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.opt_table_outline.qmd",
-      "seconds": 3.094,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_chem.qmd",
-      "seconds": 3.078,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.opt_row_striping.qmd",
-      "seconds": 3.075,
-      "frozen": true
-    },
-    {
-      "page": "reference/loc.grand_summary.qmd",
-      "seconds": 3.056,
-      "frozen": true
-    },
-    {
-      "page": "reference/col_factor.qmd",
-      "seconds": 3.036,
-      "frozen": true
-    },
-    {
-      "page": "reference/vals.fmt_integer.qmd",
-      "seconds": 3.024,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.fmt_roman.qmd",
-      "seconds": 3.023,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.rm_stubhead.qmd",
-      "seconds": 2.974,
-      "frozen": true
-    },
-    {
-      "page": "reference/GT.cols_move_to_end.qmd",
-      "seconds": 2.974,
+      "page": "reference/GT.fmt_partsper.qmd",
+      "seconds": 4.3,
       "frozen": true
     },
     {
       "page": "reference/loc.grand_summary_stub.qmd",
-      "seconds": 2.968,
+      "seconds": 4.297,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_currency.qmd",
+      "seconds": 4.295,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_duration.qmd",
+      "seconds": 4.291,
+      "frozen": true
+    },
+    {
+      "page": "examples/social/oceania-populations/index.qmd",
+      "seconds": 4.287,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_integer.qmd",
+      "seconds": 4.284,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_integer.qmd",
+      "seconds": 4.28,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.subtitle.qmd",
+      "seconds": 4.273,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_markdown.qmd",
+      "seconds": 4.268,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.column_header.qmd",
+      "seconds": 4.266,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_number.qmd",
+      "seconds": 4.252,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_time.qmd",
+      "seconds": 4.229,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_percent.qmd",
+      "seconds": 4.229,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_number_si.qmd",
+      "seconds": 4.221,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.tab_header.qmd",
+      "seconds": 4.215,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_unhide.qmd",
+      "seconds": 4.213,
+      "frozen": true
+    },
+    {
+      "page": "user-guide/gti-in-python-and-apps.qmd",
+      "seconds": 4.212,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_chem.qmd",
+      "seconds": 4.212,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_move_to_start.qmd",
+      "seconds": 4.206,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.opt_footnote_spec.qmd",
+      "seconds": 4.205,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_move_to_end.qmd",
+      "seconds": 4.202,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.opt_stylize.qmd",
+      "seconds": 4.196,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.text_case_match.qmd",
+      "seconds": 4.188,
+      "frozen": true
+    },
+    {
+      "page": "reference/col_factor.qmd",
+      "seconds": 4.188,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_merge_n_pct.qmd",
+      "seconds": 4.187,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_scientific.qmd",
+      "seconds": 4.181,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.row_groups.qmd",
+      "seconds": 4.177,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_time.qmd",
+      "seconds": 4.176,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.opt_row_striping.qmd",
+      "seconds": 4.169,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.sub_zero.qmd",
+      "seconds": 4.167,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_datetime.qmd",
+      "seconds": 4.156,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_partsper.qmd",
+      "seconds": 4.127,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_passthrough.qmd",
+      "seconds": 4.127,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.tab_style.qmd",
+      "seconds": 4.123,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.tab_stubhead.qmd",
+      "seconds": 4.119,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_image.qmd",
+      "seconds": 4.116,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.opt_footnote_order.qmd",
+      "seconds": 4.114,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.rm_spanners.qmd",
+      "seconds": 4.112,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.spanner_labels.qmd",
+      "seconds": 4.11,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_move.qmd",
+      "seconds": 4.102,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.footnotes.qmd",
+      "seconds": 4.086,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.source_notes.qmd",
+      "seconds": 4.074,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.grand_summary.qmd",
+      "seconds": 4.073,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.header.qmd",
+      "seconds": 4.062,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_percent.qmd",
+      "seconds": 4.038,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.fmt_roman.qmd",
+      "seconds": 4.037,
+      "frozen": true
+    },
+    {
+      "page": "reference/loc.stubhead.qmd",
+      "seconds": 4.034,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.cols_hide.qmd",
+      "seconds": 3.993,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.rm_stubhead.qmd",
+      "seconds": 3.99,
       "frozen": true
     },
     {
       "page": "reference/GT.rm_header.qmd",
-      "seconds": 2.965,
+      "seconds": 3.965,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.tab_source_note.qmd",
+      "seconds": 3.96,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.rm_source_notes.qmd",
+      "seconds": 3.957,
+      "frozen": true
+    },
+    {
+      "page": "reference/GT.opt_table_outline.qmd",
+      "seconds": 3.939,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_index.qmd",
+      "seconds": 3.931,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_fraction.qmd",
+      "seconds": 3.929,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_markdown.qmd",
+      "seconds": 3.878,
+      "frozen": true
+    },
+    {
+      "page": "reference/vals.fmt_roman.qmd",
+      "seconds": 3.848,
       "frozen": true
     },
     {
       "page": "examples/chemistry/photolysis-spectra/index.qmd",
-      "seconds": 2.171,
+      "seconds": 3.133,
       "frozen": true
     },
     {
       "page": "reference/gd-sidebar-reference.qmd",
-      "seconds": 2.005,
-      "frozen": false
-    },
-    {
-      "page": "reference/Theme.from_brand.qmd",
-      "seconds": 1.732,
+      "seconds": 2.911,
       "frozen": false
     },
     {
       "page": "reference/vals.fmt_url.qmd",
-      "seconds": 1.71,
-      "frozen": false
-    },
-    {
-      "page": "reference/load_dataset.qmd",
-      "seconds": 1.688,
+      "seconds": 2.435,
       "frozen": false
     },
     {
       "page": "reference/web.runtime_tags.qmd",
-      "seconds": 1.668,
+      "seconds": 2.393,
       "frozen": false
     },
     {
       "page": "reference/shiny.output_gt.qmd",
-      "seconds": 1.592,
+      "seconds": 2.325,
       "frozen": false
     },
     {
-      "page": "reference/GT.write_raw_html.qmd",
-      "seconds": 1.484,
-      "frozen": false
-    },
-    {
-      "page": "contributing.qmd",
-      "seconds": 1.425,
+      "page": "reference/Theme.from_brand.qmd",
+      "seconds": 2.296,
       "frozen": false
     },
     {
       "page": "reference/GT.gtsave.qmd",
-      "seconds": 1.411,
+      "seconds": 2.15,
       "frozen": false
     },
     {
-      "page": "reference/GT.row_group_order.qmd",
-      "seconds": 1.369,
+      "page": "reference/GT.write_raw_html.qmd",
+      "seconds": 2.101,
+      "frozen": false
+    },
+    {
+      "page": "reference/load_dataset.qmd",
+      "seconds": 2.083,
+      "frozen": false
+    },
+    {
+      "page": "contributing.qmd",
+      "seconds": 1.957,
       "frozen": false
     },
     {
       "page": "examples/index.qmd",
-      "seconds": 1.358,
+      "seconds": 1.891,
+      "frozen": false
+    },
+    {
+      "page": "reference/web.write_runtime.qmd",
+      "seconds": 1.837,
+      "frozen": false
+    },
+    {
+      "page": "reference/GT.row_group_order.qmd",
+      "seconds": 1.814,
       "frozen": false
     },
     {
       "page": "examples/finance/sp500-decades/index.qmd",
-      "seconds": 1.342,
+      "seconds": 1.782,
       "frozen": true
     },
     {
       "page": "examples/social/most-populous-countries/index.qmd",
-      "seconds": 1.3,
+      "seconds": 1.745,
       "frozen": true
     },
     {
-      "page": "reference/web.write_runtime.qmd",
-      "seconds": 1.217,
-      "frozen": false
-    },
-    {
       "page": "user-guide/glossary.qmd",
-      "seconds": 1.137,
-      "frozen": false
-    },
-    {
-      "page": "citation.qmd",
-      "seconds": 1.014,
+      "seconds": 1.673,
       "frozen": false
     },
     {
       "page": "examples/earth/gibraltar-week/index.qmd",
-      "seconds": 1.012,
+      "seconds": 1.554,
+      "frozen": true
+    },
+    {
+      "page": "citation.qmd",
+      "seconds": 1.476,
+      "frozen": false
+    },
+    {
+      "page": "examples/chemistry/voc-lifetimes/index.qmd",
+      "seconds": 1.426,
       "frozen": true
     },
     {
       "page": "user-guide/extensions.qmd",
-      "seconds": 0.981,
+      "seconds": 1.318,
       "frozen": true
     },
     {
       "page": "examples/business/pizza-week/index.qmd",
-      "seconds": 0.925,
-      "frozen": true
-    },
-    {
-      "page": "examples/medicine/lab-results/index.qmd",
-      "seconds": 0.893,
-      "frozen": true
-    },
-    {
-      "page": "examples/finance/sp500-calendar/index.qmd",
-      "seconds": 0.886,
-      "frozen": true
-    },
-    {
-      "page": "examples/engineering/paris-metro/index.qmd",
-      "seconds": 0.885,
+      "seconds": 1.297,
       "frozen": true
     },
     {
       "page": "reference/style.text.qmd",
-      "seconds": 0.878,
+      "seconds": 1.295,
       "frozen": false
     },
     {
-      "page": "examples/physics/solar-zenith-angles/index.qmd",
-      "seconds": 0.859,
-      "frozen": true
-    },
-    {
-      "page": "examples/medicine/cohort-characteristics/index.qmd",
-      "seconds": 0.858,
-      "frozen": true
-    },
-    {
-      "page": "examples/computing/every-locale/index.qmd",
-      "seconds": 0.847,
+      "page": "examples/medicine/lab-results/index.qmd",
+      "seconds": 1.277,
       "frozen": true
     },
     {
       "page": "examples/computing/datasets/index.qmd",
-      "seconds": 0.816,
+      "seconds": 1.273,
       "frozen": true
-    },
-    {
-      "page": "examples/physics/stable-isotopes/index.qmd",
-      "seconds": 0.807,
-      "frozen": true
-    },
-    {
-      "page": "examples/chemistry/arrhenius-parameters/index.qmd",
-      "seconds": 0.806,
-      "frozen": true
-    },
-    {
-      "page": "reference/solara.GTITable.qmd",
-      "seconds": 0.802,
-      "frozen": false
     },
     {
       "page": "examples/business/pizza-sizes/index.qmd",
-      "seconds": 0.789,
+      "seconds": 1.246,
+      "frozen": true
+    },
+    {
+      "page": "examples/engineering/paris-metro/index.qmd",
+      "seconds": 1.211,
       "frozen": true
     },
     {
       "page": "examples/physics/half-lives/index.qmd",
-      "seconds": 0.781,
+      "seconds": 1.155,
       "frozen": true
     },
     {
-      "page": "examples/engineering/supercar-specs/index.qmd",
-      "seconds": 0.778,
+      "page": "examples/physics/solar-zenith-angles/index.qmd",
+      "seconds": 1.155,
       "frozen": true
     },
     {
-      "page": "reference/GTI.i_as_widget.qmd",
-      "seconds": 0.74,
+      "page": "examples/finance/sp500-calendar/index.qmd",
+      "seconds": 1.134,
+      "frozen": true
+    },
+    {
+      "page": "examples/chemistry/arrhenius-parameters/index.qmd",
+      "seconds": 1.131,
+      "frozen": true
+    },
+    {
+      "page": "reference/streamlit.GTIState.qmd",
+      "seconds": 1.109,
       "frozen": false
     },
     {
-      "page": "code-of-conduct.qmd",
-      "seconds": 0.714,
-      "frozen": false
-    },
-    {
-      "page": "reference/style.borders.qmd",
-      "seconds": 0.704,
-      "frozen": false
-    },
-    {
-      "page": "reference/GTI.i_scale.qmd",
-      "seconds": 0.703,
+      "page": "reference/solara.GTITable.qmd",
+      "seconds": 1.1,
       "frozen": false
     },
     {
       "page": "examples/engineering/spec-correlations/index.qmd",
-      "seconds": 0.7,
-      "frozen": true
-    },
-    {
-      "page": "examples/chemistry/voc-lifetimes/index.qmd",
-      "seconds": 0.69,
+      "seconds": 1.094,
       "frozen": true
     },
     {
       "page": "reference/shiny.update_gti.qmd",
-      "seconds": 0.685,
+      "seconds": 1.09,
+      "frozen": false
+    },
+    {
+      "page": "examples/computing/every-locale/index.qmd",
+      "seconds": 1.06,
+      "frozen": true
+    },
+    {
+      "page": "reference/style.borders.qmd",
+      "seconds": 1.045,
+      "frozen": false
+    },
+    {
+      "page": "examples/physics/stable-isotopes/index.qmd",
+      "seconds": 1.019,
+      "frozen": true
+    },
+    {
+      "page": "examples/physics/si-constants/index.qmd",
+      "seconds": 1.017,
+      "frozen": true
+    },
+    {
+      "page": "code-of-conduct.qmd",
+      "seconds": 1.014,
+      "frozen": false
+    },
+    {
+      "page": "examples/engineering/supercar-specs/index.qmd",
+      "seconds": 0.992,
+      "frozen": true
+    },
+    {
+      "page": "reference/GTI.i_scale.qmd",
+      "seconds": 0.98,
+      "frozen": false
+    },
+    {
+      "page": "reference/GTI.i_as_widget.qmd",
+      "seconds": 0.977,
       "frozen": false
     },
     {
       "page": "reference/streamlit.st_gti.qmd",
-      "seconds": 0.679,
+      "seconds": 0.976,
       "frozen": false
     },
     {
-      "page": "reference/GT.opt_footnote_marks.qmd",
-      "seconds": 0.674,
-      "frozen": false
-    },
-    {
-      "page": "reference/streamlit.GTIState.qmd",
-      "seconds": 0.662,
-      "frozen": false
-    },
-    {
-      "page": "examples/physics/si-constants/index.qmd",
-      "seconds": 0.655,
+      "page": "examples/medicine/cohort-characteristics/index.qmd",
+      "seconds": 0.961,
       "frozen": true
     },
     {
-      "page": "reference/vals.fmt_image.qmd",
-      "seconds": 0.653,
+      "page": "reference/GT.opt_footnote_marks.qmd",
+      "seconds": 0.958,
       "frozen": false
     },
     {
       "page": "reference/shiny.render_gt.qmd",
-      "seconds": 0.636,
-      "frozen": false
-    },
-    {
-      "page": "reference/vals.fmt_email.qmd",
-      "seconds": 0.635,
+      "seconds": 0.958,
       "frozen": false
     },
     {
       "page": "reference/streamlit.update_gti.qmd",
-      "seconds": 0.634,
+      "seconds": 0.932,
       "frozen": false
     },
     {
-      "page": "reference/style.fill.qmd",
-      "seconds": 0.631,
+      "page": "reference/vals.fmt_image.qmd",
+      "seconds": 0.918,
       "frozen": false
     },
     {
       "page": "examples/interactive/gti-in-apps/index.qmd",
-      "seconds": 0.597,
+      "seconds": 0.895,
+      "frozen": false
+    },
+    {
+      "page": "reference/vals.fmt_email.qmd",
+      "seconds": 0.89,
+      "frozen": false
+    },
+    {
+      "page": "reference/style.fill.qmd",
+      "seconds": 0.858,
       "frozen": false
     },
     {
       "page": "reference/style.css.qmd",
-      "seconds": 0.587,
+      "seconds": 0.74,
       "frozen": false
     }
   ],
   "render": {
     "processes": 4,
     "groups": 34,
-    "startup_seconds": 81.27
+    "startup_seconds": 118.49
   }
 }

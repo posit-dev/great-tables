@@ -13,8 +13,9 @@ Rows may be specified using any of the following:
 - `None` (the default), to select everything.
 - an integer for the row's position.
 - a list of integers.
+- a list (or NumPy array) of booleans, one for each row, as a mask (`None` leaves its row unselected).
 - a **Polars** expression for filtering.
-- a function that takes a DataFrame and returns a boolean Series.
+- a function that takes a DataFrame and returns a boolean Series (or a list or NumPy array of booleans).
 
 The following sections will use a subset of the [exibble](../reference/data.exibble.md#great_tables.data.exibble) data to demonstrate these options.
 
@@ -98,7 +99,7 @@ Expression-based row selection is especially powerful for conditional formatting
 
 ## Using a Function
 
-Since libraries like Pandas don't have lazy expressions, the `rows=` argument also accepts a function for selecting rows. The function should take a DataFrame and return a boolean Series. A missing value in that Series leaves its row unselected, as it does with a Polars expression.
+Since libraries like Pandas don't have lazy expressions, the `rows=` argument also accepts a function for selecting rows. The function should take a DataFrame and return a boolean Series. A missing value in that Series leaves its row unselected, as it does with a Polars expression. The function can also return a list or NumPy array with a `True` or `False` for each row, where a missing value likewise leaves its row unselected.
 
 Here's the same example as the previous Polars section, but with Pandas data and a lambda for selecting rows.
 
