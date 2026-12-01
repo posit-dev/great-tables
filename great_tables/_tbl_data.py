@@ -9,7 +9,7 @@ from contextlib import suppress
 from datetime import datetime, time
 from decimal import Decimal
 from functools import singledispatch
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, TypeAlias, cast
 
 from ._databackend import AbstractBackend
 
@@ -134,8 +134,18 @@ else:
 # utils ----
 
 
-def _raise_not_implemented(data: Any):
-    raise NotImplementedError(f"Unsupported data type: {type(data)}")  # pragma: no cover
+def _raise_not_implemented(data: Any) -> NoReturn:
+    raise NotImplementedError(f"Unsupported data type: {type(data)}")
+
+
+def _to_nw(data: Any) -> NwDataFrame:
+    import narwhals.stable.v2 as nw
+
+    try:
+        return nw.from_native(data, eager_only=True)
+    # Only TypeError means "unsupported": an error from a broken Narwhals plugin must surface
+    except TypeError:
+        _raise_not_implemented(data)
 
 
 def _re_version(raw_version: str) -> tuple[int, int, int]:
@@ -164,46 +174,24 @@ class Agnostic:
 @singledispatch
 def copy_data(data: DataFrameLike) -> DataFrameLike:
     """Copy the stored table data"""
-    _raise_not_implemented(data)  # pragma: no cover
+    return cast("NwDataFrame", copy_data(_to_nw(data))).to_native()
 
 
-@copy_data.register(PdDataFrame)
-def _(data: PdDataFrame):
-    return data.copy()
-
-
-@copy_data.register(PlDataFrame)
-def _(data: PlDataFrame):
+@copy_data.register(NwDataFrame)
+def _(data: NwDataFrame) -> NwDataFrame:
     return data.clone()
-
-
-@copy_data.register(PyArrowTable)
-def _(data: PyArrowTable):
-    import pyarrow as pa
-
-    return pa.table(data)
 
 
 # get_column_names ----
 @singledispatch
 def get_column_names(data: DataFrameLike) -> list[str]:
     """Get a list of column names from the input data table"""
-    _raise_not_implemented(data)  # pragma: no cover
+    return get_column_names(_to_nw(data))
 
 
-@get_column_names.register(PdDataFrame)
-def _(data: PdDataFrame):
-    return data.columns.tolist()
-
-
-@get_column_names.register(PlDataFrame)
-def _(data: PlDataFrame):
+@get_column_names.register(NwDataFrame)
+def _(data: NwDataFrame) -> list[str]:
     return data.columns
-
-
-@get_column_names.register(PyArrowTable)
-def _(data: PyArrowTable):
-    return data.column_names
 
 
 # n_rows ----
@@ -212,18 +200,12 @@ def _(data: PyArrowTable):
 @singledispatch
 def n_rows(data: DataFrameLike) -> int:
     """Get the number of rows from the input data table"""
-    raise _raise_not_implemented(data)  # pragma: no cover
+    return n_rows(_to_nw(data))
 
 
-@n_rows.register(PdDataFrame)
-@n_rows.register(PlDataFrame)
-def _(data: Any) -> int:
+@n_rows.register(NwDataFrame)
+def _(data: NwDataFrame) -> int:
     return len(data)
-
-
-@n_rows.register(PyArrowTable)
-def _(data: PyArrowTable) -> int:
-    return data.num_rows
 
 
 # _get_cell ----
@@ -268,7 +250,7 @@ def _(data: PyArrowTable, row: int, column: str) -> Any:
 
 
 @singledispatch
-def _set_cell(data: DataFrameLike, row: int, column: str, value: Any):
+def _set_cell(data: DataFrameLike, row: int, column: str, value: Any) -> DataFrameLike | None:
     _raise_not_implemented(data)  # pragma: no cover
 
 
@@ -1094,7 +1076,7 @@ def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
 
     # Replacing columns, rather than casting them, works for any dtype (old polars can't cast
     # Object or Struct columns to strings)
-    frame = nw.from_native(df, eager_only=True)
+    frame = _to_nw(df)
     return frame.with_columns(
         nw.lit(None, nw.String).alias(col) for col in frame.columns
     ).to_native()
@@ -1111,26 +1093,12 @@ def _(df: PdDataFrame):
 @singledispatch
 def copy_frame(df: DataFrameLike) -> DataFrameLike:
     """Return a copy of the input DataFrame"""
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+    return cast("NwDataFrame", copy_frame(_to_nw(df))).to_native()
 
 
 @copy_frame.register
-def _(df: PdDataFrame):
-    return df.copy()
-
-
-@copy_frame.register
-def _(df: PlDataFrame):
+def _(df: NwDataFrame) -> NwDataFrame:
     return df.clone()
-
-
-@copy_frame.register
-def _(df: PyArrowTable):
-    import pyarrow as pa
-
-    # (With the schema as it is: rebuilding each column with pa.array() drops a dictionary's
-    # `ordered` flag, and fails on a chunked list column holding a null)
-    return pa.Table.from_batches(df.to_batches(), schema=df.schema)
 
 
 # cast_frame_to_string ----

@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any, Callable, TypeVar
 from zoneinfo import ZoneInfo
 
+import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -49,6 +50,7 @@ from great_tables._tbl_data import (
 )
 from great_tables._tbl_data_align import classify_dtype_for_alignment
 from great_tables._utils_render_html import create_body_component_h
+from tests.conftest import frame_constructors, narwhals_frame_constructors
 from tests.utils import (
     Backend,
     DataFrameConstructor,
@@ -66,6 +68,10 @@ params_pl_container_dtypes = [
 ]
 
 pandas_ge_v3 = _re_version(pd.__version__) >= (3, 0, 0)
+
+with_narwhals_constructors = pytest.mark.parametrize(
+    "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
+)
 
 FrameT = TypeVar("FrameT", bound=DataFrameLike)
 
@@ -209,16 +215,19 @@ def ser(series_constructor: SeriesConstructor) -> SeriesLike:
     return series_constructor([1.0, 2.0, None])
 
 
+@with_narwhals_constructors
 def test_get_column_names(df: DataFrameLike):
     expected = ["col1", "col2", "col3"]
     assert get_column_names(df) == expected
 
 
+@with_narwhals_constructors
 def test_get_column_names_empty_frame(frame_constructor: DataFrameConstructor):
     assert get_column_names(frame_constructor({"x": []})) == ["x"]
 
 
 @pytest.mark.parametrize("data, expected", [({"x": [1, 2, 3]}, 3), ({"x": []}, 0)])
+@with_narwhals_constructors
 def test_n_rows(frame_constructor: DataFrameConstructor, data: DataLike, expected: int):
     assert n_rows(frame_constructor(data)) == expected
 
@@ -1140,16 +1149,21 @@ def test_frame_rendering(df: DataFrameLike, snapshot):
 
 
 @pytest.mark.parametrize("copy", [copy_data, copy_frame])
+@with_narwhals_constructors
 def test_copy_keeps_dtypes(
     matrix_df: DataFrameLike, copy: Callable[[DataFrameLike], DataFrameLike]
 ):
     res = copy(matrix_df)
 
-    assert res is not matrix_df
     assert_frame_equal(res, matrix_df)
-    # (Including a categorical's order, and the schema's metadata)
-    if isinstance(matrix_df, pa.Table):
-        assert res.schema.equals(matrix_df.schema, check_metadata=True)
+    native_res = nw.to_native(res, pass_through=True)
+    native_df = nw.to_native(matrix_df, pass_through=True)
+    if isinstance(native_df, pa.Table):
+        # (Including a categorical's order, and the schema's metadata. A table is immutable, so
+        # the copy may be the table itself)
+        assert native_res.schema.equals(native_df.schema, check_metadata=True)
+    else:
+        assert native_res is not native_df
 
 
 def test_copy_frame_keeps_pyarrow_schema():
@@ -1172,7 +1186,6 @@ def test_copy_frame_keeps_pyarrow_schema():
 
     res = copy_frame(table)
 
-    assert res is not table
     assert res.equals(table, check_metadata=True)
     assert res.schema.field("x").type.ordered
     assert not res.schema.field("x").nullable
@@ -1352,6 +1365,14 @@ def test_is_na_singledispatch_fallback_raises():
     fallback = is_na.dispatch(object)
     with pytest.raises(NotImplementedError, match="Unsupported type"):
         fallback("not_a_dataframe", None)
+
+
+@pytest.mark.parametrize("generic", [copy_data, copy_frame, get_column_names, n_rows])
+def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
+    # (The fallbacks re-dispatch on the Narwhals-wrapped input, so this also guards against
+    # infinite recursion)
+    with pytest.raises(NotImplementedError, match="Unsupported data type"):
+        generic(object())
 
 
 def test_eval_select_singledispatch_fallback_raises():
