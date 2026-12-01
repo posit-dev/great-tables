@@ -1,0 +1,54 @@
+---
+title: "GTI in Apps"
+description: "One interactive table of cars in a notebook, in marimo, and in Streamlit and Panel apps, each run in the browser."
+image: ../../../assets/demos/streamlit.webp
+categories: [Interactive Tables, interactive, apps]
+dataset: gtcars
+order: 2
+---
+
+The same interactive table of cars is shown four ways: as a widget in a notebook, in a marimo
+notebook, and in Streamlit and Panel apps. Each runs in the browser, with nothing to install. The
+cars selected reach Python, which shows them as a table of their own, and Python sorts the table
+by horsepower.
+
+[![](../../../assets/demos/streamlit.webp){.light-content fig-alt="The Streamlit app: a GTI table of cars, two of them selected, and a bar chart of their horsepower."}](../../../demos/streamlit/)
+[![](../../../assets/demos/streamlit-dark.webp){.dark-content fig-alt="The Streamlit app: a GTI table of cars, two of them selected, and a bar chart of their horsepower."}](../../../demos/streamlit/)
+
+## The demos
+
+- [The notebook](/user-guide/gti-in-python-and-apps.qmd#using-the-table-from-python), in
+  JupyterLite, where `~~GTI.i_as_widget()` shows the table as a widget whose view and selection
+  Python can read and set.
+- [The marimo notebook](../../../demos/marimo/), where `mo_gti()` makes the table a UI element,
+  so the cells that read it run again with each change.
+- [The Streamlit app](../../../demos/streamlit/), where `st_gti()` gives the table's state each
+  time the app runs, and `update_gti()` changes it from a button's callback.
+- [The Panel app](../../../demos/panel/), where `GTIPane` makes the table a pane whose rows,
+  selection and sort are parameters that Panel can watch and set.
+
+## How it's built
+
+1. **The table is the same everywhere.** Each demo makes one `GTI` table from five columns of
+   `gtcars`, with `~~GTI.i_cols_filter()` for a facet on the maker and `~~GTI.i_selection()` for
+   choosing several rows. A `GT` table with `~~GT.opt_interactive()` works the same way.
+2. **The table scrolls on a narrow screen.** `~~GTI.i_responsive()` set to `"scroll"` keeps the
+   columns side by side, rather than stacking each row as a card.
+3. **Python sees what the reader does.** Each venue gives the table's search, filters, sort, the
+   rows that leaves and the rows selected, and the selected rows are shown with `GT`.
+4. **Python can change the table.** Setting the sort (to `"-hp"`, the most powerful first) and
+   clearing the selection come from Python, not the browser.
+
+## The code
+
+The code for each of these, and for Shiny, Solara and Flask apps, is in the User Guide on
+[GTI in Python and apps](/user-guide/gti-in-python-and-apps.qmd).
+
+## API used
+
+- `~~GTI.i_as_widget()`, `~~GTI.i_cols_filter()`, `~~GTI.i_selection()`,
+  `~~GTI.i_responsive()`
+- `~~GT.opt_interactive()`
+
+See also the User Guide on [GTI tables](/user-guide/gti-tables.qmd) and
+[interactive tables](/user-guide/interactive-tables.qmd).

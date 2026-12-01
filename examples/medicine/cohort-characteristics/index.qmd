@@ -1,0 +1,62 @@
+---
+title: "Who Is in the Study?"
+description: "A study's Table 1 made in Pandas, with each cell's two statistics merged by a pattern that depends on the row."
+image: thumbnail.webp
+categories: [Medicine, merging, indentation, row selection]
+dataset: peeps
+order: 2
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `peeps` dataset is a synthesized list of 100 people, ten from each of ten countries, with a
+date of birth, a height and a weight for each. That's enough for the first table of nearly every
+medical paper, which describes who took part: a column for each group, a row for each
+characteristic, and a summary statistic in each cell. Here the groups are the sexes, and the
+cohort's men are taller, heavier and older than its women.
+
+## How it's built
+
+The table uses Pandas.
+
+1. **The new variables are made with `assign()`.** Age is the time from the date of birth to a
+   fixed day, so the table doesn't change when it's run again. BMI is the weight over the height
+   squared, and `pd.cut()` puts it into the four standard categories.
+2. **The statistics are computed before the table is made.** A loop over the measurements gives
+   each row a mean and a standard deviation for every cohort, and a loop over the categories
+   gives a count and a share. Both go in the same pair of columns, `female_stat` and
+   `female_spread` for instance, and a `kind` column records which a row holds.
+3. **Functions choose the rows.** `is_measurement()` and `is_category()` take the DataFrame and
+   return a boolean Series, which `rows=` accepts for a Pandas table. The formatters use them to
+   give the means one decimal place, the counts none, and the shares a percent sign.
+4. **The pairs are merged differently by row.** For each cohort, `~~GT.cols_merge()` joins the
+   measurement rows with the pattern `"{0} ({1})"`, and `~~GT.cols_merge_n_pct()` joins the
+   category rows as `47 (84%)`. A count of zero shows as `0`, with no percentage.
+5. **The levels are indented under their headings.** The heading rows have no values, which
+   `~~GT.sub_missing()` leaves blank, and `~~GT.tab_stub_indent()` moves the levels in, so the
+   whole table stays one list of rows rather than splitting into row groups.
+6. **The labels carry the group sizes.** `~~md()` puts each cohort's N on a second line under
+   its name.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()` with `~~md()`,
+  `~~GT.tab_source_note()`
+- `~~GT.fmt_number()`, `~~GT.fmt_integer()`, `~~GT.fmt_percent()`, `~~GT.sub_missing()`
+- `~~GT.cols_merge()`, `~~GT.cols_merge_n_pct()`, `~~GT.cols_hide()`
+- `~~GT.tab_stub_indent()`, `~~GT.opt_horizontal_padding()`
+
+See also the User Guide on [merging columns](/user-guide/merging-columns.qmd),
+[row selection](/user-guide/row-selection.qmd) and
+[substituting values](/user-guide/substituting-values.qmd).

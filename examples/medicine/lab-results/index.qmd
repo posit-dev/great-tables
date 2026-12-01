@@ -1,0 +1,59 @@
+---
+title: "A Week of Lab Results"
+description: "One patient's tests with out-of-range values flagged, and a nanoplot per test shaded with its own normal range."
+image: thumbnail.webp
+categories: [Medicine, nanoplots, styling, units, row groups]
+dataset: illness
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `illness` dataset is an artificial case: daily lab tests for a patient with Yellow Fever, from
+the third day of the illness to the ninth. Each of its 39 tests has a value per day, its units, and
+the bounds of its normal range. A lab report has two jobs: to show which results are abnormal
+and to show where they're heading. Here, the liver enzymes start hundreds of times above normal
+and fall, while troponin, a marker of heart damage, climbs on the last two days.
+
+## How it's built
+
+The table uses Polars.
+
+1. **A small DataFrame picks the tests.** `panels` lists each test's code, full name and panel.
+   A left join with `maintain_order="left"` keeps `panels`' order and adds the values, so one
+   structure chooses the rows, names them and makes the `groupname_col=` groups.
+2. **The units are written in units notation.** The dataset has `x10^9 / L` and `umol/L`.
+   `~~GT.fmt_units()` turns them into ×10⁹/L and µmol/L.
+3. **The abnormal values are flagged twice.** A loop over the two day columns builds Polars
+   expressions that compare each value with that row's bounds, like
+   `pl.col("day_9") > pl.col("norm_u")`. `~~GT.fmt_number()` with `rows=` and a `pattern=`
+   adds an arrow to those cells, and `~~GT.tab_style()` sets them in bold. The arrow says which
+   way, and it doesn't rely on color.
+4. **Each nanoplot has its own normal range.** `reference_area=` takes two values, and every test
+   needs different ones, so a loop calls `~~GT.fmt_nanoplot()` once per row with `rows=[i]`.
+   `expand_y=` widens the y range to the band, so it stays in view even when the values are far
+   above it.
+5. **The range is one column.** After both bounds are formatted, `~~GT.cols_merge_range()` joins
+   them into `4–10`.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.tab_stubhead()`, `~~GT.cols_label()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_units()`, `~~GT.fmt_number()`, `~~GT.cols_merge_range()`
+- `~~GT.fmt_nanoplot()` with `~~nanoplot_options()`
+- `~~GT.tab_style()` with `~~style.text()` and `~~loc.body()`
+
+See also the User Guide on [nanoplots](/user-guide/nanoplots.qmd),
+[row selection](/user-guide/row-selection.qmd) and
+[styling the table body](/user-guide/styling-the-table-body.qmd).

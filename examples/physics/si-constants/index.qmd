@@ -1,0 +1,62 @@
+---
+title: "The Constants Behind the SI"
+description: "Thirteen physical constants, exact and measured, each to its published number of significant figures."
+image: thumbnail.webp
+categories: [Physics, scientific notation, units, footnotes, row groups]
+dataset: constants
+order: 1
+jupyter: python3
+html-table-processing: none
+---
+
+```{python}
+#| echo: false
+get_ipython().run_cell(open("table.py").read()).raise_error()
+```
+
+## About the data
+
+The `constants` dataset holds the 354 CODATA 2018 values for the fundamental physical
+constants. Since 2019, seven of them have exact values: the SI fixed them, and the second, meter,
+kilogram, ampere, kelvin, mole and candela are now defined from them. Every other constant is
+still measured. This table sets the seven beside six measured constants, so the contrast shows
+in the uncertainty column.
+
+## How it's built
+
+The table uses Polars.
+
+1. **One dictionary picks the rows, orders them and names them.** Its keys are the constants'
+   names in the dataset, and its values are their symbols. Casting `name` to a Polars `Enum`
+   built from the keys sorts the rows in the dictionary's order.
+2. **The symbols are written in units notation**, so `~~GT.fmt_units()` can typeset them:
+   `N_A` becomes N<sub>A</sub> and `μ_0` becomes μ<sub>0</sub>. The same call formats the
+   `units` column, turning `m^3 kg^-1 s^-2` into proper superscripts.
+3. **Two row groups split exact from measured.** The `kind` column comes from whether
+   `uncert` is missing, and `groupname_col="kind"` makes it the grouping. `rowname_col="symbol"`
+   puts the symbols in the stub.
+4. **Each value gets its own precision.** `~~GT.fmt_scientific()` takes `n_sigfig=`, but every
+   constant has its own count, stored in `sf_value`. The loop makes one call per distinct count,
+   targeting those rows with a Polars expression in `rows=`. `~~GT.cols_hide()` keeps
+   `sf_value` out of sight; hidden columns can still drive formatting.
+5. **The uncertainty is relative**, computed in Polars as `uncert / |value|`, so a mass in
+   kilograms and a frequency in hertz can be compared. It's shown to two figures, which is all
+   a reader needs to see that G is known five orders of magnitude less well than the others.
+6. **Missing values say what they mean.** `~~GT.sub_missing()` writes "exact" where there's
+   no uncertainty, and "(dimensionless)" for α, which has no units.
+7. **A footnote explains the first group.** `~~GT.tab_footnote()` with `loc.row_groups()`
+   attaches the mark to the group label rather than to any one row.
+
+## The code
+
+{{< include table.py >}}
+
+## API used
+
+- `~~GT.tab_header()`, `~~GT.cols_label()`, `~~GT.cols_hide()`, `~~GT.tab_source_note()`
+- `~~GT.fmt_scientific()`, `~~GT.fmt_units()`, `~~GT.sub_missing()`
+- `~~GT.tab_footnote()` with `~~loc.row_groups()`
+
+See also the User Guide on [formatting values](/user-guide/formatting-values.qmd),
+[substituting values](/user-guide/substituting-values.qmd) and
+[footnotes](/user-guide/footnotes.qmd).
