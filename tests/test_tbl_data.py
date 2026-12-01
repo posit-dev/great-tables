@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Any, Callable, TypeVar
 from zoneinfo import ZoneInfo
 
+import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -30,7 +31,6 @@ from great_tables._tbl_data import (
     _validate_selector_list,
     cast_frame_to_string,
     copy_data,
-    copy_frame,
     create_empty_frame,
     eval_aggregate,
     eval_select,
@@ -49,6 +49,7 @@ from great_tables._tbl_data import (
 )
 from great_tables._tbl_data_align import classify_dtype_for_alignment
 from great_tables._utils_render_html import create_body_component_h
+from tests.conftest import frame_constructors, narwhals_frame_constructors
 from tests.utils import (
     Backend,
     DataFrameConstructor,
@@ -66,6 +67,10 @@ params_pl_container_dtypes = [
 ]
 
 pandas_ge_v3 = _re_version(pd.__version__) >= (3, 0, 0)
+
+with_narwhals_constructors = pytest.mark.parametrize(
+    "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
+)
 
 FrameT = TypeVar("FrameT", bound=DataFrameLike)
 
@@ -209,16 +214,19 @@ def ser(series_constructor: SeriesConstructor) -> SeriesLike:
     return series_constructor([1.0, 2.0, None])
 
 
+@with_narwhals_constructors
 def test_get_column_names(df: DataFrameLike):
     expected = ["col1", "col2", "col3"]
     assert get_column_names(df) == expected
 
 
+@with_narwhals_constructors
 def test_get_column_names_empty_frame(frame_constructor: DataFrameConstructor):
     assert get_column_names(frame_constructor({"x": []})) == ["x"]
 
 
 @pytest.mark.parametrize("data, expected", [({"x": [1, 2, 3]}, 3), ({"x": []}, 0)])
+@with_narwhals_constructors
 def test_n_rows(frame_constructor: DataFrameConstructor, data: DataLike, expected: int):
     assert n_rows(frame_constructor(data)) == expected
 
@@ -1139,20 +1147,22 @@ def test_frame_rendering(df: DataFrameLike, snapshot):
     assert create_body_component_h(gt._build_data("html")) == snapshot
 
 
-@pytest.mark.parametrize("copy", [copy_data, copy_frame])
-def test_copy_keeps_dtypes(
-    matrix_df: DataFrameLike, copy: Callable[[DataFrameLike], DataFrameLike]
-):
-    res = copy(matrix_df)
+@with_narwhals_constructors
+def test_copy_keeps_dtypes(matrix_df: DataFrameLike):
+    res = copy_data(matrix_df)
 
-    assert res is not matrix_df
     assert_frame_equal(res, matrix_df)
-    # (Including a categorical's order, and the schema's metadata)
-    if isinstance(matrix_df, pa.Table):
-        assert res.schema.equals(matrix_df.schema, check_metadata=True)
+    native_res = nw.to_native(res, pass_through=True)
+    native_df = nw.to_native(matrix_df, pass_through=True)
+    if isinstance(native_df, pa.Table):
+        # (Including a categorical's order, and the schema's metadata. A table is immutable, so
+        # the copy may be the table itself)
+        assert native_res.schema.equals(native_df.schema, check_metadata=True)
+    else:
+        assert native_res is not native_df
 
 
-def test_copy_frame_keeps_pyarrow_schema():
+def test_copy_data_keeps_pyarrow_schema():
     # A table in more than one chunk, whose schema has metadata and a column that can't be null
     schema = pa.schema(
         [
@@ -1170,21 +1180,19 @@ def test_copy_frame_keeps_pyarrow_schema():
     )
     table = pa.Table.from_batches([batch, batch])
 
-    res = copy_frame(table)
+    res = copy_data(table)
 
-    assert res is not table
     assert res.equals(table, check_metadata=True)
     assert res.schema.field("x").type.ordered
     assert not res.schema.field("x").nullable
     assert res.column("y").to_pylist() == [[1], None, [1], None]
 
 
-@pytest.mark.parametrize("copy", [copy_data, copy_frame])
-def test_copy_is_independent(df: DataFrameLike, copy: Callable[[DataFrameLike], DataFrameLike]):
+def test_copy_is_independent(df: DataFrameLike):
     # GT sets formatted cells on a copy of the body, in place for pandas and polars
     body = create_empty_frame(df)
 
-    _set_cells(copy(body), "col2", {0: "x"})
+    _set_cells(copy_data(body), "col2", {0: "x"})
 
     assert all(is_na(body, cell) for cell in _column_cells(body, "col2"))
 
@@ -1348,10 +1356,44 @@ def test_eval_transform_polars_multiple_columns_raises():
         eval_transform(df, pl.col("a", "b") > 1)
 
 
-def test_is_na_singledispatch_fallback_raises():
+def test_is_na_singledispatch_fallback():
+    # A frame type with no registration (e.g. modin) still counts pandas' NA and NaT as missing
     fallback = is_na.dispatch(object)
+    values = [None, math.nan, np.float64("nan"), pd.NA, pd.NaT, 1, "", np.array([math.nan])]
+
+    assert [fallback(object(), x) for x in values] == [True] * 5 + [False] * 3
+
+
+def test_validate_frame_singledispatch_fallback(df: DataFrameLike):
+    # A frame type with no registration (e.g. modin) is accepted as is, if Narwhals accepts it
+    assert validate_frame.dispatch(object)(df) is df
+
+
+def test_validate_frame_singledispatch_fallback_dupe_cols():
+    df = pd.DataFrame([[1, 2, 3]], columns=["x", "x", "y"])
+
+    with pytest.raises(ValueError, match="Column names must be unique"):
+        validate_frame.dispatch(object)(df)
+
+
+@pytest.mark.parametrize("generic", [copy_data, get_column_names, n_rows])
+def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
+    # (The fallbacks re-dispatch on the Narwhals-wrapped input, so this also guards against
+    # infinite recursion)
+    with pytest.raises(NotImplementedError, match="Unsupported data type"):
+        generic(object())
+
+
+def test_gt_unsupported_type_raises():
     with pytest.raises(NotImplementedError, match="Unsupported type"):
-        fallback("not_a_dataframe", None)
+        GT(object())  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("frame_constructor", narwhals_frame_constructors)
+def test_gt_narwhals_frame_raises(frame_constructor: DataFrameConstructor):
+    # Rendering a Narwhals frame isn't supported yet, so GT() must refuse it upfront
+    with pytest.raises(NotImplementedError, match="Unsupported type"):
+        GT(frame_constructor({"x": [1]}))
 
 
 def test_eval_select_singledispatch_fallback_raises():
