@@ -256,6 +256,7 @@ reference:
         - system_fonts
         - Theme
         - Theme.from_brand
+        - shared_css
         - define_units
         - nanoplot_options
 
@@ -266,6 +267,7 @@ reference:
       contents:
         - GT.opt_stylize
         - GT.opt_theme
+        - GT.opt_shared_css
         - GT.opt_footnote_marks
         - GT.opt_footnote_spec
         - GT.opt_footnote_order

@@ -274,7 +274,9 @@ def as_raw_html(
                 stacklevel=2,
             )
 
-        fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
+        # (A page that the table makes has no shared stylesheet)
+        source = self._replace(_shared_css=False) if make_page else self
+        fragment = render_gti_html(source, runtime=runtime, all_important=all_important)
         return page_html(fragment, self) if make_page else fragment
 
     built_table = self._build_data(context="html")
@@ -534,7 +536,9 @@ def save(  # pragma: no cover
 
     # Get the HTML content from the displayed output
     # Prepend utf-8 charset so the Chrome webdriver renders unicode correctly
-    html_content = "<meta charset='utf-8'>" + as_raw_html(pin_mode(self))
+    html_content = "<meta charset='utf-8'>" + as_raw_html(
+        pin_mode(self)._replace(_shared_css=False)
+    )
 
     wdriver = _get_web_driver(web_driver)
 
@@ -881,7 +885,7 @@ def gtsave(
     import nokap
 
     # Get the HTML content of the table
-    html_content = as_raw_html(pin_mode(self))
+    html_content = as_raw_html(pin_mode(self)._replace(_shared_css=False))
 
     # Use nokap.from_html() to render the table to an image or PDF
     nokap.from_html(

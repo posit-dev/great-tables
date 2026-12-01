@@ -86,6 +86,7 @@ from ._pipe import pipe
 from ._render import infer_render_env_defaults
 from ._render_checks import _render_check
 from ._rm import rm_footnotes, rm_header, rm_source_notes, rm_spanners, rm_stubhead
+from ._shared_css import opt_shared_css
 from ._source_notes import tab_source_note
 from ._spanners import (
     cols_hide,
@@ -452,6 +453,7 @@ class GT(
 
     opt_stylize = opt_stylize
     opt_theme = opt_theme
+    opt_shared_css = opt_shared_css
     opt_align_table_header = opt_align_table_header
     opt_all_caps = opt_all_caps
     opt_css = opt_css
@@ -698,7 +700,14 @@ class GT(
         # Compile the SCSS as CSS
         from ._scss import compile_scss
 
-        css = compile_scss(data=self, id=id, all_important=all_important, variables=variables)
+        # (A page that the table makes has no shared stylesheet, so the table has its own CSS)
+        shared = self._shared_css and variables and not make_page
+
+        css = compile_scss(
+            data=self, id=id, all_important=all_important, variables=variables, shared=shared
+        )
+        class_attr = ' class="gt_shared"' if shared else ""
+        style = f"<style>\n{css}\n</style>\n" if css or not shared else ""
 
         # Obtain options set for overflow and container dimensions
 
@@ -709,11 +718,8 @@ class GT(
         container_width = self._options.container_width.value
         container_height = self._options.container_height.value
 
-        finalized_table = f"""<div id="{id}" style="padding-left:{container_padding_x};padding-right:{container_padding_x};padding-top:{container_padding_y};padding-bottom:{container_padding_y};overflow-x:{container_overflow_x};overflow-y:{container_overflow_y};width:{container_width};height:{container_height};">
-<style>
-{css}
-</style>
-{html_table}
+        finalized_table = f"""<div id="{id}"{class_attr} style="padding-left:{container_padding_x};padding-right:{container_padding_x};padding-top:{container_padding_y};padding-bottom:{container_padding_y};overflow-x:{container_overflow_x};overflow-y:{container_overflow_y};width:{container_width};height:{container_height};">
+{style}{html_table}
 </div>
 """
 
