@@ -31,7 +31,6 @@ from great_tables._tbl_data import (
     _validate_selector_list,
     cast_frame_to_string,
     copy_data,
-    copy_frame,
     create_empty_frame,
     eval_aggregate,
     eval_select,
@@ -1148,12 +1147,9 @@ def test_frame_rendering(df: DataFrameLike, snapshot):
     assert create_body_component_h(gt._build_data("html")) == snapshot
 
 
-@pytest.mark.parametrize("copy", [copy_data, copy_frame])
 @with_narwhals_constructors
-def test_copy_keeps_dtypes(
-    matrix_df: DataFrameLike, copy: Callable[[DataFrameLike], DataFrameLike]
-):
-    res = copy(matrix_df)
+def test_copy_keeps_dtypes(matrix_df: DataFrameLike):
+    res = copy_data(matrix_df)
 
     assert_frame_equal(res, matrix_df)
     native_res = nw.to_native(res, pass_through=True)
@@ -1166,7 +1162,7 @@ def test_copy_keeps_dtypes(
         assert native_res is not native_df
 
 
-def test_copy_frame_keeps_pyarrow_schema():
+def test_copy_data_keeps_pyarrow_schema():
     # A table in more than one chunk, whose schema has metadata and a column that can't be null
     schema = pa.schema(
         [
@@ -1184,7 +1180,7 @@ def test_copy_frame_keeps_pyarrow_schema():
     )
     table = pa.Table.from_batches([batch, batch])
 
-    res = copy_frame(table)
+    res = copy_data(table)
 
     assert res.equals(table, check_metadata=True)
     assert res.schema.field("x").type.ordered
@@ -1192,12 +1188,11 @@ def test_copy_frame_keeps_pyarrow_schema():
     assert res.column("y").to_pylist() == [[1], None, [1], None]
 
 
-@pytest.mark.parametrize("copy", [copy_data, copy_frame])
-def test_copy_is_independent(df: DataFrameLike, copy: Callable[[DataFrameLike], DataFrameLike]):
+def test_copy_is_independent(df: DataFrameLike):
     # GT sets formatted cells on a copy of the body, in place for pandas and polars
     body = create_empty_frame(df)
 
-    _set_cells(copy(body), "col2", {0: "x"})
+    _set_cells(copy_data(body), "col2", {0: "x"})
 
     assert all(is_na(body, cell) for cell in _column_cells(body, "col2"))
 
@@ -1367,7 +1362,7 @@ def test_is_na_singledispatch_fallback_raises():
         fallback("not_a_dataframe", None)
 
 
-@pytest.mark.parametrize("generic", [copy_data, copy_frame, get_column_names, n_rows])
+@pytest.mark.parametrize("generic", [copy_data, get_column_names, n_rows])
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
     # (The fallbacks re-dispatch on the Narwhals-wrapped input, so this also guards against
     # infinite recursion)

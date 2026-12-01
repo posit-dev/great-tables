@@ -1090,17 +1090,6 @@ def _(df: PdDataFrame):
     return pd.DataFrame(pd.NA, index=df.index, columns=df.columns, dtype="string")
 
 
-@singledispatch
-def copy_frame(df: DataFrameLike) -> DataFrameLike:
-    """Return a copy of the input DataFrame"""
-    return cast("NwDataFrame", copy_frame(_to_nw(df))).to_native()
-
-
-@copy_frame.register
-def _(df: NwDataFrame) -> NwDataFrame:
-    return df.clone()
-
-
 # cast_frame_to_string ----
 
 
