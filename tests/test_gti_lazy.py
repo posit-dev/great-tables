@@ -352,10 +352,17 @@ def test_text_that_looks_like_numbers_is_aligned_by_every_row():
         (lambda t: t.tab_footnote("A note", loc.body("num", rows=pl.col("num") > 1)), "footnote"),
         (lambda t: t.tab_footnote("A note", [loc.title(), loc.stub()]), "footnote"),
         (lambda t: t.tab_style(style.fill("red"), loc.body("num", rows=[1])), "positions"),
+        (lambda t: t.tab_style(style.fill("red"), loc.body("num", rows=[True] * 8)), "a mask"),
         # A lazy table first runs the callable on 0 rows, so a fixed-length mask fails
         (
             lambda t: t.tab_style(style.fill("red"), loc.body("num", rows=lambda d: [True] * 8)),
-            "0 rows, not 8",
+            r"compute its mask from the rows it's given \(it was given 0 rows, and returned 8",
+        ),
+        (
+            lambda t: t.tab_style(
+                style.fill("red"), loc.body("num", rows=lambda d: pl.Series([True] * 8))
+            ),
+            "compute its mask from the rows it's given",
         ),
     ],
 )

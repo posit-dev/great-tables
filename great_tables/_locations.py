@@ -1227,6 +1227,9 @@ def resolve_rows_i(
     else:
         row_names = data
 
+    # (A lazy frame's table is made again for each page of its rows: see `_gti/_lazy.py`)
+    lazy = isinstance(data, GTData) and data.__dict__.get("_lazy") is not None
+
     if expr is None:
         if null_means == "everything":
             return [(name, ii) for ii, name in enumerate(row_names)]
@@ -1234,13 +1237,11 @@ def resolve_rows_i(
             return []
 
     elif isinstance(expr, list):
-        # (A lazy frame's table is made again for each page of its rows: see `_gti/_lazy.py`)
-        lazy = isinstance(data, GTData) and data.__dict__.get("_lazy") is not None
         if lazy and any(isinstance(x, int) for x in expr):
             raise ValueError(
-                "The rows of a table of a lazy frame can't be chosen by their positions (as "
-                f"{expr!r}), only by an expression (or a function of the data) or their names in "
-                "the stub."
+                "The rows of a table of a lazy frame can't be chosen by their positions or a mask "
+                f"of `True` and `False` (as {expr!r}), only by an expression (or a function of the "
+                "data) or their names in the stub."
             )
         # (A list of bools is a mask, not the positions 0 and 1)
         if any(isinstance(x, bool) for x in expr):
@@ -1297,6 +1298,12 @@ def resolve_rows_i(
         # a missing value leaves its row unselected, as polars' `filter` does
         if not all(isinstance(val, bool) or is_na(tbl_data, val) for val in mask):
             raise ValueError(_CALLABLE_ROWS_ERROR)
+        if lazy and len(mask) != len(row_names):
+            raise ValueError(
+                "On a table of a lazy frame, a function in `rows=` runs on each page of rows, so "
+                "it must compute its mask from the rows it's given (it was given "
+                f"{len(row_names)} rows, and returned {len(mask)} values)."
+            )
         return _select_rows_by_mask([val is True for val in mask], row_names)
 
     # TODO: identify filter-like selectors using some backend check
