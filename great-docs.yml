@@ -62,18 +62,19 @@ funding:
   homepage: https://posit.co
   ror: https://ror.org/03wc8by49
 
-# Live app demos (each a page of its own, which `python demos/build.py` builds into `_demos/`)
+# Live app demos (each a page of its own, which `python demos/build.py` builds into `_demos/`).
+# The blog moved to the Posit Open Source site, so `blog/` holds pages that redirect the old URLs
+# there (the `navbar:` key of `blog/index.html` adds the Blog link)
 custom_pages:
   - dir: _demos
     output: demos
+  - dir: blog
+    output: blog
 
 # Custom Sections
 sections:
   - title: Examples
     dir: examples
-    type: blog
-  - title: Blog
-    dir: blog
     type: blog
 
 # API Reference Structure
