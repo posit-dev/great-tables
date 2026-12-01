@@ -112,6 +112,20 @@ def test_resolve_rows_i_numpy_rows(rows):
     assert resolve_rows_i(["a", "x", "a", "b"], rows) == [("x", 1), ("a", 2)]
 
 
+@pytest.mark.parametrize(
+    "rows, resolved",
+    [
+        pytest.param(np.int64(1), [("x", 1)], id="numpy-int"),
+        pytest.param(np.str_("b"), [("b", 3)], id="numpy-str"),
+        pytest.param(np.True_, [("a", 0), ("x", 1), ("a", 2), ("b", 3)], id="numpy-true"),
+        pytest.param(np.False_, [], id="numpy-false"),
+    ],
+)
+def test_resolve_rows_i_numpy_scalar(rows, resolved):
+    # (e.g. `rows=df["x"].argmax()`, an `np.int64`)
+    assert resolve_rows_i(["a", "x", "a", "b"], rows) == resolved
+
+
 def test_resolve_rows_i_without_numpy(monkeypatch: pytest.MonkeyPatch):
     # NumPy is optional: `get_numpy()` is None unless something already imported it
     import narwhals.stable.v2.dependencies

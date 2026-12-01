@@ -1170,7 +1170,7 @@ _CALLABLE_ROWS_ERROR = (
 
 
 def _numpy_to_python(value: Any) -> Any:
-    """Convert a NumPy array, or the NumPy scalars in a list, to Python values."""
+    """Convert a NumPy array, scalar, or the NumPy scalars of a list, to Python values."""
     from narwhals.stable.v2.dependencies import get_numpy
 
     numpy = get_numpy()  # None unless the user already imported NumPy
@@ -1178,6 +1178,8 @@ def _numpy_to_python(value: Any) -> Any:
         return value
     if isinstance(value, numpy.ndarray):
         return value.tolist()
+    if isinstance(value, numpy.generic):
+        return value.item()
     if isinstance(value, list):
         return [x.item() if isinstance(x, numpy.generic) else x for x in value]
     return value
