@@ -5,12 +5,12 @@ html-table-processing: none
 guide-section: Formatting Data
 ---
 
-The [Formatting Values](./08-formatting-values.qmd) page introduced the basics of
-`~~GT.fmt_number()`, `~~GT.fmt_currency()`, `~~GT.fmt_date()`, and `~~GT.fmt_time()`. But **Great
-Tables** has a much larger formatting toolkit. This page covers additional formatters that handle
-percentages, fractions, byte sizes, date-times, durations, scientific units, chemical formulas,
-icons, flags, images, boolean values, Markdown, and more. Each formatter transforms raw cell data
-into presentation-ready content.
+The [Formatting Values](./08-formatting-values.qmd) page covered numbers, percentages and
+currencies, and [Formatting Dates and Times](./09-formatting-dates-and-times.qmd) covered dates,
+times and durations. But **Great Tables** has a much larger formatting toolkit. This page covers
+the specialized formatters that handle fractions, byte sizes, engineering notation, SI prefixes,
+scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each
+formatter transforms raw cell data into presentation-ready content.
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -19,35 +19,10 @@ into presentation-ready content.
 
 When choosing a formatter, start with the semantic meaning of your data. If a column represents a
 file size, reach for `~~GT.fmt_bytes()` rather than `~~GT.fmt_number()` with manual suffix logic. If
-a column holds time durations, use `~~GT.fmt_duration()` instead of formatting seconds by hand.
+a column holds time durations, use `~~GT.fmt_duration()` (on the [previous
+page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
 Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and
 scaling) automatically, so you get correct results without writing extra logic.
-
-## Percentage Formatting
-
-The `~~GT.fmt_percent()` method formats numeric values as percentages. By default, it assumes the
-input values are proportions (e.g., `0.25` becomes `"25.00%"`). If your values are already in
-percent form, set `scale_values=False`.
-
-```{python}
-import polars as pl
-from great_tables import GT
-
-pct_df = pl.DataFrame({
-    "metric": ["Conversion rate", "Bounce rate", "Click-through"],
-    "proportion": [0.034, 0.621, 0.158],
-    "already_pct": [3.4, 62.1, 15.8],
-})
-
-(
-    GT(pct_df, rowname_col="metric")
-    .fmt_percent(columns="proportion", decimals=1)
-    .fmt_percent(columns="already_pct", decimals=1, scale_values=False)
-)
-```
-
-Both columns display correctly as percentages, but the `proportion` column needed scaling (the
-default behavior) while `already_pct` did not.
 
 ## Fraction Formatting
 
@@ -55,6 +30,9 @@ The `~~GT.fmt_fraction()` method shows decimal values as mixed fractions. This s
 are conventionally given as fractions, like recipe amounts or measurements in inches.
 
 ```{python}
+import polars as pl
+from great_tables import GT
+
 fraction_df = pl.DataFrame({
     "ingredient": ["Flour", "Sugar", "Butter", "Vanilla"],
     "cups": [2.25, 0.75, 0.5, 0.0625],
@@ -105,76 +83,6 @@ cloud storage quotas, and network transfer speeds all use powers of 1000). Use b
 MiB, GiB) for memory and technical contexts where powers of 1024 are precise, such as RAM capacity,
 cache sizes, and buffer allocations. Picking the right standard avoids confusing your readers with
 numbers that don't match what they see elsewhere.
-
-## Date-Time Formatting
-
-The `~~GT.fmt_date()` and `~~GT.fmt_time()` methods covered earlier each handle half of a
-timestamp. For values holding both a date and a time, `~~GT.fmt_datetime()` takes a `date_style=`
-and a `time_style=` together and joins the two parts with `sep=`.
-
-```{python}
-from datetime import datetime
-
-datetime_df = pl.DataFrame({
-    "event": ["Doors open", "Keynote", "Reception"],
-    "starts": [
-        datetime(2024, 9, 16, 8, 30),
-        datetime(2024, 9, 16, 9, 15),
-        datetime(2024, 9, 17, 18, 0),
-    ],
-})
-
-(
-    GT(datetime_df, rowname_col="event")
-    .fmt_datetime(columns="starts", date_style="wd_m_day_year", time_style="h_m_p")
-)
-```
-
-The style keywords are the same ones used by `~~GT.fmt_date()` and `~~GT.fmt_time()`, so a table
-that mixes date, time, and date-time columns can present them consistently.
-
-## Duration Formatting
-
-The `~~GT.fmt_duration()` method formats numeric values (or `timedelta` objects) as styled time
-duration strings. You specify the input unit and the method handles the conversion and display.
-
-```{python}
-duration_df = pl.DataFrame({
-    "event": ["Sprint", "Marathon", "Triathlon", "Ultra"],
-    "seconds": [58, 7_380, 21_900, 187_265],
-})
-
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds")
-)
-```
-
-The `duration_style=` argument controls the output format. The available styles are:
-
-- `"narrow"` (the default): compact format like `"2d 3h 15m"`
-- `"wide"`: spelled out like `"2 days 3 hours 15 minutes"`
-- `"colon-sep"`: clock format like `"2/03:15:00"`
-- `"iso"`: ISO 8601 format like `"P2DT3H15M"`
-
-```{python}
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds", duration_style="wide")
-)
-```
-
-You can limit the number of output units with `max_output_units=` to keep the display concise.
-
-```{python}
-(
-    GT(duration_df, rowname_col="event")
-    .fmt_duration(columns="seconds", input_units="seconds", max_output_units=2)
-)
-```
-
-Limiting the output to two units (e.g., `"2d 4h"` instead of `"2d 4h 1m 5s"`) keeps the display
-compact when exact precision is not required.
 
 ## Engineering Notation
 
@@ -509,7 +417,7 @@ methods do not cover. Your function can return plain text or HTML strings for ri
 can express in Python (lookups, conditional logic, external API calls) can become a cell formatter.
 If you find yourself writing the same custom formatter repeatedly, consider wrapping it in a
 reusable function and sharing it across tables. This is exactly the pattern described in the
-[Extending Great Tables](./23-extensions.qmd) page.
+[Extending Great Tables](./24-extensions.qmd) page.
 
 The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation
 needs. From scientific notation to country flags, from boolean indicators to custom functions, you

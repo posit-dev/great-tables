@@ -245,7 +245,7 @@ gt_weather.tab_style(
 )
 ```
 
-See [Column Selection](./19-column-selection.qmd) for details on selecting columns.
+See [Column Selection](./20-column-selection.qmd) for details on selecting columns.
 
 ### Using a Function
 
@@ -462,10 +462,10 @@ you are highlighting outliers, applying conditional formatting, or using column-
 tools let you communicate data insights through visual cues that complement the numeric values
 themselves.
 
-The next page, [Styling the Whole Table](./13-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
 on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
 their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./14-colorizing-with-data.qmd).
+[Colorizing with Data](./15-colorizing-with-data.qmd).
 
 For further reference, consult the API documentation:
 

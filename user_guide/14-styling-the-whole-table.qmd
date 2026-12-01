@@ -5,7 +5,7 @@ html-table-processing: none
 guide-section: Styling and Presentation
 ---
 
-In [Styling the Table Body](./12-styling-the-table-body.qmd), we discussed styling table data with
+In [Styling the Table Body](./13-styling-the-table-body.qmd), we discussed styling table data with
 `~~GT.tab_style()`. In this article we'll cover how the same method can be used to style many other
 parts of the table, like the header, specific spanner labels, the footer, and more. By targeting
 different location specifiers, you can apply fill colors, borders, and text styles to virtually any
@@ -24,7 +24,7 @@ styling works well alongside the cell-level techniques covered on the previous p
 ## All Locations Example
 
 Below is a comprehensive example that shows most of the `loc` specifiers being used (the
-[Location Selection](./21-location-selection.qmd) page lists them all). Each table
+[Location Selection](./22-location-selection.qmd) page lists them all). Each table
 part receives a distinct background color so you can see exactly which region each specifier
 targets.
 
@@ -99,7 +99,7 @@ visual separation without overwhelming the content).
 ## Body
 
 The table body is styled using `loc.body()`, which targets all data cells at once, leaving headers,
-stubs, and footers unchanged. [Styling the Table Body](./12-styling-the-table-body.qmd) covers it in
+stubs, and footers unchanged. [Styling the Table Body](./13-styling-the-table-body.qmd) covers it in
 depth: targeting columns and rows, taking style values from columns, and styling cells by their
 values with `~~GT.tab_style_body()`.
 
@@ -212,7 +212,7 @@ With `~~GT.tab_style()` and the full set of `loc` specifiers, you can style ever
 **Great Tables** output. This gives you the ability to draw attention to specific structural
 elements, and ensure your table communicates effectively at every level.
 
-The next page, [Colorizing with Data](./14-colorizing-with-data.qmd), colors body cells by their
+The next page, [Colorizing with Data](./15-colorizing-with-data.qmd), colors body cells by their
 values. To set a look for whole table parts instead (every column label, or every line between body
-rows), use the options on [Table Options](./15-table-options.qmd). For a look you can reuse across
-tables, and one that follows light and dark pages, see [Themes](./16-themes.qmd).
+rows), use the options on [Table Options](./16-table-options.qmd). For a look you can reuse across
+tables, and one that follows light and dark pages, see [Themes](./17-themes.qmd).
