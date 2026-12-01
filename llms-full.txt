@@ -12066,7 +12066,7 @@ have vertical lines. In addition to choosing a `style` preset, there are six `co
 that each use a range of five color tints. Each of the color tints have been fine-tuned to
 maximize the contrast between text and its background. There are 36 combinations of `style` and
 `color` to choose from. For examples of each style, see the
-[*Premade Themes*](../user-guide/premade-themes.qmd) page of the **User Guide**.
+[*Themes*](../user-guide/themes.qmd) page of the **User Guide**.
 :::
 
 ## Parameters {.doc-parameters}
@@ -22438,6 +22438,11 @@ you are highlighting outliers, applying conditional formatting, or using column-
 tools let you communicate data insights through visual cues that complement the numeric values
 themselves.
 
+The next page, [Styling the Whole Table](./13-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
+their values, with a palette or a gradient rather than one style per condition, see
+[Colorizing with Data](./14-colorizing-with-data.qmd).
+
 For further reference, consult the API documentation:
 
 * API Docs:
@@ -22539,14 +22544,10 @@ visual separation without overwhelming the content).
 
 ## Body
 
-The table body is styled using `loc.body()`, which targets all data cells at once.
-
-```{python}
-gt_tbl.tab_style(style.fill("yellow"), loc.body())
-```
-
-The yellow fill is applied to every data cell in the table body, leaving headers, stubs, and footers
-unchanged.
+The table body is styled using `loc.body()`, which targets all data cells at once, leaving headers,
+stubs, and footers unchanged. [Styling the Table Body](./12-styling-the-table-body.qmd) covers it in
+depth: targeting columns and rows, taking style values from columns, and styling cells by their
+values with `~~GT.tab_style_body()`.
 
 ## Column Labels
 
@@ -22651,8 +22652,13 @@ summary stub area independently.
 ```
 
 With `~~GT.tab_style()` and the full set of `loc` specifiers, you can style every part of a
-**Great Tables** output. This gives you the ability to create cohesive visual themes, draw attention
-to specific structural elements, and ensure your table communicates effectively at every level.
+**Great Tables** output. This gives you the ability to draw attention to specific structural
+elements, and ensure your table communicates effectively at every level.
+
+The next page, [Colorizing with Data](./14-colorizing-with-data.qmd), colors body cells by their
+values. To set a look for whole table parts instead (every column label, or every line between body
+rows), use the options on [Table Options](./15-table-options.qmd). For a look you can reuse across
+tables, and one that follows light and dark pages, see [Themes](./16-themes.qmd).
 
 
 ### Colorizing with Data
@@ -23152,14 +23158,22 @@ Because this is a table for presentation, we can't neglect using `~~GT.tab_heade
 *subtitle* can provide just enough information to guide the reader through your table
 visualization.
 
+Not every value-driven style needs a color scale. To give one style to the cells that meet a
+condition (values above a threshold, or text that matches a pattern), use `~~GT.tab_style_body()`,
+covered in [Styling the Table Body](./12-styling-the-table-body.qmd). The fills from
+`~~GT.data_color()` are written as computed, so they keep their colors on dark pages
+([Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
+[Table Options](./15-table-options.qmd), turns from cells to the look of whole table parts.
 
-### Table Theme Options
 
-When you need to apply broad visual changes across an entire table, `~~GT.tab_options()` is the
-right tool. Rather than styling individual cells or specific locations, this method lets you set
-colors, fonts, borders, and spacing for entire table parts in a single call. This page explains the
-structure of option names, demonstrates how to style different parts, and shows how to build a
-complete table theme.
+### Table Options
+
+When you need to change how a whole part of the table looks (all of the column labels, the heading,
+the lines between body rows), `~~GT.tab_options()` is the right tool. Rather than styling individual
+cells or specific locations, this method lets you set colors, fonts, borders, and spacing for entire
+table parts in a single call. This page explains the structure of option names, demonstrates how to
+style different parts, and covers the `opt_*()` methods, which are shortcuts for common sets of
+options.
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -23169,21 +23183,11 @@ complete table theme.
 A useful way to think about the relationship between `~~GT.tab_options()` and `~~GT.tab_style()`:
 use `tab_options()` when you want to set broad defaults for entire table parts (e.g., "all column
 labels should have this background color"). Use `tab_style()` when you need to target specific
-cells, columns, or rows. The two work together naturally: `tab_options()` sets the base theme, and
-`tab_style()` applies targeted overrides on top of it.
-
-Great Tables exposes options to customize the appearance of tables via two methods:
-
-* `~~GT.tab_style()`: targeted styles (e.g., color a specific cell of data, or a specific group
-label).
-* `~~GT.tab_options()`: broad styles (e.g., color the header and source notes).
-
-Both methods target parts of the table, as shown in the diagram below.
+cells, columns, or rows. The two work together naturally: `tab_options()` sets the base look, and
+`tab_style()` applies targeted overrides on top of it. Both methods target parts of the table, as
+shown in the diagram below.
 
 ![A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.](../assets/gt_parts_of_a_table.svg)
-
-This page covers how to style and theme your table using `~~GT.tab_options()`, which is meant to
-quickly set a broad range of styles.
 
 We'll use the basic GT object below for most examples, since it marks some of the table parts.
 
@@ -23345,189 +23349,11 @@ The orange background applies everywhere except the heading, which overrides it 
 layered approach means you can set sensible table-wide defaults and then customize individual parts
 as needed.
 
-If you find yourself applying the same `~~GT.tab_options()` settings across multiple tables,
-consider wrapping them in a function. This ensures visual consistency and lets you update the theme
-in one place. The next page on [Premade Themes](./16-premade-themes.qmd) shows exactly how this
-works with the `opt_*()` convenience methods, which are essentially pre-built theme functions that
-are included in **Great Tables**.
+## `opt_*()` Shortcuts
 
-## A Basic Theme
-
-Based on the sections above, we can design an overall theme for a table.
-
-This requires setting a decent number of options, but it makes a big difference when presenting a
-table! Below is a table with a simple, blue theme. (The code is hidden by default, but can be
-expanded to see all the options set.)
-
-```{python}
-#| code-fold: true
-(
-    GT(data.pl.exibble, rowname_col="row", groupname_col="group")
-    .tab_header("THE HEADING", "(a subtitle)")
-    .tab_stubhead("THE STUBHEAD")
-    .tab_source_note("THE SOURCE NOTE")
-    .tab_options(
-        # table ----
-        table_border_top_color="#004D80",
-        table_border_bottom_color="#004D80",
-
-        # heading ----
-        heading_border_bottom_color="#0076BA",
-
-        # column labels ----
-        column_labels_border_top_color="#0076BA",
-        column_labels_border_bottom_color="#0076BA",
-        column_labels_background_color="#FFFFFF",
-
-        # row group ----
-        row_group_border_top_color="#0076BA",
-        row_group_border_bottom_color="#0076BA",
-
-        # stub ----
-        stub_background_color="#0076BA",
-        stub_border_style="solid",
-        stub_border_color="#0076BA",
-
-        # table body ----
-        table_body_border_top_color="#0076BA",
-        table_body_border_bottom_color="#0076BA",
-        table_body_hlines_style="none",
-        table_body_vlines_style="none",
-    )
-)
-```
-
-With `~~GT.tab_options()`, you can define the visual identity of your tables at a broad level. The
-structured naming convention makes it straightforward to find and set the options you need, and by
-combining multiple options together, you can build reusable themes that give all your tables a
-consistent, polished appearance.
-
-When the option you need doesn't exist, `~~GT.opt_css()` lets you add your own CSS rules to the
-table. Give the table an ID with `~~GT.with_id()` (or `GT(id=...)`) so that the rules can be scoped
-to it without affecting other tables on the page.
-
-To give a table a reusable theme, with colors that follow light and dark pages, see [Themes and Dark Mode](./17-themes-and-dark-mode.qmd).
-
-
-### Premade Themes
-
-Building a complete table theme from scratch with `~~GT.tab_options()` requires setting many
-individual options. For common styling needs, **Great Tables** offers a collection of `opt_*()`
-convenience methods that bundle these options into simple, one-line calls. This page demonstrates
-how to use premade themes and the various convenience methods available for quick table
-customization.
-
-```{=html}
-<script src="../assets/tabblen.js" defer></script>
-<gt-tabblen float="right" mood="grin" arms="point rest" cells='[[{"text": "open", "fill": "#0076BA", "color": "#fff"}, {"text": "high", "fill": "#0076BA", "color": "#fff"}, {"text": "low", "fill": "#0076BA", "color": "#fff"}, {"text": "close", "fill": "#0076BA", "color": "#fff"}], ["2077", "2077", "2062", "2063"], [{"text": "2061", "fill": "#0076BA2e"}, {"text": "2063", "fill": "#0076BA2e"}, {"text": "2044", "fill": "#0076BA2e"}, {"text": "2044", "fill": "#0076BA2e"}]]' cell-trick="stylize" intro='[["say", "Six premade themes, one line each!"], ["mood", "wink"], ["wait", 500], ["mood", "grin"]]'></gt-tabblen>
-```
-
-Premade themes are ideal for getting a polished look quickly, especially during exploratory work or
-when building dashboards where visual consistency matters more than pixel-perfect custom styling.
-For publication or brand-specific tables, you may want to start with a premade theme and then
-customize it further with `~~GT.tab_options()` to match your exact requirements.
-
-Great Tables provides convenience methods starting with `opt_` (e.g., `~~GT.opt_row_striping()`), as
-a shortcut for various styles that can be set via `~~GT.tab_options()`.
-
-There are two important kinds of `opt_*()` methods:
-
-* `~~GT.opt_stylize()`: allows setting one of six premade table themes.
-* The remaining `opt_*()` methods: shortcuts for common uses of `~~GT.tab_options()`.
-
-We'll use the basic GT object below for most examples, since it marks some of the table parts.
-
-```{python}
-from great_tables import GT, data, md
-
-lil_exibble = data.pl.exibble.head(5).select("num", "char", "currency", "row", "group")
-
-gt_ex = (
-    GT(lil_exibble, rowname_col="row", groupname_col="group")
-    .tab_header(
-        title=md("Data listing from exibble"),
-        subtitle=md("This is a **Great Tables** dataset."),
-    )
-    .tab_stubhead(label="row")
-    .fmt_number(columns="num")
-    .fmt_currency(columns="currency")
-    .tab_source_note(source_note="This is only a portion of the dataset.")
-    .opt_vertical_padding(scale=0.5)
-)
-
-gt_ex
-```
-
-## `opt_stylize()`: Premade Themes
-
-Below are the first two premade styles. The first uses `color="blue"`, and the second uses
-`color="red"`.
-
-:::::: {.grid}
-:::{.g-col-lg-6 .g-col-12}
-
-```{python}
-gt_ex.opt_stylize(style=1, color="blue")
-```
-
-:::
-:::{.g-col-lg-6 .g-col-12}
-```{python}
-gt_ex.opt_stylize(style=2, color="red")
-```
-:::
-::::::
-
-Notice that the first table (blue) emphasizes the row labels with a solid background color. The
-second table (red) emphasizes the column labels, and uses solid lines to separate the body cell
-values. There are six colors to choose from: `"blue"` (the default), `"cyan"`, `"pink"`, `"green"`,
-`"red"`, and `"gray"`.
-
-There are six styles available, each emphasizing different table parts. The `style=` values are
-numbered from `1` to `6`:
-
-```{=html}
-<style>
-.shrink-example table {
-    zoom: 60%;
-}
-</style>
-```
-
-```{python}
-#| echo: false
-#| output: asis
-
-print(":::{.grid}")
-
-for ii in range(1, 7):
-
-    gt_html = gt_ex.opt_stylize(style=ii).as_raw_html()
-
-    print(
-        ":::{.g-col-lg-4 .g-col-12 .shrink-example}",
-        f"<div style='text-align:center;'>{ii}</div>",
-        gt_html,
-        ":::",
-        sep="\n\n"
-    )
-
-print(":::")
-```
-
-When choosing a style, consider your audience and context. Styles 2, 4, and 5 draw vertical lines
-between the columns and an outline around the table, giving a gridded look, while styles 1, 3, and 6
-leave those out for a more open layout (style 3 separates its rows with dashed lines). Every style
-but the first puts a solid fill behind the column labels, and the stub is filled with the theme
-color in styles 1 and 6, with gray in styles 3, 4, and 5, and not at all in style 2. Heavier styling
-works well for standalone presentations, while lighter styling is better suited for tables embedded
-in text-heavy reports where the table should complement rather than dominate the page. By default,
-each style also stripes the body rows (turn this off with `add_row_striping=False`).
-
-## `opt_*()` Convenience Methods
-
-This section shows the different `opt_*()` methods available. They serve as convenience methods for
-common `~~GT.tab_options()` tasks.
+Some looks take several options at once. The `opt_*()` methods set those options for you from a
+single call, so you don't need to remember the option names. Each one is a shortcut for
+`~~GT.tab_options()`, and what it sets can still be changed with `tab_options()` directly.
 
 ### Align the Table Header
 
@@ -23589,27 +23415,308 @@ The `font=` argument takes one or more font names (or a Google Font via `google_
 `stack=` takes the name of one of fifteen themed font stacks, like `"humanist"` or
 `"monospace-code"`, that have been tested to work across a wide range of systems.
 
-The `opt_*()` methods give you quick access to common styling patterns without needing to remember
-the specific `~~GT.tab_options()` argument names. For full control, you can always drop down to
-`~~GT.tab_options()` directly, but these convenience methods cover the most frequent customization
-needs in just a single method call.
+## Going Further
 
-For a theme you write yourself, and for tables that follow light and dark pages, see [Themes and Dark Mode](./17-themes-and-dark-mode.qmd).
+With `~~GT.tab_options()` and the `opt_*()` methods, you can define the visual identity of a table
+at a broad level. The structured naming convention makes it straightforward to find and set the
+options you need.
+
+When the option you need doesn't exist, `~~GT.opt_css()` lets you add your own CSS rules to the
+table. Give the table an ID with `~~GT.with_id()` (or `GT(id=...)`) so that the rules can be scoped
+to it without affecting other tables on the page.
+
+Options set this way belong to one table. To give many tables the same look, put the options in a
+`Theme` and apply it with `~~GT.opt_theme()`, or start from one of the premade looks of
+`~~GT.opt_stylize()`. The next page, [Themes](./16-themes.qmd), covers both.
 
 
-### Themes and Dark Mode
+### Themes
 
-A table follows the light or dark look of the page it is shown in, with no code from you. When you
-want to change more than that, a `Theme` is a reusable set of colors, fonts, and `~~GT.tab_options()`
-values that you apply to one table with `~~GT.opt_theme()`. This page covers the automatic light and
-dark behavior, how to write a theme, which value wins when several apply, the CSS variables that make
-this work in HTML, and how to build a theme from a [brand.yml](https://posit-dev.github.io/brand-yml/)
-file.
+A theme sets the look of a whole table in one call. **Great Tables** has two kinds: the premade
+themes of `~~GT.opt_stylize()`, which give a table a colorful look in a single line, and the themes
+you write yourself with `Theme`, a reusable set of colors, fonts, and `~~GT.tab_options()` values
+that you apply with `~~GT.opt_theme()`. This page covers both, how to give a theme colors for dark
+mode, how to build one from a [brand.yml](https://posit-dev.github.io/brand-yml/) file, and which
+value wins when a theme and other options set the same thing.
+
+```{=html}
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="grin" arms="point rest" cells='[[{"text": "open", "fill": "#0076BA", "color": "#fff"}, {"text": "high", "fill": "#0076BA", "color": "#fff"}, {"text": "low", "fill": "#0076BA", "color": "#fff"}, {"text": "close", "fill": "#0076BA", "color": "#fff"}], ["2077", "2077", "2062", "2063"], [{"text": "2061", "fill": "#0076BA2e"}, {"text": "2063", "fill": "#0076BA2e"}, {"text": "2044", "fill": "#0076BA2e"}, {"text": "2044", "fill": "#0076BA2e"}]]' cell-trick="stylize" intro='[["say", "Six premade themes, one line each!"], ["mood", "wink"], ["wait", 500], ["mood", "grin"]]'></gt-tabblen>
+```
+
+Premade themes are ideal for getting a polished look quickly, especially during exploratory work or
+when building dashboards where visual consistency matters more than pixel-perfect custom styling.
+For publication or brand-specific tables, or tables that should look right on both light and dark
+pages, write a `Theme` of your own.
+
+We'll use the basic GT object below for the examples on this page.
+
+```{python}
+from great_tables import GT, Theme, data, md
+
+lil_exibble = data.pl.exibble.head(5).select("num", "char", "currency", "row", "group")
+
+gt_ex = (
+    GT(lil_exibble, rowname_col="row", groupname_col="group")
+    .tab_header(
+        title=md("Data listing from exibble"),
+        subtitle=md("This is a **Great Tables** dataset."),
+    )
+    .tab_stubhead(label="row")
+    .fmt_number(columns="num")
+    .fmt_currency(columns="currency")
+    .tab_source_note(source_note="This is only a portion of the dataset.")
+)
+
+gt_ex
+```
+
+## Premade Themes with `opt_stylize()`
+
+Below are the first two premade styles. The first uses `color="blue"`, and the second uses
+`color="red"`.
+
+:::::: {.grid}
+:::{.g-col-lg-6 .g-col-12}
+
+```{python}
+gt_ex.opt_stylize(style=1, color="blue")
+```
+
+:::
+:::{.g-col-lg-6 .g-col-12}
+```{python}
+gt_ex.opt_stylize(style=2, color="red")
+```
+:::
+::::::
+
+Notice that the first table (blue) emphasizes the row labels with a solid background color. The
+second table (red) emphasizes the column labels, and uses solid lines to separate the body cell
+values. There are six colors to choose from: `"blue"` (the default), `"cyan"`, `"pink"`, `"green"`,
+`"red"`, and `"gray"`.
+
+There are six styles available, each emphasizing different table parts. The `style=` values are
+numbered from `1` to `6`:
+
+```{=html}
+<style>
+.shrink-example table {
+    zoom: 60%;
+}
+</style>
+```
+
+```{python}
+#| echo: false
+#| output: asis
+
+print(":::{.grid}")
+
+for ii in range(1, 7):
+
+    gt_html = gt_ex.opt_vertical_padding(scale=0.5).opt_stylize(style=ii).as_raw_html()
+
+    print(
+        ":::{.g-col-lg-4 .g-col-12 .shrink-example}",
+        f"<div style='text-align:center;'>{ii}</div>",
+        gt_html,
+        ":::",
+        sep="\n\n"
+    )
+
+print(":::")
+```
+
+When choosing a style, consider your audience and context. Styles 2, 4, and 5 draw vertical lines
+between the columns and an outline around the table, giving a gridded look, while styles 1, 3, and 6
+leave those out for a more open layout (style 3 separates its rows with dashed lines). Every style
+but the first puts a solid fill behind the column labels, and the stub is filled with the theme
+color in styles 1 and 6, with gray in styles 3, 4, and 5, and not at all in style 2. Heavier styling
+works well for standalone presentations, while lighter styling is better suited for tables embedded
+in text-heavy reports where the table should complement rather than dominate the page. By default,
+each style also stripes the body rows (turn this off with `add_row_striping=False`).
+
+`~~GT.opt_stylize()` sets its colors with `~~GT.tab_options()`, so a stylized table has the same
+colors on light and dark pages: it stays light where a default table would turn dark. You can still
+adjust any part of the look with `tab_options()` or the `opt_*()` shortcuts afterward.
+
+## Writing a Theme
+
+A `Theme` holds values for a few tokens, plus any option that `~~GT.tab_options()` accepts. Give only
+what you want to change. Everything else keeps its built-in value.
+
+| Argument        | CSS variable               | What it sets                                                                  |
+| --------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| `background`    | `--gt-color-background`    | The table background. Sections without a color of their own use it.           |
+| `foreground`    | `--gt-color-foreground`    | The text color on that background.                                            |
+| `border`        | `--gt-color-border`        | The lines and borders that are light gray (`#D3D3D3`) by default.             |
+| `border_strong` | `--gt-color-border-strong` | The top and bottom table borders.                                             |
+| `stripe`        | `--gt-color-stripe`        | The background of striped rows.                                               |
+| `accent`        | `--gt-color-accent`        | For your own CSS. Interactive tables' controls get it as `--gt-i-accent`.     |
+| `font`          | `--gt-font-family`         | The font, one name or a list. It goes ahead of the default font stack.        |
+| `font_size`     | `--gt-font-size`           | The base font size, as a CSS length or a number of pixels.                    |
+
+Any other argument is the name of a `~~GT.tab_options()` option, checked the same way. An unknown
+name raises an error.
+
+A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table
+picks the light or the dark one for that background, as it does for
+`~~GT.tab_options(table_background_color=...)`.
+
+```{python}
+compact = Theme(
+    border="#9AA5B1",
+    font="Georgia",
+    data_row_padding="3px",
+    column_labels_font_weight="bold",
+)
+
+gt_ex.opt_theme(compact)
+```
+
+There are no tokens for spacing, since the default padding differs by table part. Set the padding
+options (`data_row_padding`, `column_labels_padding`, and so on) in the theme instead.
+
+A theme is a value like any other, so you can define it once (in a module of your project, say) and
+apply it to every table that should share the look. A table has one theme at a time: a second
+`~~GT.opt_theme()` call with a theme replaces the first. `opt_theme(False)` removes the theme, and
+leaves any `mode=` as it is.
+
+### Colors for Dark Mode
+
+A table turns dark when the page around it is dark (the next page,
+[Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
+with `opt_theme(mode=)`). A theme's light color tokens are not used in dark mode: a theme with no
+colors for dark mode still goes dark, with the built-in dark colors.
+
+`dark=` takes a second `Theme` with the values to use in dark mode. It can hold the five color tokens
+(`background`, `foreground`, `border`, `border_strong`, `stripe`) and color options that are written
+to the table's stylesheet, such as `table_body_hlines_color`. Anything else (a padding or a font, for
+example) raises an error, because it cannot vary by mode in CSS. A `dark` theme cannot have its own `dark=`.
+
+```{python}
+navy = Theme(
+    border="#9AA5B1",
+    font="Georgia",
+    dark=Theme(background="#101418", border="#2A3038"),
+)
+
+gt_ex.opt_theme(navy)
+```
+
+A theme that sets a background option (such as `heading_background_color`) keeps the table light on
+dark pages, unless its `dark=` gives that option a value of its own. Then the table has a color for
+each mode, and it follows the page.
+
+## Themes from brand.yml
+
+If your organization describes its colors and fonts in a brand.yml file, `Theme.from_brand()` turns
+it into a `Theme`. This needs the [brand_yml](https://pypi.org/project/brand-yml/) package, which is
+installed with `pip install great_tables[brand]`. Without it, `Theme.from_brand()` raises an
+`ImportError` that names the extra.
+
+Take this `_brand.yml`.
+
+```yaml
+color:
+  palette:
+    navy: "#001F3F"
+  background: "#FDF6E3"
+  foreground: "#073642"
+  primary: navy
+typography:
+  fonts:
+    - family: Inter
+      source: system
+  base:
+    family: Inter
+    size: 14px
+```
+
+Pass its path to `Theme.from_brand()` and apply the result like any other theme.
+
+```python
+from great_tables import GT, Theme, data
+
+theme = Theme.from_brand("_brand.yml")
+
+GT(data.pl.exibble).opt_theme(theme)
+```
+
+These fields are used:
+
+| brand.yml field          | `Theme` argument |
+| ------------------------ | ---------------- |
+| `color.background`       | `background`     |
+| `color.foreground`       | `foreground`     |
+| `color.primary`          | `accent`         |
+| `typography.base.family` | `font`           |
+| `typography.base.size`   | `font_size`      |
+
+A color that names an entry of `color.palette` becomes that entry's color. A field the file does not
+have is left out of the theme. The `border`, `border_strong`, and `stripe` tokens are not taken from
+the brand, so they keep their built-in values. Font files and Google Font imports are not loaded; only
+the family name is used.
+
+A brand.yml file has one set of colors. For dark mode, pass a second file with `dark=`. Only its
+`background` and `foreground` are used, as the colors of the theme's `dark=`.
+
+```python
+theme = Theme.from_brand("_brand.yml", dark="_brand-dark.yml")
+```
+
+Each argument can also be a `brand_yml.Brand` object. With no argument, `Theme.from_brand()` leaves
+the search for a file to `brand_yml`. In `brand_yml` 0.2.0 that needs the `BRAND_YML_PATH`
+environment variable to be set, so pass a path when you can.
+
+## What Wins
+
+When several things set the same option, the first of these that exists is used:
+
+1. A value set with `~~GT.tab_options()` or an `opt_*()` method (`~~GT.opt_stylize()` included). It
+   applies in both modes (a border color is blended in dark mode, as described in
+   [Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
+2. In dark mode, the option in the theme's `dark=`.
+3. The option in the theme.
+4. In dark mode, for an option fed by a color token: the token in the theme's `dark=`, then the
+   built-in dark token.
+5. The token in the theme.
+6. The built-in value.
+
+Setting an option to its default value with `~~GT.tab_options()` still counts as setting it.
+
+Values from `~~GT.tab_options()` and the `opt_*()` methods are absolute. They are not scaled from the
+theme. `~~GT.opt_vertical_padding()`, `~~GT.opt_horizontal_padding()`, and `~~GT.opt_table_font()`
+with `add=True` compute from the built-in values, and what they compute then replaces the theme's
+value. Below, the theme asks for `3px` of padding, and the `scale=2` in `opt_vertical_padding()`
+doubles the built-in `8px`, so the rows get `16px`.
+
+```{python}
+gt_ex.opt_theme(Theme(data_row_padding="3px")).opt_vertical_padding(scale=2)
+```
+
+The order of the calls does not matter. A theme is stored apart from the table's options, so
+`~~GT.opt_theme()` before or after `~~GT.tab_options()` gives the same table.
+
+A theme gives your tables a consistent look wherever they are shown. The next page,
+[Dark Mode and Web Pages](./17-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
+pages, how a web page can restyle its tables with CSS variables, and the outputs that have only one
+mode.
+
+
+### Dark Mode and Web Pages
+
+A table follows the light or dark look of the page it is shown in, with no code from you. This page
+covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
+mode, the CSS variables that let a web page restyle the tables on it, and the outputs and pages where
+a table can't follow the page. To write a theme of your own, with colors for dark mode, see
+[Themes](./16-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
 ```{python}
-from great_tables import GT, Theme, data
+from great_tables import GT, data
 
 small = data.pl.exibble.select("num", "char", "currency", "row")
 
@@ -23655,68 +23762,13 @@ gt_small.opt_theme(mode="light")
 Use `mode="dark"` for a table on a page that is always dark but doesn't say so, and `mode="light"`
 for a table that should stay light on a dark page.
 
+## How Colors Go Dark
+
 A table with a background color set through `~~GT.tab_options()` or `~~GT.opt_stylize()` stays light
 in `"auto"` mode. Those colors were picked for a light table, and they apply in both modes, so
 switching would give pale stripes on a dark table. `mode="dark"` still forces dark. The same goes for
 a background option set in a `Theme`, unless the theme's `dark=` gives that option a value of its own:
 then the table has a color for each mode, and it follows the page.
-
-## Writing a Theme
-
-A `Theme` holds values for a few tokens, plus any option that `~~GT.tab_options()` accepts. Give only
-what you want to change. Everything else keeps its built-in value.
-
-| Argument        | CSS variable               | What it sets                                                                  |
-| --------------- | -------------------------- | ----------------------------------------------------------------------------- |
-| `background`    | `--gt-color-background`    | The table background. Sections without a color of their own use it.           |
-| `foreground`    | `--gt-color-foreground`    | The text color on that background.                                            |
-| `border`        | `--gt-color-border`        | The lines and borders that are light gray (`#D3D3D3`) by default.             |
-| `border_strong` | `--gt-color-border-strong` | The top and bottom table borders.                                             |
-| `stripe`        | `--gt-color-stripe`        | The background of striped rows.                                               |
-| `accent`        | `--gt-color-accent`        | For your own CSS. Interactive tables' controls get it as `--gt-i-accent`.     |
-| `font`          | `--gt-font-family`         | The font, one name or a list. It goes ahead of the default font stack.        |
-| `font_size`     | `--gt-font-size`           | The base font size, as a CSS length or a number of pixels.                    |
-
-Any other argument is the name of a `~~GT.tab_options()` option, checked the same way. An unknown
-name raises an error.
-
-A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table
-picks the light or the dark one for that background, as it does for
-`~~GT.tab_options(table_background_color=...)`.
-
-```{python}
-compact = Theme(
-    border="#9AA5B1",
-    font="Georgia",
-    data_row_padding="3px",
-    column_labels_font_weight="bold",
-)
-
-gt_small.opt_theme(compact)
-```
-
-There are no tokens for spacing, since the default padding differs by table part. Set the padding
-options (`data_row_padding`, `column_labels_padding`, and so on) in the theme instead.
-
-A table has one theme at a time: a second `~~GT.opt_theme()` call with a theme replaces the first.
-`opt_theme(False)` removes the theme, and leaves the mode as it is.
-
-### Colors for dark mode
-
-`dark=` takes a second `Theme` with the values to use in dark mode. It can hold the five color tokens
-(`background`, `foreground`, `border`, `border_strong`, `stripe`) and color options that are written
-to the table's stylesheet, such as `table_body_hlines_color`. Anything else (a padding or a font, for
-example) raises an error, because it cannot vary by mode in CSS. A `dark` theme cannot have its own `dark=`.
-
-```{python}
-navy = Theme(
-    border="#9AA5B1",
-    font="Georgia",
-    dark=Theme(background="#101418", border="#2A3038"),
-)
-
-gt_small.opt_theme(navy)
-```
 
 The built-in dark theme supplies a background, text, border, strong border, and stripe color. A
 theme's light color tokens are not used in dark mode. A theme that sets `background` and has no
@@ -23724,53 +23776,25 @@ theme's light color tokens are not used in dark mode. A theme that sets `backgro
 fonts, the accent, and any color option the theme sets directly carry over to dark mode unless
 `dark=` replaces them. A border or line color that carries over is blended toward the dark text
 color, since a color chosen for a light table (black lines, say) would barely show on a dark one. The
-same is done for border colors set with `~~GT.tab_options()`. Give the option a value in `dark=` to
-choose the dark color yourself.
-
-## What Wins
-
-When several things set the same option, the first of these that exists is used:
-
-1. A value set with `~~GT.tab_options()` or an `opt_*()` method. It applies in both modes (a border
-   color is blended in dark mode, as described above).
-2. In dark mode, the option in the theme's `dark=`.
-3. The option in the theme.
-4. In dark mode, for an option fed by a color token: the token in the theme's `dark=`, then the
-   built-in dark token.
-5. The token in the theme.
-6. The built-in value.
-
-Setting an option to its default value with `~~GT.tab_options()` still counts as setting it.
-
-Values from `~~GT.tab_options()` and the `opt_*()` methods are absolute. They are not scaled from the
-theme. `~~GT.opt_vertical_padding()`, `~~GT.opt_horizontal_padding()`, and `~~GT.opt_table_font()`
-with `add=True` compute from the built-in values, and what they compute then replaces the theme's
-value. Below, the theme asks for `3px` of padding, and the `scale=2` in `opt_vertical_padding()`
-doubles the built-in `8px`, so the rows get `16px`.
-
-```{python}
-gt_small.opt_theme(Theme(data_row_padding="3px")).opt_vertical_padding(scale=2)
-```
-
-The order of the calls does not matter. A theme is stored apart from the table's options, so
-`~~GT.opt_theme()` before or after `~~GT.tab_options()` gives the same table.
+same is done for border colors set with `~~GT.tab_options()`. Give the option a value in the theme's
+`dark=` to choose the dark color yourself.
 
 ## CSS Variables
 
 In HTML, every option that is written to the table's stylesheet is a CSS variable on that table. The
 name is `--gt-` followed by the option name, with underscores turned into hyphens: `data_row_padding`
 is `--gt-data-row-padding`, and `table_body_hlines_color` is `--gt-table-body-hlines-color`. The
-tokens use the names in the table above. These options are not part of the stylesheet and have no
-variable: the footnote marks, order, and spec (`footnotes_marks`, `footnotes_order`,
-`footnotes_spec_ref`, `footnotes_spec_ftr`); the source note separator and multiline setting
-(`source_notes_sep`, `source_notes_multiline`); the container options (`container_width`,
-`container_height`, `container_padding_x`, `container_padding_y`, `container_overflow_x`,
-`container_overflow_y`); the Quarto options (`quarto_disable_processing`, `quarto_use_bootstrap`);
-the options that say whether a part is included or shown (`table_border_top_include`,
-`table_border_bottom_include`, `row_striping_include_stub`, `row_striping_include_table_body`,
-`column_labels_hidden`, `row_group_as_column`); `table_id`, `table_caption`, and
-`table_additional_css`; and the `ihtml_*` options. `table_font_names` has no variable of its own: it
-is written through `--gt-font-family`.
+tokens of a `Theme` have variables too, listed on the [Themes](./16-themes.qmd#writing-a-theme) page.
+These options are not part of the stylesheet and have no variable: the footnote marks, order, and
+spec (`footnotes_marks`, `footnotes_order`, `footnotes_spec_ref`, `footnotes_spec_ftr`); the source
+note separator and multiline setting (`source_notes_sep`, `source_notes_multiline`); the container
+options (`container_width`, `container_height`, `container_padding_x`, `container_padding_y`,
+`container_overflow_x`, `container_overflow_y`); the Quarto options (`quarto_disable_processing`,
+`quarto_use_bootstrap`); the options that say whether a part is included or shown
+(`table_border_top_include`, `table_border_bottom_include`, `row_striping_include_stub`,
+`row_striping_include_table_body`, `column_labels_hidden`, `row_group_as_column`); `table_id`,
+`table_caption`, and `table_additional_css`; and the `ihtml_*` options. `table_font_names` has no
+variable of its own: it is written through `--gt-font-family`.
 
 `--gt-color-accent` is not read by any CSS. A static table has no accent, and an interactive table
 reads `--gt-i-accent`: a theme's `accent` is written to that variable on the interactive table's
@@ -23846,67 +23870,6 @@ interactive tables are the exception: the outer table's variables are reset arou
 also blocks page CSS, so a variable that the outer table sets does not reach a table in its row
 details from the page either.
 
-## brand.yml
-
-If your organization describes its colors and fonts in a brand.yml file, `Theme.from_brand()` turns
-it into a `Theme`. This needs the [brand_yml](https://pypi.org/project/brand-yml/) package, which is
-installed with `pip install great_tables[brand]`. Without it, `Theme.from_brand()` raises an
-`ImportError` that names the extra.
-
-Take this `_brand.yml`.
-
-```yaml
-color:
-  palette:
-    navy: "#001F3F"
-  background: "#FDF6E3"
-  foreground: "#073642"
-  primary: navy
-typography:
-  fonts:
-    - family: Inter
-      source: system
-  base:
-    family: Inter
-    size: 14px
-```
-
-Pass its path to `Theme.from_brand()` and apply the result like any other theme.
-
-```python
-from great_tables import GT, Theme, data
-
-theme = Theme.from_brand("_brand.yml")
-
-GT(data.pl.exibble).opt_theme(theme)
-```
-
-These fields are used:
-
-| brand.yml field          | `Theme` argument |
-| ------------------------ | ---------------- |
-| `color.background`       | `background`     |
-| `color.foreground`       | `foreground`     |
-| `color.primary`          | `accent`         |
-| `typography.base.family` | `font`           |
-| `typography.base.size`   | `font_size`      |
-
-A color that names an entry of `color.palette` becomes that entry's color. A field the file does not
-have is left out of the theme. The `border`, `border_strong`, and `stripe` tokens are not taken from
-the brand, so they keep their built-in values. Font files and Google Font imports are not loaded; only
-the family name is used.
-
-A brand.yml file has one set of colors. For dark mode, pass a second file with `dark=`. Only its
-`background` and `foreground` are used, as the colors of the theme's `dark=`.
-
-```python
-theme = Theme.from_brand("_brand.yml", dark="_brand-dark.yml")
-```
-
-Each argument can also be a `brand_yml.Brand` object. With no argument, `Theme.from_brand()` leaves
-the search for a file to `brand_yml`. In `brand_yml` 0.2.0 that needs the `BRAND_YML_PATH`
-environment variable to be set, so pass a path when you can.
-
 ## Limits
 
 * **Colors you set on cells are not themed.** Literal colors from `~~GT.tab_style()`,
@@ -23950,6 +23913,9 @@ environment variable to be set, so pass a path when you can.
   page is always dark.
 * **Older browsers show the light table.** Switching needs CSS `light-dark()` (in browsers since
   2024); in a browser without it, an `"auto"` table is always light.
+
+For the image, document, and email formats a table can be saved to, see
+[Exporting and Saving](./22-exporting-and-saving.qmd).
 
 
 ### Nanoplots
@@ -24308,6 +24274,10 @@ Nanoplots bring data visualization directly into your table cells, giving reader
 visual sense of trends and distributions without leaving the tabular format. Between line plots, bar
 charts, box plots, reference annotations, and extensive customization through `nanoplot_options()`,
 you can tailor these compact visualizations to match your data and your presentation style.
+
+For a chart type that nanoplots don't draw,
+[Extending Great Tables](./23-extensions.qmd#extending-with-plots) shows how to put plots of your own
+in cells with `~~GT.fmt()`.
 
 
 
@@ -25186,8 +25156,8 @@ def some_theme(gt: GT) -> GT:
 
 This is where composing really shines. Maybe you want a very standardized look, or you want all of
 your tables to mimic your favorite one. Take advantage of `~~GT.tab_options()` for your own versions
-of the [premade themes](./16-premade-themes.qmd), with styles from any of the
-[table theme options](./15-table-theme-options.qmd) of your choosing.
+of the [premade themes](./16-themes.qmd), with styles from any of the
+[table options](./15-table-options.qmd) of your choosing.
 
 ### Extending
 

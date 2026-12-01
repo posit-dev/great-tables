@@ -109,4 +109,4 @@ oceania_table
 - [summary_rows()](../../../reference/GT.summary_rows.md#great_tables.GT.summary_rows) with [fmt_integer()](../../../reference/vals.fmt_integer.md#great_tables.vals.fmt_integer)
 - [row_group_order()](../../../reference/GT.row_group_order.md#great_tables.GT.row_group_order), [opt_vertical_padding()](../../../reference/GT.opt_vertical_padding.md#great_tables.GT.opt_vertical_padding)
 
-See also the User Guide on [summary rows](../../../user-guide/summary-rows.md), [the header, footer and stub](../../../user-guide/header-footer-stub.md) and [table theme options](../../../user-guide/table-theme-options.md).
+See also the User Guide on [summary rows](../../../user-guide/summary-rows.md), [the header, footer and stub](../../../user-guide/header-footer-stub.md) and [table options](../../../user-guide/table-options.md).

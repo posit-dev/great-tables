@@ -62,7 +62,7 @@ def some_theme(gt: GT) -> GT:
     )
 ```
 
-This is where composing really shines. Maybe you want a very standardized look, or you want all of your tables to mimic your favorite one. Take advantage of [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) for your own versions of the [premade themes](premade-themes.md), with styles from any of the [table theme options](table-theme-options.md) of your choosing.
+This is where composing really shines. Maybe you want a very standardized look, or you want all of your tables to mimic your favorite one. Take advantage of [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) for your own versions of the [premade themes](themes.md), with styles from any of the [table options](table-options.md) of your choosing.
 
 ### Extending
 

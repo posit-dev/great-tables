@@ -519,3 +519,5 @@ sza_pivot = (
 | dec | None | None | None | 84.3 | 78.0 | 71.8 | 66.1 | 60.5 | 55.6 | 50.9 | 47.2 | 44.2 | 42.4 | 41.8 |
 
 Because this is a table for presentation, we can't neglect using [tab_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header). A *title* and *subtitle* can provide just enough information to guide the reader through your table visualization.
+
+Not every value-driven style needs a color scale. To give one style to the cells that meet a condition (values above a threshold, or text that matches a pattern), use [tab_style_body()](../reference/GT.tab_style_body.md#great_tables.GT.tab_style_body), covered in [Styling the Table Body](styling-the-table-body.md). The fills from [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) are written as computed, so they keep their colors on dark pages ([Dark Mode and Web Pages](dark-mode-and-web-pages.md#limits) has the details). The next page, [Table Options](table-options.md), turns from cells to the look of whole table parts.

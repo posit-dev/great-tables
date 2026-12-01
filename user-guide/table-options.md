@@ -1,21 +1,12 @@
-# Table Theme Options
+# Table Options
 
-When you need to apply broad visual changes across an entire table, [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) is the right tool. Rather than styling individual cells or specific locations, this method lets you set colors, fonts, borders, and spacing for entire table parts in a single call. This page explains the structure of option names, demonstrates how to style different parts, and shows how to build a complete table theme.
+When you need to change how a whole part of the table looks (all of the column labels, the heading, the lines between body rows), [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) is the right tool. Rather than styling individual cells or specific locations, this method lets you set colors, fonts, borders, and spacing for entire table parts in a single call. This page explains the structure of option names, demonstrates how to style different parts, and covers the `opt_*()` methods, which are shortcuts for common sets of options.
 
-A useful way to think about the relationship between [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) and [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style): use [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) when you want to set broad defaults for entire table parts (e.g., "all column labels should have this background color"). Use [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) when you need to target specific cells, columns, or rows. The two work together naturally: [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) sets the base theme, and [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) applies targeted overrides on top of it.
-
-Great Tables exposes options to customize the appearance of tables via two methods:
-
-- [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style): targeted styles (e.g., color a specific cell of data, or a specific group label).
-- [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options): broad styles (e.g., color the header and source notes).
-
-Both methods target parts of the table, as shown in the diagram below.
+A useful way to think about the relationship between [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) and [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style): use [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) when you want to set broad defaults for entire table parts (e.g., "all column labels should have this background color"). Use [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) when you need to target specific cells, columns, or rows. The two work together naturally: [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) sets the base look, and [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) applies targeted overrides on top of it. Both methods target parts of the table, as shown in the diagram below.
 
 ![A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.](../assets/gt_parts_of_a_table.svg)
 
 A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.
-
-This page covers how to style and theme your table using [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), which is meant to quickly set a broad range of styles.
 
 We'll use the basic GT object below for most examples, since it marks some of the table parts.
 
@@ -273,49 +264,14 @@ gt_ex.tab_options(
 
 The orange background applies everywhere except the heading, which overrides it with pink. This layered approach means you can set sensible table-wide defaults and then customize individual parts as needed.
 
-If you find yourself applying the same [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) settings across multiple tables, consider wrapping them in a function. This ensures visual consistency and lets you update the theme in one place. The next page on [Premade Themes](premade-themes.md) shows exactly how this works with the `opt_*()` convenience methods, which are essentially pre-built theme functions that are included in **Great Tables**.
+## `opt_*()` Shortcuts
 
-## A Basic Theme
+Some looks take several options at once. The `opt_*()` methods set those options for you from a single call, so you don't need to remember the option names. Each one is a shortcut for [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), and what it sets can still be changed with [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) directly.
 
-Based on the sections above, we can design an overall theme for a table.
-
-This requires setting a decent number of options, but it makes a big difference when presenting a table! Below is a table with a simple, blue theme. (The code is hidden by default, but can be expanded to see all the options set.)
+### Align the Table Header
 
 ``` python
-(
-    GT(data.pl.exibble, rowname_col="row", groupname_col="group")
-    .tab_header("THE HEADING", "(a subtitle)")
-    .tab_stubhead("THE STUBHEAD")
-    .tab_source_note("THE SOURCE NOTE")
-    .tab_options(
-        # table ----
-        table_border_top_color="#004D80",
-        table_border_bottom_color="#004D80",
-
-        # heading ----
-        heading_border_bottom_color="#0076BA",
-
-        # column labels ----
-        column_labels_border_top_color="#0076BA",
-        column_labels_border_bottom_color="#0076BA",
-        column_labels_background_color="#FFFFFF",
-
-        # row group ----
-        row_group_border_top_color="#0076BA",
-        row_group_border_bottom_color="#0076BA",
-
-        # stub ----
-        stub_background_color="#0076BA",
-        stub_border_style="solid",
-        stub_border_color="#0076BA",
-
-        # table body ----
-        table_body_border_top_color="#0076BA",
-        table_body_border_bottom_color="#0076BA",
-        table_body_hlines_style="none",
-        table_body_vlines_style="none",
-    )
-)
+gt_ex.opt_align_table_header(align="left")
 ```
 
 | THE HEADING |  |  |  |  |  |  |  |
@@ -329,13 +285,145 @@ This requires setting a decent number of options, but it makes a big difference 
 | row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
 | grp_b |  |  |  |  |  |  |  |
 | row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| row_6 | None | fig | six | 2015-06-15 | None | 2018-06-06 16:11 | 13.255 |
-| row_7 | 777000.0 | grapefruit | seven | None | 19:10 | 2018-07-07 05:22 | None |
-| row_8 | 8880000.0 | honeydew | eight | 2015-08-15 | 20:20 | None | 0.44 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
 | THE SOURCE NOTE |  |  |  |  |  |  |  |
 
-With [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), you can define the visual identity of your tables at a broad level. The structured naming convention makes it straightforward to find and set the options you need, and by combining multiple options together, you can build reusable themes that give all your tables a consistent, polished appearance.
+The title and subtitle are now left-aligned rather than centered, which works well for tables embedded in text-heavy documents.
+
+### Make Text ALL CAPS
+
+``` python
+gt_ex.opt_all_caps()
+```
+
+| THE HEADING |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| (a subtitle) |  |  |  |  |  |  |  |
+| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
+| grp_a |  |  |  |  |  |  |  |
+| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
+| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
+| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
+| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
+| grp_b |  |  |  |  |  |  |  |
+| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
+| THE SOURCE NOTE |  |  |  |  |  |  |  |
+
+Column labels, row labels in the stub, and row group labels are rendered in uppercase (and in a smaller, bolder font), giving the table a more formal, structured appearance.
+
+### Reduce or Expand Padding
+
+``` python
+gt_ex.opt_vertical_padding(scale=0.3)
+```
+
+| THE HEADING |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| (a subtitle) |  |  |  |  |  |  |  |
+| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
+| grp_a |  |  |  |  |  |  |  |
+| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
+| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
+| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
+| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
+| grp_b |  |  |  |  |  |  |  |
+| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
+| THE SOURCE NOTE |  |  |  |  |  |  |  |
+
+Reducing vertical padding creates a more compact table that fits more data into less vertical space.
+
+``` python
+gt_ex.opt_horizontal_padding(scale=3)
+```
+
+| THE HEADING |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| (a subtitle) |  |  |  |  |  |  |  |
+| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
+| grp_a |  |  |  |  |  |  |  |
+| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
+| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
+| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
+| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
+| grp_b |  |  |  |  |  |  |  |
+| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
+| THE SOURCE NOTE |  |  |  |  |  |  |  |
+
+Increasing horizontal padding adds breathing room between columns, which improves readability when columns contain long values.
+
+### Set a Table Outline
+
+``` python
+gt_ex.opt_table_outline()
+```
+
+| THE HEADING |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| (a subtitle) |  |  |  |  |  |  |  |
+| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
+| grp_a |  |  |  |  |  |  |  |
+| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
+| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
+| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
+| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
+| grp_b |  |  |  |  |  |  |  |
+| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
+| THE SOURCE NOTE |  |  |  |  |  |  |  |
+
+The outline's `style=`, `width=`, and `color=` can all be changed from their defaults (a solid, `3px`, light gray line).
+
+### Stripe the Rows
+
+``` python
+gt_ex.opt_row_striping()
+```
+
+| THE HEADING |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| (a subtitle) |  |  |  |  |  |  |  |
+| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
+| grp_a |  |  |  |  |  |  |  |
+| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
+| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
+| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
+| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
+| grp_b |  |  |  |  |  |  |  |
+| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
+| THE SOURCE NOTE |  |  |  |  |  |  |  |
+
+Alternating row backgrounds help the eye follow a row across a wide table.
+
+### Set the Table Font
+
+``` python
+gt_ex.opt_table_font(stack="humanist")
+```
+
+| THE HEADING |  |  |  |  |  |  |  |
+|----|----|----|----|----|----|----|----|
+| (a subtitle) |  |  |  |  |  |  |  |
+| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
+| grp_a |  |  |  |  |  |  |  |
+| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
+| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
+| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
+| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
+| grp_b |  |  |  |  |  |  |  |
+| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
+| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
+| THE SOURCE NOTE |  |  |  |  |  |  |  |
+
+The `font=` argument takes one or more font names (or a Google Font via [google_font()](../reference/google_font.md#great_tables.google_font)), and `stack=` takes the name of one of fifteen themed font stacks, like `"humanist"` or `"monospace-code"`, that have been tested to work across a wide range of systems.
+
+## Going Further
+
+With [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) and the `opt_*()` methods, you can define the visual identity of a table at a broad level. The structured naming convention makes it straightforward to find and set the options you need.
 
 When the option you need doesn't exist, [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css) lets you add your own CSS rules to the table. Give the table an ID with [with_id()](../reference/GT.with_id.md#great_tables.GT.with_id) (or `GT(id=...)`) so that the rules can be scoped to it without affecting other tables on the page.
 
-To give a table a reusable theme, with colors that follow light and dark pages, see [Themes and Dark Mode](themes-and-dark-mode.md).
+Options set this way belong to one table. To give many tables the same look, put the options in a [Theme](../reference/Theme.md#great_tables.Theme) and apply it with [opt_theme()](../reference/GT.opt_theme.md#great_tables.GT.opt_theme), or start from one of the premade looks of [opt_stylize()](../reference/GT.opt_stylize.md#great_tables.GT.opt_stylize). The next page, [Themes](themes.md), covers both.

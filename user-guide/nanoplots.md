@@ -363,3 +363,5 @@ weather_2 = pl.DataFrame(
 The options for removing the *data area* and the *data line* (through the corresponding `show_*` arguments of [nanoplot_options()](../reference/nanoplot_options.md#great_tables.nanoplot_options)) make the finalized nanoplots look somewhat like scatter plots.
 
 Nanoplots bring data visualization directly into your table cells, giving readers an immediate visual sense of trends and distributions without leaving the tabular format. Between line plots, bar charts, box plots, reference annotations, and extensive customization through [nanoplot_options()](../reference/nanoplot_options.md#great_tables.nanoplot_options), you can tailor these compact visualizations to match your data and your presentation style.
+
+For a chart type that nanoplots don't draw, [Extending Great Tables](extensions.md#extending-with-plots) shows how to put plots of your own in cells with [fmt()](../reference/GT.fmt.md#great_tables.GT.fmt).

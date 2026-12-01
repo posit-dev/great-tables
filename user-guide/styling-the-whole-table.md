@@ -84,26 +84,7 @@ This comprehensive example is useful as a reference, but in practice you would s
 
 ## Body
 
-The table body is styled using [loc.body()](../reference/loc.body.md#great_tables.loc.body), which targets all data cells at once.
-
-``` python
-gt_tbl.tab_style(style.fill("yellow"), loc.body())
-```
-
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
-
-The yellow fill is applied to every data cell in the table body, leaving headers, stubs, and footers unchanged.
+The table body is styled using [loc.body()](../reference/loc.body.md#great_tables.loc.body), which targets all data cells at once, leaving headers, stubs, and footers unchanged. [Styling the Table Body](styling-the-table-body.md) covers it in depth: targeting columns and rows, taking style values from columns, and styling cells by their values with [tab_style_body()](../reference/GT.tab_style_body.md#great_tables.GT.tab_style_body).
 
 ## Column Labels
 
@@ -273,4 +254,6 @@ Grand summary rows appear at the bottom of the table. You can style the summary 
 | Total    | 5552.3331 | ---     | ---  |
 | yo       |           |         |      |
 
-With [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) and the full set of `loc` specifiers, you can style every part of a **Great Tables** output. This gives you the ability to create cohesive visual themes, draw attention to specific structural elements, and ensure your table communicates effectively at every level.
+With [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) and the full set of `loc` specifiers, you can style every part of a **Great Tables** output. This gives you the ability to draw attention to specific structural elements, and ensure your table communicates effectively at every level.
+
+The next page, [Colorizing with Data](colorizing-with-data.md), colors body cells by their values. To set a look for whole table parts instead (every column label, or every line between body rows), use the options on [Table Options](table-options.md). For a look you can reuse across tables, and one that follows light and dark pages, see [Themes](themes.md).
