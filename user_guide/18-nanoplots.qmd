@@ -359,3 +359,7 @@ Nanoplots bring data visualization directly into your table cells, giving reader
 visual sense of trends and distributions without leaving the tabular format. Between line plots, bar
 charts, box plots, reference annotations, and extensive customization through `nanoplot_options()`,
 you can tailor these compact visualizations to match your data and your presentation style.
+
+For a chart type that nanoplots don't draw,
+[Extending Great Tables](./23-extensions.qmd#extending-with-plots) shows how to put plots of your own
+in cells with `~~GT.fmt()`.

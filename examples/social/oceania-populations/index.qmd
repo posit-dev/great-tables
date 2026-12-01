@@ -54,4 +54,4 @@ The table uses Polars.
 
 See also the User Guide on [summary rows](/user-guide/summary-rows.qmd),
 [the header, footer and stub](/user-guide/header-footer-stub.qmd) and
-[table theme options](/user-guide/table-theme-options.qmd).
+[table options](/user-guide/table-options.qmd).
