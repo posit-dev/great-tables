@@ -1668,7 +1668,7 @@ def opt_stylize(
     that each use a range of five color tints. Each of the color tints have been fine-tuned to
     maximize the contrast between text and its background. There are 36 combinations of `style` and
     `color` to choose from. For examples of each style, see the
-    [*Premade Themes*](../user-guide/premade-themes.qmd) page of the **User Guide**.
+    [*Themes*](../user-guide/themes.qmd) page of the **User Guide**.
 
     Parameters
     ----------
