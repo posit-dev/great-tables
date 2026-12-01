@@ -31,7 +31,8 @@ Rows may be specified using any of the following:
 * `None` (the default), to select everything.
 * an integer for the row's position.
 * a list of integers.
-* a list (or NumPy array) of booleans, one for each row, as a mask.
+* a list (or NumPy array) of booleans, one for each row, as a mask (`None` leaves its row
+  unselected).
 * a **Polars** expression for filtering.
 * a function that takes a DataFrame and returns a boolean Series (or a list or NumPy array of
   booleans).

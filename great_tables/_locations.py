@@ -1185,10 +1185,6 @@ def _numpy_to_python(value: Any) -> Any:
     return value
 
 
-def _is_bool_list(values: list[Any]) -> TypeGuard[list[bool]]:
-    return all(isinstance(x, bool) for x in values)
-
-
 def _select_rows_by_mask(mask: list[bool], row_names: list[Any]) -> list[tuple[str, int]]:
     if len(mask) != len(row_names):
         raise ValueError(
@@ -1248,12 +1244,14 @@ def resolve_rows_i(
             )
         # (A list of bools is a mask, not the positions 0 and 1)
         if any(isinstance(x, bool) for x in expr):
-            if not _is_bool_list(expr):
+            # (`None` leaves its row unselected, as in a function's mask)
+            invalid = [x for x in expr if not isinstance(x, bool) and x is not None]
+            if invalid:
                 raise ValueError(
-                    "A list of rows can be of their names and positions, or a mask of `True` and "
-                    f"`False` for every row, but not both (as {expr!r})."
+                    "A mask of rows can only have `True`, `False` or `None` (to leave a row "
+                    f"unselected), not {invalid[0]!r} (as in {expr!r})."
                 )
-            return _select_rows_by_mask(expr, row_names)
+            return _select_rows_by_mask([x is True for x in expr], row_names)
         if not all(isinstance(x, (str, int)) for x in expr):
             raise ValueError(
                 "A list of rows can be of their names and positions, or a mask of `True` and "

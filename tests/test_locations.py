@@ -97,6 +97,8 @@ def test_resolve_rows_i_bools_are_a_mask():
     # (Not the positions 0 and 1)
     assert resolve_rows_i(["a", "x", "a", "b"], [False, True, True, False]) == [("x", 1), ("a", 2)]
     assert resolve_rows_i(["a", "x"], [False, False]) == []
+    # (`None` leaves its row unselected, as in a function's mask)
+    assert resolve_rows_i(["a", "x", "a", "b"], [True, None, False, True]) == [("a", 0), ("b", 3)]
 
 
 @pytest.mark.parametrize(
@@ -140,8 +142,9 @@ def test_resolve_rows_i_without_numpy(monkeypatch: pytest.MonkeyPatch):
     [
         ([True, False], "each of the table's 4 rows, not 2"),
         ([True, False, True, False, True], "each of the table's 4 rows, not 5"),
-        ([True, 2, False, False], "but not both"),
-        (["x", True, False, False], "but not both"),
+        ([True, 2, False, False], r"`True`, `False` or `None` .*, not 2 \(as in"),
+        (["x", True, False, False], r"`True`, `False` or `None` .*, not 'x' \(as in"),
+        ([True, pd.NA, False, False], r"`True`, `False` or `None` .*, not <NA> \(as in"),
         ([1.5], r"not \[1\.5\]"),
         ([None], r"not \[None\]"),
     ],
