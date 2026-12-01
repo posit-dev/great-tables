@@ -1,328 +1,176 @@
 ---
 name: great-tables
-description: >-
-  Easily generate information-rich, publication-quality tables from Python. Use
-  when writing Python code that uses the great_tables package.
-license: MIT
-compatibility: Requires Python >=3.10.
+description: Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style or save a table for people to read (a report, a summary, a ranking, a publication table).
 ---
 
 # Great Tables
 
-Easily generate information-rich, publication-quality tables from Python.
+Great Tables is for building display tables, and these are tables meant for people (not for
+computation). The end goal is communication: convey the data with clarity, hierarchy and visual
+polish. Think of it as typesetting for tabular data.
 
-## Installation
+Do what the request asks first; the advice below fills the gaps it leaves. Don't add columns,
+rows, colors or notes that weren't asked for unless they make the requested table easier to
+read.
 
-```bash
-pip install great-tables
+## Workflow
+
+1. **Look at the data**: `df.head()`, the dtypes, the nulls, what one row stands for.
+2. **Read `references/api.md`** (in this skill's directory) before you write any GT code. It
+   lists every method by task, with the arguments this version accepts. If the table is like one
+   of the kinds in `references/examples.md` (a ranking, a grouped summary with totals, values by
+   year, measurements with uncertainties, flagged rows, dates and missing values, a localized
+   table), read that example too and start from it.
+3. **Prepare the DataFrame first.** It should already be in presentation shape before it goes to
+   `GT(df)`: filter, aggregate, pivot, rank, compute, sort, and put the columns in display order
+   in Polars or Pandas. Great Tables is the presentation layer, not a wrangling tool. Check every
+   number the table will claim (what is a count counting? does a total add up?).
+4. **Build the table in one chain, save it, look at the render, and fix what you see.**
+
+```python
+import polars as pl
+from great_tables import GT
+
+gt_tbl = (
+    GT(towns, rowname_col="name", groupname_col="region")
+    .tab_header(title="Population of the largest towns", subtitle="Ontario, 1996 to 2021")
+    .tab_stubhead(label="Town")
+    .tab_spanner(label="Population", columns=["pop_1996", "pop_2021"])
+    .cols_label(pop_1996="1996", pop_2021="2021", growth="Change", density="Density ({{km^-2}})")
+    .fmt_integer(columns=["pop_1996", "pop_2021"])
+    .fmt_percent(columns="growth", decimals=1, force_sign=True)
+    .fmt_number(columns="density", decimals=1)
+    .sub_missing()
+    .tab_source_note("Source: Statistics Canada, census of population.")
+)
+gt_tbl.gtsave("table.png")
 ```
 
-## API overview
-
-### Table Creation
-
-All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). All GT methods are documented on their own pages.
-
-
-- `GT`: Create a **Great Tables** object
-
-### Major structural table parts
-
-A table can contain a few useful components for conveying additional information. These include a header (with a titles and subtitle), a footer (with source notes), and additional areas for labels (row group labels, column spanner labels, the stubhead label). We can perform styling on targeted table locations with the [`tab_style()`](`great_tables.GT.tab_style`) method.
-
-
-- `GT.tab_header`
-- `GT.tab_spanner`
-- `GT.tab_spanner_delim`
-- `GT.tab_spanner_label_with`
-- `GT.tab_stub`
-- `GT.tab_stubhead`
-- `GT.tab_stub_indent`
-- `GT.row_group_order`
-- `GT.tab_footnote`
-- `GT.tab_source_note`
-- `GT.rm_header`
-- `GT.rm_stubhead`
-- `GT.rm_spanners`
-- `GT.rm_footnotes`
-- `GT.rm_source_notes`
-- `GT.tab_style`
-- `GT.tab_style_body`
-- `GT.tab_options`
-
-### Formatting column data
-
-Columns of data can be formatted with the `fmt_*()` methods. We can specify the rows of these columns quite precisely with the `rows` argument. We get to apply these methods exactly once to each data cell (last call wins). Need to do custom formatting? Use the [`fmt()`](`great_tables.GT.fmt`) method and define your own formatter. The `sub_*()` methods allow you to perform substitution operations and `data_color()` provides a lot of power for colorizing body cells based on their data values. The `col_numeric()`, `col_bin()`, and `col_factor()` helpers create color-mapping functions for use with its `fn=` argument.
-
-
-- `GT.fmt_number`
-- `GT.fmt_integer`
-- `GT.fmt_scientific`
-- `GT.fmt_engineering`
-- `GT.fmt_number_si`
-- `GT.fmt_percent`
-- `GT.fmt_partsper`
-- `GT.fmt_currency`
-- `GT.fmt_roman`
-- `GT.fmt_fraction`
-- `GT.fmt_chem`
-- `GT.fmt_index`
-- `GT.fmt_url`
-- `GT.fmt_email`
-- `GT.fmt_bytes`
-- `GT.fmt_date`
-- `GT.fmt_time`
-- `GT.fmt_datetime`
-- `GT.fmt_duration`
-- `GT.fmt_tf`
-- `GT.fmt_markdown`
-- `GT.fmt_units`
-- `GT.fmt_image`
-- `GT.fmt_flag`
-- `GT.fmt_icon`
-- `GT.fmt_nanoplot`
-- `GT.fmt_passthrough`
-- `GT.fmt`
-- `GT.sub_missing`
-- `GT.sub_zero`
-- `GT.sub_small_vals`
-- `GT.sub_large_vals`
-- `GT.sub_values`
-- `GT.data_color`
-- `col_numeric`: Create a color-mapping function for continuous numeric values
-- `col_bin`: Create a color-mapping function for numeric values cut into bins
-- `col_factor`: Create a color-mapping function for categorical values
-
-### Text transformation
-
-The text_*() method take cell data that are solidified into strings and allow for flexible transformations of those string values. Whereas the `fmt_*()` and `sub_*()` methods are phases 1 and 2 of cell data metamorphoses, the text transformation functions are the final phase, acting on strings generated by formatting and substitution functions with no reference to the source values.
-
-
-- `GT.text_replace`
-- `GT.text_case_when`
-- `GT.text_case_match`
-- `GT.text_transform`
-
-### Modifying columns
-
-The `cols_*()` methods allow for modifications that act on entire columns. This includes alignment of the data in columns ([`cols_align()`](`great_tables.GT.cols_align`)), hiding columns from view ([`cols_hide()`](`great_tables.GT.cols_hide`)), re-labeling the column labels ([`cols_label()`](`great_tables.GT.cols_label`)), and moving columns around (with the `cols_move*()` methods).
-
-
-- `GT.cols_align`
-- `GT.cols_align_decimal`
-- `GT.cols_width`
-- `GT.cols_label`
-- `GT.cols_label_with`
-- `GT.cols_label_rotate`
-- `GT.cols_move`
-- `GT.cols_move_to_start`
-- `GT.cols_move_to_end`
-- `GT.cols_reorder`
-- `GT.cols_hide`
-- `GT.cols_unhide`
-- `GT.cols_merge`
-- `GT.cols_merge_uncert`
-- `GT.cols_merge_range`
-- `GT.cols_merge_n_pct`
-
-### Adding rows
-
-The [`summary_rows()`](`great_tables.GT.summary_rows`) function adds rows to summarize data within each row group, while [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`) summarizes across the entire table.
-
-
-- `GT.summary_rows`
-- `GT.grand_summary_rows`
-
-### Location Targeting and Styling Classes
-
-Location targeting is a powerful feature of Great Tables. It allows for the precise selection of table locations for styling (using the `tab_style()` method). The styling classes allow for the specification of the styling properties to be applied to the targeted locations.
-
-
-- `loc.header`
-- `loc.title`
-- `loc.subtitle`
-- `loc.stubhead`
-- `loc.column_header`
-- `loc.spanner_labels`
-- `loc.column_labels`
-- `loc.grand_summary_stub`
-- `loc.stub`
-- `loc.row_groups`
-- `loc.grand_summary`
-- `loc.body`
-- `loc.footer`
-- `loc.source_notes`
-- `loc.footnotes`
-- `style.fill`
-- `style.text`
-- `style.borders`
-- `style.css`
-
-### Helper Functions
-
-An assortment of helper functions is available in the Great Tables package. The `md()` and `html()` helper functions can be used during label creation with the `tab_header()`, `tab_spanner()`, `tab_stubhead()`, and `tab_source_note()` methods.
-
-
-- `GT.with_id`
-- `GT.with_locale`
-- `md`: Interpret input text as Markdown-formatted text
-- `html`: Interpret input text as HTML-formatted text
-- `from_column`: Specify that a style value should be fetched from a column in the data
-- `google_font`: Specify a font from the *Google Fonts* service
-- `system_fonts`: Get a themed font stack that works well across systems
-- `Theme`: A set of design tokens and table options that style a table
-- `Theme.from_brand`
-- `define_units`: With `define_units()` you can work with a specially-crafted units notation string and emit the units as HTML (with the `.to_html()` method). This function is useful as a standalone utility and it powers the `fmt_units()` method in **Great Tables**
-- `nanoplot_options`: Helper for setting the options for a nanoplot
-
-### Table options
-
-With the `opt_*()` functions, we have an easy way to set commonly-used table options without having to use `tab_options()` directly.
-
-
-- `GT.opt_stylize`
-- `GT.opt_theme`
-- `GT.opt_footnote_marks`
-- `GT.opt_footnote_spec`
-- `GT.opt_footnote_order`
-- `GT.opt_row_striping`
-- `GT.opt_align_table_header`
-- `GT.opt_vertical_padding`
-- `GT.opt_horizontal_padding`
-- `GT.opt_all_caps`
-- `GT.opt_table_outline`
-- `GT.opt_table_font`
-- `GT.opt_css`
-
-### Interactive tables
-
-An interactive table is one readers can sort, search, filter and page through in the browser. [`opt_interactive()`](`great_tables.GT.opt_interactive`) makes a `GT` table browsable, with the options R gt has for that. A `GTI` table is a `GT` table (all of the methods above can be used to make it) that is an interface readers work with, set up with the `i_*()` methods that only `GTI` tables have. `GTI` is experimental.
-
-
-- `GTI`: Create an interactive **Great Tables** object
-- `GTI.from_gt`
-- `GT.opt_interactive`
-
-### Interactive table controls
-
-These `GTI` methods set what readers can do with the table and how it's laid out: sorting, searching, resizing, paging and selecting, how its rows look and scroll, how it fits a narrow screen, the view it starts with and keeps, exporting it, and showing what's in the data.
-
-
-- `GTI.i_sorting`
-- `GTI.i_search`
-- `GTI.i_resizing`
-- `GTI.i_pagination`
-- `GTI.i_selection`
-- `GTI.i_display`
-- `GTI.i_scroll`
-- `GTI.i_responsive`
-- `GTI.i_view`
-- `GTI.i_view_state`
-- `GTI.i_export`
-- `GTI.i_inspect`
-
-### Interactive columns and exploration
-
-The `i_cols_*()` methods set up the table's columns for readers: their filters, their controls, which are pinned and which give way on a narrow screen, and small plots of their values under their labels. Rows can have details that readers open, and tables can be linked, so that the rows selected in one filter another.
-
-
-- `GTI.i_cols_filter`
-- `GTI.i_cols_controls`
-- `GTI.i_cols_pin`
-- `GTI.i_cols_priority`
-- `GTI.i_cols_profile`
-- `GTI.i_row_details`
-- `GTI.i_link`
-
-### Interactive tables in Python and apps
-
-An interactive table's view (its search, filters and sort) and selection can be read and set from Python: in a notebook, with the table as a widget, and in Shiny, Streamlit, Panel and Solara apps. A table with many rows can keep them in Python and send the browser a page at a time. Pages an app makes itself (with Flask, Django or FastHTML) can show the tables, with their runtime once.
-
-
-- `GTI.i_as_widget`
-- `GTI.i_scale`
-- `shiny.render_gt`
-- `shiny.output_gt`
-- `shiny.update_gti`
-- `streamlit.st_gti`
-- `streamlit.update_gti`
-- `streamlit.GTIState`
-- `panel.GTIPane`
-- `solara.GTITable`
-- `web.runtime_tags`
-- `web.write_runtime`
-
-### Export
-
-There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as a standalone image file or PDF. You can also get the table code as an HTML fragment with the `*_raw_html()` methods.
-
-
-- `GT.gtsave`
-- `GT.show`
-- `GT.as_raw_html`
-- `GT.write_raw_html`
-- `GT.as_latex`
-
-### Pipeline
-
-Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. `pipe()` is designed to tackle this issue.
-
-
-- `GT.pipe`
-
-### Value Formatting Functions
-
-If you have single values (or lists of them) in need of formatting, we have a set of `val_fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
-
-
-- `vals.fmt_number`
-- `vals.fmt_integer`
-- `vals.fmt_scientific`
-- `vals.fmt_engineering`
-- `vals.fmt_number_si`
-- `vals.fmt_percent`
-- `vals.fmt_partsper`
-- `vals.fmt_currency`
-- `vals.fmt_roman`
-- `vals.fmt_fraction`
-- `vals.fmt_chem`
-- `vals.fmt_index`
-- `vals.fmt_url`
-- `vals.fmt_email`
-- `vals.fmt_bytes`
-- `vals.fmt_duration`
-- `vals.fmt_date`
-- `vals.fmt_time`
-- `vals.fmt_datetime`
-- `vals.fmt_markdown`
-- `vals.fmt_image`
-
-### Built-in Datasets
-
-The Great Tables package is equipped with 16 datasets that come in all shapes and sizes. Many examples throughout the help docs use these datasets to quickly demonstrate the features of the package. The `load_dataset()` function provides a convenient way to load any dataset as either a Pandas or Polars DataFrame.
-
-
-- `load_dataset`: Load a dataset from the library as a specified table type
-- `data.countrypops`
-- `data.sza`
-- `data.gtcars`
-- `data.sp500`
-- `data.pizzaplace`
-- `data.exibble`
-- `data.towny`
-- `data.peeps`
-- `data.films`
-- `data.metro`
-- `data.gibraltar`
-- `data.constants`
-- `data.illness`
-- `data.reactions`
-- `data.photolysis`
-- `data.nuclides`
-
-## Resources
-
-- [Full documentation](https://posit-dev.github.io/great-tables/)
-- [llms.txt](llms.txt) — Indexed API reference for LLMs
-- [llms-full.txt](llms-full.txt) — Comprehensive documentation for LLMs
-- [Source code](https://github.com/posit-dev/great-tables)
+## Design
+
+### Structure communicates meaning
+
+- **A stub** gives each row a clear identity and anchors the reader: `GT(df, rowname_col="name")`.
+  Name what the rows are with `tab_stubhead(label=...)`.
+- **Row groups** for natural divisions among the rows: `GT(df, groupname_col="region")`. They add
+  visual breaks and hierarchy, and replace a column that would repeat the same value down the table.
+- **Spanners** over columns that belong together: `tab_spanner(label=..., columns=...)`. The
+  labels underneath can then be short (`"1996"` and `"2021"` under `"Population"`).
+- **Order rows by what the table is for**: a ranking by the measure (largest first), a time
+  series chronologically, a lookup table alphabetically. Put the measure the table is about next
+  to the stub, and related columns side by side.
+
+### Context
+
+- **A title** saying what the table shows, and a subtitle for its scope (place, period, units, a
+  filter): `tab_header(title=..., subtitle=...)`. Keep both short.
+- **Source notes** for the source of the data and for definitions: `tab_source_note(...)` (call
+  it again for each further note). **Footnotes** for a remark about particular cells or labels:
+  `tab_footnote(..., locations=loc.body(columns=..., rows=...))`.
+- Notes must agree with the values shown. Don't state a finding you haven't checked.
+
+### Formatting
+
+Raw numbers make a table look unfinished. Format every numeric and date column:
+
+- `fmt_number(decimals=)`, `fmt_integer()`, `fmt_currency(currency="EUR")`, `fmt_percent()`,
+  `fmt_scientific()`, `fmt_date(date_style=)`, `fmt_datetime()`.
+- **Precision fits the measurement**: enough decimals that the values differ, no false
+  precision, and the same number of decimals down a column so the digits line up. A value with an
+  uncertainty takes the uncertainty's decimals.
+- **Compact formats** (`compact=True`, "1.4B") only when they keep the differences that matter:
+  1.4B and 1.6B must not both become "1B" and "2B".
+- **Years and IDs aren't quantities**: leave them unformatted or use
+  `fmt_integer(use_seps=False)` (else 2017 shows as 2,017). Take care that a selector such as
+  `cs.numeric()` doesn't catch them.
+- **Missing values print as `None`** unless you call `sub_missing()` (an em dash by default; or
+  `missing_text="n/a"`, `"<dl"`, ... where that's the convention). Say what a dash means in a note
+  if it isn't obvious.
+- **Locale**: `GT(df, locale="de")` (or `locale=` on one `fmt_*` call) gives the separators, month
+  names and currency style of that locale. `date_style` fixes the order of the date parts, so for
+  a day-first locale use a day-first style (`"day_month_year"`: 7 März 2021).
+
+### Labels and units
+
+- Every column gets a human label with `cols_label()`: no `snake_case`, no raw codes. Expand
+  codes in the data (`"M"` to `"Manual"`) or explain them in a note.
+- Put units in the label, once, not in every cell. GT's units notation works in labels and
+  spanners: `"Speed ({{m s^-1}})"`, `"Density ({{kg m^-3}})"`, `"Temperature ({{degC}})"`.
+- Chemistry: `fmt_chem()` subscripts formulas in cells (`"NO3"`, `"2 NO2 -> N2O4"`); in a label
+  write `"{{%NO2%}}"`. Units and chemistry notation don't work in the title; there use
+  `html("NO<sub>3</sub>")`.
+
+### Alignment and space
+
+- Numbers are right-aligned and text left-aligned, and GT does this already; don't center
+  numbers with `cols_align()`. Center only short categorical values (codes, symbols, flags).
+  `cols_align_decimal()` lines up numbers with different decimals.
+- Keep the table compact: no wrapped labels or stub entries, no wide empty columns. Shorten long
+  labels (abbreviate consistently, move detail to a footnote). A rank column is narrow
+  (`cols_width({"rank": "40px"})`). Use `cols_width()` to even out awkward gaps the browser leaves;
+  don't set `table_width="100%"`.
+- Respect the reader's viewport. A long table needs a reason: summarize it, show the top N or
+  split it. A wide table can drop columns, abbreviate or be pivoted from wide to long.
+
+### Emphasis and styling, broad then fine
+
+- Start broad: the default look is good; `opt_stylize(style=1, color="gray")` or
+  `opt_theme(Theme(font="Georgia", border="#9AA5B1"))` for a preset look, `tab_options(...)` for
+  table-wide settings (fonts, padding, borders).
+- Then fine: `tab_style(style=..., locations=loc.body(columns=..., rows=...))` for particular
+  cells, rows or labels. Highlight what the request singles out, and say in a note what the
+  highlight means.
+- `data_color(columns=, palette=, domain=[lo, hi])` heat-maps a measure the reader compares
+  across rows. Use a light sequential palette for one direction (`["white", "#2E7D32"]`) and a
+  diverging one centered on a meaningful midpoint (zero, a target) for signed values. Color one
+  or two columns, not the whole table.
+
+## API rules for this version
+
+These are the mistakes that break GT code most often. Each one is a real error or a silently
+wrong table.
+
+- **Original column names everywhere.** `fmt_*`, `cols_label`, `tab_spanner`, `data_color` and
+  `loc.*` all take the DataFrame's column names, also after relabeling. Methods are on the GT,
+  so chain them: `gt_tbl.fmt_number(columns=["a", "b"])`, never on a list of columns.
+- **`rows=`** takes a row index, a list of indices, a list of stub labels, a Polars expression
+  (`pl.col("p99") > 1000`) or a function of the DataFrame returning booleans (Pandas:
+  `lambda d: d["p99"] > 1000`, `lambda d: d["x"].isna()`). Not a Series computed outside the
+  call, and not a string expression.
+- **`groups=`** (in `summary_rows()`, `loc.summary()`, `row_group_order()`) takes a list of
+  group names. Leave it out for all groups; there is no `groups=True`.
+- **Summary rows**: `summary_rows(fns=...)` needs row groups (`groupname_col=`); for the whole
+  table use `grand_summary_rows(fns=...)`. There is no `columns=`: say which columns inside
+  `fns`. With Polars data the values are expressions (`{"Total": pl.col("sales").sum()}`); with
+  Pandas, functions returning a Series (`{"Total": lambda d: d[["sales"]].sum()}`). `fmt=` takes
+  a `vals` function (`fmt=vals.fmt_integer`, or
+  `fmt=lambda x: vals.fmt_currency(x, currency="EUR")`), not a GT method. Columns with no
+  expression show `missing_text`, which defaults to `"---"`; pass `missing_text=""` to leave them
+  blank.
+- **`cols_merge(columns=["value", "unc"], pattern="{0} +/- {1}")`**: placeholders are 0-based
+  over `columns`. Format the columns first; the merge uses the formatted text. For the common
+  cases use `cols_merge_uncert("value", "unc")`, `cols_merge_range("lo", "hi")` or
+  `cols_merge_n_pct("n", "pct")`.
+- **The stub and group columns are placed by `GT(rowname_col=, groupname_col=)`.**
+  `tab_spanner(label=..., columns=...)` leaves them out silently, and `cols_move(after=)` can't name
+  them. If a column must sit under a spanner or be moved, keep it as an ordinary column.
+- **Locations**: the stub is `loc.stub()`, row group headings `loc.row_groups()`, column labels
+  `loc.column_labels()`; there is no `row_labels`. `loc.spanner_labels(ids=["Population"])` takes
+  a list.
+- **`date_style`** takes exact names (`"iso"`, `"day_month_year"`, `"month_day_year"`,
+  `"wd_m_day_year"`, `"yMMM"`, ...; the list is in `references/api.md`). There is no `"long"`
+  or `"short"`.
+- **`fmt_percent()`** multiplies by 100; for values already in percent use
+  `scale_values=False`.
+- **`fmt_icon()`** takes the Font Awesome icon name from the cell's text; there is no mapping
+  argument, so put icon names in the data first.
+- **Imports** come from `great_tables` only (`GT`, `loc`, `style`, `md`, `html`, `vals`,
+  `Theme`), never from its private `great_tables._*` modules.
+- **Saving**: `gt_tbl.gtsave("table.png")`, called on the GT. There's no browser or driver
+  option.
+
+## Before you reply
+
+Look at the render and check: a title; a stub header; every label human; units shown once;
+every number formatted and missing values handled; numbers right-aligned; no wrapped labels or
+wide empty columns; highlights explained; every part of the request present.
