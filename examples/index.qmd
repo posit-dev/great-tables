@@ -1,8 +1,5 @@
 ---
 title: Examples
-jupyter: python3
-html-table-processing: none
-notebook-links: false
 toc: false
 listing:
   - id: physics
@@ -29,6 +26,18 @@ listing:
     grid-columns: 3
     sort: order
     fields: [image, title, description]
+  - id: finance
+    contents: "finance/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
+  - id: business
+    contents: "business/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
   - id: social
     contents: "social/*/index.qmd"
     type: grid
@@ -37,6 +46,18 @@ listing:
     fields: [image, title, description]
   - id: engineering
     contents: "engineering/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
+  - id: computing
+    contents: "computing/*/index.qmd"
+    type: grid
+    grid-columns: 3
+    sort: order
+    fields: [image, title, description]
+  - id: arts
+    contents: "arts/*/index.qmd"
     type: grid
     grid-columns: 3
     sort: order
@@ -63,9 +84,6 @@ Here are tables made with **Great Tables**, grouped by the field their data come
 has a page of its own with the complete code and a walk through the decisions behind it: which
 methods did what, and why. Every example uses a dataset that ships with the package, so the code
 runs as it is. Borrow whatever you like for tables of your own.
-
-Looking for a particular method? [Find an example by feature](#find-an-example-by-feature) lists
-the examples that use each one.
 :::
 
 ## Physics
@@ -88,6 +106,16 @@ the examples that use each one.
 ::: {#medicine}
 :::
 
+## Finance
+
+::: {#finance}
+:::
+
+## Business
+
+::: {#business}
+:::
+
 ## Social Sciences
 
 ::: {#social}
@@ -98,57 +126,17 @@ the examples that use each one.
 ::: {#engineering}
 :::
 
+## Computing
+
+::: {#computing}
+:::
+
+## Arts and Media
+
+::: {#arts}
+:::
+
 ## Interactive Tables
 
 ::: {#interactive}
 :::
-
-## Find an example by feature
-
-Every function and method these examples use, grouped as in the [Reference](../reference/index.qmd).
-Search for one to see the examples that use it.
-
-```{python}
-#| echo: false
-import re
-from pathlib import Path
-
-import polars as pl
-import yaml
-from great_tables import GT
-
-# Each example's title, from the front matter of the page beside its code
-examples = {}
-for code in sorted(Path().glob("*/*/table.py")):
-    page = (code.parent / "index.qmd").read_text()
-    title = yaml.safe_load(page.split("---")[1])["title"]
-    examples[f"[{title}]({code.parent.as_posix()}/index.html)"] = code.read_text()
-
-# The Reference's sections, in order, give the API families. `GT.fmt_number` is found in the
-# code as `.fmt_number(`, and every other entry (`loc.body`, `md`, ...) by its full name.
-config = next(p / "great-docs.yml" for p in Path.cwd().parents if (p / "great-docs.yml").exists())
-reference = yaml.safe_load(config.read_text())["reference"]["sections"]
-rows = []
-for section in reference:
-    for entry in section["contents"]:
-        name = entry if isinstance(entry, str) else entry["name"]
-        if name.startswith("GTI"):
-            continue
-        call = re.escape(name.removeprefix("GT")) if name.startswith("GT.") else rf"\b{name}"
-        used_in = [link for link, code in examples.items() if re.search(rf"{call}\(", code)]
-        if used_in:
-            rows.append(
-                {
-                    "family": section["title"],
-                    "name": f"[{name}()](../reference/{name}.html)",
-                    "examples": ", ".join(used_in),
-                }
-            )
-
-(
-    GT(pl.DataFrame(rows), groupname_col="family")
-    .cols_label(name="Function or method", examples="Used in")
-    .fmt_markdown(columns=["name", "examples"])
-    .opt_interactive(use_search=True, page_size_default=10)
-)
-```
