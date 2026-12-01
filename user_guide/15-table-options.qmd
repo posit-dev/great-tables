@@ -242,6 +242,10 @@ The extra room between columns improves readability when columns contain long va
 
 ### Set a Table Outline
 
+By default, a table has borders above and below it but none at its sides.
+`~~GT.opt_table_outline()` draws a border on all four sides, setting the style, width, and color of
+each of the `table_border_*` options.
+
 ```{python}
 gt_ex.opt_table_outline()
 ```
@@ -251,6 +255,9 @@ The outline's `style=`, `width=`, and `color=` can all be changed from their def
 
 ### Stripe the Rows
 
+`~~GT.opt_row_striping()` turns on the `row_striping_include_table_body` option, which gives every
+other body row a background color (set with `row_striping_background_color`).
+
 ```{python}
 gt_ex.opt_row_striping()
 ```
@@ -258,6 +265,9 @@ gt_ex.opt_row_striping()
 Alternating row backgrounds help the eye follow a row across a wide table.
 
 ### Set the Table Font
+
+`~~GT.opt_table_font()` sets the font of the whole table through the `table_font_names` option, with
+`weight=` and `style=` setting its weight and style. Here it uses one of the themed font stacks.
 
 ```{python}
 gt_ex.opt_table_font(stack="humanist")
