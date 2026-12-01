@@ -95,14 +95,10 @@ visual separation without overwhelming the content).
 
 ## Body
 
-The table body is styled using `loc.body()`, which targets all data cells at once.
-
-```{python}
-gt_tbl.tab_style(style.fill("yellow"), loc.body())
-```
-
-The yellow fill is applied to every data cell in the table body, leaving headers, stubs, and footers
-unchanged.
+The table body is styled using `loc.body()`, which targets all data cells at once, leaving headers,
+stubs, and footers unchanged. [Styling the Table Body](./12-styling-the-table-body.qmd) covers it in
+depth: targeting columns and rows, taking style values from columns, and styling cells by their
+values with `~~GT.tab_style_body()`.
 
 ## Column Labels
 
@@ -207,5 +203,10 @@ summary stub area independently.
 ```
 
 With `~~GT.tab_style()` and the full set of `loc` specifiers, you can style every part of a
-**Great Tables** output. This gives you the ability to create cohesive visual themes, draw attention
-to specific structural elements, and ensure your table communicates effectively at every level.
+**Great Tables** output. This gives you the ability to draw attention to specific structural
+elements, and ensure your table communicates effectively at every level.
+
+The next page, [Colorizing with Data](./14-colorizing-with-data.qmd), colors body cells by their
+values. To set a look for whole table parts instead (every column label, or every line between body
+rows), use the options on [Table Options](./15-table-options.qmd). For a look you can reuse across
+tables, and one that follows light and dark pages, see [Themes](./16-themes.qmd).
