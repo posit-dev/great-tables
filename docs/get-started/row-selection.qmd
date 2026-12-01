@@ -11,8 +11,11 @@ Rows may be specified using any of the following:
 * None (the default), to select everything.
 * an integer for the row's position.
 * a list of or integers.
+* a list (or NumPy array) of booleans, one for each row, as a mask (`None` leaves its row
+  unselected).
 * a **Polars** selector for filtering.
-* a function that takes a DataFrame and returns a boolean Series.
+* a function that takes a DataFrame and returns a boolean Series (or a list or NumPy array of
+  booleans).
 
 The following sections will use a subset of the `exibble` data, to demonstrate these options.
 
@@ -71,7 +74,7 @@ gt_polars.tab_style(
 
 ## Using a function
 
-Since libraries like `pandas` don't have lazy expressions, the `rows=` argument also accepts a function for selecting rows. The function should take a DataFrame and return a boolean series. A missing value in that series leaves its row unselected, as it does with a polars expression.
+Since libraries like `pandas` don't have lazy expressions, the `rows=` argument also accepts a function for selecting rows. The function should take a DataFrame and return a boolean series. A missing value in that series leaves its row unselected, as it does with a polars expression. The function can also return a list or NumPy array with a `True` or `False` for each row, where a missing value likewise leaves its row unselected.
 
 Here's the same example as the previous polars section, but with pandas data, and a lambda for selecting rows.
 
