@@ -12,7 +12,7 @@ Below is a comprehensive example that shows most of the `loc` specifiers being u
 import polars as pl
 from great_tables import GT, data, loc, style
 
-# https://colorbrewer2.org/#type=qualitative&scheme=Paired&n=12 and gray
+# https://colorbrewer2.org/#type=qualitative&scheme=Paired&n=12 and two grays
 brewer_colors = [
     "#a6cee3",
     "#1f78b4",
@@ -27,6 +27,7 @@ brewer_colors = [
     "#ffff99",
     "#b15928",
     "#808080",
+    "#d9d9d9",
 ]
 
 c = iter(brewer_colors)
@@ -35,7 +36,8 @@ gt_tbl = (
     GT(data.pl.exibble[[0, 1, 4]].select("num", "char", "fctr", "row", "group"))
     .tab_header("title", "subtitle")
     .tab_stub(rowname_col="row", groupname_col="group")
-    .tab_source_note("yo")
+    .tab_footnote("Values are shown without formatting.", loc.column_labels(columns="num"))
+    .tab_source_note("Source: the exibble dataset, included with Great Tables.")
     .tab_spanner("spanner", ["char", "fctr"])
     .tab_stubhead("stubhead")
     .grand_summary_rows(fns={"Total": pl.col("num").sum()})
@@ -54,6 +56,7 @@ gt_tbl = (
     # Footer -----------
     .tab_style(style.borders(weight="3px"), loc.source_notes())
     .tab_style(style.fill(next(c)), loc.footer())
+    .tab_style(style.fill(next(c)), loc.footnotes())
     # Stub --------------
     .tab_style(style.fill(next(c)), loc.row_groups())
     .tab_style(style.borders(weight="3px"), loc.stub(rows=1))
@@ -65,18 +68,19 @@ gt_tbl = (
 )
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
 Each color in the output maps to a specific table region, making it easy to identify the scope of every location specifier available in **Great Tables**.
 
@@ -99,18 +103,19 @@ Column labels can be styled broadly with [loc.column_header()](../reference/loc.
 )
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
 Here, [loc.column_header()](../reference/loc.column_header.md#great_tables.loc.column_header) applies a yellow background to the entire column labels row, then individual labels and spanners are overridden with more specific colors. This layered approach lets you set a base style and refine as needed.
 
@@ -126,28 +131,32 @@ The header area includes both the title and subtitle. You can style the entire h
 )
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
 The yellow covers the full header area, while the blue and red target the title and subtitle independently. When styles overlap, the more specific location wins.
 
 ## Footer
 
-The footer contains source notes and can be styled as a whole with [loc.footer()](../reference/loc.footer.md#great_tables.loc.footer) or at the individual source note level with [loc.source_notes()](../reference/loc.source_notes.md#great_tables.loc.source_notes).
+The footer contains the footnotes and the source notes. It can be styled as a whole with [loc.footer()](../reference/loc.footer.md#great_tables.loc.footer), or one kind of note at a time with [loc.footnotes()](../reference/loc.footnotes.md#great_tables.loc.footnotes) and [loc.source_notes()](../reference/loc.source_notes.md#great_tables.loc.source_notes).
 
 ``` python
 (
     gt_tbl.tab_style(
+        style.fill("lightblue"),
+        loc.footnotes(),
+    ).tab_style(
         style.fill("yellow"),
         loc.source_notes(),
     ).tab_style(
@@ -157,20 +166,21 @@ The footer contains source notes and can be styled as a whole with [loc.footer()
 )
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
-The source notes receive a yellow fill, while the entire footer region gets a heavy border. Both [loc.footer()](../reference/loc.footer.md#great_tables.loc.footer) and [loc.source_notes()](../reference/loc.source_notes.md#great_tables.loc.source_notes) target the same visual area but at different levels of granularity.
+The footnote receives a light blue fill and the source note a yellow one, while [loc.footer()](../reference/loc.footer.md#great_tables.loc.footer) gives every note in the footer a heavy border. The three specifiers cover the same visual area at different levels of granularity.
 
 ## Stub
 
@@ -187,18 +197,19 @@ The stub region includes row labels and row group labels. You can style these el
 )
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
 The stub fills yellow, row group labels turn blue, and a dashed red border highlights a specific row in the stub. Using `rows=` within [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub) lets you target individual row labels.
 
@@ -210,18 +221,19 @@ The stubhead label sits above the stub column and can be styled with [loc.stubhe
 gt_tbl.tab_style(style.fill("yellow"), loc.stubhead())
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
 The stubhead label cell receives the yellow background. This is useful for visually linking the stubhead to the stub column below it.
 
@@ -241,18 +253,19 @@ Grand summary rows appear at the bottom of the table. You can style the summary 
 )
 ```
 
-| title    |           |         |      |
-|----------|-----------|---------|------|
-| subtitle |           |         |      |
-| stubhead | num       | spanner |      |
-|          |           | char    | fctr |
-| grp_a    |           |         |      |
-| row_1    | 0.1111    | apricot | one  |
-| row_2    | 2.222     | banana  | two  |
-| grp_b    |           |         |      |
-| row_5    | 5550.0    | None    | five |
-| Total    | 5552.3331 | ---     | ---  |
-| yo       |           |         |      |
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
 
 With [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) and the full set of `loc` specifiers, you can style every part of a **Great Tables** output. This gives you the ability to draw attention to specific structural elements, and ensure your table communicates effectively at every level.
 

@@ -14,8 +14,10 @@ We'll use the basic GT object below for most examples, since it marks some of th
 import polars as pl
 from great_tables import GT, data
 
+lil_exibble = data.pl.exibble.head(5).select("num", "char", "currency", "row", "group")
+
 gt_ex = (
-    GT(data.pl.exibble.head(5), rowname_col="row", groupname_col="group")
+    GT(lil_exibble, rowname_col="row", groupname_col="group")
     .tab_header("THE HEADING", "(a subtitle)")
     .tab_stubhead("THE STUBHEAD")
     .tab_source_note("THE SOURCE NOTE")
@@ -25,19 +27,19 @@ gt_ex = (
 gt_ex
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 ## Table Option Parts
 
@@ -61,19 +63,19 @@ The code below illustrates the table parts [tab_options()](../reference/GT.tab_o
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 Notice two important pieces:
 
@@ -119,19 +121,19 @@ gt_ex.tab_options(
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 The column labels section now has a thick blue border on top. Each border option follows the same triplet of `color`, `style`, and `width` attributes, which you can combine to create the exact look you want.
 
@@ -143,19 +145,19 @@ gt_ex.tab_options(
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 The heading area (title and subtitle) is now purple. Background color options are available for every table part, letting you assign a distinct visual identity to each region.
 
@@ -173,19 +175,19 @@ gt_ex.tab_options(
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 In order to define the vertical lines between cells, set `vlines` styles. For example, the code below makes both horizontal and vertical lines between cells solid.
 
@@ -196,19 +198,19 @@ gt_ex.tab_options(
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 With both `hlines` and `vlines` set to solid, the table body displays a classic grid appearance. Setting either to `"none"` removes those lines entirely for a cleaner, minimal look.
 
@@ -225,19 +227,19 @@ gt_ex.tab_options(
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 Options set across the whole table can be overridden by styling a specific part.
 
@@ -248,19 +250,19 @@ gt_ex.tab_options(
 )
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 The orange background applies everywhere except the heading, which overrides it with pink. This layered approach means you can set sensible table-wide defaults and then customize individual parts as needed.
 
@@ -274,19 +276,19 @@ Some looks take several options at once. The `opt_*()` methods set those options
 gt_ex.opt_align_table_header(align="left")
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 The title and subtitle are now left-aligned rather than centered, which works well for tables embedded in text-heavy documents.
 
@@ -296,19 +298,19 @@ The title and subtitle are now left-aligned rather than centered, which works we
 gt_ex.opt_all_caps()
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 Column labels, row labels in the stub, and row group labels are rendered in uppercase (and in a smaller, bolder font), giving the table a more formal, structured appearance.
 
@@ -318,19 +320,19 @@ Column labels, row labels in the stub, and row group labels are rendered in uppe
 gt_ex.opt_vertical_padding(scale=0.3)
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 Reducing vertical padding creates a more compact table that fits more data into less vertical space.
 
@@ -338,19 +340,19 @@ Reducing vertical padding creates a more compact table that fits more data into 
 gt_ex.opt_horizontal_padding(scale=3)
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 Increasing horizontal padding adds breathing room between columns, which improves readability when columns contain long values.
 
@@ -360,19 +362,19 @@ Increasing horizontal padding adds breathing room between columns, which improve
 gt_ex.opt_table_outline()
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 The outline's `style=`, `width=`, and `color=` can all be changed from their defaults (a solid, `3px`, light gray line).
 
@@ -382,19 +384,19 @@ The outline's `style=`, `width=`, and `color=` can all be changed from their def
 gt_ex.opt_row_striping()
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 Alternating row backgrounds help the eye follow a row across a wide table.
 
@@ -404,19 +406,19 @@ Alternating row backgrounds help the eye follow a row across a wide table.
 gt_ex.opt_table_font(stack="humanist")
 ```
 
-| THE HEADING |  |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|----|
-| (a subtitle) |  |  |  |  |  |  |  |
-| THE STUBHEAD | num | char | fctr | date | time | datetime | currency |
-| grp_a |  |  |  |  |  |  |  |
-| row_1 | 0.1111 | apricot | one | 2015-01-15 | 13:35 | 2018-01-01 02:22 | 49.95 |
-| row_2 | 2.222 | banana | two | 2015-02-15 | 14:40 | 2018-02-02 14:33 | 17.95 |
-| row_3 | 33.33 | coconut | three | 2015-03-15 | 15:45 | 2018-03-03 03:44 | 1.39 |
-| row_4 | 444.4 | durian | four | 2015-04-15 | 16:50 | 2018-04-04 15:55 | 65100.0 |
-| grp_b |  |  |  |  |  |  |  |
-| row_5 | 5550.0 | None | five | 2015-05-15 | 17:55 | 2018-05-05 04:00 | 1325.81 |
-| GRAND SUMMARY ROW | 6030.0631 | --- | --- | --- | --- | --- | 66495.1 |
-| THE SOURCE NOTE |  |  |  |  |  |  |  |
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 The `font=` argument takes one or more font names (or a Google Font via [google_font()](../reference/google_font.md#great_tables.google_font)), and `stack=` takes the name of one of fifteen themed font stacks, like `"humanist"` or `"monospace-code"`, that have been tested to work across a wide range of systems.
 
