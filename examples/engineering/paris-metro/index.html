@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<meta name="generator" content="quarto-1.11.9">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="description" content="The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts.">
+
+<title>The Busiest Stations of the Paris Métro | Great Tables</title>
+<meta property="og:type" content="website">
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../../">
+<link href="../../../favicon.ico" rel="icon">
+<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="../../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../../site_libs/bootstrap/bootstrap-16c2c2c5529e599bbe6a41763d9257cb.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
+
+<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../../../gd-lightbox.css">
+<script defer="" src="../../../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../../../gd-lightbox-compare.css">
+<script defer="" src="../../../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../../../gd-lightbox-annotate.css">
+<script defer="" src="../../../gd-lightbox-annotate.js"></script>
+<meta name="gd-logo-dark" content="GT_logo.dark.svg">
+<link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/great-tables/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/great-tables/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/great-tables/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://posit-dev.github.io/great-tables/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://posit-dev.github.io/great-tables/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../../../theme-init.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
+<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table)&quot;]">
+<meta name="gd-logo-tooltip" content="<code>v1.2.0</code><br>Released 2026-11-20">
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/engineering/paris-metro/">
+<meta property="og:url" content="https://posit-dev.github.io/great-tables/examples/engineering/paris-metro/">
+<link rel="alternate" type="text/markdown" href="index.md">
+
+
+<meta property="og:title" content="The Busiest Stations of the Paris Métro | Great Tables">
+<meta property="og:description" content="The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts.">
+<meta property="og:image" content="https://posit-dev.github.io/great-tables/examples/engineering/paris-metro/thumbnail.webp">
+<meta property="og:site_name" content="Great Tables">
+<meta name="twitter:title" content="The Busiest Stations of the Paris Métro | Great Tables">
+<meta name="twitter:description" content="The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts.">
+<meta name="twitter:image" content="https://posit-dev.github.io/great-tables/examples/engineering/paris-metro/thumbnail.webp">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+
+<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container mx-auto">
+    <a href="../../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../../GT_logo.light.svg" alt="Great Tables" class="navbar-logo light-content">
+    <img src="../../../GT_logo.light.svg" alt="Great Tables" class="navbar-logo dark-content">
+    </a>
+  </div>
+          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+  <span class="navbar-toggler-icon"></span>
+</button>
+          <div class="collapse navbar-collapse" id="navbarCollapse">
+            <ul class="navbar-nav navbar-nav-scroll me-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="../../../user-guide/introduction.html"> 
+<span class="menu-text">User Guide</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../examples/index.html"> 
+<span class="menu-text">Examples</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../blog/index.html"> 
+<span class="menu-text">Blog</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../reference/index.html"> 
+<span class="menu-text">Reference</span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="../../../changelog.html"> 
+<span class="menu-text">Changelog</span></a>
+  </li>  
+</ul>
+            <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item">
+    <a class="nav-link" href="https://github.com/posit-dev/great-tables"> 
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2929" data-forks="161"></span></span></a>
+  </li>  
+</ul>
+          </div> <!-- /navcollapse -->
+            <div class="quarto-navbar-tools">
+</div>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul class="collapse">
+  <li><a href="#about-the-data" id="toc-about-the-data" class="nav-link active" data-scroll-target="#about-the-data">About the data</a></li>
+  <li><a href="#how-its-built" id="toc-how-its-built" class="nav-link" data-scroll-target="#how-its-built">How it’s built</a></li>
+  <li><a href="#the-code" id="toc-the-code" class="nav-link" data-scroll-target="#the-code">The code</a></li>
+  <li><a href="#api-used" id="toc-api-used" class="nav-link" data-scroll-target="#api-used">API used</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">The Busiest Stations of the Paris Métro</h1>
+  <div class="quarto-categories">
+    <div class="quarto-category">Engineering</div>
+    <div class="quarto-category">images</div>
+    <div class="quarto-category">spanners</div>
+  </div>
+  </div>
+
+<div>
+  <div class="description">
+    The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts.
+  </div>
+</div>
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div id="5e310976" class="cell" data-execution_count="1">
+<div class="cell-output cell-output-display" data-execution_count="1">
+<div id="bxboggbdre" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#bxboggbdre table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#bxboggbdre {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #bxboggbdre {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #bxboggbdre,
+  body.vscode-dark #bxboggbdre,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #bxboggbdre,
+  body.quarto-dark #bxboggbdre,
+  [data-bs-theme="dark"] #bxboggbdre,
+  body.dark-theme[data-theme="dark"] #bxboggbdre {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #bxboggbdre,
+  body.vscode-light #bxboggbdre,
+  body.vscode-high-contrast-light #bxboggbdre,
+  body.quarto-light #bxboggbdre,
+  [data-bs-theme="light"] #bxboggbdre,
+  body.light-theme[data-theme="light"] #bxboggbdre {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #bxboggbdre {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #bxboggbdre {
+    color-scheme: light;
+  }
+}
+
+#bxboggbdre thead, #bxboggbdre tbody, #bxboggbdre tfoot, #bxboggbdre tr, #bxboggbdre td, #bxboggbdre th { border-style: none; }
+#bxboggbdre tr { background-color: transparent; }
+#bxboggbdre p { margin: 0; padding: 0; }
+ #bxboggbdre .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #bxboggbdre .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #bxboggbdre .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #bxboggbdre .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #bxboggbdre .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #bxboggbdre .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #bxboggbdre .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #bxboggbdre .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #bxboggbdre .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #bxboggbdre .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #bxboggbdre .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #bxboggbdre .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #bxboggbdre .gt_spanner_row { border-bottom-style: hidden; }
+ #bxboggbdre .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #bxboggbdre .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #bxboggbdre .gt_from_md> :first-child { margin-top: 0; }
+ #bxboggbdre .gt_from_md> :last-child { margin-bottom: 0; }
+ #bxboggbdre .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #bxboggbdre .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #bxboggbdre .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #bxboggbdre .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #bxboggbdre .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #bxboggbdre .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #bxboggbdre .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #bxboggbdre .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #bxboggbdre .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #bxboggbdre .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #bxboggbdre .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #bxboggbdre .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #bxboggbdre .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #bxboggbdre .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #bxboggbdre .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #bxboggbdre .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #bxboggbdre .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #bxboggbdre .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #bxboggbdre .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #bxboggbdre .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #bxboggbdre .gt_left { text-align: left; }
+ #bxboggbdre .gt_center { text-align: center; }
+ #bxboggbdre .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #bxboggbdre .gt_font_normal { font-weight: normal; }
+ #bxboggbdre .gt_font_bold { font-weight: bold; }
+ #bxboggbdre .gt_font_italic { font-style: italic; }
+ #bxboggbdre .gt_super { font-size: 65%; }
+ #bxboggbdre .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #bxboggbdre .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #bxboggbdre .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #bxboggbdre .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #bxboggbdre .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #bxboggbdre .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ 
+</style>
+<table class="gt_table" aria-labelledby="title" aria-describedby="subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="7" class="gt_heading gt_title gt_font_normal" id="title">The Busiest Stations of the Paris Métro</td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="7" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="subtitle">The ten stations the most passengers entered in 2021, and the lines they meet</td>
+  </tr>
+<tr class="gt_col_headings gt_spanner_row">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" scope="col" id="Station">Station</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" scope="col" id="location">In</th>
+  <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="3" scope="colgroup" id="Lines">
+    <span class="gt_column_spanner">Lines</span>
+  </th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" scope="col" id="connect_other">Mainline trains</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="2" colspan="1" scope="col" id="passengers">Passengers</th>
+</tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="lines">Métro</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="connect_rer">RER</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="connect_transilien">Transilien</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">Gare du Nord</th>
+    <td headers="stub-1 location" class="gt_row gt_left">Paris 10th</td>
+    <td headers="stub-1 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0JFNDE4RCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY3Mi43OSA2NTMuMTV2LTgyLjU1NmgtNjUuMzE0di0zMzcuMTZoLTEzNS4xbC0yMDUuODIgMzIxLjJ2OTguNTAyaDIzOC44Mzl2MTEwLjIxaDEwMi4wN1Y2NTMuMTQ3aDY1LjMybS0xNjcuMzg5LTgyLjU2aC0xNDcuOTlsMTA4LjEyMS0xNjkuNzZjMjAuOTI2LTMzLjExMyAzNi4wNzEtNjUuMzg3IDM4LjIyNy03NC4zMTRoMS42NDF2MjQ0LjA3bC4wMDEuMDA0eiIvPjwvc3ZnPg==" alt="Line 4" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0YxOTA0MyIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY3OS43MSA1OTIuNzVjMC03OS40ODYtNTguNDItMTU5LjY4LTIwMy4yNy0xNjcuMjVsLTE1LjEzMy0uNzEyIDcuNDE4LTEwMS4zNTFoMTkwLjc4di04Ny45MTNoLTI3OC41MmwtMjEuMDM2IDI3NS40OSA4Mi41NDIuNzEyYzk3LjYxMy45NzkgMTIyLjk3OSA1My4zMTcgMTIyLjk3OSA5MS42NSAwIDYyLjE2LTUxLjYyNyA4NS42MjktOTIuODY2IDg1LjYyOS00NS4xODggMC03NS4wMzctMTYuNjE1LTEwMC42MS0zMy45MTJsLTM4Ljg5NyA4Mi42OWM0MS4wOTMgMjMuMTcyIDg5LjI3NyAzOC4zMzMgMTQ1LjUgMzguMzMzIDEyMC43NzEtLjA0IDIwMS4xMi04Mi4wOCAyMDEuMTItMTgzLjM3Ii8+PC9zdmc+" alt="Line 5" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-1 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzlfIiBmaWxsPSIjM0M5MURDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAwOEMwLDkuMjY3NzA1OSw5LjI2NzcwNTksMCwyMC43MDAwMDA4LDBoNTAuNjAwMDAyM0M4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDU5LDkyLDIwLjcwMDAwMDh2NTAuNjAwMDA5OSBDOTIsODIuNzMyMzA3NCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMzAwMDAzMSw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF8xXyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTQ0Ljg2MDQyNCw3MC4zMjE1OTQyaC0xNy43Mzc2MDhWMjEuNTk1MDM1NmgxOC40OTgyODUzIGM5LjEwNzk1NTksMCwxNy42Njg0NTcsMi40ODUxNjg1LDE3LjY2ODQ1NywxMi4zNTM4MDE3YzAsNS4wMzk0ODU5LTQuMDA1MDgxMiw4LjgzNDIyODUtNy43OTk4MjM4LDkuNTI0MzExMXYwLjEzODMwNTcgYzUuMTA1NzU4NywwLjY5MDA4MjYsOS4zODc0NDc0LDQuNjkzNzI1Niw5LjM4NzQ0NzQsMTEuNTk2MDA0NUM2NC44NzcxODIsNjcuNDkyMTAzNiw1NC4xMDk1Njk1LDcwLjMyMTU5NDIsNDQuODYwNDI0LDcwLjMyMTU5NDJ6IE00My4yMDM2NDc2LDI5LjczOTE3OTZoLTUuMzEzMjE3MlY0MC45MjAyNjloNS40NTE1MjI4YzUuNjU4OTc3NSwwLDkuMzg3NDQ3NC0wLjg5NzU0MSw5LjM4NzQ0NzQtNS41MjIxMSBDNTIuNzI5NDAwNiwzMC45MTMzMzIsNDkuNDE1ODQ0LDI5LjczOTE3OTYsNDMuMjAzNjQ3NiwyOS43MzkxNzk2eiBNNDMuNjg3NzEzNiw0OC42NDk0OThoLTUuNzk3MjgzMnYxMy41OTcxMDY5aDYuMzUwNTAyIGM2LjgzMTY4NzksMCw5LjUyMjg3MjktMi4xMzk0MDQzLDkuNTIyODcyOS03LjMxNTc1NzhDNTMuNzYzODA1NCw0OS41NDcwMzksNDguNTg4ODkzOSw0OC42NDk0OTgsNDMuNjg3NzEzNiw0OC42NDk0OTh6Ii8+PC9zdmc+" alt="RER B" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PGc+PHBhdGggaWQ9IlhNTElEXzhfIiBmaWxsPSIjMDA2NDNDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwN1YyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNTksOTIsMjAuNzAwMDAwOHY1MC42MDAwMDk5IEM5Miw4Mi43MzIzMDc0LDgyLjczMjI5MjIsOTIuMDAwMDA3Niw3MS4zMDAwMDMxLDkyLjAwMDAwNzZ6Ii8+PHBhdGggaWQ9IlhNTElEXzFfIiBmaWxsPSIjRkZGRkZGIiBkPSJNNDAuODA3MjgxNSw3MC4zMjE1OTQySDI3LjA3NDc1MjhWMjEuNTk1MDM1NmgxNC4yMTY1OTQ3IGMxNC4yMTY1OTQ3LDAsMjkuNTM5NjMwOSwzLjE3NTI1MSwyOS41Mzk2MzA5LDIzLjI1OTcyMzdDNzAuODMwOTc4NCw2Ni4xODEwOTEzLDU1LjcxNTQwMDcsNzAuMzIxNTk0Miw0MC44MDcyODE1LDcwLjMyMTU5NDJ6IE00Mi44MDk4MjIxLDMwLjA4NDk0MTlIMzcuODM5NDg5djMxLjgxNTg5ODloNS4zMTYwOTM0YzkuMzg0NTY3MywwLDE2LjU2MjAxOTMtMy41ODg3MjYsMTYuNTYyMDE5My0xNi4zNTU5OTkgQzU5LjcxNzYwMTgsMzEuODc4NTg1OCw0OS40MzQwNTE1LDMwLjA4NDk0MTksNDIuODA5ODIyMSwzMC4wODQ5NDE5eiIvPjwvZz48L3N2Zz4=" alt="RER D" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzVfIiBmaWxsPSIjQTAwMDZFIiBkPSJNNzEuMjk5OTk1NCw5Mi4wMDAwMDc2SDIwLjcwMDAwMjdDOS4yNjc3MDY5LDkyLjAwMDAwNzYsMCw4Mi43MzIyOTk4LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAyN0MwLDkuMjY3NzA2OSw5LjI2NzcwNjksMCwyMC43MDAwMDI3LDBoNTAuNTk5OTkwOEM4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDY5LDkyLDIwLjcwMDAwMjd2NTAuNjAwMDA2MSBDOTIsODIuNzMyMjk5OCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMjk5OTk1NCw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF8yXyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTMwLjQwMTc5NjMsNzAuMzIxNTk0MlYyMS41OTUwMzU2SDYwLjU2Mzc5N3Y4Ljc2NTA3NTdINDEuMTY5NDEwN3YxMC4wMDgzODA5aDE4LjcwMjg2MTggdjguNDE5MzExNUg0MS4xNjk0MTA3djEyLjc2ODcxNDloMjAuNDI4Nzk0OXY4Ljc2NTA3NTdIMzAuNDAxNzk2M3oiLz48L3N2Zz4=" alt="RER E" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-1 Lines connect_transilien" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzZfIiBmaWxsPSIjNkU0OTFFIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAwOEMwLDkuMjY3NzA1OSw5LjI2NzcwNTksMCwyMC43MDAwMDA4LDBoNTAuNjAwMDAyM0M4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDU5LDkyLDIwLjcwMDAwMDh2NTAuNjAwMDA5OSBDOTIsODIuNzMyMzA3NCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMzAwMDAzMSw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF80XyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTU2LjA3NjA5MTgsNzAuMzIxNTI1NlY0OC44NTY4ODRIMzUuOTIzOTA4MnYyMS40NjQ2NDE2SDI1LjE1NjI5MzlWMjEuNTk0OTY1aDEwLjc2NzYxNDQgdjE4LjU2NTk5NjJoMjAuMTUyMTgzNVYyMS41OTQ5NjVoMTAuNzY3NjEyNXY0OC43MjY1NjI1SDU2LjA3NjA5MTh6Ii8+PC9zdmc+" alt="Transilien H" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzEzXyIgZmlsbD0iIzZFNkUwMCIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfMV8iIGZpbGw9IiNGRkZGRkYiIGQ9Ik01Mi43Mjk0MDA2LDcwLjMyMTUyNTZMMzkuOTU5MjQzOCw0OS42ODUyNzZsLTMuNTE4MTMxMyw0LjA3Mjc5MjF2MTYuNTYzNDU3NUgyNS42NzM0OTYyIFYyMS41OTQ5NjVoMTAuNzY3NjE2M3YyMS43NDEyNDcybDE3LjI1MzU0LTIxLjc0MTI0NzJoMTIuNjMxODU1bC0xOC40OTgyOTEsMjEuNzQxMjQ3MmwxOC4zNTk5ODU0LDI2Ljk4NTMxMzRINTIuNzI5NDAwNnoiLz48L3N2Zz4=" alt="Transilien K" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-1 connect_other" class="gt_row gt_left">TGV, TER, Thalys, Eurostar</td>
+    <td headers="stub-1 passengers" class="gt_row gt_right">34.5M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">Saint-Lazare</th>
+    <td headers="stub-2 location" class="gt_row gt_left">Paris 8th, 9th</td>
+    <td headers="stub-2 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzlGOTcxQSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY4NS40MyA2MDUuOTJjMC03NC4xOC00NC4xMzYtMTE3LjkzLTEwMi41NjktMTI5LjE4di0xLjM0OGM1Ni4xMzktMjEuMDQxIDg1LjM3Ni02My4yMDIgODUuMzc2LTExNy44OSAwLTcwLjYxNC02MS40MDctMTMzLjY2LTE3MC0xMzMuNjYtNjEuNjQ2IDAtMTEyLjkxIDE3LjE5Ny0xNTguNjMgNDcuMzkzbDM2Ljc4NCA3OC4xMDRjMTcuMzM0LTE1LjA5OCA0OS40NDMtMzguNjM3IDk4LjM3Mi0zOC42MzcgNTUuNzI1IDAgODEuMTk4IDI5LjU2MiA4MS4xOTggNjMuMzYzIDAgNDAuNTM3LTMyLjIxMSA2Ni4xMzUtODQuMTg5IDY2LjEzNWgtNTUuNzM5djg3Ljg5MWg1NC45M2M1NC4yNTcgMCAxMDAuNjkgMTkuMjU4IDEwMC42OSA4MC4yMDMgMCA0NS4wMTQtMzguMTUxIDc3Ljk0My05OS44NzcgNzcuOTQzLTQ0Ljk4NSAwLTgxLjgzMi0xNy40NzYtMTA0LjU5LTM0LjM1NWwtNDAuMjkxIDgxLjU5YzQyLjc4OCAyNC4xMzQgODQuMDMgMzkuOTQzIDE1Mi4xOSAzOS45NDMgMTIzLjMxLjA3IDIwNi4zNS03NC40MyAyMDYuMzUtMTY3LjQ3Ii8+PC9zdmc+" alt="Line 3" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzAwN0U0OSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM3OS44OCA3NTMuMjdWMjIzLjEyaC05Mi40NzZjLTIzLjkzIDE4Ljg1Ny04MS4wNjMgNTQuMjM0LTE0Mi41OCA4My41MTJsLTMyLjIzNCAxNC44MTYgMzUuOTM4IDgxLjE3NCAyNy44MzYtMTQuMjYyYzE5LjUzMS05Ljc4NSA3Mi44NTItMzcuNTk3IDkwLjkxNC01MS43Nzl2NDE2LjY5aDExMi42TTgxMi43IDc1My4yN3YtODguN0g1OTQuMzRjNi45My0zMC44NjEgNTkuOTYyLTc1LjExMyA4Ny4xMDktOTkuODc1IDYzLjg2Ny01Ny43MjIgMTIxLjY4LTk5LjE5OSAxMjEuNjgtMTg5Ljg0IDAtMTA4LjE1LTg4LjA4Ni0xNjAuNjgxLTE4MS4wNi0xNjAuNjgxLTcxLjI4OSAwLTExOC42NSAyMS4yMzQtMTY5LjUzIDY1LjIwOWw1NS4zNjcgNzMuNTI4YzEyLjc5Ny0xMy45ODUgNDUuMDIyLTQ3LjkzNiA5MS42MDgtNDcuOTM2IDU3LjkwNiAwIDg3Ljc4OSAzNi44ODMgODcuNzg5IDgyLjU2MSAwIDUxLjEwNC0zOC4yNzkgODcuNzExLTczLjQzOCAxMTguNjEtNzAuNjAzIDYxLjUyMy0xMzEuNDQgMTE1LjY0LTE0NC45MiAxNzcuMTE5djcwLjAwNEg4MTIuN3oiLz48L3N2Zz4=" alt="Line 12" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzk5RDRERSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTM4Ny41IDc2NC4xMVYyMzQuMDNoLTkyLjM2MWMtMjQuMDkyIDE4LjY5NS04MS4xODkgNTMuODcxLTE0Mi43MyA4My4xMDVsLTMyLjI5MiAxNC45NzQgMzYuMDk2IDgxLjYgMjcuNzc2LTE0LjI2YzE5LjQ1Ni05Ljc0NSA3Mi44MjgtMzcuNDM1IDkwLjc3Ny01MS42MTN2NDE2LjI4aDExMi43Mk04MjEuMjIgNjA2LjkzYzAtNzQuMTUxLTQ0LjI5Ny0xMTcuNTY5LTEwMi44NTktMTI4Ljg1OXYtMS40NjVjNTYuMjY2LTIwLjk5NCA4NS40MjgtNjIuODYzIDg1LjQyOC0xMTcuNTcgMC03MS4xNDMtNjEuNDk1LTEzNC4wNC0xNjkuNTEtMTM0LjA0LTYyLjQ0NyAwLTExMy4zOCAxNy4yNy0xNTkuMTUgNDcuMjE3bDM2LjcxMSA3Ny44NzdjMTcuMjM2LTE0LjIyMSA0OS40NS0zOC4xODYgOTguMzQ2LTM4LjE4NiA1NS41OTMgMCA4MS4wMjkgMjkuOTg1IDgxLjAyOSA2My42OTQgMCA0MC4zMjQtMzIuMjEzIDY1Ljg3NS04NC4xMjEgNjUuODc1SDU1MS41OHY4Ny41OGg1NC44MDFjNTQuMjAzIDAgMTAwLjY0IDE5LjQ0OSAxMDAuNjQgODAuMDk3IDAgNDQuOTItMzguMTk3IDc4LjY3LTk5LjkzMiA3OC42Ny00NC43NzQgMC04MS42MDQtMTcuMjcxLTEwNC4xNy0zNC40NjRsLTQwLjU5NiA4MS42MDFjNDIuNzk0IDIzLjkyNiA4NC4wNjIgMzkuNjEzIDE1Mi4zNyAzOS42MTMgMTIzLjE0OS0uMDExIDIwNi41Mi03NC44ODEgMjA2LjUyLTE2Ny42NWwuMDA3LjAxeiIvPjwvc3ZnPg==" alt="Line 13" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzYyMjI4MCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM4MS45NyA3NjUuMDVWMjM1LjI2aC05Mi40MjFjLTIzLjk1MyAxOC43MTctODAuODg3IDU0LjA4Ni0xNDIuNTIgODMuMzM5bC0zMi4yOTYgMTQuNzcyIDM1Ljk1IDgxLjE4OCAyNy44NjktMTQuMTU5YzE5LjM3NS05LjgzIDcyLjg1LTM3LjQ0MyA5MC43NzItNTEuODI5djQxNi40NmgxMTIuNjRNODQ1LjU3IDY1NC40NnYtODIuNjVoLTY1LjIzM1YyMzQuNzhoLTEzNS4xN2wtMjA1LjY3IDMyMS4yM3Y5OC40NTJoMjM4Ljd2MTEwLjNoMTAyLjE0di0xMTAuM2g2NS4yM20tMTY3LjM3LTgyLjY1aC0xNDcuODRsMTA4LjA2LTE2OS41NGMyMC45NzMtMzMuMTU5IDM2LjEzMy02NS4zOSAzOC4yNjYtNzQuNDcyaDEuNTE0djI0NC4wMTJ6Ii8+PC9zdmc+" alt="Line 14" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-2 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzVfIiBmaWxsPSIjQTAwMDZFIiBkPSJNNzEuMjk5OTk1NCw5Mi4wMDAwMDc2SDIwLjcwMDAwMjdDOS4yNjc3MDY5LDkyLjAwMDAwNzYsMCw4Mi43MzIyOTk4LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAyN0MwLDkuMjY3NzA2OSw5LjI2NzcwNjksMCwyMC43MDAwMDI3LDBoNTAuNTk5OTkwOEM4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDY5LDkyLDIwLjcwMDAwMjd2NTAuNjAwMDA2MSBDOTIsODIuNzMyMjk5OCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMjk5OTk1NCw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF8yXyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTMwLjQwMTc5NjMsNzAuMzIxNTk0MlYyMS41OTUwMzU2SDYwLjU2Mzc5N3Y4Ljc2NTA3NTdINDEuMTY5NDEwN3YxMC4wMDgzODA5aDE4LjcwMjg2MTggdjguNDE5MzExNUg0MS4xNjk0MTA3djEyLjc2ODcxNDloMjAuNDI4Nzk0OXY4Ljc2NTA3NTdIMzAuNDAxNzk2M3oiLz48L3N2Zz4=" alt="RER E" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-2 Lines connect_transilien" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzExXyIgZmlsbD0iI0QyRDIwMCIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfMl8iIGQ9Ik0zNy44OTA0MzA1LDcwLjg3MzMwNjNjLTAuODI2OTQ2MywwLTEuNjU2Nzc2NCwwLTIuNDgzNzIyNy0wLjA2OTE1MjhsMC4yNzY2MDc1LTguMDA1ODQwMyBjMC4zNDI4ODAyLDAsMC43NTc3OTcyLDAuMDY5MTQ5LDEuMTAzNTU3NiwwLjA2OTE0OWM1LjcyODEzMDMsMCw5LjA0MTY4Ny0zLjMxMjExNDcsOS4wNDE2ODctMTAuNzY2MTc0M1YyMS41OTQ5NjVoMTAuNzY0NzMyNCB2MzEuNDAzODYzOUM1Ni41OTMyOTIyLDYxLjkwMDc2ODMsNTEuODMzMjk3Nyw3MC44NzMzMDYzLDM3Ljg5MDQzMDUsNzAuODczMzA2M3oiLz48L3N2Zz4=" alt="Transilien J" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzE1XyIgZmlsbD0iI0QyODJCRSIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfMl8iIGQ9Ik0zMC43NDc1NTg2LDcwLjMyMTUyNTZWMjEuNTk0OTY1aDEwLjc2NzYxNjN2MzkuOTYxNDg2OGgxOS43MzcyNjY1djguNzY1MDc1N0gzMC43NDc1NTg2eiIvPjwvc3ZnPg==" alt="Transilien L" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-2 connect_other" class="gt_row gt_left">TGV, TER, Intercités</td>
+    <td headers="stub-2 passengers" class="gt_row gt_right">33.1M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">Gare de Lyon</th>
+    <td headers="stub-3 location" class="gt_row gt_left">Paris 12th</td>
+    <td headers="stub-3 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0ZFQ0UwMCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIyMUUyMCIgZD0iTTU3Ny4wMjYgNzYzLjk4N1YyMzQuMDIyaC05Mi4zNTJjLTIzLjkzOCAxOC43MTQtODEuMDE3IDU0LjAyNi0xNDIuNTY1IDgzLjI2NWwtMzIuMjg3IDE1LjE0NyAzNi4wMTQgODEuMDQyIDI3Ljk0Ni0xNC4zOGMxOS4zNzgtOS42MTEgNzIuNjE3LTM3LjM1NyA5MC42OC01MS43djQxNi41OTFoMTEyLjU2NCIvPjwvc3ZnPg==" alt="Line 1" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzYyMjI4MCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM4MS45NyA3NjUuMDVWMjM1LjI2aC05Mi40MjFjLTIzLjk1MyAxOC43MTctODAuODg3IDU0LjA4Ni0xNDIuNTIgODMuMzM5bC0zMi4yOTYgMTQuNzcyIDM1Ljk1IDgxLjE4OCAyNy44NjktMTQuMTU5YzE5LjM3NS05LjgzIDcyLjg1LTM3LjQ0MyA5MC43NzItNTEuODI5djQxNi40NmgxMTIuNjRNODQ1LjU3IDY1NC40NnYtODIuNjVoLTY1LjIzM1YyMzQuNzhoLTEzNS4xN2wtMjA1LjY3IDMyMS4yM3Y5OC40NTJoMjM4Ljd2MTEwLjNoMTAyLjE0di0xMTAuM2g2NS4yM20tMTY3LjM3LTgyLjY1aC0xNDcuODRsMTA4LjA2LTE2OS41NGMyMC45NzMtMzMuMTU5IDM2LjEzMy02NS4zOSAzOC4yNjYtNzQuNDcyaDEuNTE0djI0NC4wMTJ6Ii8+PC9zdmc+" alt="Line 14" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-3 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzEyNTVfIiBmaWxsPSIjRkYxNDAwIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjY5OTk5ODlDOS4yNjc3MDUsOTIuMDAwMDA3NiwwLDgyLjczMjMwNzQsMCw3MS4zMDAwMTA3IFYyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNSw5MiwyMC42OTk5OTg5djUwLjYwMDAxMzcgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfM18iIGZpbGw9IiNGRkZGRkYiIGQ9Ik01Ny41OTYwMDQ1LDcwLjMyMTU5NDJsLTMuMDM2OTQ1My05LjI0NzY5OTdIMzYuNTQ0ODQxOGwtMy4wMzY5NDUzLDkuMjQ3Njk5N0gyMi44Nzg1ODM5IGwxNy4yNTM1NDE5LTQ4Ljc5NTcwNzdoMTEuNjY2NTk1NWwxNy4zMjI2OTI5LDQ4Ljc5NTcwNzdINTcuNTk2MDA0NXogTTQ3Ljc5MzY0NCw0MC4yMzAxODY1IGMtMS4wMzQ0MDg2LTMuMTA2MDk4Mi0xLjg2MTM1NDgtNy4xMDgyOTkzLTIuMDY4ODEzMy04LjkwMzM4MTNINDUuNTg2NTI1IGMtMC4yMDc0NTQ3LDEuNzk1MDgyMS0xLjE3MjcxMDQsNS43OTcyODMyLTIuMjA5OTk1Myw4LjkwMzM4MTNsLTQuMTQwNTA2NywxMi43Njg3MTQ5aDEyLjY5ODEyMzlMNDcuNzkzNjQ0LDQwLjIzMDE4NjV6Ii8+PC9zdmc+" alt="RER A" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PGc+PHBhdGggaWQ9IlhNTElEXzhfIiBmaWxsPSIjMDA2NDNDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwN1YyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNTksOTIsMjAuNzAwMDAwOHY1MC42MDAwMDk5IEM5Miw4Mi43MzIzMDc0LDgyLjczMjI5MjIsOTIuMDAwMDA3Niw3MS4zMDAwMDMxLDkyLjAwMDAwNzZ6Ii8+PHBhdGggaWQ9IlhNTElEXzFfIiBmaWxsPSIjRkZGRkZGIiBkPSJNNDAuODA3MjgxNSw3MC4zMjE1OTQySDI3LjA3NDc1MjhWMjEuNTk1MDM1NmgxNC4yMTY1OTQ3IGMxNC4yMTY1OTQ3LDAsMjkuNTM5NjMwOSwzLjE3NTI1MSwyOS41Mzk2MzA5LDIzLjI1OTcyMzdDNzAuODMwOTc4NCw2Ni4xODEwOTEzLDU1LjcxNTQwMDcsNzAuMzIxNTk0Miw0MC44MDcyODE1LDcwLjMyMTU5NDJ6IE00Mi44MDk4MjIxLDMwLjA4NDk0MTlIMzcuODM5NDg5djMxLjgxNTg5ODloNS4zMTYwOTM0YzkuMzg0NTY3MywwLDE2LjU2MjAxOTMtMy41ODg3MjYsMTYuNTYyMDE5My0xNi4zNTU5OTkgQzU5LjcxNzYwMTgsMzEuODc4NTg1OCw0OS40MzQwNTE1LDMwLjA4NDk0MTksNDIuODA5ODIyMSwzMC4wODQ5NDE5eiIvPjwvZz48L3N2Zz4=" alt="RER D" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-3 Lines connect_transilien" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzIyXyIgZmlsbD0iI0ZGODJCNCIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfMV8iIGQ9Ik01Ni4zNzIzNDg4LDcwLjMyMTUyNTZsLTkuNzMwMzI3Ni0xNi41NjM0NTc1Yy0xLjU4NzYyNzQtMi42OTI2MjctMy4xMDYwOTgyLTIuOTAwMDgxNi00LjIwOTY1NTgtMi45MDAwODE2IGgtMy4xNzUyNTF2MTkuNDYzNTM5MUgyOC40ODk0OTgxVjIxLjU5NDk2NWgxNS44MDQyMTgzYzEwLjk3NTA3NDgsMCwyMC45ODIwMDk5LDIuNDg1MTY2NSwyMC45ODIwMDk5LDE0LjAxMDU4MDEgYzAsOC4xNDQxNDIyLTYuMzUwNDk4MiwxMS44MDIwMjEtMTAuNjI5MzA2OCwxMi40OTIxMDM2YzIuMDAyNTQwNiwzLjUxOTU3MzIsMTAuMjgzNTUwMywxNS44NzQ4MTMxLDE0Ljc2OTgxNzQsMjIuMjIzODc3IEg1Ni4zNzIzNDg4eiBNNDQuNTAxMTc0OSwyOS45NDY1NjU2aC01LjI0NDA2MDV2MTIuOTA1NTgwNWg1Ljg2NjQzMjJjNC4xNDA1MDY3LDAsOC45NzI1MzQyLTEuMjQxODYzMyw4Ljk3MjUzNDItNi42MjU2NzE0IEM1NC4wOTYwODA4LDMwLjYzNjY1MDEsNDguNzc5OTgzNSwyOS45NDY1NjU2LDQ0LjUwMTE3NDksMjkuOTQ2NTY1NnoiLz48L3N2Zz4=" alt="Transilien R" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-3 connect_other" class="gt_row gt_left">TGV, TGV Lyria, Renfe-SNCF, OUIGO, Frecciarossa</td>
+    <td headers="stub-3 passengers" class="gt_row gt_right">28.6M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-4" class="gt_row gt_left gt_stub">Montparnasse—Bienvenüe</th>
+    <td headers="stub-4 location" class="gt_row gt_left">Paris 6th, 14th, 15th</td>
+    <td headers="stub-4 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0JFNDE4RCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY3Mi43OSA2NTMuMTV2LTgyLjU1NmgtNjUuMzE0di0zMzcuMTZoLTEzNS4xbC0yMDUuODIgMzIxLjJ2OTguNTAyaDIzOC44Mzl2MTEwLjIxaDEwMi4wN1Y2NTMuMTQ3aDY1LjMybS0xNjcuMzg5LTgyLjU2aC0xNDcuOTlsMTA4LjEyMS0xNjkuNzZjMjAuOTI2LTMzLjExMyAzNi4wNzEtNjUuMzg3IDM4LjIyNy03NC4zMTRoMS42NDF2MjQ0LjA3bC4wMDEuMDA0eiIvPjwvc3ZnPg==" alt="Line 4" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzg0QzI4RSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY3Mi4xNiA1NzAuNTZjMC05OS4zMDUtNzAuNTE5LTE1Ny4wMS0xNTcuMTEtMTU3LjAxLTU1Ljk0NyAwLTg5Ljg4NyAyMC4yODctMTA3Ljc5IDM2LjA2OCA2LjY5OS0xMDYuNTIxIDYxLjQzOC0xNTkuODcgMTM0LjQxLTE1OS44NyAyOS43NjggMCA1Ni45NzMgNi43MDEgNzEuMDMxIDEyLjg5MWwxNi42Ni05MC4xMTVjLTIxLjcxMy01LjQxNy00OC45MTYtOC45MzQtNzguODMtOC45MzQtMTY2LjU5IDAtMjUxLjM2IDEyNS44OTEtMjUxLjM2IDMwOS44OTEgMCAxNDAuMzUgNTAuODk1IDI0MC4zMSAxOTMuNTggMjQwLjMxIDEwOC44OS0uMDAxIDE3OS40MS03Ny41NjEgMTc5LjQwOS0xODMuMjMxbS0xMDUuODA5IDExLjI4YzAgNDUuNjI1LTI2LjI1NCA4OC40My03Ny40MDEgODguNDMtNTIuNTc4IDAtODAuOTUzLTQ4Ljc3Mi04MC45NTMtOTkuMTIgMC0xNS42MzggMC0zNS45NTkgNi4wMDQtNDQuOTY4IDEwLjQ3MS0xNi41ODYgMzYuNzk3LTI5LjE4NCA2OS4wNTUtMjkuMTg0IDUwLjkyIDAgODMuMjkgMzUuMTkgODMuMjkgODQuODRsLjAwNS4wMDJ6Ii8+PC9zdmc+" alt="Line 6" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzAwN0U0OSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM3OS44OCA3NTMuMjdWMjIzLjEyaC05Mi40NzZjLTIzLjkzIDE4Ljg1Ny04MS4wNjMgNTQuMjM0LTE0Mi41OCA4My41MTJsLTMyLjIzNCAxNC44MTYgMzUuOTM4IDgxLjE3NCAyNy44MzYtMTQuMjYyYzE5LjUzMS05Ljc4NSA3Mi44NTItMzcuNTk3IDkwLjkxNC01MS43Nzl2NDE2LjY5aDExMi42TTgxMi43IDc1My4yN3YtODguN0g1OTQuMzRjNi45My0zMC44NjEgNTkuOTYyLTc1LjExMyA4Ny4xMDktOTkuODc1IDYzLjg2Ny01Ny43MjIgMTIxLjY4LTk5LjE5OSAxMjEuNjgtMTg5Ljg0IDAtMTA4LjE1LTg4LjA4Ni0xNjAuNjgxLTE4MS4wNi0xNjAuNjgxLTcxLjI4OSAwLTExOC42NSAyMS4yMzQtMTY5LjUzIDY1LjIwOWw1NS4zNjcgNzMuNTI4YzEyLjc5Ny0xMy45ODUgNDUuMDIyLTQ3LjkzNiA5MS42MDgtNDcuOTM2IDU3LjkwNiAwIDg3Ljc4OSAzNi44ODMgODcuNzg5IDgyLjU2MSAwIDUxLjEwNC0zOC4yNzkgODcuNzExLTczLjQzOCAxMTguNjEtNzAuNjAzIDYxLjUyMy0xMzEuNDQgMTE1LjY0LTE0NC45MiAxNzcuMTE5djcwLjAwNEg4MTIuN3oiLz48L3N2Zz4=" alt="Line 12" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzk5RDRERSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTM4Ny41IDc2NC4xMVYyMzQuMDNoLTkyLjM2MWMtMjQuMDkyIDE4LjY5NS04MS4xODkgNTMuODcxLTE0Mi43MyA4My4xMDVsLTMyLjI5MiAxNC45NzQgMzYuMDk2IDgxLjYgMjcuNzc2LTE0LjI2YzE5LjQ1Ni05Ljc0NSA3Mi44MjgtMzcuNDM1IDkwLjc3Ny01MS42MTN2NDE2LjI4aDExMi43Mk04MjEuMjIgNjA2LjkzYzAtNzQuMTUxLTQ0LjI5Ny0xMTcuNTY5LTEwMi44NTktMTI4Ljg1OXYtMS40NjVjNTYuMjY2LTIwLjk5NCA4NS40MjgtNjIuODYzIDg1LjQyOC0xMTcuNTcgMC03MS4xNDMtNjEuNDk1LTEzNC4wNC0xNjkuNTEtMTM0LjA0LTYyLjQ0NyAwLTExMy4zOCAxNy4yNy0xNTkuMTUgNDcuMjE3bDM2LjcxMSA3Ny44NzdjMTcuMjM2LTE0LjIyMSA0OS40NS0zOC4xODYgOTguMzQ2LTM4LjE4NiA1NS41OTMgMCA4MS4wMjkgMjkuOTg1IDgxLjAyOSA2My42OTQgMCA0MC4zMjQtMzIuMjEzIDY1Ljg3NS04NC4xMjEgNjUuODc1SDU1MS41OHY4Ny41OGg1NC44MDFjNTQuMjAzIDAgMTAwLjY0IDE5LjQ0OSAxMDAuNjQgODAuMDk3IDAgNDQuOTItMzguMTk3IDc4LjY3LTk5LjkzMiA3OC42Ny00NC43NzQgMC04MS42MDQtMTcuMjcxLTEwNC4xNy0zNC40NjRsLTQwLjU5NiA4MS42MDFjNDIuNzk0IDIzLjkyNiA4NC4wNjIgMzkuNjEzIDE1Mi4zNyAzOS42MTMgMTIzLjE0OS0uMDExIDIwNi41Mi03NC44ODEgMjA2LjUyLTE2Ny42NWwuMDA3LjAxeiIvPjwvc3ZnPg==" alt="Line 13" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-4 Lines connect_rer" class="gt_row gt_left"></td>
+    <td headers="stub-4 Lines connect_transilien" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzE3XyIgZmlsbD0iIzAwQTA5MiIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfM18iIGZpbGw9IiNGRkZGRkYiIGQ9Ik01Ny4wNDQyMjM4LDcwLjMyMTUyNTZMMzkuNTExMTkyMyw0Ni4wOTY1NSBjLTIuNDgzNzI2NS0zLjM4MjcwOTUtMy43OTQ3NDI2LTYuMzQ5MDYwMS00LjIwOTY1NTgtNy40NTQwNTk2aC0wLjEzODMwNTd2MzEuNjc5MDM1MmgtMTAuMDA2OTM3VjIxLjU5NDk2NWg5Ljg2ODYzMTQgbDE3LjI1NjQyNCwyNS4xMjI1MTQ3YzIuNjIyMDMyMiwzLjc5NjE4NDUsNC4yMDk2NTU4LDYuNjI1NjcxNCw0LjQ4NjI2NzEsNy43OTgzODE4aDAuMTM4MzA1N1YyMS41OTQ5NjVoOS45Mzc3ODIzdjQ4LjcyNjU2MjUgSDU3LjA0NDIyMzh6Ii8+PC9zdmc+" alt="Transilien N" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-4 connect_other" class="gt_row gt_left">TGV, TER, Intercités, OUIGO</td>
+    <td headers="stub-4 passengers" class="gt_row gt_right">20.4M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-5" class="gt_row gt_left gt_stub">Gare de l'Est</th>
+    <td headers="stub-5 location" class="gt_row gt_left">Paris 10th</td>
+    <td headers="stub-5 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0JFNDE4RCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY3Mi43OSA2NTMuMTV2LTgyLjU1NmgtNjUuMzE0di0zMzcuMTZoLTEzNS4xbC0yMDUuODIgMzIxLjJ2OTguNTAyaDIzOC44Mzl2MTEwLjIxaDEwMi4wN1Y2NTMuMTQ3aDY1LjMybS0xNjcuMzg5LTgyLjU2aC0xNDcuOTlsMTA4LjEyMS0xNjkuNzZjMjAuOTI2LTMzLjExMyAzNi4wNzEtNjUuMzg3IDM4LjIyNy03NC4zMTRoMS42NDF2MjQ0LjA3bC4wMDEuMDA0eiIvPjwvc3ZnPg==" alt="Line 4" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0YxOTA0MyIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY3OS43MSA1OTIuNzVjMC03OS40ODYtNTguNDItMTU5LjY4LTIwMy4yNy0xNjcuMjVsLTE1LjEzMy0uNzEyIDcuNDE4LTEwMS4zNTFoMTkwLjc4di04Ny45MTNoLTI3OC41MmwtMjEuMDM2IDI3NS40OSA4Mi41NDIuNzEyYzk3LjYxMy45NzkgMTIyLjk3OSA1My4zMTcgMTIyLjk3OSA5MS42NSAwIDYyLjE2LTUxLjYyNyA4NS42MjktOTIuODY2IDg1LjYyOS00NS4xODggMC03NS4wMzctMTYuNjE1LTEwMC42MS0zMy45MTJsLTM4Ljg5NyA4Mi42OWM0MS4wOTMgMjMuMTcyIDg5LjI3NyAzOC4zMzMgMTQ1LjUgMzguMzMzIDEyMC43NzEtLjA0IDIwMS4xMi04Mi4wOCAyMDEuMTItMTgzLjM3Ii8+PC9zdmc+" alt="Line 5" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0YyQTRCNyIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY3OCAzMzcuNjd2LTg2LjI5N0gzMDcuMjl2ODguNTQ3aDI1Ny4zOGwtMTI5LjAyIDI0MC4yYy00Ni41NzYgODYuNTI0LTY1LjMwOCAxMzEuMjQtNjUuMzA4IDIwMS4zNmgxMjAuODkxYy0uMDExLTgzLjM2IDcwLjM1LTI0MS43MyAxODYuNzctNDQzLjgxMSIvPjwvc3ZnPg==" alt="Line 7" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-5 Lines connect_rer" class="gt_row gt_left"></td>
+    <td headers="stub-5 Lines connect_transilien" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzIwXyIgZmlsbD0iI0ZGNUEwMCIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC42OTk5OTg5QzkuMjY3NzA1LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAwOEMwLDkuMjY3NzA1OSw5LjI2NzcwNTksMCwyMC43MDAwMDA4LDBoNTAuNjAwMDAyM0M4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDUsOTIsMjAuNjk5OTk4OXY1MC42MDAwMTM3IEM5Miw4Mi43MzIzMDc0LDgyLjczMjI5MjIsOTIuMDAwMDA3Niw3MS4zMDAwMDMxLDkyLjAwMDAwNzZ6Ii8+PHBhdGggaWQ9IlhNTElEXzJfIiBkPSJNNDYuNzQ0MzA4NSw1My4yMDQ4NDU0aC00Ljk3MDMzMzF2MTcuMTE2NjgwMUgzMS4wMDkyNDExVjIxLjU5NDk2NWgxNC45NzQzOSBjMTEuMjUxNjgyMywwLDIwLjkxMjg2MDksMy4wMzY5NDUzLDIwLjkxMjg2MDksMTUuMTE1NTc1OEM2Ni44OTY0OTIsNTAuODU3OTg2NSw1NS4wOTQ0NzEsNTMuMjA0ODQ1NCw0Ni43NDQzMDg1LDUzLjIwNDg0NTR6IE00Ni42MDYwMDI4LDI5Ljk0NjU2NTZoLTQuODMyMDI3NHYxNC45NzcyNzM5aDQuOTcwMzMzMWM0LjAwMjIwMTEsMCw5LjI0OTE0MTctMS4yNDMzMDUyLDkuMjQ5MTQxNy03LjUyMzIxMjQgQzU1Ljk5MzQ1MDIsMzAuNzc0OTU1Nyw1MC4xOTYxNzA4LDI5Ljk0NjU2NTYsNDYuNjA2MDAyOCwyOS45NDY1NjU2eiIvPjwvc3ZnPg==" alt="Transilien P" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-5 connect_other" class="gt_row gt_left">TGV, TER, OUIGO, Nightjet</td>
+    <td headers="stub-5 passengers" class="gt_row gt_right">15.5M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-6" class="gt_row gt_left gt_stub">Bibliothèque François Mitterrand</th>
+    <td headers="stub-6 location" class="gt_row gt_left">Paris 13th</td>
+    <td headers="stub-6 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzYyMjI4MCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM4MS45NyA3NjUuMDVWMjM1LjI2aC05Mi40MjFjLTIzLjk1MyAxOC43MTctODAuODg3IDU0LjA4Ni0xNDIuNTIgODMuMzM5bC0zMi4yOTYgMTQuNzcyIDM1Ljk1IDgxLjE4OCAyNy44NjktMTQuMTU5YzE5LjM3NS05LjgzIDcyLjg1LTM3LjQ0MyA5MC43NzItNTEuODI5djQxNi40NmgxMTIuNjRNODQ1LjU3IDY1NC40NnYtODIuNjVoLTY1LjIzM1YyMzQuNzhoLTEzNS4xN2wtMjA1LjY3IDMyMS4yM3Y5OC40NTJoMjM4Ljd2MTEwLjNoMTAyLjE0di0xMTAuM2g2NS4yM20tMTY3LjM3LTgyLjY1aC0xNDcuODRsMTA4LjA2LTE2OS41NGMyMC45NzMtMzMuMTU5IDM2LjEzMy02NS4zOSAzOC4yNjYtNzQuNDcyaDEuNTE0djI0NC4wMTJ6Ii8+PC9zdmc+" alt="Line 14" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-6 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzVfIiBmaWxsPSIjRkZCRTAwIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjY5OTk5ODlDOS4yNjc3MDUsOTIuMDAwMDA3NiwwLDgyLjczMjMwNzQsMCw3MS4zMDAwMTA3VjIwLjcwMDAwMDggQzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNSw5MiwyMC42OTk5OTg5djUwLjYwMDAxMzcgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfMl8iIGQ9Ik00OC4xMjExOTY3LDcxLjQ5NDMwODVjLTEyLjM1NTIzOTksMC0yNC4xNTcyNjI4LTguMTQ0MTQ2LTI0LjE1NzI2MjgtMjQuOTg0MjE0OCBjMC0xNC41NjIzNTY5LDguNDg4NDY2My0yNi4yMjYwNzIzLDI0LjE1NzI2MjgtMjYuMjI2MDcyM2M2LjAwNDczNzksMCwxMC40MjE4NTIxLDEuMjQxODYzMywxMy45Mzk5ODM0LDIuODI5NDg4OCBsLTMuNTE4MTMxMyw4LjkwMzM4MTNjLTMuMTc1MjUxLTEuNzk1MDg0LTYuNzY1NDE1Mi0yLjYyMjAzMjItOS44NzE1MTM0LTIuNjIyMDMyMiBjLTcuNDU0MDU5NiwwLTEzLjUyNTA3MDIsNC44OTk3MzgzLTEzLjUyNTA3MDIsMTYuNjMyNjEwM2MwLDExLjE4MTA4NzUsNy4zMTU3NTM5LDE2LjM1NzQzNzEsMTQuMzU0OTAwNCwxNi4zNTc0MzcxIGMzLjg2Mzg5MTYsMCw3LjMxNTc1MzktMS4xNzQxNDg2LDkuNzMwMzI3Ni0yLjYyMzQ3MDNsMi44OTg2Mzk3LDguMzUxNjAwNiBDNTguNDA0NzQzMiw3MC4xMTQxMzU3LDUzLjA4ODY0OTcsNzEuNDk0MzA4NSw0OC4xMjExOTY3LDcxLjQ5NDMwODV6Ii8+PC9zdmc+" alt="RER C" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-6 Lines connect_transilien" class="gt_row gt_left"></td>
+    <td headers="stub-6 connect_other" class="gt_row gt_left"></td>
+    <td headers="stub-6 passengers" class="gt_row gt_right">11.1M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-7" class="gt_row gt_left gt_stub">République</th>
+    <td headers="stub-7 location" class="gt_row gt_left">Paris 3rd, 10th, 11th</td>
+    <td headers="stub-7 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzlGOTcxQSIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY4NS40MyA2MDUuOTJjMC03NC4xOC00NC4xMzYtMTE3LjkzLTEwMi41NjktMTI5LjE4di0xLjM0OGM1Ni4xMzktMjEuMDQxIDg1LjM3Ni02My4yMDIgODUuMzc2LTExNy44OSAwLTcwLjYxNC02MS40MDctMTMzLjY2LTE3MC0xMzMuNjYtNjEuNjQ2IDAtMTEyLjkxIDE3LjE5Ny0xNTguNjMgNDcuMzkzbDM2Ljc4NCA3OC4xMDRjMTcuMzM0LTE1LjA5OCA0OS40NDMtMzguNjM3IDk4LjM3Mi0zOC42MzcgNTUuNzI1IDAgODEuMTk4IDI5LjU2MiA4MS4xOTggNjMuMzYzIDAgNDAuNTM3LTMyLjIxMSA2Ni4xMzUtODQuMTg5IDY2LjEzNWgtNTUuNzM5djg3Ljg5MWg1NC45M2M1NC4yNTcgMCAxMDAuNjkgMTkuMjU4IDEwMC42OSA4MC4yMDMgMCA0NS4wMTQtMzguMTUxIDc3Ljk0My05OS44NzcgNzcuOTQzLTQ0Ljk4NSAwLTgxLjgzMi0xNy40NzYtMTA0LjU5LTM0LjM1NWwtNDAuMjkxIDgxLjU5YzQyLjc4OCAyNC4xMzQgODQuMDMgMzkuOTQzIDE1Mi4xOSAzOS45NDMgMTIzLjMxLjA3IDIwNi4zNS03NC40MyAyMDYuMzUtMTY3LjQ3Ii8+PC9zdmc+" alt="Line 3" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0YxOTA0MyIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY3OS43MSA1OTIuNzVjMC03OS40ODYtNTguNDItMTU5LjY4LTIwMy4yNy0xNjcuMjVsLTE1LjEzMy0uNzEyIDcuNDE4LTEwMS4zNTFoMTkwLjc4di04Ny45MTNoLTI3OC41MmwtMjEuMDM2IDI3NS40OSA4Mi41NDIuNzEyYzk3LjYxMy45NzkgMTIyLjk3OSA1My4zMTcgMTIyLjk3OSA5MS42NSAwIDYyLjE2LTUxLjYyNyA4NS42MjktOTIuODY2IDg1LjYyOS00NS4xODggMC03NS4wMzctMTYuNjE1LTEwMC42MS0zMy45MTJsLTM4Ljg5NyA4Mi42OWM0MS4wOTMgMjMuMTcyIDg5LjI3NyAzOC4zMzMgMTQ1LjUgMzguMzMzIDEyMC43NzEtLjA0IDIwMS4xMi04Mi4wOCAyMDEuMTItMTgzLjM3Ii8+PC9zdmc+" alt="Line 5" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0NEQUNDRiIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY4OS4yMSA2MTQuOTJjMC02OS42MTctNDIuNzQyLTExMS44MS05MS41NzMtMTM0Ljg1IDQ5LjU2OC0zMC4xNzUgNzUuMjA2LTY4LjQ1NCA3NS4yMDYtMTE3LjkgMC05MC45ODYtNzcuMzc4LTEzNi44My0xNzAuNDYtMTM2LjgzLTkwLjg3NyAwLTE3MC40MSA2MC45My0xNzAuNDEgMTQ4LjY2IDAgNTQuODAxIDI4LjU0NSA4Ny4wMzEgNzQuMjM1IDExNS41NC01MS4wMjMgMjYuMjk2LTkwLjc3OSA2Ny43MTYtOTAuNzc5IDEzOC4xNSAwIDgwLjM5NyA2Ni42OTMgMTUwLjkwOSAxODQuNTggMTUwLjkwOSAxMDguODYtLjAyIDE4OS4xOS02Mi45NiAxODkuMTktMTYzLjY4TTU3MS40MDkgMzY4LjgzYzAgMzMuMTItMzAuMDIxIDYzLjY4Mi01Ny44MTIgNzYuNTU5LTMzLjcwNS0xNC4yNzItNzcuMzAyLTM3LjYyLTc3LjMwMi04MS4wNTkgMC0zNi42ODkgMjYuMjIxLTYyLjI4NiA2Ny41MjctNjIuMjg2IDQzLjUyOS4wMSA2Ny41OCAyOS45MSA2Ny41OCA2Ni43OWwuMDA3LS4wMDR6bTguMjIgMjU0LjQyYzAgNDIuMDQyLTI3Ljc3IDc3LjM3My03OC4wOTUgNzcuMzczLTUxLjEwMyAwLTc5LjU1LTQxLjQ1OS03OS41NS04NC44OTYgMC00MS4xODggMzQuNTM5LTc1LjcwNSA2OS4wNTgtODkuMzE4IDQ0Ljk5IDIyLjU0IDg4LjU5IDQ4LjggODguNTkgOTYuODVsLS4wMDMtLjAwOXoiLz48L3N2Zz4=" alt="Line 8" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0Q1QzkwMCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTMxNC4xOSA0MDYuOThjMCA5OS4xNjIgNzAuNDQzIDE1Ni45MiAxNTYuNzQgMTU2LjkyIDU1LjgxNyAwIDkwLjMxNi0yMC4yODUgMTA4LjIzLTM1LjgxNC02LjcyOSAxMDYuMzMtNjIuMTEgMTU5LjczLTEzNC41OSAxNTkuNzMtMjkuNzUxIDAtNTYuODY2LTYuNzM0LTcxLjMxNi0xMi43NTdsLTE2LjUyNSA5MC4wOTFjMjEuOTMgNS4xMDggNDguODg4IDkuMDMgNzguOTM1IDkuMDMgMTY2Ljc0IDAgMjUxLjI5LTEyNi4xOCAyNTEuMjktMzEwLjE5OSAwLTE0MC4yNC01MC44NjgtMjQwLjA4MS0xOTMuNzcxLTI0MC4wODEtMTA4LjU1LjAxLTE3OC45OSA3Ny4zNC0xNzguOTkgMTgzLjA4MW0xMDUuNjUxLTExLjEzYzAtNDUuOTE2IDI2LjM4NS04OC41ODIgNzcuMDE2LTg4LjU4MiA1Mi4zOTIgMCA4MS41NDggNDguODA4IDgxLjU0OCA5OC45NjQgMCAxNi4wMDQgMCAzNi4xNy01Ljk5NiA0NS4wODQtMTAuNDMxIDE2LjYtNDMuMzg4IDM1LjQxOC03NS41NTIgMzUuNDE4LTUwLjc5IDAtNzcuMDIxLTQxLjI4LTc3LjAyMS05MC44ODFsLjAwNS0uMDAzeiIvPjwvc3ZnPg==" alt="Line 9" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzhDNUUyNCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQzMCA3NjQuMTVWMjM0LjJoLTkyLjM3MWMtMjMuOTc1IDE4Ljc3LTgxLjAyMSA1NC4wMjEtMTQyLjU5IDgzLjI0NGwtMzIuMjcxIDE1LjEwNiAzNS45MTUgODEuMTA5IDI3Ljc5MS0xNC4zNDZjMTkuNTI5LTkuODA2IDcyLjkxNi0zNy41MDIgOTAuODI0LTUxLjczMnY0MTYuNTdoMTEyLjcxTTc1OS42IDc2NC4xNVYyMzQuMmgtOTIuMDhjLTIzLjk1NyAxOC43Ny04MC44NzEgNTQuMDIxLTE0Mi4yNzkgODMuMjQ0bC0zMi4yMTUgMTUuMTA2IDM1LjkxNCA4MS4xMDkgMjcuNzMyLTE0LjM0NmMxOS40MTYtOS44MDYgNzIuNTkxLTM3LjUwMiA5MC41NTktNTEuNzMydjQxNi41N2gxMTIuMzgxbC0uMDEyLS4wMDF6Ii8+PC9zdmc+" alt="Line 11" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-7 Lines connect_rer" class="gt_row gt_left"></td>
+    <td headers="stub-7 Lines connect_transilien" class="gt_row gt_left"></td>
+    <td headers="stub-7 connect_other" class="gt_row gt_left"></td>
+    <td headers="stub-7 passengers" class="gt_row gt_right">11.1M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-8" class="gt_row gt_left gt_stub">Les Halles</th>
+    <td headers="stub-8 location" class="gt_row gt_left">Paris 1st</td>
+    <td headers="stub-8 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0JFNDE4RCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY3Mi43OSA2NTMuMTV2LTgyLjU1NmgtNjUuMzE0di0zMzcuMTZoLTEzNS4xbC0yMDUuODIgMzIxLjJ2OTguNTAyaDIzOC44Mzl2MTEwLjIxaDEwMi4wN1Y2NTMuMTQ3aDY1LjMybS0xNjcuMzg5LTgyLjU2aC0xNDcuOTlsMTA4LjEyMS0xNjkuNzZjMjAuOTI2LTMzLjExMyAzNi4wNzEtNjUuMzg3IDM4LjIyNy03NC4zMTRoMS42NDF2MjQ0LjA3bC4wMDEuMDA0eiIvPjwvc3ZnPg==" alt="Line 4" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-8 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzEyNTVfIiBmaWxsPSIjRkYxNDAwIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjY5OTk5ODlDOS4yNjc3MDUsOTIuMDAwMDA3NiwwLDgyLjczMjMwNzQsMCw3MS4zMDAwMTA3IFYyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNSw5MiwyMC42OTk5OTg5djUwLjYwMDAxMzcgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfM18iIGZpbGw9IiNGRkZGRkYiIGQ9Ik01Ny41OTYwMDQ1LDcwLjMyMTU5NDJsLTMuMDM2OTQ1My05LjI0NzY5OTdIMzYuNTQ0ODQxOGwtMy4wMzY5NDUzLDkuMjQ3Njk5N0gyMi44Nzg1ODM5IGwxNy4yNTM1NDE5LTQ4Ljc5NTcwNzdoMTEuNjY2NTk1NWwxNy4zMjI2OTI5LDQ4Ljc5NTcwNzdINTcuNTk2MDA0NXogTTQ3Ljc5MzY0NCw0MC4yMzAxODY1IGMtMS4wMzQ0MDg2LTMuMTA2MDk4Mi0xLjg2MTM1NDgtNy4xMDgyOTkzLTIuMDY4ODEzMy04LjkwMzM4MTNINDUuNTg2NTI1IGMtMC4yMDc0NTQ3LDEuNzk1MDgyMS0xLjE3MjcxMDQsNS43OTcyODMyLTIuMjA5OTk1Myw4LjkwMzM4MTNsLTQuMTQwNTA2NywxMi43Njg3MTQ5aDEyLjY5ODEyMzlMNDcuNzkzNjQ0LDQwLjIzMDE4NjV6Ii8+PC9zdmc+" alt="RER A" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzlfIiBmaWxsPSIjM0M5MURDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAwOEMwLDkuMjY3NzA1OSw5LjI2NzcwNTksMCwyMC43MDAwMDA4LDBoNTAuNjAwMDAyM0M4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDU5LDkyLDIwLjcwMDAwMDh2NTAuNjAwMDA5OSBDOTIsODIuNzMyMzA3NCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMzAwMDAzMSw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF8xXyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTQ0Ljg2MDQyNCw3MC4zMjE1OTQyaC0xNy43Mzc2MDhWMjEuNTk1MDM1NmgxOC40OTgyODUzIGM5LjEwNzk1NTksMCwxNy42Njg0NTcsMi40ODUxNjg1LDE3LjY2ODQ1NywxMi4zNTM4MDE3YzAsNS4wMzk0ODU5LTQuMDA1MDgxMiw4LjgzNDIyODUtNy43OTk4MjM4LDkuNTI0MzExMXYwLjEzODMwNTcgYzUuMTA1NzU4NywwLjY5MDA4MjYsOS4zODc0NDc0LDQuNjkzNzI1Niw5LjM4NzQ0NzQsMTEuNTk2MDA0NUM2NC44NzcxODIsNjcuNDkyMTAzNiw1NC4xMDk1Njk1LDcwLjMyMTU5NDIsNDQuODYwNDI0LDcwLjMyMTU5NDJ6IE00My4yMDM2NDc2LDI5LjczOTE3OTZoLTUuMzEzMjE3MlY0MC45MjAyNjloNS40NTE1MjI4YzUuNjU4OTc3NSwwLDkuMzg3NDQ3NC0wLjg5NzU0MSw5LjM4NzQ0NzQtNS41MjIxMSBDNTIuNzI5NDAwNiwzMC45MTMzMzIsNDkuNDE1ODQ0LDI5LjczOTE3OTYsNDMuMjAzNjQ3NiwyOS43MzkxNzk2eiBNNDMuNjg3NzEzNiw0OC42NDk0OThoLTUuNzk3MjgzMnYxMy41OTcxMDY5aDYuMzUwNTAyIGM2LjgzMTY4NzksMCw5LjUyMjg3MjktMi4xMzk0MDQzLDkuNTIyODcyOS03LjMxNTc1NzhDNTMuNzYzODA1NCw0OS41NDcwMzksNDguNTg4ODkzOSw0OC42NDk0OTgsNDMuNjg3NzEzNiw0OC42NDk0OTh6Ii8+PC9zdmc+" alt="RER B" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PGc+PHBhdGggaWQ9IlhNTElEXzhfIiBmaWxsPSIjMDA2NDNDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwN1YyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNTksOTIsMjAuNzAwMDAwOHY1MC42MDAwMDk5IEM5Miw4Mi43MzIzMDc0LDgyLjczMjI5MjIsOTIuMDAwMDA3Niw3MS4zMDAwMDMxLDkyLjAwMDAwNzZ6Ii8+PHBhdGggaWQ9IlhNTElEXzFfIiBmaWxsPSIjRkZGRkZGIiBkPSJNNDAuODA3MjgxNSw3MC4zMjE1OTQySDI3LjA3NDc1MjhWMjEuNTk1MDM1NmgxNC4yMTY1OTQ3IGMxNC4yMTY1OTQ3LDAsMjkuNTM5NjMwOSwzLjE3NTI1MSwyOS41Mzk2MzA5LDIzLjI1OTcyMzdDNzAuODMwOTc4NCw2Ni4xODEwOTEzLDU1LjcxNTQwMDcsNzAuMzIxNTk0Miw0MC44MDcyODE1LDcwLjMyMTU5NDJ6IE00Mi44MDk4MjIxLDMwLjA4NDk0MTlIMzcuODM5NDg5djMxLjgxNTg5ODloNS4zMTYwOTM0YzkuMzg0NTY3MywwLDE2LjU2MjAxOTMtMy41ODg3MjYsMTYuNTYyMDE5My0xNi4zNTU5OTkgQzU5LjcxNzYwMTgsMzEuODc4NTg1OCw0OS40MzQwNTE1LDMwLjA4NDk0MTksNDIuODA5ODIyMSwzMC4wODQ5NDE5eiIvPjwvZz48L3N2Zz4=" alt="RER D" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-8 Lines connect_transilien" class="gt_row gt_left"></td>
+    <td headers="stub-8 connect_other" class="gt_row gt_left"></td>
+    <td headers="stub-8 passengers" class="gt_row gt_right">10.6M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-9" class="gt_row gt_left gt_stub">La Défense</th>
+    <td headers="stub-9 location" class="gt_row gt_left">Puteaux</td>
+    <td headers="stub-9 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0ZFQ0UwMCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIyMUUyMCIgZD0iTTU3Ny4wMjYgNzYzLjk4N1YyMzQuMDIyaC05Mi4zNTJjLTIzLjkzOCAxOC43MTQtODEuMDE3IDU0LjAyNi0xNDIuNTY1IDgzLjI2NWwtMzIuMjg3IDE1LjE0NyAzNi4wMTQgODEuMDQyIDI3Ljk0Ni0xNC4zOGMxOS4zNzgtOS42MTEgNzIuNjE3LTM3LjM1NyA5MC42OC01MS43djQxNi41OTFoMTEyLjU2NCIvPjwvc3ZnPg==" alt="Line 1" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-9 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzEyNTVfIiBmaWxsPSIjRkYxNDAwIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjY5OTk5ODlDOS4yNjc3MDUsOTIuMDAwMDA3NiwwLDgyLjczMjMwNzQsMCw3MS4zMDAwMTA3IFYyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNSw5MiwyMC42OTk5OTg5djUwLjYwMDAxMzcgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfM18iIGZpbGw9IiNGRkZGRkYiIGQ9Ik01Ny41OTYwMDQ1LDcwLjMyMTU5NDJsLTMuMDM2OTQ1My05LjI0NzY5OTdIMzYuNTQ0ODQxOGwtMy4wMzY5NDUzLDkuMjQ3Njk5N0gyMi44Nzg1ODM5IGwxNy4yNTM1NDE5LTQ4Ljc5NTcwNzdoMTEuNjY2NTk1NWwxNy4zMjI2OTI5LDQ4Ljc5NTcwNzdINTcuNTk2MDA0NXogTTQ3Ljc5MzY0NCw0MC4yMzAxODY1IGMtMS4wMzQ0MDg2LTMuMTA2MDk4Mi0xLjg2MTM1NDgtNy4xMDgyOTkzLTIuMDY4ODEzMy04LjkwMzM4MTNINDUuNTg2NTI1IGMtMC4yMDc0NTQ3LDEuNzk1MDgyMS0xLjE3MjcxMDQsNS43OTcyODMyLTIuMjA5OTk1Myw4LjkwMzM4MTNsLTQuMTQwNTA2NywxMi43Njg3MTQ5aDEyLjY5ODEyMzlMNDcuNzkzNjQ0LDQwLjIzMDE4NjV6Ii8+PC9zdmc+" alt="RER A" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzVfIiBmaWxsPSIjQTAwMDZFIiBkPSJNNzEuMjk5OTk1NCw5Mi4wMDAwMDc2SDIwLjcwMDAwMjdDOS4yNjc3MDY5LDkyLjAwMDAwNzYsMCw4Mi43MzIyOTk4LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAyN0MwLDkuMjY3NzA2OSw5LjI2NzcwNjksMCwyMC43MDAwMDI3LDBoNTAuNTk5OTkwOEM4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDY5LDkyLDIwLjcwMDAwMjd2NTAuNjAwMDA2MSBDOTIsODIuNzMyMjk5OCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMjk5OTk1NCw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF8yXyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTMwLjQwMTc5NjMsNzAuMzIxNTk0MlYyMS41OTUwMzU2SDYwLjU2Mzc5N3Y4Ljc2NTA3NTdINDEuMTY5NDEwN3YxMC4wMDgzODA5aDE4LjcwMjg2MTggdjguNDE5MzExNUg0MS4xNjk0MTA3djEyLjc2ODcxNDloMjAuNDI4Nzk0OXY4Ljc2NTA3NTdIMzAuNDAxNzk2M3oiLz48L3N2Zz4=" alt="RER E" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-9 Lines connect_transilien" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzE1XyIgZmlsbD0iI0QyODJCRSIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfMl8iIGQ9Ik0zMC43NDc1NTg2LDcwLjMyMTUyNTZWMjEuNTk0OTY1aDEwLjc2NzYxNjN2MzkuOTYxNDg2OGgxOS43MzcyNjY1djguNzY1MDc1N0gzMC43NDc1NTg2eiIvPjwvc3ZnPg==" alt="Transilien L" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzI0XyIgZmlsbD0iI0E1MDAzNCIgZD0iTTcxLjMwMDAwMzEsOTIuMDAwMDA3NkgyMC43MDAwMDA4QzkuMjY3NzA1OSw5Mi4wMDAwMDc2LDAsODIuNzMyMzA3NCwwLDcxLjMwMDAxMDcgVjIwLjcwMDAwMDhDMCw5LjI2NzcwNTksOS4yNjc3MDU5LDAsMjAuNzAwMDAwOCwwaDUwLjYwMDAwMjNDODIuNzMyMjkyMiwwLDkyLDkuMjY3NzA1OSw5MiwyMC43MDAwMDA4djUwLjYwMDAwOTkgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfM18iIGZpbGw9IiNGRkZGRkYiIGQ9Ik00Ni4wNjkxNTI4LDcxLjQ5NDIzMjJjLTE0LjIxOTQ3NjcsMC0yMS4wNTExNjQ2LTYuNTU2NTE4Ni0yMS4wNTExNjQ2LTE5LjY2OTU1MThWMjEuNTk0OTY1IGgxMC43Njc2MTQ0djI5Ljg4NTM5MzFjMCw2LjQxODIxMjksMi44Mjk0OTA3LDExLjI0ODgwMjIsMTAuNDkxMDA0OSwxMS4yNDg4MDIyIGM3LjU5MjM2NTMsMCwxMC4yMTQzOTc0LTQuODMwNTg5MywxMC4yMTQzOTc0LTExLjI0ODgwMjJWMjEuNTk0OTY1aDEwLjQ5MTAwNDl2MzAuMjI5NzE1MyBDNjYuOTgyMDA5OSw2NC45Mzc3MTM2LDYwLjQ5MzIwNiw3MS40OTQyMzIyLDQ2LjA2OTE1MjgsNzEuNDk0MjMyMnoiLz48L3N2Zz4=" alt="Transilien U" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-9 connect_other" class="gt_row gt_left"></td>
+    <td headers="stub-9 passengers" class="gt_row gt_right">9.26M</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-10" class="gt_row gt_left gt_stub">Châtelet</th>
+    <td headers="stub-10 location" class="gt_row gt_left">Paris 1st, 4th</td>
+    <td headers="stub-10 Lines lines" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0ZFQ0UwMCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIyMUUyMCIgZD0iTTU3Ny4wMjYgNzYzLjk4N1YyMzQuMDIyaC05Mi4zNTJjLTIzLjkzOCAxOC43MTQtODEuMDE3IDU0LjAyNi0xNDIuNTY1IDgzLjI2NWwtMzIuMjg3IDE1LjE0NyAzNi4wMTQgODEuMDQyIDI3Ljk0Ni0xNC4zOGMxOS4zNzgtOS42MTEgNzIuNjE3LTM3LjM1NyA5MC42OC01MS43djQxNi41OTFoMTEyLjU2NCIvPjwvc3ZnPg==" alt="Line 1" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0JFNDE4RCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTY3Mi43OSA2NTMuMTV2LTgyLjU1NmgtNjUuMzE0di0zMzcuMTZoLTEzNS4xbC0yMDUuODIgMzIxLjJ2OTguNTAyaDIzOC44Mzl2MTEwLjIxaDEwMi4wN1Y2NTMuMTQ3aDY1LjMybS0xNjcuMzg5LTgyLjU2aC0xNDcuOTlsMTA4LjEyMS0xNjkuNzZjMjAuOTI2LTMzLjExMyAzNi4wNzEtNjUuMzg3IDM4LjIyNy03NC4zMTRoMS42NDF2MjQ0LjA3bC4wMDEuMDA0eiIvPjwvc3ZnPg==" alt="Line 4" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iI0YyQTRCNyIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iIzIzMUYyMCIgZD0iTTY3OCAzMzcuNjd2LTg2LjI5N0gzMDcuMjl2ODguNTQ3aDI1Ny4zOGwtMTI5LjAyIDI0MC4yYy00Ni41NzYgODYuNTI0LTY1LjMwOCAxMzEuMjQtNjUuMzA4IDIwMS4zNmgxMjAuODkxYy0uMDExLTgzLjM2IDcwLjM1LTI0MS43MyAxODYuNzctNDQzLjgxMSIvPjwvc3ZnPg==" alt="Line 7" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzhDNUUyNCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTQzMCA3NjQuMTVWMjM0LjJoLTkyLjM3MWMtMjMuOTc1IDE4Ljc3LTgxLjAyMSA1NC4wMjEtMTQyLjU5IDgzLjI0NGwtMzIuMjcxIDE1LjEwNiAzNS45MTUgODEuMTA5IDI3Ljc5MS0xNC4zNDZjMTkuNTI5LTkuODA2IDcyLjkxNi0zNy41MDIgOTAuODI0LTUxLjczMnY0MTYuNTdoMTEyLjcxTTc1OS42IDc2NC4xNVYyMzQuMmgtOTIuMDhjLTIzLjk1NyAxOC43Ny04MC44NzEgNTQuMDIxLTE0Mi4yNzkgODMuMjQ0bC0zMi4yMTUgMTUuMTA2IDM1LjkxNCA4MS4xMDkgMjcuNzMyLTE0LjM0NmMxOS40MTYtOS44MDYgNzIuNTkxLTM3LjUwMiA5MC41NTktNTEuNzMydjQxNi41N2gxMTIuMzgxbC0uMDEyLS4wMDF6Ii8+PC9zdmc+" alt="Line 11" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHJvbGU9ImltZyIgdmlld0JveD0iMCAwIDEwNTAgMTA1MCIgc3R5bGU9ImhlaWdodDoxZW07d2lkdGg6MS4xM2VtO3ZlcnRpY2FsLWFsaWduOi0wLjEyNWVtO21hcmdpbi1sZWZ0OmF1dG87bWFyZ2luLXJpZ2h0OmF1dG87Zm9udC1zaXplOmluaGVyaXQ7b3ZlcmZsb3c6dmlzaWJsZTtwb3NpdGlvbjpyZWxhdGl2ZTsiPjxjaXJjbGUgZmlsbD0iIzYyMjI4MCIgY3g9IjUwMCIgY3k9IjUwMCIgcj0iNTAwIi8+PHBhdGggZmlsbD0iI2ZmZiIgZD0iTTM4MS45NyA3NjUuMDVWMjM1LjI2aC05Mi40MjFjLTIzLjk1MyAxOC43MTctODAuODg3IDU0LjA4Ni0xNDIuNTIgODMuMzM5bC0zMi4yOTYgMTQuNzcyIDM1Ljk1IDgxLjE4OCAyNy44NjktMTQuMTU5YzE5LjM3NS05LjgzIDcyLjg1LTM3LjQ0MyA5MC43NzItNTEuODI5djQxNi40NmgxMTIuNjRNODQ1LjU3IDY1NC40NnYtODIuNjVoLTY1LjIzM1YyMzQuNzhoLTEzNS4xN2wtMjA1LjY3IDMyMS4yM3Y5OC40NTJoMjM4Ljd2MTEwLjNoMTAyLjE0di0xMTAuM2g2NS4yM20tMTY3LjM3LTgyLjY1aC0xNDcuODRsMTA4LjA2LTE2OS41NGMyMC45NzMtMzMuMTU5IDM2LjEzMy02NS4zOSAzOC4yNjYtNzQuNDcyaDEuNTE0djI0NC4wMTJ6Ii8+PC9zdmc+" alt="Line 14" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-10 Lines connect_rer" class="gt_row gt_left"><span style="white-space:nowrap;"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzEyNTVfIiBmaWxsPSIjRkYxNDAwIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjY5OTk5ODlDOS4yNjc3MDUsOTIuMDAwMDA3NiwwLDgyLjczMjMwNzQsMCw3MS4zMDAwMTA3IFYyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNSw5MiwyMC42OTk5OTg5djUwLjYwMDAxMzcgQzkyLDgyLjczMjMwNzQsODIuNzMyMjkyMiw5Mi4wMDAwMDc2LDcxLjMwMDAwMzEsOTIuMDAwMDA3NnoiLz48cGF0aCBpZD0iWE1MSURfM18iIGZpbGw9IiNGRkZGRkYiIGQ9Ik01Ny41OTYwMDQ1LDcwLjMyMTU5NDJsLTMuMDM2OTQ1My05LjI0NzY5OTdIMzYuNTQ0ODQxOGwtMy4wMzY5NDUzLDkuMjQ3Njk5N0gyMi44Nzg1ODM5IGwxNy4yNTM1NDE5LTQ4Ljc5NTcwNzdoMTEuNjY2NTk1NWwxNy4zMjI2OTI5LDQ4Ljc5NTcwNzdINTcuNTk2MDA0NXogTTQ3Ljc5MzY0NCw0MC4yMzAxODY1IGMtMS4wMzQ0MDg2LTMuMTA2MDk4Mi0xLjg2MTM1NDgtNy4xMDgyOTkzLTIuMDY4ODEzMy04LjkwMzM4MTNINDUuNTg2NTI1IGMtMC4yMDc0NTQ3LDEuNzk1MDgyMS0xLjE3MjcxMDQsNS43OTcyODMyLTIuMjA5OTk1Myw4LjkwMzM4MTNsLTQuMTQwNTA2NywxMi43Njg3MTQ5aDEyLjY5ODEyMzlMNDcuNzkzNjQ0LDQwLjIzMDE4NjV6Ii8+PC9zdmc+" alt="RER A" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PHBhdGggaWQ9IlhNTElEXzlfIiBmaWxsPSIjM0M5MURDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwNyBWMjAuNzAwMDAwOEMwLDkuMjY3NzA1OSw5LjI2NzcwNTksMCwyMC43MDAwMDA4LDBoNTAuNjAwMDAyM0M4Mi43MzIyOTIyLDAsOTIsOS4yNjc3MDU5LDkyLDIwLjcwMDAwMDh2NTAuNjAwMDA5OSBDOTIsODIuNzMyMzA3NCw4Mi43MzIyOTIyLDkyLjAwMDAwNzYsNzEuMzAwMDAzMSw5Mi4wMDAwMDc2eiIvPjxwYXRoIGlkPSJYTUxJRF8xXyIgZmlsbD0iI0ZGRkZGRiIgZD0iTTQ0Ljg2MDQyNCw3MC4zMjE1OTQyaC0xNy43Mzc2MDhWMjEuNTk1MDM1NmgxOC40OTgyODUzIGM5LjEwNzk1NTksMCwxNy42Njg0NTcsMi40ODUxNjg1LDE3LjY2ODQ1NywxMi4zNTM4MDE3YzAsNS4wMzk0ODU5LTQuMDA1MDgxMiw4LjgzNDIyODUtNy43OTk4MjM4LDkuNTI0MzExMXYwLjEzODMwNTcgYzUuMTA1NzU4NywwLjY5MDA4MjYsOS4zODc0NDc0LDQuNjkzNzI1Niw5LjM4NzQ0NzQsMTEuNTk2MDA0NUM2NC44NzcxODIsNjcuNDkyMTAzNiw1NC4xMDk1Njk1LDcwLjMyMTU5NDIsNDQuODYwNDI0LDcwLjMyMTU5NDJ6IE00My4yMDM2NDc2LDI5LjczOTE3OTZoLTUuMzEzMjE3MlY0MC45MjAyNjloNS40NTE1MjI4YzUuNjU4OTc3NSwwLDkuMzg3NDQ3NC0wLjg5NzU0MSw5LjM4NzQ0NzQtNS41MjIxMSBDNTIuNzI5NDAwNiwzMC45MTMzMzIsNDkuNDE1ODQ0LDI5LjczOTE3OTYsNDMuMjAzNjQ3NiwyOS43MzkxNzk2eiBNNDMuNjg3NzEzNiw0OC42NDk0OThoLTUuNzk3MjgzMnYxMy41OTcxMDY5aDYuMzUwNTAyIGM2LjgzMTY4NzksMCw5LjUyMjg3MjktMi4xMzk0MDQzLDkuNTIyODcyOS03LjMxNTc1NzhDNTMuNzYzODA1NCw0OS41NDcwMzksNDguNTg4ODkzOSw0OC42NDk0OTgsNDMuNjg3NzEzNiw0OC42NDk0OTh6Ii8+PC9zdmc+" alt="RER B" style="height: 2em;vertical-align: middle;"> <img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB4PSIwcHgiIHk9IjBweCIgcm9sZT0iaW1nIiB2aWV3Qm94PSIwIDAgOTIgOTIiIG92ZXJmbG93PSJ2aXNpYmxlIiB4bWw6c3BhY2U9InByZXNlcnZlIiBzdHlsZT0iaGVpZ2h0OjFlbTt3aWR0aDoxLjEzZW07dmVydGljYWwtYWxpZ246LTAuMTI1ZW07bWFyZ2luLWxlZnQ6YXV0bzttYXJnaW4tcmlnaHQ6YXV0bztmb250LXNpemU6aW5oZXJpdDtvdmVyZmxvdzp2aXNpYmxlO3Bvc2l0aW9uOnJlbGF0aXZlOyI+PGc+PHBhdGggaWQ9IlhNTElEXzhfIiBmaWxsPSIjMDA2NDNDIiBkPSJNNzEuMzAwMDAzMSw5Mi4wMDAwMDc2SDIwLjcwMDAwMDhDOS4yNjc3MDU5LDkyLjAwMDAwNzYsMCw4Mi43MzIzMDc0LDAsNzEuMzAwMDEwN1YyMC43MDAwMDA4QzAsOS4yNjc3MDU5LDkuMjY3NzA1OSwwLDIwLjcwMDAwMDgsMGg1MC42MDAwMDIzQzgyLjczMjI5MjIsMCw5Miw5LjI2NzcwNTksOTIsMjAuNzAwMDAwOHY1MC42MDAwMDk5IEM5Miw4Mi43MzIzMDc0LDgyLjczMjI5MjIsOTIuMDAwMDA3Niw3MS4zMDAwMDMxLDkyLjAwMDAwNzZ6Ii8+PHBhdGggaWQ9IlhNTElEXzFfIiBmaWxsPSIjRkZGRkZGIiBkPSJNNDAuODA3MjgxNSw3MC4zMjE1OTQySDI3LjA3NDc1MjhWMjEuNTk1MDM1NmgxNC4yMTY1OTQ3IGMxNC4yMTY1OTQ3LDAsMjkuNTM5NjMwOSwzLjE3NTI1MSwyOS41Mzk2MzA5LDIzLjI1OTcyMzdDNzAuODMwOTc4NCw2Ni4xODEwOTEzLDU1LjcxNTQwMDcsNzAuMzIxNTk0Miw0MC44MDcyODE1LDcwLjMyMTU5NDJ6IE00Mi44MDk4MjIxLDMwLjA4NDk0MTlIMzcuODM5NDg5djMxLjgxNTg5ODloNS4zMTYwOTM0YzkuMzg0NTY3MywwLDE2LjU2MjAxOTMtMy41ODg3MjYsMTYuNTYyMDE5My0xNi4zNTU5OTkgQzU5LjcxNzYwMTgsMzEuODc4NTg1OCw0OS40MzQwNTE1LDMwLjA4NDk0MTksNDIuODA5ODIyMSwzMC4wODQ5NDE5eiIvPjwvZz48L3N2Zz4=" alt="RER D" style="height: 2em;vertical-align: middle;"></span></td>
+    <td headers="stub-10 Lines connect_transilien" class="gt_row gt_left"></td>
+    <td headers="stub-10 connect_other" class="gt_row gt_left"></td>
+    <td headers="stub-10 passengers" class="gt_row gt_right">8.35M</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="7"><span class="gt_from_md">Passengers are the entries into each station over the year. The RER and the Transilien are the region's suburban rail networks.</span></td></tr><tr class="gt_sourcenotes"><td class="gt_sourcenote" colspan="7"><span class="gt_from_md">Source: the metro dataset.</span></td></tr></tfoot>
+</table>
+
+</div>
+</div>
+</div>
+<section id="about-the-data" class="level1">
+<h1>About the data</h1>
+<p>The <a href="../../../reference/data.metro.html#great_tables.data.metro" class="gdls-link gdls-code">metro</a> dataset has the 314 stations of the Paris Métro, with where each one is, the Métro lines that stop there, its connections to the region’s other railways, and the passengers who entered it in 2021. The five busiest are at mainline railway stations, led by the Gare du Nord with 34.5 million. Châtelet meets the most lines of the ten, five of the Métro and three of the RER.</p>
+</section>
+<section id="how-its-built" class="level1">
+<h1>How it’s built</h1>
+<p>The table uses Pandas.</p>
+<ol type="1">
+<li><strong>The ten busiest are picked.</strong> <code>nlargest()</code> keeps the ten stations with the most passengers, already in order, and <code>loc[]</code> keeps the columns of the table.</li>
+<li><strong>The lines are shown as their logos.</strong> The package comes with an SVG logo for each line, named like <code>metro_4.svg</code> and <code>rer_B.svg</code>. <a href="../../../reference/GT.fmt_image.html#great_tables.GT.fmt_image" class="gdls-link gdls-code">fmt_image()</a>, with <code>path=</code> set to their folder and a <code>file_pattern=</code> for each network, turns a cell like <code>"4, 5"</code> into the two logos, side by side.</li>
+<li><strong>Every logo has a text alternative.</strong> <code>alt=</code> takes a pattern too, so a screen reader hears “Line 4” or “RER B” rather than a file name.</li>
+<li><strong>A spanner gathers the lines.</strong> <a href="../../../reference/GT.tab_spanner.html#great_tables.GT.tab_spanner" class="gdls-link gdls-code">tab_spanner()</a> puts the Métro, RER and Transilien columns under one label, and the mainline trains, which have no logos, are left as text.</li>
+<li><strong>Large counts are made compact.</strong> <a href="../../../reference/GT.fmt_number.html#great_tables.GT.fmt_number" class="gdls-link gdls-code">fmt_number()</a> with <code>compact=True</code> and <code>n_sigfig=3</code> writes 34,503,097 as <code>34.5M</code>, and <a href="../../../reference/GT.sub_missing.html#great_tables.GT.sub_missing" class="gdls-link gdls-code">sub_missing()</a> leaves a station with no connections blank.</li>
+</ol>
+</section>
+<section id="the-code" class="level1">
+<h1>The code</h1>
+<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> importlib.resources <span class="im">import</span> files</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, data</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># The line logos that come with the package, named like "metro_4.svg" and "rer_B.svg"</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>LOGOS <span class="op">=</span> files(<span class="st">"great_tables"</span>) <span class="op">/</span> <span class="st">"data/metro_images"</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co"># The columns of the table, in order</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>COLUMNS <span class="op">=</span> [<span class="st">"name"</span>, <span class="st">"location"</span>, <span class="st">"lines"</span>, <span class="st">"connect_rer"</span>, <span class="st">"connect_transilien"</span>, <span class="st">"connect_other"</span>,</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>           <span class="st">"passengers"</span>]  <span class="co"># fmt: skip</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co"># The ten busiest stations of the year, by the passengers who entered them</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>stations <span class="op">=</span> (</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    data.pd.metro.nlargest(<span class="dv">10</span>, <span class="st">"passengers"</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    .loc[:, COLUMNS]</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="co"># "Paris 8th, Paris 9th" is shortened to "Paris 8th, 9th"</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    .assign(location<span class="op">=</span><span class="kw">lambda</span> df: df[<span class="st">"location"</span>].<span class="bu">str</span>.replace(<span class="st">", Paris "</span>, <span class="st">", "</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    .reset_index(drop<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>metro_table <span class="op">=</span> (</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    GT(stations, rowname_col<span class="op">=</span><span class="st">"name"</span>)</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    .tab_header(</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"The Busiest Stations of the Paris Métro"</span>,</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>        subtitle<span class="op">=</span><span class="st">"The ten stations the most passengers entered in 2021, and the lines they meet"</span>,</span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>    .tab_stubhead(label<span class="op">=</span><span class="st">"Station"</span>)</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>    .tab_spanner(label<span class="op">=</span><span class="st">"Lines"</span>, columns<span class="op">=</span>[<span class="st">"lines"</span>, <span class="st">"connect_rer"</span>, <span class="st">"connect_transilien"</span>])</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>    .cols_label(</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>        location<span class="op">=</span><span class="st">"In"</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>        lines<span class="op">=</span><span class="st">"Métro"</span>,</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>        connect_rer<span class="op">=</span><span class="st">"RER"</span>,</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>        connect_transilien<span class="op">=</span><span class="st">"Transilien"</span>,</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>        connect_other<span class="op">=</span><span class="st">"Mainline trains"</span>,</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>        passengers<span class="op">=</span><span class="st">"Passengers"</span>,</span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>    <span class="co"># The logos of the lines, with each line's name as the alternative text</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>    .fmt_image(columns<span class="op">=</span><span class="st">"lines"</span>, path<span class="op">=</span>LOGOS, file_pattern<span class="op">=</span><span class="st">"metro_</span><span class="sc">{}</span><span class="st">.svg"</span>, alt<span class="op">=</span><span class="st">"Line </span><span class="sc">{x}</span><span class="st">"</span>)</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    .fmt_image(columns<span class="op">=</span><span class="st">"connect_rer"</span>, path<span class="op">=</span>LOGOS, file_pattern<span class="op">=</span><span class="st">"rer_</span><span class="sc">{}</span><span class="st">.svg"</span>, alt<span class="op">=</span><span class="st">"RER </span><span class="sc">{x}</span><span class="st">"</span>)</span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>    .fmt_image(</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>        columns<span class="op">=</span><span class="st">"connect_transilien"</span>,</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a>        path<span class="op">=</span>LOGOS,</span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>        file_pattern<span class="op">=</span><span class="st">"transilien_</span><span class="sc">{}</span><span class="st">.svg"</span>,</span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>        alt<span class="op">=</span><span class="st">"Transilien </span><span class="sc">{x}</span><span class="st">"</span>,</span>
+<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>    .cols_align(align<span class="op">=</span><span class="st">"left"</span>, columns<span class="op">=</span>[<span class="st">"lines"</span>, <span class="st">"connect_rer"</span>, <span class="st">"connect_transilien"</span>])</span>
+<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>    .fmt_number(columns<span class="op">=</span><span class="st">"passengers"</span>, compact<span class="op">=</span><span class="va">True</span>, n_sigfig<span class="op">=</span><span class="dv">3</span>)</span>
+<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>    .sub_missing(missing_text<span class="op">=</span><span class="st">""</span>)</span>
+<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>    .tab_source_note(</span>
+<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>        source_note<span class="op">=</span><span class="st">"Passengers are the entries into each station over the year. The RER and the "</span></span>
+<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a>        <span class="st">"Transilien are the region's suburban rail networks."</span></span>
+<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a>    .tab_source_note(source_note<span class="op">=</span><span class="st">"Source: the metro dataset."</span>)</span>
+<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>metro_table</span></code></pre></div>
+</section>
+<section id="api-used" class="level1">
+<h1>API used</h1>
+<ul>
+<li><a href="../../../reference/GT.tab_header.html#great_tables.GT.tab_header" class="gdls-link gdls-code">tab_header()</a>, <a href="../../../reference/GT.tab_stubhead.html#great_tables.GT.tab_stubhead" class="gdls-link gdls-code">tab_stubhead()</a>, <a href="../../../reference/GT.tab_spanner.html#great_tables.GT.tab_spanner" class="gdls-link gdls-code">tab_spanner()</a>, <a href="../../../reference/GT.cols_label.html#great_tables.GT.cols_label" class="gdls-link gdls-code">cols_label()</a>, <a href="../../../reference/GT.cols_align.html#great_tables.GT.cols_align" class="gdls-link gdls-code">cols_align()</a>, <a href="../../../reference/GT.tab_source_note.html#great_tables.GT.tab_source_note" class="gdls-link gdls-code">tab_source_note()</a></li>
+<li><a href="../../../reference/GT.fmt_image.html#great_tables.GT.fmt_image" class="gdls-link gdls-code">fmt_image()</a>, <a href="../../../reference/GT.fmt_number.html#great_tables.GT.fmt_number" class="gdls-link gdls-code">fmt_number()</a>, <a href="../../../reference/GT.sub_missing.html#great_tables.GT.sub_missing" class="gdls-link gdls-code">sub_missing()</a></li>
+</ul>
+<p>See also the User Guide on <a href="../../../user-guide/more-formatting.html">more formatting</a> and <a href="../../../user-guide/accessibility.html">accessibility</a>.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/great-tables\/");
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+      &nbsp;
+    </div>   
+    <div class="nav-footer-center">
+<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>.<br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script src="../../../repository-widget.js"></script>
+<script src="../../../copy-page.js"></script>
+<script src="../../../sidebar-wrap.js"></script>
+<script src="../../../sidebar-float.js"></script>
+<script src="../../../sticky-sidebars.js"></script>
+<script src="../../../sidebar-filter.js"></script>
+<script src="../../../dark-mode-toggle.js"></script>
+<script src="../../../back-to-top.js"></script>
+<script src="../../../on-this-page.js"></script>
+<script src="../../../wide-layout.js"></script>
+<script src="../../../keyboard-nav.js"></script>
+<script src="../../../copy-code.js"></script>
+<script src="../../../heading-anchors.js"></script>
+<script src="../../../details.js"></script>
+<script src="../../../mermaid-renderer.js"></script>
+<script src="../../../tooltips.js"></script>
+<script src="../../../color-swatch.js"></script>
+<script src="../../../responsive-tables.js"></script>
+<script src="../../../video-embed.js"></script>
+<script src="../../../navbar-widgets.js"></script>
+
+
+
+
+</body></html>

@@ -1609,6 +1609,24 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/arts/cannes-directors/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/business/pizza-sizes/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/business/pizza-week/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/great-tables/examples/chemistry/arrhenius-parameters/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
@@ -1627,13 +1645,55 @@
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/computing/datasets/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/computing/every-locale/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/great-tables/examples/earth/gibraltar-week/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/engineering/paris-metro/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/great-tables/examples/engineering/spec-correlations/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/engineering/supercar-specs/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/finance/sp500-calendar/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/finance/sp500-decades/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
+    <loc>https://posit-dev.github.io/great-tables/examples/interactive/cannes-films/</loc>
     <lastmod>2026-12-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
