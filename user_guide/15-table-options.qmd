@@ -208,14 +208,24 @@ with the text around it.
 
 ### Make Text ALL CAPS
 
+`~~GT.opt_all_caps()` makes the labels of the table uppercase, in a smaller, bolder font. It sets
+the font size, weight, and text transform options of the column labels, the stub, and the row group
+labels, and its `locations=` can limit it to some of them (`loc.column_labels`, `loc.stub`, or
+`loc.row_groups`).
+
 ```{python}
 gt_ex.opt_all_caps()
 ```
 
-Column labels, row labels in the stub, and row group labels are rendered in uppercase (and in a
-smaller, bolder font), giving the table a more formal, structured appearance.
+Uppercase labels set the structure of the table apart from its values, giving it a more formal
+appearance.
 
 ### Reduce or Expand Padding
+
+Two methods scale the padding of the heading, column labels, row group labels, body rows, and source
+notes: `~~GT.opt_vertical_padding()` for the space above and below the text, and
+`~~GT.opt_horizontal_padding()` for the space at its sides. Their `scale=` goes from `0` to `3`,
+where `1` keeps the default padding. Here is a table with less vertical padding.
 
 ```{python}
 gt_ex.opt_vertical_padding(scale=0.3)
