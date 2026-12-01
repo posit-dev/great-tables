@@ -4,10 +4,11 @@
     python scripts/make_example_thumbnails.py physics/half-lives  # only the ones named
 
 Each example's `table.py` is run in its own directory (as its page runs it), and the table its last
-line names is rendered with `GT.gtsave()`, through headless Chrome. The top of that image, in the
-16:10 shape of the gallery's cards, is saved as `thumbnail.webp` beside the page: the top-left of a
-wide table, or a narrow one centered on white. A table that's only a little taller than that is
-shown whole, made smaller. Chrome or Chromium must be installed.
+line names is rendered with `GT.gtsave()`, through headless Chrome (an interactive `GTI` table is
+shown as its page first shows it). The top of that image, in the 16:10 shape of the gallery's
+cards, is saved as `thumbnail.webp` beside the page: the top-left of a wide table, or a narrow one
+centered on white. A table that's only a little taller than that is shown whole, made smaller.
+Chrome or Chromium must be installed.
 
 Rerun this for an example whenever its table changes, and commit the thumbnail with it. Pages with
 no `table.py` (like the one on the app demos) name an image of their own instead.
@@ -21,9 +22,10 @@ import os
 import tempfile
 from pathlib import Path
 
+import nokap
 from PIL import Image
 
-from great_tables import GT
+from great_tables import GT, GTI
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 
@@ -59,7 +61,14 @@ def make_thumbnail(code: Path) -> Path:
     table = render_table(code)
     with tempfile.TemporaryDirectory() as tmp:
         png = Path(tmp) / "table.png"
-        table.gtsave(png, zoom=ZOOM)
+        if isinstance(table, GTI):
+            # An interactive table can't be saved as an image, so its HTML (with the runtime that
+            # sets it up) is shown in the browser, and its `<gt-table>` captured once it's set up
+            nokap.from_html(
+                html=table.as_raw_html(), file=png, selector="gt-table", zoom=ZOOM, delay=1.0
+            )
+        else:
+            table.gtsave(png, zoom=ZOOM)
         image = Image.open(png).convert("RGB")
 
     # The window kept is between the narrowest and the widest, and a narrow table is centered in it
