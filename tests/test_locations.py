@@ -225,8 +225,7 @@ def test_resolve_rows_i_callable_mask_of_empty_table(frame_constructor: DataFram
 
 
 def test_resolve_rows_i_callable_mask_of_one_polars_row():
-    # Polars' `select()` reads a list as one column per item, so `[True, True]` would raise
-    # Polars' DuplicateError instead of GT's length error
+    # (Not handed to polars' `select()`, which reads a list as one column per item)
     gt = GT(pl.DataFrame({"x": [1]}))
     assert resolve_rows_i(gt, lambda D: [True]) == [(None, 0)]
     assert resolve_rows_i(gt, lambda D: [False]) == []
