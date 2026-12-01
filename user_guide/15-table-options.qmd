@@ -32,8 +32,10 @@ We'll use the basic GT object below for most examples, since it marks some of th
 import polars as pl
 from great_tables import GT, data
 
+lil_exibble = data.pl.exibble.head(5).select("num", "char", "currency", "row", "group")
+
 gt_ex = (
-    GT(data.pl.exibble.head(5), rowname_col="row", groupname_col="group")
+    GT(lil_exibble, rowname_col="row", groupname_col="group")
     .tab_header("THE HEADING", "(a subtitle)")
     .tab_stubhead("THE STUBHEAD")
     .tab_source_note("THE SOURCE NOTE")
