@@ -1,3 +1,5 @@
+import sys
+
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -129,10 +131,8 @@ def test_resolve_rows_i_numpy_scalar(rows, resolved):
 
 
 def test_resolve_rows_i_without_numpy(monkeypatch: pytest.MonkeyPatch):
-    # NumPy is optional: `get_numpy()` is None unless something already imported it
-    import narwhals.stable.v2.dependencies
-
-    monkeypatch.setattr(narwhals.stable.v2.dependencies, "get_numpy", lambda: None)
+    # NumPy is optional: with it blocked, `import numpy` raises and `get_numpy()` is None
+    monkeypatch.setitem(sys.modules, "numpy", None)
     assert resolve_rows_i(["a", "x", "a", "b"], [False, True, True, False]) == [("x", 1), ("a", 2)]
     assert resolve_rows_i(["a", "x", "a", "b"], [1, "b"]) == [("x", 1), ("b", 3)]
 
