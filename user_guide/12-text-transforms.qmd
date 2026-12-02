@@ -3,6 +3,7 @@ title: Text Transforms
 jupyter: python3
 html-table-processing: none
 guide-section: Formatting Data
+tags: [Formatting]
 ---
 
 Sometimes the final step in preparing a table involves modifying the text content of cells after all
@@ -22,6 +23,27 @@ Text transforms work on the *already-rendered text* after formatting. This means
 the result in custom HTML or append a unit label. The two layers complement each other, where
 formatting handles the numeric conversion, and text transforms handle the final presentation
 touches.
+
+A cell gets its text in a fixed order, whatever order the methods are called in: its value is
+formatted (with `fmt_*()`), then substituted (`sub_*()`), merged with other columns
+(`cols_merge*()`), and transformed (`text_*()`). Text transforms come last, so they see the text
+that the others have made:
+
+```{d2}
+grid-rows: 2
+grid-columns: 3
+horizontal-gap: 80
+vertical-gap: 60
+
+value: "Value in the data\n0.4567"
+fmt: "fmt_*()\nmakes it text: \"45.7%\""
+sub: "sub_*()\nreplaces the text of missing,\nzero or other values"
+cell: "Text in the cell\n\"<strong>45.7%</strong>\""
+text: "text_*()\nchanges the text"
+merge: "cols_merge*()\njoins the text of columns"
+
+value -> fmt -> sub -> merge -> text -> cell
+```
 
 ## Setting Up the Example Data
 
