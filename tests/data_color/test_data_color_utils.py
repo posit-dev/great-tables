@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import math
+import re
 from contextlib import nullcontext
 from typing import Any
 
 import numpy as np
 import pytest
+from great_tables import GT
 from great_tables._data_color.base import (
     _alpha_composite_with_white,
     _get_domain_factor,
@@ -17,6 +19,10 @@ from great_tables._data_color.base import (
     _relative_luminance_apca,
     _rescale_numeric,
     _srgb,
+)
+from great_tables._data_color.constants import (
+    COLORBREWER_NAME_TO_PALETTE,
+    COLORBREWER_PALETTE_KINDS,
 )
 from great_tables._data_color.palettes import GradientPalette
 from great_tables._data_color.utils import (
@@ -678,3 +684,18 @@ def test_gradient_n_pal_matches_r_gt(colors: list[str], x: float, expected: str)
     # Colors are interpolated in CIELAB; the expected values come from R's
     # `scales::colour_ramp()`, which R gt's `data_color()` uses
     assert GradientPalette(colors)([x]) == [expected]
+
+
+def test_colorbrewer_palette_kinds_match_palettes_and_docs() -> None:
+    # The kinds shown on the Colorizing with Data page cover every palette, in the same order,
+    # and agree with the table in the docs of `GT.data_color()`
+    assert list(COLORBREWER_PALETTE_KINDS) == list(COLORBREWER_NAME_TO_PALETTE)
+    rows = re.findall(
+        r'^ *\| \d+ +\| `"(\w+)"` +\| (\d+) +\| (\w+) +\| (Yes|No) +\|$',
+        GT.data_color.__doc__ or "",
+        flags=re.MULTILINE,
+    )
+    assert len(rows) == len(COLORBREWER_NAME_TO_PALETTE)
+    for name, n_colors, kind, friendly in rows:
+        assert len(COLORBREWER_NAME_TO_PALETTE[name]) == int(n_colors)
+        assert COLORBREWER_PALETTE_KINDS[name] == (kind, friendly == "Yes")
