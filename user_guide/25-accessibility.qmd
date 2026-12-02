@@ -3,6 +3,7 @@ title: Accessibility
 jupyter: python3
 html-table-processing: none
 guide-section: Advanced Topics
+tags: [Accessibility]
 ---
 
 Tables are read by people using screen readers and other assistive technology as well as by sighted
