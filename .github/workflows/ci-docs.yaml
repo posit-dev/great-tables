@@ -31,6 +31,14 @@ jobs:
             ".[extra,widget,streamlit,panel,marimo,solara]" shiny "marimo==0.26.0"
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
+      - name: Install D2
+        run: |
+          # The docs' D2 diagrams are drawn by the d2 binary at build time (without it, the build
+          # leaves them as code blocks). Bump the version with a look at the diagrams.
+          D2_VERSION=v0.8.2
+          curl -fsSL "https://github.com/terrastruct/d2/releases/download/${D2_VERSION}/d2-${D2_VERSION}-linux-amd64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/d2-${D2_VERSION}/bin" >> "$GITHUB_PATH"
       - name: Build the live app demos
         run: |
           python demos/build.py
