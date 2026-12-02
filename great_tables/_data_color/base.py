@@ -261,6 +261,9 @@ def data_color(
 
     We can also use the *viridis* and associated color palettes by providing to `palette=` any of
     the following string values: `"viridis"`, `"plasma"`, `"inferno"`, `"magma"`, or `"cividis"`.
+    The colors of every palette are shown in the
+    [*Named Palettes*](../user-guide/colorizing-with-data.qmd#named-palettes) section of the
+    **User Guide**.
 
     Custom color-mapping functions
     ------------------------------

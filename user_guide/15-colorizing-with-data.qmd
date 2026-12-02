@@ -69,6 +69,137 @@ below a midpoint), use a diverging palette with a neutral middle color. Avoid us
 combinations, which are difficult for colorblind readers (blue-orange or purple-green are safer
 alternatives).
 
+### Named Palettes
+
+Instead of a list of colors, `palette=` can take the name of a palette from ColorBrewer or the
+viridis family.
+
+```{python}
+GT(simple_df).data_color(palette="YlGnBu")
+```
+
+There are 40 named palettes, shown below. Sequential palettes suit values from low to high,
+diverging ones suit values on either side of a midpoint, and qualitative ones suit categories with
+no order. The viridis palettes are sequential too, made to change evenly in lightness. An eye
+(<i class="bi bi-eye"></i>) marks the palettes that work for colorblind readers. Hover over a color
+to see its hexadecimal code.
+
+```{=html}
+<style>
+.palette-group {
+    font-weight: 600;
+    margin: 1.25rem 0 0.5rem;
+}
+.palette-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.75rem 1.5rem;
+}
+.palette-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.85rem;
+}
+.palette-name .bi {
+    opacity: 0.6;
+}
+.palette-strip {
+    position: relative;
+    display: flex;
+    height: 1.75rem;
+}
+.palette-strip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 0.4rem;
+    box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.3);
+    pointer-events: none;
+}
+.palette-strip span {
+    position: relative;
+    flex: 1;
+}
+.palette-strip span:first-child {
+    border-radius: 0.4rem 0 0 0.4rem;
+}
+.palette-strip span:last-child {
+    border-radius: 0 0.4rem 0.4rem 0;
+}
+.palette-strip span:hover {
+    box-shadow: inset 0 0 0 2px #FFFFFF, inset 0 0 0 3px rgba(0, 0, 0, 0.35);
+}
+.palette-strip span:hover::after {
+    content: attr(data-hex);
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    background: #212529;
+    color: #FFFFFF;
+    font-family: var(--bs-font-monospace, monospace);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.palette-strip span:first-child:hover::after {
+    left: 0;
+    transform: none;
+}
+.palette-strip span:last-child:hover::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+.quarto-dark .palette-strip span:hover::after {
+    background: #F8F9FA;
+    color: #212529;
+}
+</style>
+```
+
+```{python}
+#| echo: false
+#| output: asis
+
+from great_tables._data_color.constants import (
+    COLORBREWER_NAME_TO_PALETTE,
+    COLORBREWER_PALETTE_KINDS,
+    VIRIDIS_NAME_TO_PALETTE,
+)
+
+palettes = {**COLORBREWER_NAME_TO_PALETTE, **VIRIDIS_NAME_TO_PALETTE}
+
+# The palettes of each kind, with whether each works for colorblind readers
+groups = {kind: {} for kind in ["Sequential", "Diverging", "Qualitative"]}
+for name, (kind, friendly) in COLORBREWER_PALETTE_KINDS.items():
+    groups[kind][name] = friendly
+groups["Viridis"] = dict.fromkeys(VIRIDIS_NAME_TO_PALETTE, True)
+
+print("```{=html}")
+
+for kind, names in groups.items():
+    print(f'<p class="palette-group">{kind}</p>', '<div class="palette-grid">', sep="\n")
+    for name, friendly in names.items():
+        colors = palettes[name]
+        mark = '<i class="bi bi-eye" title="Works for colorblind readers"></i>' if friendly else ""
+        cells = "".join(f'<span style="background: {c};" data-hex="{c}"></span>' for c in colors)
+        print(
+            f'<div class="palette"><div class="palette-name"><code>"{name}"</code>{mark}</div>',
+            f'<div class="palette-strip" role="img" aria-label="{name}: {", ".join(colors)}">',
+            f"{cells}</div></div>",
+            sep="",
+        )
+    print("</div>")
+
+print("```")
+```
+
 ## Coloring Missing Values with `na_color=`
 
 There is a lone `"None"` value in the `float` column, and it has a gray background. Throughout the
