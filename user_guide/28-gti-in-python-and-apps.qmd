@@ -3,6 +3,7 @@ title: GTI in Python and Apps
 jupyter: python3
 html-table-processing: none
 guide-section: Interactive Tables
+tags: [Interactive, Apps]
 ---
 
 An interactive table works in the browser on its own, but Python can also read what readers do with
@@ -20,6 +21,27 @@ when they're run.
 <script src="../assets/gt-demo.js" defer></script>
 <gt-tabblen float="right" mood="happy" arms="point rest" cells="mfr|model|hp|mpg_c/BMW|i8|357|28/Ford|GT|647|11" cell-trick="select" intro='[["say", "Python can see what you pick!"], ["mood", "grin"], ["wait", 400], ["mood", "happy"]]'></gt-tabblen>
 ```
+
+Wherever Python takes part (everywhere but a page an app makes), the round trip is the same. The
+table does its work in the browser, then tells Python what it shows, and Python can answer by
+changing it:
+
+::: {style="clear: both"}
+```{d2}
+shape: sequence_diagram
+
+reader: Reader
+table: Table (in the browser)
+python: Python
+
+reader -> table: "searches, filters, sorts, selects"
+table -> table: "shows the rows that leaves"
+table -> python: "view, rows and selection"
+python -> python: "uses them"
+python -> table: "sets the view or selection"
+table -> reader: "the table, changed"
+```
+:::
 
 ## Using the Table from Python
 
@@ -159,7 +181,8 @@ with `opt_interactive()`) rendered with `render_gt()`, from `great_tables.shiny`
 its state as inputs, named after the output: `input.<id>_view()` (a dict with the `"query"`,
 `"search"`, `"sort"`, `"page"`, `"page_size"`, `"hidden"` columns and `"group_by"` column),
 `input.<id>_rows()` (the data rows kept, in the order shown) and `input.<id>_selection()` (the rows
-selected). `update_gti()` sets its query, search, sort and selection from the server.
+selected). `~~great_tables.shiny.update_gti()` sets its query, search, sort and selection from the
+server.
 
 ```python
 from shiny import App, reactive, render, ui
@@ -206,9 +229,9 @@ In a [Streamlit](https://streamlit.io) app, `st_gti()`, from `great_tables.strea
 with `pip install great_tables[streamlit]`), shows an interactive table (a `GTI` table, or a `GT`
 table with `opt_interactive()`) and gives its state: its `query`, `search` and `sort`, the data
 `rows` kept (in the order shown) and the rows in its `selection`. Each change the reader makes runs
-the app again, with the table's new state. `update_gti()`, called in a widget's callback, sets its
-query, search, sort and selection from the app. Here, the cars selected are charted, and shown as a
-table of their own (a `GT` table's HTML, with `st.html()`):
+the app again, with the table's new state. `~~great_tables.streamlit.update_gti()`, called in a
+widget's callback, sets its query, search, sort and selection from the app. Here, the cars selected
+are charted, and shown as a table of their own (a `GT` table's HTML, with `st.html()`):
 
 ```python
 import streamlit as st
