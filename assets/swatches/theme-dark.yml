@@ -1,0 +1,12 @@
+# The built-in dark colors of a table's theme tokens (`DARK` in great_tables/_theme.py).
+# tests/test_docs_swatches.py checks these against the source.
+- name: background
+  hex: "#1E1E1E"
+- name: foreground
+  hex: "#E0E0E0"
+- name: border
+  hex: "#4A4A4A"
+- name: border_strong
+  hex: "#6E6E6E"
+- name: stripe
+  hex: "#2A2A2A"
