@@ -68,7 +68,10 @@ gt_ex.opt_stylize(style=2, color="red")
 Notice that the first table (blue) emphasizes the row labels with a solid background color. The
 second table (red) emphasizes the column labels, and uses solid lines to separate the body cell
 values. There are six colors to choose from: `"blue"` (the default), `"cyan"`, `"pink"`, `"green"`,
-`"red"`, and `"gray"`.
+`"red"`, and `"gray"`. Each is a family of shades, with darker and lighter ones for different parts
+of the table. Here is the main shade of each.
+
+{{< color-swatch file="assets/swatches/stylize-colors.yml" title="Colors of opt_stylize()" >}}
 
 There are six styles available, each emphasizing different table parts. The `style=` values are
 numbered from `1` to `6`:
@@ -133,6 +136,22 @@ what you want to change. Everything else keeps its built-in value.
 
 Any other argument is the name of a `~~GT.tab_options()` option, checked the same way. An unknown
 name raises an error.
+
+The five color tokens have these built-in values, which a theme's colors replace. A table uses the
+dark ones on a dark page (see [Colors for Dark Mode](#colors-for-dark-mode)).
+
+:::::: {.grid}
+:::{.g-col-lg-6 .g-col-12}
+
+{{< color-swatch file="assets/swatches/theme-light.yml" mode="rectangles" show-contrast="false" title="Built-in light colors" >}}
+
+:::
+:::{.g-col-lg-6 .g-col-12}
+
+{{< color-swatch file="assets/swatches/theme-dark.yml" mode="rectangles" show-contrast="false" title="Built-in dark colors" >}}
+
+:::
+::::::
 
 A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table
 picks the light or the dark one for that background, as it does for `table_background_color=` in
