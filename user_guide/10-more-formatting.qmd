@@ -19,8 +19,8 @@ formatter transforms raw cell data into presentation-ready content.
 
 When choosing a formatter, start with the semantic meaning of your data. If a column represents a
 file size, reach for `~~GT.fmt_bytes()` rather than `~~GT.fmt_number()` with manual suffix logic. If
-a column holds time durations, use `~~GT.fmt_duration()` (on the [previous
-page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
+a column holds time durations, use `~~GT.fmt_duration()` (on the
+[previous page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
 Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and
 scaling) automatically, so you get correct results without writing extra logic.
 
@@ -197,6 +197,23 @@ units_df = pl.DataFrame({
 
 The units notation supports Greek letters (`:alpha:`, `:beta:`, `:sigma:`), chemical formulas in
 percent delimiters (`%H2O%`), and combined subscripts and superscripts (`t_i^2`).
+
+The same notation works in column labels and spanner labels, between double braces. A label like
+`"Speed ({{m s^-1}})"` shows the units part as units. For units anywhere else, `define_units()` turns
+the notation into HTML (with `.to_html()`), which `html()` can then place in a title, a footnote, or a
+source note.
+
+```{python}
+from great_tables import define_units, html
+
+speeds_df = pl.DataFrame({"site": ["Gibraltar", "Tarifa"], "wind": [6.7, 9.4]})
+
+(
+    GT(speeds_df, rowname_col="site")
+    .cols_label(wind="Wind speed ({{m s^-1}})")
+    .tab_source_note(html(f"Gusts above 15 {define_units('m s^-1').to_html()} are left out."))
+)
+```
 
 ## Chemical Formulas
 
@@ -422,3 +439,5 @@ reusable function and sharing it across tables. This is exactly the pattern desc
 The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation
 needs. From scientific notation to country flags, from boolean indicators to custom functions, you
 have the tools to make every column in your table look exactly right for its audience and context.
+The next page, [Substituting Values](./11-substituting-values.qmd), replaces missing values, zeros,
+and values too small or too large to show with text of your choosing.
