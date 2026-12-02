@@ -362,4 +362,5 @@ you can tailor these compact visualizations to match your data and your presenta
 
 For a chart type that nanoplots don't draw,
 [Extending Great Tables](./24-extensions.qmd#extending-with-plots) shows how to put plots of your own
-in cells with `~~GT.fmt()`.
+in cells with `~~GT.fmt()`. The next page, [Column Selection](./20-column-selection.qmd), covers the
+ways to choose the columns that a method works on.
