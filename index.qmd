@@ -310,7 +310,7 @@ examples = pd.DataFrame(
 
 A `GTI` table is a `GT` table that readers work with. Give its columns filters and small plots of
 their values, and it becomes a way to look through thousands of rows: all of it in the page, with
-no server. Here are the 1,851 films in competition at the Cannes Film Festival from 1946 to 2024.
+no server. Here are the 1,895 films in competition at the Cannes Film Festival from 1946 to 2026.
 Pick a view below, or use the table's own controls, and the profiles under the column labels show
 what's left.
 
@@ -345,7 +345,7 @@ films = (
 
 (
     GTI(films, id="cannes")
-    .tab_header(title="Films in competition at Cannes, 1946–2024")
+    .tab_header(title="Films in competition at Cannes, 1946–2026")
     .cols_label(
         year="Year", title="Film", director="Director", countries="Countries",
         minutes="Length", decade="Decade",
