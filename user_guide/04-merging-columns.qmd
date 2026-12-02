@@ -3,6 +3,7 @@ title: Merging Columns
 jupyter: python3
 html-table-processing: none
 guide-section: Table Structure
+tags: [Structure, Formatting]
 ---
 
 Tables often contain related data spread across multiple columns that would be better presented as a
