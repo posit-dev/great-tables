@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 
 def as_gridwell(self: GT) -> str:
     """
-    Output a GT object as gridwell IR
+    Output a GT object as gridwell IR.
 
     The `as_gridwell()` method outputs a GT object as the IR of
     [gridwell](https://github.com/rich-iannone/gridwell), a JSON document that gridwell renders
@@ -76,7 +76,23 @@ def as_gridwell(self: GT) -> str:
 
     Examples
     --------
-    gridwell reads the IR and renders it (here, as Typst):
+    The IR is a JSON string. Here it's read back with `json.loads()`, to see the parts of the
+    table it describes, and the header's title.
+
+    ```{python}
+    import json
+    from great_tables import GT, exibble
+
+    gt_tbl = GT(exibble[["num", "char"]].head(3)).tab_header(title="A small table")
+
+    ir = json.loads(gt_tbl.as_gridwell())
+
+    list(ir), ir["header"]["title"]
+    ```
+
+    gridwell reads the IR and renders it (here, as Typst). To save a table to one of gridwell's
+    formats in one step, use [`gtsave()`](`great_tables.GT.gtsave`) with that format's file
+    extension.
 
     ```python
     from great_tables import GT, exibble

@@ -104,13 +104,44 @@ def _gti_dependency() -> HTMLDependency:
 def output_gt(id: str, placeholder: bool | None = None) -> Tag:
     """Output UI for a great_tables table.
 
+    The place in a Shiny app's UI where a table is shown: the table that the server's function
+    with the same name, decorated with [`render_gt()`](`great_tables.shiny.render_gt`), returns.
+    (In Shiny Express, a function decorated with `render_gt()` is shown where it's defined, so
+    `output_gt()` isn't needed.)
+
     Parameters
     ----------
     id
-        An output id.
+        An output id, which is the name of the server's function that renders the table.
     placeholder
         Deprecated and has no effect. This argument was never implemented and will be removed in a
         future release.
+
+    Returns
+    -------
+    Tag
+        A `<div>` for the app's UI, which the rendered table fills.
+
+    Examples
+    --------
+    The UI has an output with id `"table"`, which the server's `table()` function renders.
+
+    ```python
+    from shiny import App, ui
+    from great_tables import GT, exibble
+    from great_tables.shiny import output_gt, render_gt
+
+    app_ui = ui.page_fluid(output_gt("table"))
+
+
+    def server(input, output, session):
+        @render_gt
+        def table():
+            return GT(exibble)
+
+
+    app = App(app_ui, server)
+    ```
     """
     if placeholder is not None:
         warnings.warn(
@@ -177,6 +208,12 @@ def render_gt(
 ) -> GtTransformer.OutputRenderer | GtTransformer.OutputRendererDecorator:
     """Render a great_tables table.
 
+    A decorator for a function in a Shiny app's server that returns a `GT` table (or a `GTI`
+    table), which is shown in the UI's output with the function's name as its id (see
+    [`output_gt()`](`great_tables.shiny.output_gt`)). Like Shiny's own render functions, the
+    function is run again, and the table rendered again, whenever an input it reads changes. If it
+    returns `None`, the output is empty.
+
     An interactive table (a `GTI` table, or a `GT` table with `opt_interactive()`) gives the app
     its state as inputs, for an output with id `id`:
 
@@ -196,6 +233,67 @@ def render_gt(
     (see [`i_scale()`](`great_tables.GTI.i_scale`)), which sends the browser a page at a time:
     then `input.<id>_rows()` is found on the server, from the table's view (without linked
     tables' selections).
+
+    Parameters
+    ----------
+    _fn
+        The function to decorate, which returns a `GT` table or `None`. `render_gt` can be used
+        with parentheses (`@render_gt()`) or without (`@render_gt`).
+
+    Returns
+    -------
+    OutputRenderer
+        The output renderer, for Shiny to call when the table is to be rendered. A function that
+        returns something other than a `GT` table or `None` raises a `TypeError` when it's rendered.
+
+    Examples
+    --------
+    Here a slider sets how many rows of `exibble` the table has, so the table is rendered again
+    each time the slider is moved.
+
+    ```python
+    from shiny import App, ui
+    from great_tables import GT, exibble
+    from great_tables.shiny import output_gt, render_gt
+
+    app_ui = ui.page_fluid(
+        ui.input_slider("n", "Number of rows", min=1, max=8, value=4),
+        output_gt("table"),
+    )
+
+
+    def server(input, output, session):
+        @render_gt
+        def table():
+            return GT(exibble.head(input.n())).tab_header(title="The first rows of exibble")
+
+
+    app = App(app_ui, server)
+    ```
+
+    An interactive table's inputs can be read like any other input. Here a text output shows how
+    many rows the reader's search and filters keep.
+
+    ```python
+    from shiny import App, render, ui
+    from great_tables import GTI, exibble
+    from great_tables.shiny import output_gt, render_gt
+
+    app_ui = ui.page_fluid(output_gt("table"), ui.output_text("kept"))
+
+
+    def server(input, output, session):
+        @render_gt
+        def table():
+            return GTI(exibble).i_search().i_cols_filter(columns="fctr")
+
+        @render.text
+        def kept():
+            return f"{len(input.table_rows())} of {len(exibble)} rows shown"
+
+
+    app = App(app_ui, server)
+    ```
     """
 
     return GtTransformer(_fn)
@@ -237,6 +335,11 @@ def update_gti(
         [`i_selection()`](`great_tables.GTI.i_selection`)).
     session
         The Shiny session (by default, the current one).
+
+    Returns
+    -------
+    None
+        The change is sent to the browser once the session's outputs are, and nothing is returned.
 
     Examples
     --------

@@ -280,7 +280,7 @@ def fmt_number(
         can be removed with `drop_trailing_zeros=True`. If you always need `decimals = 0`, the
         [`fmt_integer()`](`great_tables.GT.fmt_integer`) method should be considered.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
         must be a number greater than or equal to `1`. Any values passed to the `decimals` and
@@ -773,7 +773,7 @@ def fmt_scientific(
         `"2"`. With `4` decimal places, the formatted value becomes `"2.3400"`. The trailing zeros
         can be removed with `drop_trailing_zeros=True`.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
         must be a number greater than or equal to `1`. Any values passed to the `decimals` and
@@ -798,6 +798,10 @@ def fmt_scientific(
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
         characters will be interpreted as string literals.
+    sep_mark
+        The string to use as a separator between groups of digits. The mantissa is always smaller
+        than `10`, so it has no digit groups and this argument has no effect. It's accepted for
+        consistency with the other number-formatting methods.
     dec_mark
         The string to be used as the decimal mark. For example, using `dec_mark=","` with the value
         `0.152` would result in a formatted value of `"0,152"`). This argument is ignored if a
@@ -1040,7 +1044,7 @@ def fmt_engineering(
         `"2"`. With `4` decimal places, the formatted value becomes `"2.3400"`. The trailing zeros
         can be removed with `drop_trailing_zeros=True`.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
         must be a number greater than or equal to `1`. Any values passed to the `decimals` and
@@ -1376,7 +1380,7 @@ def fmt_number_si(
         can be removed with `drop_trailing_zeros=True`. If `n_sigfig` is provided, `decimals` is
         ignored.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals=`. If opting to format according to the rules of significant figures, `n_sigfig=`
         must be a number greater than or equal to `1`. Any values passed to the `decimals=` and
@@ -4201,6 +4205,12 @@ def fmt_bytes(
         for example, be formatted with `0` decimal places and it would result in `"2"`. With `4`
         decimal places, the formatted value becomes `"2.3400"`. The trailing zeros can be removed
         with `drop_trailing_zeros=True`.
+    n_sigfig
+        An option to format the scaled values to *n* significant figures. By default, this is
+        `None` and thus values will be formatted according to the number of decimal places set via
+        `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
+        must be a number greater than or equal to `1`. Any values passed to the `decimals` and
+        `drop_trailing_zeros` arguments will be ignored.
     drop_trailing_zeros
         A boolean value that allows for removal of trailing zeros (those redundant zeros after the
         decimal mark).
@@ -4236,12 +4246,11 @@ def fmt_bytes(
         values except zero)? If so, use `True` for this option. The default is `False`, where only
         negative numbers will display a minus sign.
     incl_space
-        An option for whether to include a space between the value and the currency symbol. The
-        default is to not introduce a space character.
+        An option for whether to include a space between the value and the unit symbol (e.g.,
+        `"1.2 MB"` versus `"1.2MB"`). The default is `True`, which includes the space.
     locale
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
-
 
     Returns
     -------
@@ -5288,7 +5297,7 @@ def fmt_date(
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
     Formatting with the `date_style=` argument
-    -----------------------------------------
+    ------------------------------------------
     We need to supply a preset date style to the `date_style=` argument. The date styles are
     numerous and can handle localization to any supported locale. A large segment of date styles
     are termed flexible date formats and this means that their output will adapt to any `locale=`
@@ -5480,7 +5489,7 @@ def fmt_time(
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
     Formatting with the `time_style=` argument
-    -----------------------------------------
+    ------------------------------------------
     We need to supply a preset time style to the `time_style=` argument. The time styles are
     numerous and can handle localization to any supported locale. Many of the time styles are
     termed flexible time formats and this means that their output will adapt to any `locale=`
@@ -6271,7 +6280,13 @@ def fmt_markdown(
     Format Markdown text.
 
     Any Markdown-formatted text in the incoming cells will be transformed during render when using
-    the [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) method.
+    the `fmt_markdown()` method. The text is read as CommonMark (with GitHub-style tables), so cells
+    can have emphasis, links, code, lists and headings, and any HTML in them is kept as it is. Text
+    in *units notation*, inside `{{ }}`, is formatted as units (see
+    [`fmt_units()`](`great_tables.GT.fmt_units`) for that notation). Missing values aren't
+    formatted, so [`sub_missing()`](`great_tables.GT.sub_missing`) can still replace them. When the
+    table is rendered as LaTeX (with [`as_latex()`](`great_tables.GT.as_latex`)), the Markdown is
+    converted to LaTeX.
 
     Parameters
     ----------
@@ -6290,16 +6305,15 @@ def fmt_markdown(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Examples:
-    -------
+    Examples
+    --------
     Let’s first create a DataFrame containing some text that is Markdown-formatted and then introduce
     that to [`GT()`](`great_tables.GT`). We’ll then transform the `md` column with the
-    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) method.
+    `fmt_markdown()` method.
 
     ```{python}
     import pandas as pd
     from great_tables import GT
-    from great_tables.data import towny
 
     text_1 = \"""
     ### This is Markdown.
@@ -6318,7 +6332,28 @@ def fmt_markdown(
 
     df = pd.DataFrame({"md": [text_1, text_2]})
 
-    (GT(df).fmt_markdown("md"))
+    GT(df).fmt_markdown("md")
+    ```
+
+    Markdown is just as useful for short bits of text. Here a Polars DataFrame has a column of
+    quantities, with emphasis, a link and code spans, and a column of their units in *units
+    notation*. Using `columns=` with a list formats both columns.
+
+    ```{python}
+    import polars as pl
+
+    df = pl.DataFrame(
+        {
+            "quantity": [
+                "*Speed* (`v`)",
+                "**Acceleration** (`a`)",
+                "[Density](https://en.wikipedia.org/wiki/Density) (`ρ`)",
+            ],
+            "units": ["{{m s^-1}}", "{{m s^-2}}", "{{kg m^-3}}"],
+        }
+    )
+
+    GT(df).fmt_markdown(columns=["quantity", "units"])
     ```
     """
 
@@ -9079,7 +9114,7 @@ def fmt_nanoplot(
         those expected for `reference_line=`, which is either a numeric value or one of the
         following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3)
         `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can
-        either be a vector or list with two elements.
+        either be a list or a tuple with two elements.
     expand_x
         Should you need to have plots expand in the *x* direction, provide one or more values to
         `expand_x=`. Any values provided that are outside of the range of *x*-value data provided to

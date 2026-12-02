@@ -152,10 +152,10 @@ def val_fmt_number(
         as `2.34` can, for example, be formatted with `0` decimal places and it would result in
         `"2"`. With `4` decimal places, the formatted value becomes `"2.3400"`. The trailing zeros
         can be removed with `drop_trailing_zeros=True`. If you always need `decimals = 0`, the
-        [`val_fmt_integer()`](`great_tables._formats_vals.val_fmt_integer`) function should be
+        [`vals.fmt_integer()`](`great_tables.vals.fmt_integer`) function should be
         considered.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
         must be a number greater than or equal to `1`. Any values passed to the `decimals` and
@@ -429,7 +429,7 @@ def val_fmt_scientific(
         `"2"`. With `4` decimal places, the formatted value becomes `"2.3400"`. The trailing zeros
         can be removed with `drop_trailing_zeros=True`.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
         must be a number greater than or equal to `1`. Any values passed to the `decimals` and
@@ -562,7 +562,7 @@ def val_fmt_engineering(
         `"2"`. With `4` decimal places, the formatted value becomes `"2.3400"`. The trailing zeros
         can be removed with `drop_trailing_zeros=True`.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
         must be a number greater than or equal to `1`. Any values passed to the `decimals` and
@@ -682,7 +682,7 @@ def val_fmt_number_si(
         can be removed with `drop_trailing_zeros=True`. If `n_sigfig` is provided, `decimals` is
         ignored.
     n_sigfig
-        A option to format numbers to *n* significant figures. By default, this is `None` and thus
+        An option to format numbers to *n* significant figures. By default, this is `None` and thus
         number values will be formatted according to the number of decimal places set via
         `decimals=`. If opting to format according to the rules of significant figures, `n_sigfig=`
         must be a number greater than or equal to `1`. Any values passed to the `decimals=` and
@@ -730,7 +730,7 @@ def val_fmt_number_si(
 
     Examples
     --------
-    Let's format a vector of numeric values with SI prefixes.
+    Let's format a list of numeric values with SI prefixes.
 
     ```{python}
     from great_tables import vals
@@ -1077,7 +1077,7 @@ def val_fmt_currency(
     """
     Format values as currencies.
 
-    With numeric values, we can perform currency-based formatting with the `val_fmt_currency()`
+    With numeric values, we can perform currency-based formatting with the `vals.fmt_currency()`
     function. This supports both automatic formatting with a three-letter currency code. We have
     fine control over the conversion from numeric values to currency values, where we could take
     advantage of the following options:
@@ -1444,36 +1444,66 @@ def val_fmt_url(
     """
     Format values as URL links.
 
-    The `val_fmt_url()` function lets you format string values as clickable URL links. This is the
-    standalone version of `GT.fmt_url()`.
+    The `vals.fmt_url()` function lets you format string values as clickable URL links. This is the
+    standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`).
 
     Parameters
     ----------
     x
         A list of URL strings (or a single URL string) to be formatted.
     label
-        An optional label for the link. Can be a string or a callable.
+        An optional label to use for the link. If a string is provided, it will be used as the
+        visible text for all links. If a callable is provided, it will be called with the URL string
+        and should return the display label. By default, the URL itself is the label.
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses dark cyan for links and white
-        for buttons.
+        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
+        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
     show_underline
-        Should the link be underlined? The default `"auto"` enables underlines for links
-        and disables them for buttons.
+        Should the link be underlined? The default `"auto"` uses `True` for regular links and
+        `False` for buttons. Set explicitly to `True` or `False` to override.
     button_fill
-        The background color for button-style links.
+        The background color for button-style links. The default `"auto"` uses `"#4682B4"` (steel
+        blue). Only used when `as_button=True`.
     button_width
-        The width of the button as a CSS width string.
+        The width of the button. Should be a CSS width string (e.g., `"150px"`). By default buttons
+        size to their content.
     button_outline
-        The CSS outline for the button.
+        The CSS outline for the button (e.g., `"2px solid #ccc"`). By default, a light gray outline
+        is automatically added when the button fill color is very light, and hidden otherwise.
     target
-        The `target` attribute for the anchor element.
+        The `target` attribute for the anchor element. Defaults to `"_blank"` to open links in a new
+        tab. Set to `None` to open in the same tab.
 
     Returns
     -------
     list[str]
         A list of formatted values is returned.
+
+    Examples
+    --------
+    By default, each URL is its own label. A string given to `label=` is the label of every link.
+
+    ```{python}
+    from great_tables import vals
+
+    vals.fmt_url(
+        ["https://posit-dev.github.io/great-tables/", "https://posit.co"],
+        label="Visit",
+    )
+    ```
+
+    A function given to `label=` makes each link's label from its URL, and `as_button=True` styles
+    the link as a button.
+
+    ```{python}
+    vals.fmt_url(
+        "https://posit.co",
+        label=lambda url: url.removeprefix("https://"),
+        as_button=True,
+    )
+    ```
     """
 
     gt_obj = _make_one_col_table(x)
@@ -1510,34 +1540,62 @@ def val_fmt_email(
     """
     Format values as email links.
 
-    The `val_fmt_email()` function lets you format string values as clickable `mailto:` links. This
-    is the standalone version of `GT.fmt_email()`.
+    The `vals.fmt_email()` function lets you format string values as clickable `mailto:` links.
+    This is the standalone version of [`GT.fmt_email()`](`great_tables.GT.fmt_email`).
 
     Parameters
     ----------
     x
         A list of email address strings (or a single string) to be formatted.
     display_name
-        An optional display name for the link. Can be a string or a callable.
+        An optional display name to use instead of the raw email address. If a string is
+        provided, it will be used as the visible text for all links. If a callable is provided, it
+        will be called with the email address and should return the display text.
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text.
+        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
+        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
     show_underline
-        Should the link be underlined?
+        Should the link be underlined? The default `"auto"` uses `True` for regular links and
+        `False` for buttons. Set explicitly to `True` or `False` to override.
     button_fill
-        The background color for button-style links.
+        The background color for button-style links. The default `"auto"` uses `"#4682B4"` (steel
+        blue). Only used when `as_button=True`.
     button_width
-        The width of the button as a CSS width string.
+        The width of the button. Should be a CSS width string (e.g., `"150px"`). By default buttons
+        size to their content.
     button_outline
-        The CSS outline for the button.
+        The CSS outline for the button (e.g., `"2px solid #ccc"`). By default, a light gray outline
+        is automatically added when the button fill color is very light, and hidden otherwise.
     target
-        The `target` attribute for the anchor element.
+        The `target` attribute for the anchor element. Defaults to `"_blank"` to open links in a new
+        tab. Set to `None` to open in the same tab.
 
     Returns
     -------
     list[str]
         A list of formatted values is returned.
+
+    Examples
+    --------
+    Each email address becomes a `mailto:` link, with the address as its text.
+
+    ```{python}
+    from great_tables import vals
+
+    vals.fmt_email(["info@example.com", "support@example.com"])
+    ```
+
+    A function given to `display_name=` makes each link's text from its address (here, the part
+    before the `@`).
+
+    ```{python}
+    vals.fmt_email(
+        ["info@example.com", "support@example.com"],
+        display_name=lambda address: address.split("@")[0].title(),
+    )
+    ```
     """
 
     gt_obj = _make_one_col_table(x)
@@ -1580,7 +1638,7 @@ def val_fmt_bytes(
     Format values as bytes.
 
     With numeric values in a list, we can transform those to values of bytes with human readable
-    units. The `val_fmt_bytes()` function allows for the formatting of byte sizes to either of two
+    units. The `vals.fmt_bytes()` function allows for the formatting of byte sizes to either of two
     common representations: (1) with decimal units (powers of 1000, examples being `"kB"` and
     `"MB"`), and (2) with binary units (powers of 1024, examples being `"KiB"` and `"MiB"`). It is
     assumed the input numeric values represent the number of bytes and automatic truncation of
@@ -1610,6 +1668,12 @@ def val_fmt_bytes(
         for example, be formatted with `0` decimal places and it would result in `"2"`. With `4`
         decimal places, the formatted value becomes `"2.3400"`. The trailing zeros can be removed
         with `drop_trailing_zeros=True`.
+    n_sigfig
+        An option to format the scaled values to *n* significant figures. By default, this is
+        `None` and thus values will be formatted according to the number of decimal places set via
+        `decimals`. If opting to format according to the rules of significant figures, `n_sigfig`
+        must be a number greater than or equal to `1`. Any values passed to the `decimals` and
+        `drop_trailing_zeros` arguments will be ignored.
     drop_trailing_zeros
         A boolean value that allows for removal of trailing zeros (those redundant zeros after the
         decimal mark).
@@ -1644,12 +1708,11 @@ def val_fmt_bytes(
         values except zero)? If so, use `True` for this option. The default is `False`, where only
         negative numbers will display a minus sign.
     incl_space
-        An option for whether to include a space between the value and the currency symbol. The
-        default is to not introduce a space character.
+        An option for whether to include a space between the value and the unit symbol (e.g.,
+        `"1.2 MB"` versus `"1.2MB"`). The default is `True`, which includes the space.
     locale
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
-
 
     Returns
     -------
@@ -1707,7 +1770,7 @@ def val_fmt_duration(
     Format values as time duration strings.
 
     With numeric values in a list, we can transform those to values of time duration with various
-    human readable styles. The `val_fmt_duration()` function allows for formatting of duration
+    human readable styles. The `vals.fmt_duration()` function allows for formatting of duration
     values to narrow, wide, colon-separated, and ISO 8601 forms.
 
     Parameters
@@ -2107,8 +2170,9 @@ def val_fmt_markdown(
     """
     Format Markdown text.
 
-    Any Markdown-formatted text can be transformed to HTML when using the
-    [`fmt_markdown()`](`great_tables.vals.fmt_markdown`) function.
+    Any Markdown-formatted text can be transformed to HTML when using the `vals.fmt_markdown()`
+    function. This is the standalone version of [`GT.fmt_markdown()`](`great_tables.GT.fmt_markdown`),
+    which describes the Markdown it reads.
 
     Parameters
     ----------
@@ -2167,25 +2231,27 @@ def val_fmt_image(
 ) -> list[str]:
     """Format image paths to generate images in cells.
 
-    To more easily insert graphics into body cells, we can use the
-    [`fmt_image()`](`great_tables.GT.fmt_image`) method. This allows for one or more images to be
-    placed in the targeted cells. The cells need to contain some reference to an image file, either:
+    The `vals.fmt_image()` function makes the HTML for images from references to image files. This
+    is the standalone version of [`GT.fmt_image()`](`great_tables.GT.fmt_image`), which inserts
+    graphics into body cells. Each value can make one or more images. The values need to contain
+    some reference to an image file, either:
     (1) complete http/https or local paths to the files; (2) the file names, where a common path can
     be provided via `path=`; or (3) a fragment of the file name, where the `file_pattern=` argument
     helps to compose the entire file name and `path=` provides the path information. This should be
-    expressly used on columns that contain *only* references to image files (i.e., no image
-    references as part of a larger block of text). Multiple images can be included per cell by
-    separating image references by commas. The `sep=` argument allows for a common separator to be
-    applied between images.
+    expressly used on values that are *only* references to image files (i.e., no image references
+    as part of a larger block of text). Multiple images can be made from one value by separating
+    image references by commas. The `sep=` argument allows for a common separator to be applied
+    between images.
 
     Parameters
     ----------
     x
         A list of values to be formatted.
     height
-        The height of the rendered images.
+        The height of the rendered images, as a CSS length string (e.g., `"30px"`) or a number of
+        pixels.
     width
-        The width of the rendered images.
+        The width of the rendered images, as a CSS length string or a number of pixels.
     sep
         In the output of images within a body cell, `sep=` provides the separator between each
         image.
@@ -2204,6 +2270,33 @@ def val_fmt_image(
     -------
     list[str]
         A list of formatted values is returned.
+
+    Examples
+    --------
+    A complete URL to an image makes an `<img>` tag that refers to it, at the height given.
+
+    ```{python}
+    from great_tables import vals
+
+    vals.fmt_image("https://posit-dev.github.io/great-tables/assets/GT_logo.svg", height=30)
+    ```
+
+    With `path=` and `file_pattern=`, the values can be fragments of the file names. Here, the
+    values `"1"` and `"2,3"` refer to SVG files of Paris Metro line logos that come with Great
+    Tables, and the second value makes two images. These are local files, so they're embedded in the
+    HTML (with Base64 encoding).
+
+    ```{python}
+    from importlib.resources import files
+
+    metro_images = files("great_tables") / "data/metro_images"
+
+    imgs = vals.fmt_image(
+        ["1", "2,3"], height=20, path=metro_images, file_pattern="metro_{}.svg"
+    )
+
+    [img[:80] for img in imgs]
+    ```
     """
     gt_obj: GTData = _make_one_col_table(vals=x)
 

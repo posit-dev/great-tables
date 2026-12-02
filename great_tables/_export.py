@@ -95,10 +95,15 @@ def show(
         Where to show the table. If "auto", infer whether the table can be displayed inline (e.g. in
         a notebook), or whether a browser is needed (e.g. in a console).
 
+    Returns
+    -------
+    None
+        The table is displayed, and nothing is returned.
+
     Examples
     --------
-
-    The example below when in the Great Tables documentation, should appear on the page.
+    In a notebook (or in the Great Tables documentation), each table shown with `show()` appears
+    in the output of the cell, so one cell can show more than one table.
 
     ```{python}
     from great_tables import GT, exibble
@@ -197,14 +202,12 @@ def as_raw_html(
         An HTML string containing the table. The format depends on the parameters passed to the
         method.
 
-    Examples:
-    ------
+    Examples
+    --------
     Let's use a subset of the `gtcars` dataset to create a new table.
 
     ```{python}
     from great_tables import GT, data, md, style, loc
-    from great_tables.data import gtcars
-    import polars as pl
 
     gtcars_mini = (
         data.pl.gtcars
@@ -241,7 +244,7 @@ def as_raw_html(
     ```
 
     The HTML string contains the HTML for the table. It has only the table so it's not a complete
-    HTML document but rather an HTML fragment. While this useful for embedding a table in an
+    HTML document but rather an HTML fragment. While this is useful for embedding a table in an
     existing HTML document, you could also use the `make_page=True` argument to get a complete HTML
     page with the table contained within.
 
@@ -670,8 +673,9 @@ def write_raw_html(
     """
     Write the table to an HTML file.
 
-    This helper function saves the output of `GT.as_raw_html()` to an HTML file specified by the
-    user.
+    This helper function saves the output of [`as_raw_html()`](`great_tables.GT.as_raw_html`) to an
+    HTML file specified by the user. Its `inline_css=`, `make_page=`, `all_important=` and
+    `runtime=` arguments are those of `as_raw_html()`, which describes them in more detail.
 
     Parameters
     ----------
@@ -706,6 +710,31 @@ def write_raw_html(
         table with its rows as an asset, as [`i_scale()`](`great_tables.GTI.i_scale`) sets it,
         has the rows past its first page written beside it, to a file named as the HTML file is,
         with `.gti.json` for its extension.)
+
+    Examples
+    --------
+    Let's make a small table and write it, as a complete HTML page, to a file (here, in a temporary
+    directory).
+
+    ```{python}
+    import tempfile
+    from pathlib import Path
+    from great_tables import GT, exibble
+
+    gt_tbl = GT(exibble[["num", "char", "currency"]].head(3)).tab_header(title="A small table")
+
+    path = Path(tempfile.mkdtemp()) / "table.html"
+    gt_tbl.write_raw_html(path, make_page=True)
+    ```
+
+    The file has the page, which starts like this.
+
+    ```{python}
+    print(path.read_text()[:120])
+    ```
+
+    Without `make_page=True`, the file has the HTML fragment that `as_raw_html()` gives: the table
+    and its `<style>` block, ready to be put in a page of your own.
     """
     import os
     from urllib.parse import quote
@@ -769,7 +798,7 @@ def gtsave(
 
     The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
     [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
-    `GT.as_gridwell()`), with no browser needed. Install gridwell with
+    [`as_gridwell()`](`great_tables.GT.as_gridwell`)), with no browser needed. Install gridwell with
     `pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its
     styling may change between gridwell releases.
 

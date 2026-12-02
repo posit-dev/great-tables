@@ -202,26 +202,46 @@ class _StubSentinel:
 stub = _StubSentinel()
 """Sentinel for selecting the stub column(s).
 
-Use it in `~great_tables.GT.cols_width`, or in the `columns=` of methods that can target the stub
-(e.g., the `fmt_*()` methods, `~great_tables.GT.cols_align`, `~great_tables.GT.cols_hide`), as in
-`fmt_number(columns=stub(2))`. Methods that don't apply to the stub (e.g., spanners) skip it, just
-as they skip a stub column given by name.
+Use it in [`cols_width()`](`great_tables.GT.cols_width`), or in the `columns=` of methods that can
+target the stub (e.g., the `fmt_*()` methods, or [`cols_hide()`](`great_tables.GT.cols_hide`)), as
+in `fmt_number(columns=stub)`. It refers to the stub whatever its column is named, so the same code
+works for tables with different stubs. Methods that don't apply to the stub (e.g., spanners) skip
+it, just as they skip a stub column given by name.
 
-Pass this as a dictionary key to set the width of the stub column without risking a collision with a
-data column named `"stub"`:
-
-```python
-from great_tables import GT, stub, px
-
-GT(df, rowname_col="row").cols_width(cases={stub: "200px", "value": "100px"})
-```
-
-With a hierarchical stub (where `rowname_col=` is a list of columns), `stub` gives every stub column
-the width. Call it with a number to target a single level, counting from the right: `stub(1)` is the
+With a hierarchical stub (where `rowname_col=` is a list of columns), `stub` refers to every stub
+column. Call it with a number to refer to a single level, counting from the right: `stub(1)` is the
 last (row label) column, `stub(2)` the one to its left, and so on.
 
-```python
-GT(df, rowname_col=["group", "row"]).cols_width(cases={stub(1): "70px", stub(2): "200px"})
+Examples
+--------
+Pass `stub` as a dictionary key to set the width of the stub column without risking a collision
+with a data column named `"stub"`.
+
+```{python}
+from great_tables import GT, exibble, stub
+
+GT(exibble[["row", "num", "char"]], rowname_col="row").cols_width(
+    cases={stub: "150px", "num": "100px"}
+)
+```
+
+With a hierarchical stub, `stub(1)` and `stub(2)` set the widths of its two columns separately.
+
+```{python}
+GT(exibble[["group", "row", "num"]].head(4), rowname_col=["group", "row"]).cols_width(
+    cases={stub(2): "120px", stub(1): "80px"}
+)
+```
+
+The stub's values can be formatted like any column's. Here the stub holds doses, which
+`fmt_number()` gives one decimal place and a unit.
+
+```{python}
+import polars as pl
+
+df = pl.DataFrame({"dose": [0.5, 1, 2.5], "response": [12.1, 25.4, 47.9]})
+
+GT(df, rowname_col="dose").fmt_number(columns=stub, decimals=1, pattern="{x} mg")
 ```
 """
 
@@ -231,9 +251,10 @@ def px(x: float) -> str:
     Helper for providing a CSS length value in pixels.
 
     For certain parameters, a length value is required. Examples include the setting of font sizes
-    (e.g., in `cell_text()`) and thicknesses of lines (e.g., in `cell_borders()`). Setting a length
-    in pixels with `px()` allows for an absolute definition of size as opposed to the analogous
-    helper function `pct()`.
+    (e.g., in [`style.text()`](`great_tables.style.text`)) and thicknesses of lines (e.g., in
+    [`style.borders()`](`great_tables.style.borders`)). Setting a length in pixels with `px()`
+    allows for an absolute definition of size as opposed to the analogous helper function
+    [`pct()`](`great_tables.pct`).
 
     Parameters
     ----------
@@ -241,12 +262,36 @@ def px(x: float) -> str:
         The integer or float value to format as a string (e.g., `"12px"`) for some arguments that
         can take values as units of pixels.
 
+    Returns
+    -------
+    str
+        The value as a CSS length in pixels (e.g., `"12px"`).
+
     Examples
     --------
-        >>> from gt import *
-        >>> x = gt.px(12)
-        >>> x
-        >>> print(x)
+    The `px()` helper turns a number into a CSS length in pixels.
+
+    ```{python}
+    from great_tables import px
+
+    px(12)
+    ```
+
+    Here, `px()` gives the font size of the `num` column's values and the thickness of the line
+    under the `char` column's values.
+
+    ```{python}
+    from great_tables import GT, exibble, loc, style
+
+    (
+        GT(exibble[["num", "char"]].head(3))
+        .tab_style(style=style.text(size=px(18)), locations=loc.body(columns="num"))
+        .tab_style(
+            style=style.borders(sides="bottom", color="steelblue", weight=px(3)),
+            locations=loc.body(columns="char"),
+        )
+    )
+    ```
     """
     return f"{x}px"
 
@@ -258,9 +303,10 @@ def pct(x: float) -> str:
     A percentage value acts as a length value that is relative to an initial state. For instance an
     80% value for something will size the target to 80% the size of its 'previous' value. This type
     of sizing is useful for sizing up or down a length value with an intuitive measure. This helper
-    function can be used for the setting of font sizes (e.g., in `cell_text()`) and altering the
-    thicknesses of lines (e.g., in `cell_borders()`. Should a more exact definition of size be
-    required, the analogous helper function `pct()` will be more useful.
+    function can be used for the setting of font sizes (e.g., in
+    [`style.text()`](`great_tables.style.text`)) and for widths (e.g., `table_width=` in
+    [`tab_options()`](`great_tables.GT.tab_options`)). Should a more exact definition of size be
+    required, the analogous helper function [`px()`](`great_tables.px`) will be more useful.
 
     Parameters
     ----------
@@ -268,12 +314,33 @@ def pct(x: float) -> str:
         The integer or float value to format as a string-based percentage value for some arguments
         that can take percentage values.
 
+    Returns
+    -------
+    str
+        The value as a CSS percentage (e.g., `"80%"`).
+
     Examples
     --------
-        >>> from gt import *
-        >>> x = gt.pct(80)
-        >>> x
-        >>> print(x)
+    The `pct()` helper turns a number into a CSS percentage.
+
+    ```{python}
+    from great_tables import pct
+
+    pct(80)
+    ```
+
+    Here, `pct()` sets the table's width to 60% of the width of its container, and the font size of
+    the `char` column's values to 80% of the size they'd otherwise have.
+
+    ```{python}
+    from great_tables import GT, exibble, loc, style
+
+    (
+        GT(exibble[["num", "char"]].head(3))
+        .tab_options(table_width=pct(60))
+        .tab_style(style=style.text(size=pct(80)), locations=loc.body(columns="char"))
+    )
+    ```
     """
     return f"{x}%"
 
@@ -290,9 +357,32 @@ def md(text: str) -> Md:
     text
         The text that is understood to contain Markdown formatting.
 
+    Returns
+    -------
+    Md
+        The text, marked as Markdown. It can be given wherever a method takes text that may be
+        formatted (a title, a column label, a source note, and so on).
+
     Examples
-    ------
-    See [`GT.tab_header()`](`great_tables.GT.tab_header`).
+    --------
+    Here, `md()` gives the table's title some bold text, its subtitle a link, and one of its
+    column labels some italic text.
+
+    ```{python}
+    from great_tables import GT, exibble, md
+
+    (
+        GT(exibble[["num", "char"]].head(3))
+        .tab_header(
+            title=md("A **small** table"),
+            subtitle=md("From [Great Tables](https://posit-dev.github.io/great-tables/)"),
+        )
+        .cols_label(char=md("*char*"))
+    )
+    ```
+
+    See [`tab_header()`](`great_tables.GT.tab_header`) and
+    [`tab_source_note()`](`great_tables.GT.tab_source_note`) for more examples.
     """
     return Md(text=text)
 
@@ -310,15 +400,38 @@ def html(text: str) -> Html:
     text
         The text that is understood to contain HTML formatting.
 
+    Returns
+    -------
+    Html
+        The text, marked as HTML. It can be given wherever a method takes text that may be
+        formatted (a title, a column label, a source note, and so on).
+
     Examples
-    ------
-    See [`GT.tab_header()`](`great_tables.GT.tab_header`).
+    --------
+    Here, `html()` gives the table's title some colored text, and one of its column labels a
+    subscript.
+
+    ```{python}
+    from great_tables import GT, exibble, html
+
+    (
+        GT(exibble[["num", "char"]].head(3))
+        .tab_header(title=html("A <span style='color: steelblue;'>small</span> table"))
+        .cols_label(num=html("num<sub>1</sub>"))
+    )
+    ```
+
+    See [`tab_header()`](`great_tables.GT.tab_header`) for more examples.
     """
     return Html(text=text)
 
 
 def random_id(n: int = 10) -> str:
-    """Helper for creating a random `id` for an output table
+    """Helper for creating a random `id` for an output table.
+
+    A table's `id` is the `id=` attribute of the HTML element that holds it, which CSS (as in
+    [`opt_css()`](`great_tables.GT.opt_css`)) can use to target that table alone. Give one with
+    `GT(id=)` or [`with_id()`](`great_tables.GT.with_id`).
 
     Parameters
     ----------
@@ -329,6 +442,24 @@ def random_id(n: int = 10) -> str:
     -------
     str
         A string that constitutes a random ID value.
+
+    Examples
+    --------
+    Each call gives a new string of random lowercase letters.
+
+    ```{python}
+    from great_tables import random_id
+
+    random_id(), random_id(n=5)
+    ```
+
+    Here, the table gets a random ID, which its CSS is then scoped to.
+
+    ```{python}
+    from great_tables import GT, exibble
+
+    GT(exibble[["num", "char"]].head(3)).with_id(random_id())
+    ```
     """
     return "".join(random.choices(letters(), k=n))
 
@@ -1537,12 +1668,11 @@ def nanoplot_options(
     """
     Helper for setting the options for a nanoplot.
 
-    When using `cols_nanoplot()`, the defaults for the generated nanoplots can be modified with
-    `nanoplot_options()` within the `options=` argument.
+    When using [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`), the defaults for the generated
+    nanoplots can be modified with `nanoplot_options()` within the `options=` argument.
 
     Parameters
     ----------
-
     data_point_radius
         The `data_point_radius=` option lets you set the radius for each of the data points. By
         default this is set to `10`. Individual radius values can be set by using a list of numeric
@@ -1630,7 +1760,7 @@ def nanoplot_options(
         `show_reference_line=` to `False`.
     show_reference_area
         The reference area appears at the very bottom of the layer stack, if it is available (i.e.,
-        defined in `cols_nanoplot()`). It will be shown in the default case but can be hidden by
+        defined in `fmt_nanoplot()`). It will be shown in the default case but can be hidden by
         using `show_reference_area=False`.
     show_vertical_guides
         Vertical guides appear when hovering over data points. This hidden layer is active by
@@ -1662,9 +1792,47 @@ def nanoplot_options(
         code (e.g., `"USD"` for U.S. Dollars, `"EUR"` for the Euro currency), or (2) a common
         currency name (e.g., `"dollar"`, `"pound"`, `"yen"`, etc.).
 
+    Returns
+    -------
+    dict[str, Any]
+        The nanoplot options, as a dictionary for the `options=` argument of
+        [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`). The options not set keep their
+        defaults.
+
     Examples
     --------
-    See [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+    Here, `nanoplot_options()` gives the line plots straight lines, in a different color, and
+    smaller, white data points with a dark outline.
+
+    ```{python}
+    import polars as pl
+    from great_tables import GT, nanoplot_options
+
+    df = pl.DataFrame(
+        {
+            "series": ["a", "b", "c"],
+            "values": ["20 23 6 7 37 23 21 4 7 16", "2 6 9 2 3 12 5 3 7 3", "-12 -5 6 3 0 8 -7"],
+        }
+    )
+
+    (
+        GT(df, rowname_col="series")
+        .fmt_nanoplot(
+            columns="values",
+            options=nanoplot_options(
+                data_line_type="straight",
+                data_line_stroke_color="darkslategray",
+                data_point_radius=6,
+                data_point_fill_color="white",
+                data_point_stroke_color="black",
+                data_point_stroke_width=2,
+                show_data_area=False,
+            ),
+        )
+    )
+    ```
+
+    See [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) for more examples, with bar plots.
     """
 
     data_point_radius = _normalize_listable_nanoplot_options(

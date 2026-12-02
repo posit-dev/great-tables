@@ -50,6 +50,32 @@ class GTIElement(mo.ui.anywidget):
         The table's widget (see [`i_as_widget()`](`great_tables.GTI.i_as_widget`)), whose
         `query`, `search`, `sort` and `selection` the element has too, to read and set, with its
         `rows`, `view()` and `on_change()`.
+
+    Examples
+    --------
+    The element is made with `mo_gti()`, rather than directly. Setting its `query`, `search`, `sort`
+    or `selection` changes the table, as if the reader had, and runs the cells that read it. Here,
+    in one cell, the table is made and shown:
+
+    ```python
+    import marimo as mo
+    from great_tables import GTI, exibble
+    from great_tables.marimo import mo_gti
+
+    table = mo_gti(GTI(exibble).i_search().i_selection("multiple"))
+    table
+    ```
+
+    And in another, a button clears the reader's search and selection:
+
+    ```python
+    def clear(_):
+        table.search = ""
+        table.selection = []
+
+
+    mo.ui.button(label="Clear", on_click=clear)
+    ```
     """
 
     widget: GTIWidget
@@ -89,8 +115,27 @@ class GTIElement(mo.ui.anywidget):
         )
 
     def view(self, selected: bool = False) -> DataFrameLike:
-        """The table's data with the rows its view keeps (or those selected), as a DataFrame of
-        the data's library."""
+        """
+        The table's data with the rows its view keeps (or those selected), as a DataFrame of the
+        data's library.
+
+        Parameters
+        ----------
+        selected
+            Whether to give the rows selected (in data order), rather than those the view keeps
+            (in the order shown).
+
+        Returns
+        -------
+        DataFrameLike
+            The table's data (a Pandas or a Polars DataFrame, as it was given), with those rows.
+
+        Raises
+        ------
+        RuntimeError
+            If the rows the view keeps aren't known yet: the browser finds them, once the table is
+            shown (with `selected=True`, the rows are always known).
+        """
         return self.widget.view(selected=selected)
 
     def __setattr__(self, name: str, value: Any) -> None:
