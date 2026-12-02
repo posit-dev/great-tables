@@ -4,7 +4,7 @@ Show an interactive table in a Streamlit app, and get its state.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L163-L268)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L188-L293)
 
 ``` python
 streamlit.st_gti(

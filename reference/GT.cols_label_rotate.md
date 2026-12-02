@@ -4,7 +4,7 @@ Rotate the column label for one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L512-L659)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L514-L660)
 
 ``` python
 GT.cols_label_rotate(
@@ -37,6 +37,22 @@ The vertical padding to apply to the column labels.
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Notes
+
+The `dir` parameter uses the following keywords to alter the direction of the column label text.
+
+##### `"sideways-lr"`
+
+For ltr scripts, content flows vertically from bottom to top. For rtl scripts, content flows vertically from top to bottom. Characters are set sideways toward the left.
+
+##### `"sideways-rl"`
+
+For ltr scripts, content flows vertically from top to bottom. For rtl scripts, content flows vertically from bottom to top. Characters are set sideways toward the right.
+
+##### `"vertical-lr"`
+
+Like `"sideways-rl"`, but CJK characters are kept upright rather than set sideways.
 
 ## Examples
 
@@ -91,7 +107,7 @@ All three `dir` values can be compared side by side by assigning each direction 
 
 `"sideways-rl"` and `"vertical-lr"` look the same with Latin text. They differ with CJK characters, which `"vertical-lr"` keeps upright.
 
-Other styles you provide won't override the column label rotation directives. Here we set the text to the right.
+Other styles you provide won't override the column label rotation directives. Here we set the text to the right with `dir="vertical-lr"` and make the `fctr` label bold.
 
 ``` python
 (
@@ -137,19 +153,3 @@ A long label makes the column labels row taller, since a rotated label isn't wra
 | row_6 | None      | six                                |
 | row_7 | 777000.0  | seven                              |
 | row_8 | 8880000.0 | eight                              |
-
-## Note
-
-The `dir` parameter uses the following keywords to alter the direction of the column label text.
-
-##### `"sideways-lr"`
-
-For ltr scripts, content flows vertically from bottom to top. For rtl scripts, content flows vertically from top to bottom. Characters are set sideways toward the left.
-
-##### `"sideways-rl"`
-
-For ltr scripts, content flows vertically from top to bottom. For rtl scripts, content flows vertically from bottom to top. Characters are set sideways toward the right.
-
-##### `"vertical-lr"`
-
-Like `"sideways-rl"`, but CJK characters are kept upright rather than set sideways.

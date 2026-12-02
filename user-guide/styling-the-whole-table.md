@@ -239,7 +239,7 @@ The stubhead label cell receives the yellow background. This is useful for visua
 
 ## Group Summary Rows
 
-Summary rows added to each row group with [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) have their own two locations: `loc.summary_stub()` for their labels and `loc.summary()` for their cells. Both take a `groups=` argument, so the summary of one group can be styled differently from the others.
+Summary rows added to each row group with [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) have their own two locations: [loc.summary_stub()](../reference/loc.summary_stub.md#great_tables.loc.summary_stub) for their labels and [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) for their cells. Both take a `groups=` argument, so the summary of one group can be styled differently from the others.
 
 ``` python
 (
@@ -265,7 +265,7 @@ Summary rows added to each row group with [summary_rows()](../reference/GT.summa
 | 1 Values are shown without formatting. |  |  |  |
 | Source: the exibble dataset, included with Great Tables. |  |  |  |
 
-Every group summary label is yellow, while only the summary cells of `grp_a` are light blue. The `columns=` and `rows=` arguments of `loc.summary()` narrow the target further, to some of the summary columns or to one summary row (by its label, like `"Mean"`).
+Every group summary label is yellow, while only the summary cells of `grp_a` are light blue. The `columns=` and `rows=` arguments of [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) narrow the target further, to some of the summary columns or to one summary row (by its label, like `"Mean"`).
 
 ## Grand Summary Rows
 

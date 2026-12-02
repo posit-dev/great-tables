@@ -4,7 +4,7 @@ Display the table in a notebook or a web browser.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L83-L139)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L83-L144)
 
 ``` python
 GT.show(target="auto")
@@ -17,9 +17,14 @@ Note that this function is often unnecessary in a notebook. However, it's someti
 `target: Literal["auto", "notebook", "browser"] = "auto"`  
 Where to show the table. If "auto", infer whether the table can be displayed inline (e.g. in a notebook), or whether a browser is needed (e.g. in a console).
 
+## Returns
+
+`None`  
+The table is displayed, and nothing is returned.
+
 ## Examples
 
-The example below when in the Great Tables documentation, should appear on the page.
+In a notebook (or in the Great Tables documentation), each table shown with [show()](../reference/GT.show.md#great_tables.GT.show) appears in the output of the cell, so one cell can show more than one table.
 
 ``` python
 from great_tables import GT, exibble

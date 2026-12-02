@@ -4,7 +4,7 @@ Options to define font choices for the entire table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1448-L1658)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1585-L1795)
 
 ``` python
 GT.opt_table_font(

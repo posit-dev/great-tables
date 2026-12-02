@@ -4,7 +4,7 @@ Output UI for a great_tables table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L104-L123)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L104-L154)
 
 ``` python
 shiny.output_gt(
@@ -13,10 +13,38 @@ shiny.output_gt(
 )
 ```
 
+The place in a Shiny app's UI where a table is shown: the table that the server's function with the same name, decorated with [`render_gt()`](../reference/shiny.render_gt.md#great_tables.shiny.render_gt), returns. (In Shiny Express, a function decorated with [render_gt()](../reference/shiny.render_gt.md#great_tables.shiny.render_gt) is shown where it's defined, so [output_gt()](../reference/shiny.output_gt.md#great_tables.shiny.output_gt) isn't needed.)
+
 ## Parameters
 
 `id: str`  
-An output id.
+An output id, which is the name of the server's function that renders the table.
 
 `placeholder: bool | None = None`  
 Deprecated and has no effect. This argument was never implemented and will be removed in a future release.
+
+## Returns
+
+`Tag`  
+A `<div>` for the app's UI, which the rendered table fills.
+
+## Examples
+
+The UI has an output with id `"table"`, which the server's `table()` function renders.
+
+``` python
+from shiny import App, ui
+from great_tables import GT, exibble
+from great_tables.shiny import output_gt, render_gt
+
+app_ui = ui.page_fluid(output_gt("table"))
+
+
+def server(input, output, session):
+    @render_gt
+    def table():
+        return GT(exibble)
+
+
+app = App(app_ui, server)
+```

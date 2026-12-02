@@ -4,7 +4,7 @@ Format values as email links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3943-L4143)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3947-L4147)
 
 ``` python
 GT.fmt_email(

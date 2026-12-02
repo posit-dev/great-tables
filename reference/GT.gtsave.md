@@ -4,7 +4,7 @@ Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, R
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L752-L898)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L781-L927)
 
 ``` python
 GT.gtsave(
@@ -20,7 +20,7 @@ GT.gtsave(
 
 The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method renders the table to an image or PDF using a headless Chrome browser via the `nokap` package. This provides a reliable way to produce high-resolution image files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed on the system for these formats.
 
-The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see `GT.as_gridwell()`), with no browser needed. Install gridwell with `pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its styling may change between gridwell releases.
+The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see [`as_gridwell()`](../reference/GT.as_gridwell.md#great_tables.GT.as_gridwell)), with no browser needed. Install gridwell with `pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its styling may change between gridwell releases.
 
 ## Parameters
 

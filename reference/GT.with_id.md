@@ -15,7 +15,7 @@ Note that this is a shortcut for the `table_id=` argument in [GT.tab_options()](
 ## Parameters
 
 `id: str | None = None`  
-By default (with `None`) the table ID will be a random, ten-letter string as generated through internal use of the `random_id()` function. A custom table ID can be used here by providing a string.
+By default (with `None`) the table ID will be a random, ten-letter string as generated through internal use of the [random_id()](../reference/random_id.md#great_tables.random_id) function. A custom table ID can be used here by providing a string.
 
 ## Returns
 

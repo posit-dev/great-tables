@@ -126,9 +126,11 @@
 - [loc.spanner_labels](https://posit-dev.github.io/great-tables/reference/loc.spanner_labels.html): Target spanner labels
 - [loc.column_labels](https://posit-dev.github.io/great-tables/reference/loc.column_labels.html): Target column labels
 - [loc.grand_summary_stub](https://posit-dev.github.io/great-tables/reference/loc.grand_summary_stub.html): Target the grand summary stub
+- [loc.summary_stub](https://posit-dev.github.io/great-tables/reference/loc.summary_stub.html): Target the group summary stub
 - [loc.stub](https://posit-dev.github.io/great-tables/reference/loc.stub.html): Target the table stub
 - [loc.row_groups](https://posit-dev.github.io/great-tables/reference/loc.row_groups.html): Target row groups
 - [loc.grand_summary](https://posit-dev.github.io/great-tables/reference/loc.grand_summary.html): Target the data cells in grand summary rows
+- [loc.summary](https://posit-dev.github.io/great-tables/reference/loc.summary.html): Target the data cells in group summary rows
 - [loc.body](https://posit-dev.github.io/great-tables/reference/loc.body.html): Target data cells in the table body
 - [loc.footer](https://posit-dev.github.io/great-tables/reference/loc.footer.html): Target the entire table footer
 - [loc.source_notes](https://posit-dev.github.io/great-tables/reference/loc.source_notes.html): Target the source notes
@@ -147,12 +149,16 @@
 - [md](https://posit-dev.github.io/great-tables/reference/md.html): Interpret input text as Markdown-formatted text
 - [html](https://posit-dev.github.io/great-tables/reference/html.html): Interpret input text as HTML-formatted text
 - [from_column](https://posit-dev.github.io/great-tables/reference/from_column.html): Specify that a style value should be fetched from a column in the data
+- [stub](https://posit-dev.github.io/great-tables/reference/stub.html): Sentinel for selecting the stub column(s)
 - [google_font](https://posit-dev.github.io/great-tables/reference/google_font.html): Specify a font from the *Google Fonts* service
 - [system_fonts](https://posit-dev.github.io/great-tables/reference/system_fonts.html): Get a themed font stack that works well across systems
 - [Theme](https://posit-dev.github.io/great-tables/reference/Theme.html): A set of design tokens and table options that style a table
 - [Theme.from_brand](https://posit-dev.github.io/great-tables/reference/Theme.from_brand.html): Build a `Theme` from a brand.yml file
 - [define_units](https://posit-dev.github.io/great-tables/reference/define_units.html): With `define_units()` you can work with a specially-crafted units notation string and emit the units as HTML (with the `.to_html()` method). This function is useful as a standalone utility and it powers the `fmt_units()` method in **Great Tables**
 - [nanoplot_options](https://posit-dev.github.io/great-tables/reference/nanoplot_options.html): Helper for setting the options for a nanoplot
+- [px](https://posit-dev.github.io/great-tables/reference/px.html): Helper for providing a CSS length value in pixels
+- [pct](https://posit-dev.github.io/great-tables/reference/pct.html): Helper for providing a CSS length value as a percentage
+- [random_id](https://posit-dev.github.io/great-tables/reference/random_id.html): Helper for creating a random `id` for an output table
 
 #### Table options
 > With the `opt_*()` functions, we have an easy way to set commonly-used table options without having to use `tab_options()` directly.
@@ -210,7 +216,7 @@
 - [GTI.i_link](https://posit-dev.github.io/great-tables/reference/GTI.i_link.html): Link the table to others on the page, so that the rows selected in one filter the others
 
 #### Interactive tables in Python and apps
-> An interactive table's view (its search, filters and sort) and selection can be read and set from Python: in a notebook, with the table as a widget, and in Shiny, Streamlit, Panel and Solara apps. A table with many rows can keep them in Python and send the browser a page at a time. Pages an app makes itself (with Flask, Django or FastHTML) can show the tables, with their runtime once.
+> An interactive table's view (its search, filters and sort) and selection can be read and set from Python: in a notebook, with the table as a widget; in marimo, as a UI element; and in Shiny, Streamlit, Panel and Solara apps. A table with many rows can keep them in Python and send the browser a page at a time. Pages an app makes itself (with Flask, Django or FastHTML) can show the tables, with their runtime once.
 
 
 - [GTI.i_as_widget](https://posit-dev.github.io/great-tables/reference/GTI.i_as_widget.html): Show the table as a widget, whose view and selection can be read and set from Python
@@ -227,7 +233,7 @@
 - [web.write_runtime](https://posit-dev.github.io/great-tables/reference/web.write_runtime.html): Write the runtime's files, for an app to serve
 
 #### Export
-> There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as a standalone image file or PDF. You can also get the table code as an HTML fragment with the `*_raw_html()` methods.
+> There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, and as gridwell's JSON description of the table with `as_gridwell()`.
 
 
 - [GT.gtsave](https://posit-dev.github.io/great-tables/reference/GT.gtsave.html): Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst)
@@ -235,6 +241,7 @@
 - [GT.as_raw_html](https://posit-dev.github.io/great-tables/reference/GT.as_raw_html.html): Get the HTML content of a GT object
 - [GT.write_raw_html](https://posit-dev.github.io/great-tables/reference/GT.write_raw_html.html): Write the table to an HTML file
 - [GT.as_latex](https://posit-dev.github.io/great-tables/reference/GT.as_latex.html): Output a GT object as LaTeX
+- [GT.as_gridwell](https://posit-dev.github.io/great-tables/reference/GT.as_gridwell.html): Output a GT object as gridwell IR
 
 #### Pipeline
 > Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. `pipe()` is designed to tackle this issue.
@@ -243,7 +250,7 @@
 - [GT.pipe](https://posit-dev.github.io/great-tables/reference/GT.pipe.html): Provide a structured way to chain a function for a GT object
 
 #### Value Formatting Functions
-> If you have single values (or lists of them) in need of formatting, we have a set of `val_fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
+> If you have single values (or lists of them) in need of formatting, we have a set of `vals.fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
 
 
 - [vals.fmt_number](https://posit-dev.github.io/great-tables/reference/vals.fmt_number.html): Format numeric values

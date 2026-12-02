@@ -4,7 +4,7 @@ Insert spanners by splitting column names with a delimiter.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L325-L445)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L325-L454)
 
 ``` python
 GT.tab_spanner_delim(
@@ -44,7 +44,7 @@ The GT object is returned. This is the same object that the method is called on 
 
 ## Examples
 
-Let's create a table table that includes the column names province.NL_ZH.pop, province.NL_ZH.gdp, province.NL_NH.pop, and province.NL_NH.gdp, we can see that we have a naming system that has a well-defined structure. We start with the more general to the left ("province") and move to the more specific on the right ("pop"). If the columns are in the table in this exact order, then things are in an ideal state as the eventual spanner labels will form from this neighboring. When using tab_spanner_delim() here with delim set as "." we get the following table:
+Let's create a table that includes the column names `province.NL_ZH.pop`, `province.NL_ZH.gdp`, `province.NL_NH.pop`, and `province.NL_NH.gdp`. We can see that we have a naming system that has a well-defined structure. We start with the more general to the left (`"province"`) and move to the more specific on the right (`"pop"`). If the columns are in the table in this exact order, then things are in an ideal state as the eventual spanner labels will form from this neighboring. When using [tab_spanner_delim()](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim) here with `delim="."` (the default) we get the following table:
 
 ``` python
 import polars as pl
@@ -58,8 +58,8 @@ data = {
     "province.NL_NH.gdp": [10, 11, 12],
 }
 
-gt = GT(pl.DataFrame(data))
-gt.tab_spanner_delim()
+gt_tbl = GT(pl.DataFrame(data))
+gt_tbl.tab_spanner_delim()
 ```
 
 | province |     |       |     |
@@ -70,8 +70,10 @@ gt.tab_spanner_delim()
 | 2        | 5   | 8     | 11  |
 | 3        | 6   | 9     | 12  |
 
+With `limit=1`, each column name is split only once. Splitting starts from the last delimiter (the default `split="last"`), so the column labels are `"pop"` and `"gdp"` and a single level of spanners keeps the rest of the name (e.g., `"province.NL_ZH"`).
+
 ``` python
-gt.tab_spanner_delim(limit=1)
+gt_tbl.tab_spanner_delim(limit=1)
 ```
 
 | province.NL_ZH |     | province.NL_NH |     |
@@ -81,10 +83,10 @@ gt.tab_spanner_delim(limit=1)
 | 2              | 5   | 8              | 11  |
 | 3              | 6   | 9              | 12  |
 
+With `reverse=True`, the order of the fragments is reversed, so that the first fragment (`"province"`) becomes the column label of every column, and `"pop"` and `"gdp"` are the top-level spanners.
+
 ``` python
-# the name "province" repeats in the styled table,
-# because the first spanner is column names
-gt.tab_spanner_delim(reverse=True)
+gt_tbl.tab_spanner_delim(reverse=True)
 ```
 
 | pop      | gdp      | pop      | gdp      |
@@ -94,6 +96,8 @@ gt.tab_spanner_delim(reverse=True)
 | 1        | 4        | 7        | 10       |
 | 2        | 5        | 8        | 11       |
 | 3        | 6        | 9        | 12       |
+
+Here's another example, with the `population_*` columns of the [towny](../reference/data.towny.md#great_tables.data.towny) dataset split at the underscore.
 
 ``` python
 from great_tables.data import towny

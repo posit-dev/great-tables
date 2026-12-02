@@ -4,7 +4,7 @@ Reorder all columns in a specified order.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1879-L1966)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1888-L1975)
 
 ``` python
 GT.cols_reorder(columns)

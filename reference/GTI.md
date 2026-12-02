@@ -50,7 +50,7 @@ The column name in the input `data=` table to use as group labels for generation
 Optionally have column data be aligned depending on the content contained in each column of the input `data=`.
 
 `id: str | None = None`  
-By default (with `None`) the table ID will be a random, ten-letter string as generated through internal use of the `random_id()` function. A custom table ID can be used here by providing a string.
+By default (with `None`) the table ID will be a random, ten-letter string as generated through internal use of the [random_id()](../reference/random_id.md#great_tables.random_id) function. A custom table ID can be used here by providing a string.
 
 `locale: str | None = None`  
 An optional locale identifier that can be set as the default locale for all functions that take a `locale` argument.

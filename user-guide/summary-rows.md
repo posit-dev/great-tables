@@ -319,7 +319,7 @@ The `numeric_only=True` argument ensures that only numeric columns are summed, a
 
 ## Styling Summary Rows
 
-Summary rows can be styled using [loc.grand_summary()](../reference/loc.grand_summary.md#great_tables.loc.grand_summary) and `loc.summary()` with [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style). This lets you visually distinguish summary rows from data rows.
+Summary rows can be styled using [loc.grand_summary()](../reference/loc.grand_summary.md#great_tables.loc.grand_summary) and [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) with [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style). This lets you visually distinguish summary rows from data rows.
 
 ``` python
 from great_tables import loc, style

@@ -4,7 +4,7 @@ Write the runtime's files, for an app to serve.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L116-L144)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L116-L171)
 
 ``` python
 web.write_runtime(directory)
@@ -21,3 +21,29 @@ The directory to write the files to.
 
 `list[Path]`  
 The files written.
+
+## Examples
+
+The files are written to the directory given (here, a temporary one), and their paths are returned.
+
+``` python
+import tempfile
+from great_tables.web import write_runtime
+
+paths = write_runtime(tempfile.mkdtemp())
+
+[path.name for path in paths]
+```
+
+    ['gti.js', 'gti.css']
+
+A Flask app can write them to its `static/gti` folder when it starts, so that the files are always of the Great Tables version it runs with, and link to them with `runtime_tags(url="/static/gti/")` (as the example of [runtime_tags()](../reference/web.runtime_tags.md#great_tables.web.runtime_tags) does).
+
+``` python
+from pathlib import Path
+from flask import Flask
+from great_tables.web import write_runtime
+
+app = Flask(__name__)
+write_runtime(Path(app.static_folder) / "gti")
+```

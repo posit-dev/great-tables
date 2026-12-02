@@ -4,13 +4,13 @@ Option to align the table header.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L950-L1000)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1087-L1137)
 
 ``` python
 GT.opt_align_table_header(align="center")
 ```
 
-By default, an added table header will have center alignment for both the title and the subtitle elements. This method allows us to easily set the horizontal alignment of the title and subtitle to the left, right, or center by using the `"align"` argument. This method serves as a convenient shortcut for `gt.tab_options(heading_align=<align>)`.
+By default, an added table header will have center alignment for both the title and the subtitle elements. This method allows us to easily set the horizontal alignment of the title and subtitle to the left, right, or center by using the `"align"` argument. This method serves as a convenient shortcut for `tab_options(heading_align=<align>)`.
 
 ## Parameters
 

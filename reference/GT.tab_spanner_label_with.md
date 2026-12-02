@@ -4,7 +4,7 @@ Relabel column spanners using a function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L448-L537)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L457-L546)
 
 ``` python
 GT.tab_spanner_label_with(
@@ -48,8 +48,8 @@ towny_mini = towny[
     ["name", "population_2016", "population_2021", "density_2016", "density_2021"]
 ].head(5)
 
-gt = GT(towny_mini, rowname_col="name").tab_spanner_delim(delim="_")
-gt
+gt_tbl = GT(towny_mini, rowname_col="name").tab_spanner_delim(delim="_")
+gt_tbl
 ```
 
 |                     | population |        | density |         |
@@ -64,7 +64,7 @@ gt
 We can pass `str.title` to the `fn` parameter to capitalize the spanner labels.
 
 ``` python
-gt.tab_spanner_label_with(fn=str.title)
+gt_tbl.tab_spanner_label_with(fn=str.title)
 ```
 
 |                     | Population |        | Density |         |
@@ -79,7 +79,7 @@ gt.tab_spanner_label_with(fn=str.title)
 The function can return a string that uses units notation. Here, only the spanner with the ID `"density"` is relabeled, with the units of population density added to its label.
 
 ``` python
-gt.tab_spanner_label_with(
+gt_tbl.tab_spanner_label_with(
     fn=lambda x: x.title() + " ({{ppl / km^2}})",
     spanners="density",
 )

@@ -4,7 +4,7 @@ Option to wrap an outline around the entire table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1367-L1445)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1504-L1582)
 
 ``` python
 GT.opt_table_outline(

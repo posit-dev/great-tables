@@ -4,7 +4,7 @@ Option to enable an interactive table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1877-L2015)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L2014-L2152)
 
 ``` python
 GT.opt_interactive(

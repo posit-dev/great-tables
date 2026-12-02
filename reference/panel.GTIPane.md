@@ -4,7 +4,7 @@ An interactive table in a Panel app or notebook, whose view and selection are pa
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/panel.py#L128-L450)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/panel.py#L128-L467)
 
 ``` python
 panel.GTIPane(
@@ -13,7 +13,7 @@ panel.GTIPane(
 )
 ```
 
-The table (a [GTI](../reference/GTI.md#great_tables.GTI) table, or a [GT](../reference/GT.md#great_tables.GT) table with [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive)) is shown as a Panel component, and its state is in its parameters: [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search) and [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) (its view), `rows` (the rows the view keeps) and `selection` (the rows selected). Each change the reader makes to them sets them, so that they can be watched (with `pn.bind()`, `param.depends()` or `.param.watch()`) like any other Panel parameter; and setting [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search), [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) or `selection` changes the table, as if the reader had.
+The table (a [GTI](../reference/GTI.md#great_tables.GTI) table, or a [GT](../reference/GT.md#great_tables.GT) table with [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive)) is shown as a Panel component, and its state is in its parameters: [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search) and [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) (its view), `rows` (the rows the view keeps) and `selection` (the rows selected). Each change the reader makes to them sets them, so that they can be watched (with `pn.bind()`, `param.depends()` or `.param.watch()`) like any other Panel parameter; and setting [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search), [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) or `selection` changes the table, as if the reader had. Its [data()](../reference/panel.GTIPane.md#great_tables.panel.GTIPane.data) method gives the table's data with the rows its view keeps (or with `selected=True`, those selected).
 
 A [GTI](../reference/GTI.md#great_tables.GTI) table with more rows than the browser is quick with keeps them in Python instead (see [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)), and sends the browser a page at a time. Then `rows` is found in Python (without linked tables' selections).
 
@@ -58,8 +58,23 @@ The table's data, with the rows its view keeps, in the order shown (see `rows`),
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/panel.py#L414-L430)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/panel.py#L415-L447)
 
 ``` python
 data(selected=False)
 ```
+
+#### Parameters
+
+`selected: bool = False`  
+Whether to give the rows selected, rather than those the view keeps.
+
+#### Returns
+
+`DataFrameLike`  
+The table's data (a Pandas or a Polars DataFrame, as it was given), with those rows.
+
+#### Raises
+
+`RuntimeError`  
+If the rows the view keeps aren't known yet, as before the browser has shown the table.

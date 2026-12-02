@@ -4,7 +4,7 @@ Write the table to an HTML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L660-L734)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L663-L763)
 
 ``` python
 GT.write_raw_html(
@@ -19,7 +19,7 @@ GT.write_raw_html(
 )
 ```
 
-This helper function saves the output of [GT.as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) to an HTML file specified by the user.
+This helper function saves the output of [`as_raw_html()`](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) to an HTML file specified by the user. Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html), which describes them in more detail.
 
 ## Parameters
 
@@ -51,3 +51,34 @@ Whether an interactive table's HTML is followed by the runtime that makes it int
 
 `None`  
 An HTML file is written to the specified path and the method returns `None`. (A [GTI](../reference/GTI.md#great_tables.GTI) table with its rows as an asset, as [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale) sets it, has the rows past its first page written beside it, to a file named as the HTML file is, with `.gti.json` for its extension.)
+
+## Examples
+
+Let's make a small table and write it, as a complete HTML page, to a file (here, in a temporary directory).
+
+``` python
+import tempfile
+from pathlib import Path
+from great_tables import GT, exibble
+
+gt_tbl = GT(exibble[["num", "char", "currency"]].head(3)).tab_header(title="A small table")
+
+path = Path(tempfile.mkdtemp()) / "table.html"
+gt_tbl.write_raw_html(path, make_page=True)
+```
+
+The file has the page, which starts like this.
+
+``` python
+print(path.read_text()[:120])
+```
+
+    <!DOCTYPE html>
+    <html lang="en" style="color-scheme: light dark">
+    <head>
+    <meta charset="utf-8"/>
+    </head>
+    <body>
+    <div id=
+
+Without `make_page=True`, the file has the HTML fragment that [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) gives: the table and its `<style>` block, ready to be put in a page of your own.

@@ -159,7 +159,7 @@ Did you notice that the spanners stacked automatically? What if you want granula
 | F12Berlinetta | 731.0       | 8250.0 | 509.0 | 6000.0  | 11.0  | 16.0  |
 | LaFerrari     | 949.0       | 9000.0 | 664.0 | 6750.0  | 12.0  | 16.0  |
 
-We can also use Markdown formatting for the spanner label. In this example, we'll use `gt.md("*Performance*")` to make the label italicized.
+We can also use Markdown formatting for the spanner label. In this example, we'll use `md("*Performance*")` to make the label italicized.
 
 ``` python
 (

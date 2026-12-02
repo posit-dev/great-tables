@@ -4,13 +4,13 @@ Option to scale the vertical padding of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1003-L1097)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1140-L1234)
 
 ``` python
 GT.opt_vertical_padding(scale=1.0)
 ```
 
-This method allows us to scale the vertical padding of the table by a factor of `scale`. The default value is `1.0` and this method serves as a convenient shortcut for `gt.tab_options(heading_padding=<new_val>, column_labels_padding=<new_val>, data_row_padding=<new_val>, row_group_padding=<new_val>, source_notes_padding=<new_val>)`.
+This method allows us to scale the vertical padding of the table by a factor of `scale`. The default value is `1.0` and this method serves as a convenient shortcut for `tab_options(heading_padding=<new_val>, column_labels_padding=<new_val>, data_row_padding=<new_val>, row_group_padding=<new_val>, source_notes_padding=<new_val>)`.
 
 ## Parameters
 

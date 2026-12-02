@@ -4,7 +4,7 @@ Modify the table output options.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L26-L601)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L26-L711)
 
 ``` python
 GT.tab_options(
@@ -171,27 +171,29 @@ GT.tab_options(
 )
 ```
 
-Modify the options available in a table. These options are named by the components, the subcomponents, and the element that can adjusted.
+Modify the options available in a table. These options are named by the components, the subcomponents, and the element that can be adjusted. Every option is `None` by default, which leaves its current value as it is (the defaults given below are the values a new table starts with).
+
+Many of these options have shortcuts in the `opt_*()` methods (e.g., [`opt_footnote_marks()`](../reference/GT.opt_footnote_marks.md#great_tables.GT.opt_footnote_marks) or [`opt_interactive()`](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive)), and a set of them can be kept as a reusable [`Theme`](../reference/Theme.md#great_tables.Theme).
 
 ## Parameters
 
 `container_width: str | None = None`  
-The width of the table's container. Can be specified as a single-length character with units of pixels or as a percentage. If provided as a scalar numeric value, it is assumed that the value is given in units of pixels.
+The width of the table's container. Can be specified as a string with units of pixels or as a percentage. If provided as a numeric value, it is assumed that the value is given in units of pixels. The default is `"auto"`.
 
 `container_height: str | None = None`  
-The height of the table's container.
+The height of the table's container. Same rules apply as for `container_width`.
 
 `container_padding_x: str | None = None`  
-The horizontal padding of the table's container. Can be specified as a single-length character with units of pixels or as a percentage. If provided as a scalar numeric value, it is assumed that the value is given in units of pixels.
+The horizontal padding of the table's container. Can be specified as a string with units of pixels or as a percentage. If provided as a numeric value, it is assumed that the value is given in units of pixels.
 
 `container_padding_y: str | None = None`  
 The vertical padding of the table's container. Same rules apply as for `container_padding_x`.
 
 `container_overflow_x: str | None = None`  
-An option to enable scrolling in the horizontal direction when the table content overflows the container dimensions. Using `True` (the default) means that horizontal scrolling is enabled to view the entire table in those directions. With `False`, the table may be clipped if the table width or height exceeds the `container_width`.
+How the container handles table content that overflows it in the horizontal direction, as a value of the CSS `overflow-x` property. The default, `"auto"`, enables horizontal scrolling when the table is wider than the container (see `container_width`). With `"hidden"`, the table may be clipped instead; `"scroll"` and `"visible"` are other options.
 
 `container_overflow_y: str | None = None`  
-An option to enable scrolling in the vertical direction when the table content overflows. Same rules apply as for `container_overflow_x`; the dependency here is that of the table height (`container_height`).
+How the container handles table content that overflows it in the vertical direction, as a value of the CSS `overflow-y` property. Same rules apply as for `container_overflow_x`; the dependency here is that of the container's height (`container_height`).
 
 `table_width: str | None = None`  
 The width of the table. Can be specified as a string with units of pixels or as a percentage. If provided as a numeric value, it is assumed that the value is given in units of pixels.
@@ -200,10 +202,10 @@ The width of the table. Can be specified as a string with units of pixels or as 
 The value for the `table-layout` CSS style in the HTML output context. By default, this is `"fixed"` but another valid option is `"auto"`.
 
 `table_margin_left: str | None = None`  
-The size of the margins on the left of the table within the container. Can be specified as a single-length value with units of pixels or as a percentage. If provided as a numeric value, it is assumed that the value is given in units of pixels. Using `table_margin_left` will overwrite any values set by `table_align`.
+The size of the margins on the left of the table within the container. Can be specified as a string with units of pixels or as a percentage. If provided as a numeric value, it is assumed that the value is given in units of pixels. The default is `"auto"`, which (with `table_margin_right="auto"`) centers the table; `table_margin_left="0px"` aligns it to the left.
 
 `table_margin_right: str | None = None`  
-The size of the margins on the right of the table within the container. Same rules apply as for `table_margin_left`. Using `table_margin_right` will overwrite any values set by `table_align`.
+The size of the margins on the right of the table within the container. Same rules apply as for `table_margin_left`.
 
 `table_background_color: str | None = None`  
 The background color for the table. A color name or a hexadecimal color code should be provided.
@@ -367,14 +369,20 @@ An option to hide the column labels. If providing `True` then the entire [column
 `row_group_background_color: str | None = None`  
 The background color for the row group labels. A color name or a hexadecimal color code should be provided.
 
-`row_group_font_weight: str | float | None = None`  
-The font weight for all row group labels present in the table.
-
 `row_group_font_size: str | None = None`  
 The font size to use for all row group labels.
 
+`row_group_font_weight: str | float | None = None`  
+The font weight for all row group labels present in the table.
+
+`row_group_text_transform: str | None = None`  
+The text transformation for the row group labels. Either of the `"uppercase"`, `"lowercase"`, or `"capitalize"` keywords can be used.
+
 `row_group_padding: str | None = None`  
 The amount of vertical padding to incorporate in the row group labels.
+
+`row_group_padding_horizontal: str | None = None`  
+The amount of horizontal padding to incorporate in the row group labels.
 
 `row_group_border_top_style: str | None = None`  
 The style of the top border of the `row_group` location.
@@ -407,7 +415,7 @@ The color of the left border of the `row_group` location.
 The style of the right border of the `row_group` location.
 
 `row_group_border_right_width: str | None = None`  
-The width of the right border of the `row_group` location. If the `width` of this border is
+The width of the right border of the `row_group` location. If the `width` of this border is larger, then it will be the visible border.
 
 `row_group_border_right_color: str | None = None`  
 The color of the right border of the `row_group` location.
@@ -446,7 +454,7 @@ The color of the top border of the `table_body` location.
 The style of the bottom border of the `table_body` location.
 
 `table_body_border_bottom_width: str | None = None`  
-The width of the bottom border of the `table_body` location. If the `width` of this border
+The width of the bottom border of the `table_body` location. If the `width` of this border is larger, then it will be the visible border.
 
 `table_body_border_bottom_color: str | None = None`  
 The color of the bottom border of the `table_body` location.
@@ -499,6 +507,60 @@ The amount of vertical padding to incorporate in the body/stub rows.
 `data_row_padding_horizontal: str | None = None`  
 The amount of horizontal padding to incorporate in the body/stub rows.
 
+`summary_row_background_color: str | None = None`  
+The background color for the group summary rows (made with [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows)). A color name or a hexadecimal color code should be provided. By default, these rows have no background color of their own.
+
+`summary_row_text_transform: str | None = None`  
+The text transformation for the group summary rows. Either of the `"uppercase"`, `"lowercase"`, or `"capitalize"` keywords can be used.
+
+`summary_row_padding: str | None = None`  
+The amount of vertical padding to incorporate in the group summary rows.
+
+`summary_row_padding_horizontal: str | None = None`  
+The amount of horizontal padding to incorporate in the group summary rows.
+
+`summary_row_border_style: str | None = None`  
+The style of the border between the group summary rows and the group's data rows. The default is `"solid"`.
+
+`summary_row_border_width: str | None = None`  
+The width of the border between the group summary rows and the group's data rows. The default is `"2px"`.
+
+`summary_row_border_color: str | None = None`  
+The color of the border between the group summary rows and the group's data rows.
+
+`grand_summary_row_background_color: str | None = None`  
+The background color for the grand summary rows (made with [`grand_summary_rows()`](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows)). A color name or a hexadecimal color code should be provided. By default, these rows have no background color of their own.
+
+`grand_summary_row_text_transform: str | None = None`  
+The text transformation for the grand summary rows. Either of the `"uppercase"`, `"lowercase"`, or `"capitalize"` keywords can be used.
+
+`grand_summary_row_padding: str | None = None`  
+The amount of vertical padding to incorporate in the grand summary rows.
+
+`grand_summary_row_padding_horizontal: str | None = None`  
+The amount of horizontal padding to incorporate in the grand summary rows.
+
+`grand_summary_row_border_style: str | None = None`  
+The style of the border between the grand summary rows and the table body. The default is `"double"`.
+
+`grand_summary_row_border_width: str | None = None`  
+The width of the border between the grand summary rows and the table body. The default is `"6px"`.
+
+`grand_summary_row_border_color: str | None = None`  
+The color of the border between the grand summary rows and the table body.
+
+`footnotes_marks: str | list[str] | None = None`  
+The set of footnote marks: a keyword (`"numbers"`, the default, `"letters"`, `"LETTERS"`, `"standard"`, or `"extended"`) or a list of marks. See [`opt_footnote_marks()`](../reference/GT.opt_footnote_marks.md#great_tables.GT.opt_footnote_marks), a shortcut for this option.
+
+`footnotes_spec_ref: str | None = None`  
+A spec string for the formatting of the footnote marks next to cell content. The default is `"^i"` (superscript and italic). See [`opt_footnote_spec()`](../reference/GT.opt_footnote_spec.md#great_tables.GT.opt_footnote_spec) for the codes it can have.
+
+`footnotes_spec_ftr: str | None = None`  
+A spec string for the formatting of the footnote marks in the footer. The default is `"^i"` (superscript and italic). See [`opt_footnote_spec()`](../reference/GT.opt_footnote_spec.md#great_tables.GT.opt_footnote_spec) for the codes it can have.
+
+`footnotes_order: str | None = None`  
+The order of the marked footnotes and those without marks in the footer: `"marks_last"` (the default), `"marks_first"`, or `"preserve_order"`. See [`opt_footnote_order()`](../reference/GT.opt_footnote_order.md#great_tables.GT.opt_footnote_order).
+
 `source_notes_background_color: str | None = None`  
 The background color for the source notes. A color name or a hexadecimal color code should be provided.
 
@@ -510,12 +572,6 @@ The amount of vertical padding to incorporate in the source notes.
 
 `source_notes_padding_horizontal: str | None = None`  
 The amount of horizontal padding to incorporate in the source notes.
-
-`source_notes_multiline: bool | None = None`  
-An option to either put source notes in separate lines (the default, or `True`) or render them as a continuous line of text with `source_notes_sep` providing the separator (by default `" "`) between notes.
-
-`source_notes_sep: str | None = None`  
-The separating characters between adjacent source notes when rendered as a continuous line of text (when `source_notes_multiline` is `False`). The default value is a single space character (`" "`).
 
 `source_notes_border_bottom_style: str | None = None`  
 The style of the bottom border of the [source_notes](../reference/loc.source_notes.md#great_tables.loc.source_notes) location.
@@ -535,6 +591,12 @@ The width of the left and right borders of the [source_notes](../reference/loc.s
 `source_notes_border_lr_color: str | None = None`  
 The color of the left and right borders of the [source_notes](../reference/loc.source_notes.md#great_tables.loc.source_notes) location.
 
+`source_notes_multiline: bool | None = None`  
+An option to either put source notes in separate lines (the default, or `True`) or render them as a continuous line of text with `source_notes_sep` providing the separator (by default `" "`) between notes.
+
+`source_notes_sep: str | None = None`  
+The separating characters between adjacent source notes when rendered as a continuous line of text (when `source_notes_multiline` is `False`). The default value is a single space character (`" "`).
+
 `row_striping_background_color: str | None = None`  
 The background color for striped table body rows. A color name or a hexadecimal color code should be provided.
 
@@ -545,7 +607,55 @@ An option for whether to include the stub when striping rows.
 An option for whether to include the table body when striping rows.
 
 `quarto_disable_processing: bool | None = None`  
-Whether to disable Quarto table processing.
+Whether to disable Quarto table processing. The default is `False`.
+
+`ihtml_active: bool | None = None`  
+Whether the table is interactive in HTML output. The default is `False`. This and the other `ihtml_*` options are set together by [`opt_interactive()`](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive), whose arguments (`active=`, `use_pagination=`, and so on) they match, and which describes them in full.
+
+`ihtml_use_pagination: bool | None = None`  
+Whether an interactive table is split into pages. The default is `True`.
+
+`ihtml_use_pagination_info: bool | None = None`  
+Whether an interactive table shows the rows on its page (e.g., "1-10 of 32 rows"). The default is `True`.
+
+`ihtml_use_sorting: bool | None = None`  
+Whether readers can sort an interactive table by its columns. The default is `True`.
+
+`ihtml_use_search: bool | None = None`  
+Whether an interactive table has a search box. The default is `False`.
+
+`ihtml_use_filters: bool | None = None`  
+Whether an interactive table has a filter for each column. The default is `False`.
+
+`ihtml_use_resizers: bool | None = None`  
+Whether readers can resize an interactive table's columns. The default is `False`.
+
+`ihtml_use_highlight: bool | None = None`  
+Whether an interactive table highlights the row under the pointer. The default is `False`.
+
+`ihtml_use_compact_mode: bool | None = None`  
+Whether an interactive table's rows are more compact. The default is `False`.
+
+`ihtml_use_text_wrapping: bool | None = None`  
+Whether an interactive table's cell text wraps. The default is `True`.
+
+`ihtml_use_page_size_select: bool | None = None`  
+Whether an interactive table lets readers choose the number of rows on a page. The default is `False`.
+
+`ihtml_page_size_default: int | None = None`  
+The number of rows on an interactive table's page. The default is `10`.
+
+`ihtml_page_size_values: list[int] | None = None`  
+The page sizes readers can choose from (with `ihtml_use_page_size_select=True`). The default is `[10, 25, 50, 100]`.
+
+`ihtml_pagination_type: str | None = None`  
+The kind of page controls an interactive table has: `"numbers"` (the default), `"jump"`, `"simple"`, or `"full"`.
+
+`ihtml_height: str | float | None = None`  
+The most an interactive table can be in height (it scrolls within it), as a CSS length or a number of pixels. The default, `"auto"`, lets the table grow with its content.
+
+`ihtml_selection_mode: str | None = None`  
+Whether readers can select rows of an interactive table: `"single"` or `"multiple"`. The table starts without selection. Since `None` leaves an option as it is, this can't turn selection off again: use [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive), where `selection_mode=None` does.
 
 ## Returns
 
@@ -593,7 +703,7 @@ gt_tbl
 | row_8 | 8,880,000.00 | honeydew | \$0.44 |
 | This is only a subset of the dataset. |  |  |  |
 
-We can modify the table width to be set as `"100%`". In effect, this spans the table to entirely fill the content width area. This is done with the `table_width` option.
+We can modify the table width to be set as `"100%"`. In effect, this spans the table to entirely fill the content width area. This is done with the `table_width` option.
 
 ``` python
 gt_tbl.tab_options(table_width="100%")

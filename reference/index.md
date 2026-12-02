@@ -286,6 +286,9 @@ Target column labels.
 [loc.grand_summary_stub](loc.grand_summary_stub.md#great_tables.loc.grand_summary_stub)  
 Target the grand summary stub.
 
+[loc.summary_stub](loc.summary_stub.md#great_tables.loc.summary_stub)  
+Target the group summary stub.
+
 [loc.stub](loc.stub.md#great_tables.loc.stub)  
 Target the table stub.
 
@@ -294,6 +297,9 @@ Target row groups.
 
 [loc.grand_summary](loc.grand_summary.md#great_tables.loc.grand_summary)  
 Target the data cells in grand summary rows.
+
+[loc.summary](loc.summary.md#great_tables.loc.summary)  
+Target the data cells in group summary rows.
 
 [loc.body](loc.body.md#great_tables.loc.body)  
 Target data cells in the table body.
@@ -338,6 +344,9 @@ Interpret input text as HTML-formatted text.
 [from_column](from_column.md#great_tables.from_column)  
 Specify that a style value should be fetched from a column in the data.
 
+[stub](stub.md#great_tables.stub)  
+Sentinel for selecting the stub column(s).
+
 [google_font()](google_font.md#great_tables.google_font)  
 Specify a font from the *Google Fonts* service.
 
@@ -355,6 +364,15 @@ With [define_units()](../reference/define_units.md#great_tables.define_units) yo
 
 [nanoplot_options()](nanoplot_options.md#great_tables.nanoplot_options)  
 Helper for setting the options for a nanoplot.
+
+[px()](px.md#great_tables.px)  
+Helper for providing a CSS length value in pixels.
+
+[pct()](pct.md#great_tables.pct)  
+Helper for providing a CSS length value as a percentage.
+
+[random_id()](random_id.md#great_tables.random_id)  
+Helper for creating a random `id` for an output table.
 
 ## Table options
 
@@ -479,7 +497,7 @@ Link the table to others on the page, so that the rows selected in one filter th
 
 ## Interactive tables in Python and apps
 
-An interactive table's view (its search, filters and sort) and selection can be read and set from Python: in a notebook, with the table as a widget, and in Shiny, Streamlit, Panel and Solara apps. A table with many rows can keep them in Python and send the browser a page at a time. Pages an app makes itself (with Flask, Django or FastHTML) can show the tables, with their runtime once.
+An interactive table's view (its search, filters and sort) and selection can be read and set from Python: in a notebook, with the table as a widget; in marimo, as a UI element; and in Shiny, Streamlit, Panel and Solara apps. A table with many rows can keep them in Python and send the browser a page at a time. Pages an app makes itself (with Flask, Django or FastHTML) can show the tables, with their runtime once.
 
 [GTI.i_as_widget()](GTI.i_as_widget.md#great_tables.GTI.i_as_widget)  
 Show the table as a widget, whose view and selection can be read and set from Python.
@@ -519,7 +537,7 @@ Write the runtime's files, for an app to serve.
 
 ## Export
 
-There may come a day when you need to export a table to some specific format. A great method for that is [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave), which allows us to save the table as a standalone image file or PDF. You can also get the table code as an HTML fragment with the `*_raw_html()` methods.
+There may come a day when you need to export a table to some specific format. A great method for that is [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave), which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with [as_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex), and as gridwell's JSON description of the table with [as_gridwell()](../reference/GT.as_gridwell.md#great_tables.GT.as_gridwell).
 
 [GT.gtsave()](GT.gtsave.md#great_tables.GT.gtsave)  
 Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
@@ -536,6 +554,9 @@ Write the table to an HTML file.
 [GT.as_latex()](GT.as_latex.md#great_tables.GT.as_latex)  
 Output a GT object as LaTeX
 
+[GT.as_gridwell()](GT.as_gridwell.md#great_tables.GT.as_gridwell)  
+Output a GT object as gridwell IR.
+
 ## Pipeline
 
 Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. [pipe()](../reference/GT.pipe.md#great_tables.GT.pipe) is designed to tackle this issue.
@@ -545,7 +566,7 @@ Provide a structured way to chain a function for a GT object.
 
 ## Value Formatting Functions
 
-If you have single values (or lists of them) in need of formatting, we have a set of `val_fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
+If you have single values (or lists of them) in need of formatting, we have a set of `vals.fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
 
 [vals.fmt_number()](vals.fmt_number.md#great_tables.vals.fmt_number)  
 Format numeric values.

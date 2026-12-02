@@ -4,7 +4,7 @@ Change an interactive table's view or selection, from a Shiny app's server.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L204-L297)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L302-L400)
 
 ``` python
 shiny.update_gti(
@@ -39,6 +39,11 @@ The data rows to select (numbered by position in the data, from 0), and only tho
 
 `session: Session | None = None`  
 The Shiny session (by default, the current one).
+
+## Returns
+
+`None`  
+The change is sent to the browser once the session's outputs are, and nothing is returned.
 
 ## Examples
 

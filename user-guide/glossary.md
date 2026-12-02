@@ -135,7 +135,7 @@ Status line
 In a **GTI table** with [i_inspect()](../reference/GTI.i_inspect.md#great_tables.GTI.i_inspect), the line just above the table saying what the data is and how much of it is shown (e.g., "Polars DataFrame · 12 of 47 rows × 4 columns").
 
 Stub  
-A reserved leftmost column of the table that holds row labels, visually set apart from the **body** by a vertical dividing line. Created by passing `rowname_col=` to [GT()](../reference/GT.md#great_tables.GT). The stub provides a way to name rows and is required for row-based selection by name. Targetable with [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub). The [stub](../reference/loc.stub.md#great_tables.loc.stub) sentinel object (importable from `great_tables`) can be used in [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) to set the stub column's width.
+A reserved leftmost column of the table that holds row labels, visually set apart from the **body** by a vertical dividing line. Created by passing `rowname_col=` to [GT()](../reference/GT.md#great_tables.GT). The stub provides a way to name rows and is required for row-based selection by name. Targetable with [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub). The `stub` sentinel object (importable from `great_tables`) can be used in [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) to set the stub column's width.
 
 Stubhead  
 The cell at the top-left corner of the table, at the intersection of the **stub** and the **column header**. It exists only when a **stub** is present and can be labeled with [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead). Targetable with [loc.stubhead()](../reference/loc.stubhead.md#great_tables.loc.stubhead).
@@ -147,7 +147,7 @@ Subtitle
 Secondary descriptive text displayed below the **title** in the **header**. Set via `tab_header(subtitle=...)`. Supports [md()](../reference/md.md#great_tables.md) and [html()](../reference/html.md#great_tables.md) formatting. Targetable with [loc.subtitle()](../reference/loc.subtitle.md#great_tables.loc.subtitle).
 
 Summary rows  
-Aggregation rows placed within each **row group** that summarize that group's data. Created with [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows), which accepts aggregation functions (Polars expressions or callables) and an optional formatter. Can be placed at the top or bottom of each group with the `side=` parameter. Targetable with `loc.summary()`.
+Aggregation rows placed within each **row group** that summarize that group's data. Created with [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows), which accepts aggregation functions (Polars expressions or callables) and an optional formatter. Can be placed at the top or bottom of each group with the `side=` parameter. Targetable with [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary).
 
 Table theme  
 A coordinated set of visual options that control the overall appearance of the table. **Great Tables** provides 36 premade themes via [opt_stylize()](../reference/GT.opt_stylize.md#great_tables.GT.opt_stylize), combining 6 visual styles with 6 color palettes. Fine-grained control over every aspect of the table's appearance is available through [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options).

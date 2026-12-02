@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1495)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1525)
 
 ``` python
 vals.fmt_url(
@@ -20,7 +20,7 @@ vals.fmt_url(
 )
 ```
 
-The `val_fmt_url()` function lets you format string values as clickable URL links. This is the standalone version of [GT.fmt_url()](../reference/GT.fmt_url.md#great_tables.GT.fmt_url).
+The [vals.fmt_url()](../reference/vals.fmt_url.md#great_tables.vals.fmt_url) function lets you format string values as clickable URL links. This is the standalone version of [`GT.fmt_url()`](../reference/GT.fmt_url.md#great_tables.GT.fmt_url).
 
 ## Parameters
 
@@ -28,30 +28,58 @@ The `val_fmt_url()` function lets you format string values as clickable URL link
 A list of URL strings (or a single URL string) to be formatted.
 
 `label: str | Callable[[str], str] | None = None`  
-An optional label for the link. Can be a string or a callable.
+An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label. By default, the URL itself is the label.
 
 `as_button: bool = False`  
 Should the link be styled as a button? By default this is `False`.
 
 `color: str = "auto"`  
-The color of the link text. The default `"auto"` uses dark cyan for links and white for buttons.
+The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
 
 `show_underline: str | bool = "auto"`  
-Should the link be underlined? The default `"auto"` enables underlines for links and disables them for buttons.
+Should the link be underlined? The default `"auto"` uses `True` for regular links and `False` for buttons. Set explicitly to `True` or `False` to override.
 
 `button_fill: str = "auto"`  
-The background color for button-style links.
+The background color for button-style links. The default `"auto"` uses `"#4682B4"` (steel blue). Only used when `as_button=True`.
 
 `button_width: str | None = None`  
-The width of the button as a CSS width string.
+The width of the button. Should be a CSS width string (e.g., `"150px"`). By default buttons size to their content.
 
 `button_outline: str | None = None`  
-The CSS outline for the button.
+The CSS outline for the button (e.g., `"2px solid #ccc"`). By default, a light gray outline is automatically added when the button fill color is very light, and hidden otherwise.
 
 `target: str | None = "_blank"`  
-The `target` attribute for the anchor element.
+The `target` attribute for the anchor element. Defaults to `"_blank"` to open links in a new tab. Set to `None` to open in the same tab.
 
 ## Returns
 
 `list[str]`  
 A list of formatted values is returned.
+
+## Examples
+
+By default, each URL is its own label. A string given to `label=` is the label of every link.
+
+``` python
+from great_tables import vals
+
+vals.fmt_url(
+    ["https://posit-dev.github.io/great-tables/", "https://posit.co"],
+    label="Visit",
+)
+```
+
+    ['<span style="white-space:pre;"><a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>',
+     '<span style="white-space:pre;"><a href="https://posit.co" target="_blank" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>']
+
+A function given to `label=` makes each link's label from its URL, and `as_button=True` styles the link as a button.
+
+``` python
+vals.fmt_url(
+    "https://posit.co",
+    label=lambda url: url.removeprefix("https://"),
+    as_button=True,
+)
+```
+
+    ['<span style="white-space:pre;"><a href="https://posit.co" target="_blank" style="color:#FFFFFF;text-decoration:none;display:inline-block;background-color:#4682B4;padding:8px 12px;border-radius:4px;outline-style:none">posit.co</a></span>']

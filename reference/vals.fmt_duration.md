@@ -4,7 +4,7 @@ Format values as time duration strings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1692-L1777)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1755-L1840)
 
 ``` python
 vals.fmt_duration(
@@ -22,7 +22,7 @@ vals.fmt_duration(
 )
 ```
 
-With numeric values in a list, we can transform those to values of time duration with various human readable styles. The `val_fmt_duration()` function allows for formatting of duration values to narrow, wide, colon-separated, and ISO 8601 forms.
+With numeric values in a list, we can transform those to values of time duration with various human readable styles. The [vals.fmt_duration()](../reference/vals.fmt_duration.md#great_tables.vals.fmt_duration) function allows for formatting of duration values to narrow, wide, colon-separated, and ISO 8601 forms.
 
 ## Parameters
 

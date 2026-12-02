@@ -63,7 +63,7 @@ df_polars = pl.from_pandas(df)
 | 15  | red   |
 | 20  | blue  |
 
-Style the text size using values from the `"x"` column, with the `px()` helper function as the `fn=` parameter:
+Style the text size using values from the `"x"` column, with the [px()](../reference/px.md#great_tables.px) helper function as the `fn=` parameter:
 
 ``` python
 (

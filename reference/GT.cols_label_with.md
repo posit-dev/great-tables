@@ -4,7 +4,7 @@ Relabel one or more columns using a function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L163-L237)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L163-L239)
 
 ``` python
 GT.cols_label_with(
@@ -34,14 +34,14 @@ GT always selects columns using their name in the underlying data. This means th
 
 ## Examples
 
-Let's use a subset of the [sp500](../reference/data.sp500.md#great_tables.data.sp500) dataset to create a gt table.
+Let's use a subset of the [sp500](../reference/data.sp500.md#great_tables.data.sp500) dataset to create a table.
 
 ``` python
 from great_tables import GT, md
 from great_tables.data import sp500
 
-gt = GT(sp500.head())
-gt
+gt_tbl = GT(sp500.head())
+gt_tbl
 ```
 
 | date       | open      | high      | low     | close     | volume       | adj_close |
@@ -55,7 +55,7 @@ gt
 We can pass `str.upper` to the `fn` parameter to convert all column labels to uppercase.
 
 ``` python
-gt.cols_label_with(fn=str.upper)
+gt_tbl.cols_label_with(fn=str.upper)
 ```
 
 | DATE       | OPEN      | HIGH      | LOW     | CLOSE     | VOLUME       | ADJ_CLOSE |
@@ -66,10 +66,10 @@ gt.cols_label_with(fn=str.upper)
 | 2015-12-28 | 2057.77   | 2057.77   | 2044.2  | 2056.5    | 2492510000.0 | 2056.5    |
 | 2015-12-24 | 2063.52   | 2067.3601 | 2058.73 | 2060.99   | 1411860000.0 | 2060.99   |
 
-One useful use case is using [md()](../reference/md.md#great_tables.md), provided by **Great Tables**, to format column labels. For example, the following code demonstrates how to make the `date` and `adj_close` column labels bold using markdown syntax.
+One useful use case is using [`md()`](../reference/md.md#great_tables.md), provided by **Great Tables**, to format column labels. For example, the following code demonstrates how to make the `date` and `adj_close` column labels bold using Markdown syntax.
 
 ``` python
-gt.cols_label_with(["date", "adj_close"], lambda x: md(f"**{x}**"))
+gt_tbl.cols_label_with(["date", "adj_close"], lambda x: md(f"**{x}**"))
 ```
 
 | **date**   | open      | high      | low     | close     | volume       | **adj_close** |

@@ -4,13 +4,13 @@ Format Markdown text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2103-L2155)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2166-L2219)
 
 ``` python
 vals.fmt_markdown(x)
 ```
 
-Any Markdown-formatted text can be transformed to HTML when using the [`fmt_markdown()`](../reference/vals.fmt_markdown.md#great_tables.vals.fmt_markdown) function.
+Any Markdown-formatted text can be transformed to HTML when using the [vals.fmt_markdown()](../reference/vals.fmt_markdown.md#great_tables.vals.fmt_markdown) function. This is the standalone version of [`GT.fmt_markdown()`](../reference/GT.fmt_markdown.md#great_tables.GT.fmt_markdown), which describes the Markdown it reads.
 
 ## Parameters
 

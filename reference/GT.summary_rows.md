@@ -229,7 +229,7 @@ gtcars_mini = (
 | Mean          | 545.00 | 436.00 |
 | GT-R          | 545.0  | 436.0  |
 
-Combining group summaries with grand summary rows and styling provides a comprehensive summary view of the data. Use `loc.summary()` to style all group summary cells:
+Combining group summaries with grand summary rows and styling provides a comprehensive summary view of the data. Use [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) to style all group summary cells:
 
 ``` python
 import polars as pl

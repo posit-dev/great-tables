@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9014-L9414)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9049-L9449)
 
 ``` python
 GT.fmt_nanoplot(
@@ -55,7 +55,7 @@ A reference line requires a single input to define the line. It could be a numer
 5)  `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`) are interpolated between data values, as with the default method of R's `quantile()`.
 
 `reference_area: list[Any] | None = None`  
-A reference area requires a list of two values for defining bottom and top boundaries (in the *y* direction) for a rectangular area. The types of values supplied are the same as those expected for `reference_line=`, which is either a numeric value or one of the following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can either be a vector or list with two elements.
+A reference area requires a list of two values for defining bottom and top boundaries (in the *y* direction) for a rectangular area. The types of values supplied are the same as those expected for `reference_line=`, which is either a numeric value or one of the following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can either be a list or a tuple with two elements.
 
 `expand_x: list[int] | list[float] | list[int | float] | None = None`  
 Should you need to have plots expand in the *x* direction, provide one or more values to `expand_x=`. Any values provided that are outside of the range of *x*-value data provided to the plot will result in a *x*-scale expansion.

@@ -213,7 +213,7 @@ The output of [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_
 | Output | What `mode=` does |
 |----|----|
 | Email HTML (`inline_css=True`) | `"auto"` gives the light table and `"dark"` the dark one |
-| Output made through gridwell (`as_gridwell()`, and [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) to formats such as SVG or Word), and LaTeX | Ignored: the table is light, even with `mode="dark"`. The theme values those outputs can express, such as border colors, still apply |
+| Output made through gridwell ([as_gridwell()](../reference/GT.as_gridwell.md#great_tables.GT.as_gridwell), and [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) to formats such as SVG or Word), and LaTeX | Ignored: the table is light, even with `mode="dark"`. The theme values those outputs can express, such as border colors, still apply |
 
 Quarto renders use literal styles unless the format is HTML. HTML shown in a Quarto render is written the same way as email HTML when the format is not HTML, and for any format when Quarto does not report it (older Quarto versions).
 

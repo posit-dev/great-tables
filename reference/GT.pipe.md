@@ -4,7 +4,7 @@ Provide a structured way to chain a function for a GT object.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_pipe.py#L14-L100)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_pipe.py#L14-L115)
 
 ``` python
 GT.pipe(
@@ -14,7 +14,7 @@ GT.pipe(
 )
 ```
 
-This function accepts a function that receives a GT object along with optional positional and keyword arguments, returning a GT object. This allows users to easily integrate a function into the chained API offered by **Great Tables**.
+This function accepts a function that receives a GT object along with optional positional and keyword arguments, returning a GT object. This allows users to easily integrate a function into the chained API offered by **Great Tables**. `gt_tbl.pipe(func, *args, **kwargs)` is the same as `func(gt_tbl, *args, **kwargs)`, but it can be written as one more step of a chain of methods, and the same function can be reused for many tables.
 
 ## Parameters
 
@@ -29,17 +29,16 @@ Optional keyword arguments to be passed to the function.
 
 ## Returns
 
-`gt`  
-A GT object.
+`GT`  
+The GT object that `func` returns.
 
-## Examples:
+## Examples
 
 Let's use the `name`, `land_area_km2`, and `density_2021` columns of the [towny](../reference/data.towny.md#great_tables.data.towny) dataset to create a table. First, we'll demonstrate using two consecutive calls to the `.tab_style()` method to highlight the maximum value of the `land_area_km2` column with `"lightgray"` and the maximum value of the `density_2021` column with `"lightblue"`.
 
 ``` python
 import polars as pl
 from great_tables import GT, data, loc, style
-
 
 towny_mini = data.pl.towny.head(10)
 
@@ -114,3 +113,31 @@ def tbl_style(gtbl: GT, columns: list[str], colors: list[str]) -> GT:
 | Algonquin Highlands    | 999.69        | 2.59         |
 | Alnwick/Haldimand      | 398.25        | 18.76        |
 | Amaranth               | 265.02        | 16.33        |
+
+Keyword arguments are passed on too, and [pipe()](../reference/GT.pipe.md#great_tables.GT.pipe) can be used anywhere in a chain. Here a function that takes a `decimals=` argument formats the table's numeric columns before a header is added.
+
+``` python
+def fmt_numeric(gtbl: GT, decimals: int = 1) -> GT:
+    return gtbl.fmt_number(columns=["land_area_km2", "density_2021"], decimals=decimals)
+
+
+(
+    GT(towny_mini[["name", "land_area_km2", "density_2021"]], rowname_col="name")
+    .pipe(fmt_numeric, decimals=0)
+    .tab_header(title="Land area and density of ten Ontario municipalities")
+)
+```
+
+| Land area and density of ten Ontario municipalities |  |  |
+|----|----|----|
+|  | land_area_km2 | density_2021 |
+| Addington Highlands | 1,294 | 2 |
+| Adelaide Metcalfe | 331 | 9 |
+| Adjala-Tosorontio | 372 | 30 |
+| Admaston/Bromley | 520 | 6 |
+| Ajax | 67 | 1,901 |
+| Alberton | 117 | 8 |
+| Alfred and Plantagenet | 392 | 25 |
+| Algonquin Highlands | 1,000 | 3 |
+| Alnwick/Haldimand | 398 | 19 |
+| Amaranth | 265 | 16 |

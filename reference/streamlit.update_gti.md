@@ -4,7 +4,7 @@ Change an interactive table's view or selection, from a Streamlit app.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L419-L498)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L444-L528)
 
 ``` python
 streamlit.update_gti(
@@ -35,6 +35,11 @@ The columns to sort the table by, most significant first, each with a `-` before
 
 `selection: list[int] | None = None`  
 The data rows to select (numbered by position in the data, from 0), and only those; `[]` for none. The table must let readers select rows (with [`i_selection()`](../reference/GTI.i_selection.md#great_tables.GTI.i_selection)).
+
+## Returns
+
+`None`  
+The change is kept for the table's next [st_gti()](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti), and nothing is returned.
 
 ## Examples
 

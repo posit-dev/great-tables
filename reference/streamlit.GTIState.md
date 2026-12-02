@@ -4,7 +4,7 @@ An interactive table's state in a Streamlit app, as [`st_gti()`](../reference/st
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L122-L160)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L122-L185)
 
 ``` python
 streamlit.GTIState(
@@ -13,6 +13,8 @@ streamlit.GTIState(
     selection,
 )
 ```
+
+The state is a frozen dataclass, made by [st_gti()](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) rather than by the app. Its [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search) and [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) properties give those parts of its `view` directly. To change the table's state from the app, use [`update_gti()`](../reference/streamlit.update_gti.md#great_tables.streamlit.update_gti).
 
 ## Attributes
 
@@ -24,6 +26,25 @@ The data rows its search and filters keep (and linked tables' selections), in th
 
 `selection: list[int]`  
 The data rows selected, in data order.
+
+## Examples
+
+The state's rows and selection are positions in the data, so they pick the rows of the DataFrame the table was made from. Here the app shows the rows the reader's search keeps, and the selected ones, as Streamlit DataFrames.
+
+``` python
+import streamlit as st
+from great_tables import GTI, exibble
+from great_tables.streamlit import st_gti
+
+state = st_gti(GTI(exibble).i_search().i_selection("multiple"), key="table")
+
+if state.search:
+    st.write(f"Rows with {state.search!r}:")
+    st.dataframe(exibble.iloc[state.rows or []])
+if state.selection:
+    st.write("Selected rows:")
+    st.dataframe(exibble.iloc[state.selection])
+```
 
 ## Attributes
 

@@ -4,7 +4,7 @@ Set the widths of columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1064-L1262)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1073-L1271)
 
 ``` python
 GT.cols_width(
@@ -18,7 +18,7 @@ Manual specifications of column widths can be performed using the [cols_width()]
 ## Parameters
 
 `cases: dict[str, str] | None = None`  
-A dictionary where the keys are column names and the values are the widths. Widths can be specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`). Use the `stub` sentinel as a key to set the width of the stub column without risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a hierarchical stub (counting from the right).
+A dictionary where the keys are column names and the values are the widths. Widths can be specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`). Use the [`stub`](../reference/stub.md#great_tables.stub) sentinel as a key to set the width of the stub column without risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a hierarchical stub (counting from the right).
 
 `**kwargs: str`  
 Keyword arguments to specify column widths. Each keyword corresponds to a column name, with its value indicating the width in pixels or percentages.
@@ -132,7 +132,7 @@ If we set the width of all columns, the table will be forced to use the specifie
 
 Notice that in the above example, the `num` column is very small (only `30px`) and the content overflows. When not specifying the width of all columns, the table will automatically adjust the column widths based on the content (and you wouldn't get the overflowing behavior seen in the previous example).
 
-When a table has a stub (row labels), use the `stub` sentinel to set its width. This avoids any ambiguity with a data column that happens to be named `"stub"`. With a hierarchical stub, [stub](../reference/loc.stub.md#great_tables.loc.stub) sets the width of every stub column, and `stub(n)` sets the width of a single level, counting from the right (`stub(1)` is the column holding the row labels).
+When a table has a stub (row labels), use the [`stub`](../reference/stub.md#great_tables.stub) sentinel to set its width. This avoids any ambiguity with a data column that happens to be named `"stub"`. With a hierarchical stub, `stub` sets the width of every stub column, and `stub(n)` sets the width of a single level, counting from the right (`stub(1)` is the column holding the row labels).
 
 ``` python
 from great_tables import GT, stub

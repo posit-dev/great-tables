@@ -4,7 +4,7 @@ Format values to scientific notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L722-L872)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L722-L876)
 
 ``` python
 GT.fmt_scientific(
@@ -46,7 +46,7 @@ In conjunction with `columns=`, we can specify which of their rows should underg
 The `decimals` values corresponds to the exact number of decimal places to use. A value such as `2.34` can, for example, be formatted with `0` decimal places and it would result in `"2"`. With `4` decimal places, the formatted value becomes `"2.3400"`. The trailing zeros can be removed with `drop_trailing_zeros=True`.
 
 `n_sigfig: int | None = None`  
-A option to format numbers to *n* significant figures. By default, this is `None` and thus number values will be formatted according to the number of decimal places set via `decimals`. If opting to format according to the rules of significant figures, `n_sigfig` must be a number greater than or equal to `1`. Any values passed to the `decimals` and `drop_trailing_zeros` arguments will be ignored.
+An option to format numbers to *n* significant figures. By default, this is `None` and thus number values will be formatted according to the number of decimal places set via `decimals`. If opting to format according to the rules of significant figures, `n_sigfig` must be a number greater than or equal to `1`. Any values passed to the `decimals` and `drop_trailing_zeros` arguments will be ignored.
 
 `drop_trailing_zeros: bool = False`  
 A boolean value that allows for removal of trailing zeros (those redundant zeros after the decimal mark).
@@ -62,6 +62,9 @@ Style of formatting to use for the scientific notation formatting. By default th
 
 `pattern: str = "{x}"`  
 A formatting pattern that allows for decoration of the formatted value. The formatted value is represented by the `{x}` (which can be used multiple times, if needed) and all other characters will be interpreted as string literals.
+
+`sep_mark: str = ","`  
+The string to use as a separator between groups of digits. The mantissa is always smaller than `10`, so it has no digit groups and this argument has no effect. It's accepted for consistency with the other number-formatting methods.
 
 `dec_mark: str = "."`  
 The string to be used as the decimal mark. For example, using `dec_mark=","` with the value `0.152` would result in a formatted value of `"0,152"`). This argument is ignored if a `locale` is supplied (i.e., is not `None`).

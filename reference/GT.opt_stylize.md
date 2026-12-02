@@ -4,7 +4,7 @@ Stylize your table with a colorful look.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1661-L1781)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1798-L1918)
 
 ``` python
 GT.opt_stylize(

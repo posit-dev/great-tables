@@ -4,7 +4,7 @@ Format values as email links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1498-L1559)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1528-L1617)
 
 ``` python
 vals.fmt_email(
@@ -20,7 +20,7 @@ vals.fmt_email(
 )
 ```
 
-The `val_fmt_email()` function lets you format string values as clickable `mailto:` links. This is the standalone version of [GT.fmt_email()](../reference/GT.fmt_email.md#great_tables.GT.fmt_email).
+The [vals.fmt_email()](../reference/vals.fmt_email.md#great_tables.vals.fmt_email) function lets you format string values as clickable `mailto:` links. This is the standalone version of [`GT.fmt_email()`](../reference/GT.fmt_email.md#great_tables.GT.fmt_email).
 
 ## Parameters
 
@@ -28,30 +28,55 @@ The `val_fmt_email()` function lets you format string values as clickable `mailt
 A list of email address strings (or a single string) to be formatted.
 
 `display_name: str | Callable[[str], str] | None = None`  
-An optional display name for the link. Can be a string or a callable.
+An optional display name to use instead of the raw email address. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the email address and should return the display text.
 
 `as_button: bool = False`  
 Should the link be styled as a button? By default this is `False`.
 
 `color: str = "auto"`  
-The color of the link text.
+The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
 
 `show_underline: str | bool = "auto"`  
-Should the link be underlined?
+Should the link be underlined? The default `"auto"` uses `True` for regular links and `False` for buttons. Set explicitly to `True` or `False` to override.
 
 `button_fill: str = "auto"`  
-The background color for button-style links.
+The background color for button-style links. The default `"auto"` uses `"#4682B4"` (steel blue). Only used when `as_button=True`.
 
 `button_width: str | None = None`  
-The width of the button as a CSS width string.
+The width of the button. Should be a CSS width string (e.g., `"150px"`). By default buttons size to their content.
 
 `button_outline: str | None = None`  
-The CSS outline for the button.
+The CSS outline for the button (e.g., `"2px solid #ccc"`). By default, a light gray outline is automatically added when the button fill color is very light, and hidden otherwise.
 
 `target: str | None = "_blank"`  
-The `target` attribute for the anchor element.
+The `target` attribute for the anchor element. Defaults to `"_blank"` to open links in a new tab. Set to `None` to open in the same tab.
 
 ## Returns
 
 `list[str]`  
 A list of formatted values is returned.
+
+## Examples
+
+Each email address becomes a `mailto:` link, with the address as its text.
+
+``` python
+from great_tables import vals
+
+vals.fmt_email(["info@example.com", "support@example.com"])
+```
+
+    ['<span style="white-space:pre;"><a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">info@example.com</a></span>',
+     '<span style="white-space:pre;"><a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">support@example.com</a></span>']
+
+A function given to `display_name=` makes each link's text from its address (here, the part before the `@`).
+
+``` python
+vals.fmt_email(
+    ["info@example.com", "support@example.com"],
+    display_name=lambda address: address.split("@")[0].title(),
+)
+```
+
+    ['<span style="white-space:pre;"><a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Info</a></span>',
+     '<span style="white-space:pre;"><a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Support</a></span>']

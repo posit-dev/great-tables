@@ -4,7 +4,7 @@ A style specification for cell text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L178-L308)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L193-L349)
 
 ``` python
 style.text(
@@ -22,18 +22,20 @@ style.text(
 )
 ```
 
-The [style.text()](../reference/style.text.md#great_tables.style.text) class is to be used with the [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) method, which itself allows for the setting of custom styles to one or more cells. With it, you can specify the color of the text, the font family, the font size, and the horizontal and vertical alignment of the text and more.
+The [style.text()](../reference/style.text.md#great_tables.style.text) class is to be used with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method, which itself allows for the setting of custom styles to one or more cells. With it, you can specify the color of the text, the font family, the font size, and the horizontal and vertical alignment of the text and more.
+
+Each argument can also take its values from a column, with [`from_column()`](../reference/from_column.md#great_tables.from_column) (or, for a Polars DataFrame, a Polars expression), so that each targeted cell gets the value in its row.
 
 ## Parameters
 
 `color: str | ColumnExpr | None = None`  
-The text color can be modified through the `color` argument.
+The text color can be modified through the `color` argument. This can be any valid CSS color value, such as a hex code, a named color, or an RGB value.
 
 `font: str | ColumnExpr | GoogleFont | None = None`  
-The font or collection of fonts (subsequent font names are) used as fallbacks.
+The font family, as a CSS `font-family` value (e.g., `"Georgia, serif"`, where the names after the first are fallbacks), or a Google Font from [`google_font()`](../reference/google_font.md#great_tables.google_font).
 
 `size: str | ColumnExpr | None = None`  
-The size of the font. Can be provided as a number that is assumed to represent `px` values (or could be wrapped in the `px()` helper function). We can also use one of the following absolute size keywords: `"xx-small"`, `"x-small"`, `"small"`, `"medium"`, `"large"`, `"x-large"`, or `"xx-large"`.
+The size of the font, as a CSS length (e.g., `"14px"`, which the [`px()`](../reference/px.md#great_tables.px) helper function gives for `px(14)`, or `"80%"`). We can also use one of the following absolute size keywords: `"xx-small"`, `"x-small"`, `"small"`, `"medium"`, `"large"`, `"x-large"`, or `"xx-large"`.
 
 `align: Literal["center", "left", "right", "justify"] | ColumnExpr | None = None`  
 The text in a cell can be horizontally aligned though one of the following options: `"center"`, `"left"`, `"right"`, or `"justify"`.
@@ -45,7 +47,7 @@ The vertical alignment of the text in the cell can be modified through the optio
 Can be one of either `"normal"`, `"italic"`, or `"oblique"`.
 
 `weight: Literal["normal", "bold", "bolder", "lighter"] | ColumnExpr | None = None`  
-The weight of the font can be modified thorough a text-based option such as `"normal"`, `"bold"`, `"lighter"`, `"bolder"`, or, a numeric value between `1` and `1000`, inclusive. Note that only variable fonts may support the numeric mapping of weight.
+The weight of the font can be modified through a text-based option such as `"normal"`, `"bold"`, `"lighter"`, `"bolder"`, or, a numeric value between `1` and `1000`, inclusive. Note that only variable fonts may support the numeric mapping of weight.
 
 `stretch: (     Literal[         "normal",         "condensed",         "ultra-condensed",         "extra-condensed",         "semi-condensed",         "semi-expanded",         "expanded",         "extra-expanded",         "ultra-expanded",     ]     | ColumnExpr     | None ) = None`  
 Allows for text to either be condensed or expanded. We can use one of the following text-based keywords to describe the degree of condensation/expansion: `"ultra-condensed"`, `"extra-condensed"`, `"condensed"`, `"semi-condensed"`, `"normal"`, `"semi-expanded"`, `"expanded"`, `"extra-expanded"`, or `"ultra-expanded"`. Alternatively, we can supply percentage values from `0%` to `200%`, inclusive. Negative percentage values are not allowed.
@@ -62,8 +64,33 @@ A white-space preservation option. By default, runs of white-space will be colla
 ## Returns
 
 `CellStyleText`  
-A CellStyleText object, which is used for a `styles` argument if specifying any cell text properties.
+A CellStyleText object, which is used for a `style=` argument if specifying any cell text properties.
 
 ## Examples
 
-See [`GT.tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style).
+Here, [style.text()](../reference/style.text.md#great_tables.style.text) sets the `num` column's values in a bold, dark blue font, and the `char` column's values in italics, aligned to the right.
+
+``` python
+from great_tables import GT, exibble, loc, style
+
+(
+    GT(exibble[["num", "char", "fctr"]].head(4))
+    .tab_style(
+        style=style.text(color="darkblue", weight="bold"),
+        locations=loc.body(columns="num"),
+    )
+    .tab_style(
+        style=style.text(style="italic", align="right"),
+        locations=loc.body(columns="char"),
+    )
+)
+```
+
+| num    |    char | fctr  |
+|--------|--------:|-------|
+| 0.1111 | apricot | one   |
+| 2.222  |  banana | two   |
+| 33.33  | coconut | three |
+| 444.4  |  durian | four  |
+
+See [`GT.tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) for more examples.

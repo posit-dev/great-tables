@@ -102,7 +102,7 @@ For example, the option `row_group_border_top_color` has these pieces:
 >
 > - `container`, `table`
 > - `heading`, [column_labels](../reference/loc.column_labels.md#great_tables.loc.column_labels), `row_group`
-> - [stub](../reference/loc.stub.md#great_tables.loc.stub), `stub_row`, `table_body`, `data_row`
+> - `stub`, `stub_row`, `table_body`, `data_row`
 > - `summary_row`, `grand_summary_row`
 > - [footnotes](../reference/loc.footnotes.md#great_tables.loc.footnotes), [source_notes](../reference/loc.source_notes.md#great_tables.loc.source_notes)
 > - `row_striping`
@@ -896,7 +896,7 @@ The rules below do two things that no option does. Body rows are highlighted whi
 
 The rules use the class names that **Great Tables** gives to the parts of the table, like `gt_table_body` for the body and `gt_row` for its cells. Each [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css) call adds to the CSS of earlier ones; `add=False` replaces it instead.
 
-When a function makes many tables for the same page, each needs an ID of its own. The `random_id()` helper makes one from random letters (10 by default), which can then be used in the rules.
+When a function makes many tables for the same page, each needs an ID of its own. The [random_id()](../reference/random_id.md#great_tables.random_id) helper makes one from random letters (10 by default), which can then be used in the rules.
 
 ``` python
 from great_tables import random_id
