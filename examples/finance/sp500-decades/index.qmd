@@ -1,5 +1,5 @@
 ---
-title: "Seven Decades of the S&P 500"
+title: "Eight Decades of the S&P 500"
 description: "Each decade of the index made in Pandas, with its growth a year, its biggest days and a line of its monthly closes."
 image: thumbnail.webp
 categories: [Finance, nanoplots, merging, footnotes, spanners]
@@ -16,11 +16,12 @@ get_ipython().run_cell(open("table.py").read()).raise_error()
 
 ## About the data
 
-The `sp500` dataset has the daily prices of the S&P 500 index from 1950 to 2015. The 1990s grew
+The `sp500` dataset has the daily prices of the S&P 500 index from 1950 to 2025. The 1990s grew
 the fastest, at 15.1% a year, and the 2000s were the only decade to end lower than they began.
 The 1980s had both the deepest fall, the 20.5% of October 19, 1987, and one of the sharpest
-recoveries, two days later. The shares traded each day grew more than a thousandfold over the
-seven decades.
+recoveries, two days later. The 2020s have had the next deepest fall, the 12.0% of March 16, 2020,
+and the second-best day, the 9.5% of April 9, 2025. The shares traded each day grew more than
+two-thousandfold over the eight decades.
 
 ## How it's built
 
@@ -32,16 +33,16 @@ The table uses Pandas.
 2. **A dictionary in a cell is a whole plot.** `summarize()` keeps the close at the end of each
    month as a dictionary of `x` (years since the decade began) and `y` (the closes), and
    `~~GT.fmt_nanoplot()` draws it as a line. `expand_x=[0, 10]` gives every row ten years across,
-   so the 2010s, with only six years in the data, stop short.
+   so the 2020s, with only six years in the data, stop short.
 3. **Each day's change and date share a cell.** `~~GT.cols_merge()` with a `pattern=` of
    `"{0} on {1}"` writes the change and the date of the best and worst days as one phrase, after
    `~~GT.fmt_percent()` and `~~GT.fmt_date()` have formatted each part.
 4. **Spanners group the columns.** `~~GT.tab_spanner()` puts the index's path under one label
    and its biggest days under another, so the short labels below them read clearly.
 5. **A footnote marks the short decade.** `~~GT.tab_footnote()` on the stub's last row, with
-   `~~loc.stub()`, says that the 2010s run only to 2015.
+   `~~loc.stub()`, says that the 2020s run only to 2025.
 6. **Volumes are made compact.** `~~GT.fmt_number()` with `compact=True` and `n_sigfig=3` writes
-   the shares traded each day as `2.19M` or `3.78B`.
+   the shares traded each day as `2.19M` or `4.50B`.
 
 ## The code
 

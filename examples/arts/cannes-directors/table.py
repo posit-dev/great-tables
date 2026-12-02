@@ -4,7 +4,7 @@ from great_tables import GT, data
 
 # The names of the languages these directors made their films in
 LANGUAGES = {"da": "Danish", "de": "German", "en": "English", "es": "Spanish", "fr": "French",
-             "it": "Italian", "ja": "Japanese", "sco": "Scots"}  # fmt: skip
+             "it": "Italian", "ja": "Japanese", "ko": "Korean", "sco": "Scots"}  # fmt: skip
 
 
 def leading(column: str) -> pl.Expr:
@@ -42,7 +42,7 @@ directors_table = (
     .tab_header(
         title="The Regulars of Cannes",
         subtitle="The directors with eight or more films in competition at the festival, "
-        "from 1946 to 2024",
+        "from 1946 to 2026",
     )
     .tab_stubhead(label="Director")
     .cols_label(

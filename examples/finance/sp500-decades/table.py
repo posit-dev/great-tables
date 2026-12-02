@@ -42,8 +42,8 @@ decades = (
 decades_table = (
     GT(decades, rowname_col="decade")
     .tab_header(
-        title="Seven Decades of the S&P 500",
-        subtitle="How the index grew, and its best and worst days, from 1950 to 2015",
+        title="Eight Decades of the S&P 500",
+        subtitle="How the index grew, and its best and worst days, from 1950 to 2025",
     )
     .tab_spanner(label="The index", columns=["start", "end", "per_year", "closes"])
     .tab_spanner(label="Its biggest days", columns=["best", "best_date", "worst", "worst_date"])
@@ -66,7 +66,7 @@ decades_table = (
     .fmt_nanoplot(
         columns="closes",
         plot_type="line",
-        # Ten years across, so that the 2010s, with only six, stop short
+        # Ten years across, so that the 2020s, with only six, stop short
         expand_x=[0, 10],
         options=nanoplot_options(
             data_line_type="straight",
@@ -75,7 +75,7 @@ decades_table = (
             data_line_stroke_color="#3A5F8A",
         ),
     )
-    .tab_footnote(footnote="From 2010 to 2015.", locations=loc.stub(rows=[6]))
+    .tab_footnote(footnote="From 2020 to 2025.", locations=loc.stub(rows=[7]))
     .tab_source_note(
         source_note="Per year: the growth that, compounded over the decade, takes the index from "
         "its start to its end. Each plot spans its own decade's range."

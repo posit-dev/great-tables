@@ -1,6 +1,6 @@
 ---
 title: "Every Film in Competition at Cannes"
-description: "All 1,851 films in an interactive table made in Polars, to search, filter by year and running time, sort and page through."
+description: "All 1,895 films in an interactive table made in Polars, to search, filter by year and running time, sort and page through."
 image: thumbnail.webp
 categories: [Interactive Tables, interactive, links]
 dataset: films
@@ -16,8 +16,8 @@ get_ipython().run_cell(open("table.py").read()).raise_error()
 
 ## About the data
 
-The `films` dataset has the 1,851 films in competition at the Cannes Film Festival from 1946 to
-2024, with each one's director, its original title when it was released in English under
+The `films` dataset has the 1,895 films in competition at the Cannes Film Festival from 1946 to
+2026, with each one's director, its original title when it was released in English under
 another, its running time and its page on IMDb. That's too many rows for a static table, so this
 one is interactive: search for a title or a director, narrow the years or the running times with
 the filters under the column labels, sort by any column, and page through the rest.
