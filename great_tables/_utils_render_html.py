@@ -1357,6 +1357,11 @@ def _create_row_component_h(
     summary_css_class = "gt_summary_row" if is_group_summary else "gt_grand_summary_row"
     body_cells: list[str] = []
 
+    # A group's summary rows take only the styles targeting that group (`loc.summary(groups=)`)
+    if is_group_summary:
+        styles_cells = [x for x in styles_cells if x.grpname == summary_group_id]
+        styles_labels = [x for x in styles_labels if x.grpname == summary_group_id]
+
     if leading_cell:
         body_cells.append(leading_cell)
 
