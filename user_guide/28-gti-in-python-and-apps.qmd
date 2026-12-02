@@ -21,7 +21,7 @@ when they're run.
 <gt-tabblen float="right" mood="happy" arms="point rest" cells="mfr|model|hp|mpg_c/BMW|i8|357|28/Ford|GT|647|11" cell-trick="select" intro='[["say", "Python can see what you pick!"], ["mood", "grin"], ["wait", 400], ["mood", "happy"]]'></gt-tabblen>
 ```
 
-## Using the table from Python
+## Using the Table from Python
 
 In a notebook, `~~GTI.i_as_widget()` shows the table as a widget (with
 [anywidget](https://anywidget.dev), installed with `pip install great_tables[widget]`), whose view
@@ -85,7 +85,7 @@ which can be
 <gt-demo src="../demos/widget/notebooks/index.html?path=_notebooks/cars.ipynb" poster="../assets/demos/widget.webp" poster-dark="../assets/demos/widget-dark.webp" height="900" label="The notebook" size="35 MB" action="Open this notebook"></gt-demo>
 ```
 
-## Using the table in a marimo notebook or app
+## Using the Table in a marimo Notebook or App
 
 In a [marimo](https://marimo.io) notebook (or one run as an app), `mo_gti()`, from
 `great_tables.marimo` (installed with `pip install great_tables[marimo]`), shows an interactive
@@ -152,7 +152,7 @@ the browser has applied it. Running the table's cell again makes a new table, wh
 made. A table whose rows are kept in Python (with `~~GTI.i_scale()`) asks the notebook for each
 page instead, and its rows are always found in Python.
 
-## Using the table in a Shiny app
+## Using the Table in a Shiny App
 
 In a [Shiny](https://shiny.posit.co/py/) app, an interactive table (a `GTI` table, or a `GT` table
 with `opt_interactive()`) rendered with `render_gt()`, from `great_tables.shiny`, gives the server
@@ -200,7 +200,7 @@ app = App(app_ui, server)
 The table works in the browser as it does anywhere else, so the server isn't asked for each page,
 sort or search; a table rendered again starts with the view it's given.
 
-## Using the table in a Streamlit app
+## Using the Table in a Streamlit App
 
 In a [Streamlit](https://streamlit.io) app, `st_gti()`, from `great_tables.streamlit` (installed
 with `pip install great_tables[streamlit]`), shows an interactive table (a `GTI` table, or a `GT`
@@ -247,7 +247,7 @@ the same. A table whose rows are kept in Python (with `~~GTI.i_scale()`) asks th
 page, which runs it again; make it once, with `st.cache_resource`, so that it isn't rendered again
 each time.
 
-## Using the table in a Panel app
+## Using the Table in a Panel App
 
 In a [Panel](https://panel.holoviz.org) app or notebook, `GTIPane`, from `great_tables.panel`
 (installed with `pip install great_tables[panel]`), shows an interactive table (a `GTI` table, or a
@@ -301,7 +301,7 @@ works there. Before the table is shown, Python finds them, except for a `GT` tab
 has shown the table. A table whose rows are kept in Python (with `~~GTI.i_scale()`) asks the app
 for each page instead, and its `rows` are always found in Python.
 
-## Using the table in a Solara app
+## Using the Table in a Solara App
 
 In a [Solara](https://solara.dev) app or notebook, the `GTITable` component, from
 `great_tables.solara` (installed with `pip install great_tables[solara]`), shows an interactive
@@ -368,7 +368,7 @@ or one rendered the same. A table whose rows are kept in Python (with `~~GTI.i_s
 app for each page, and its rows are found in Python; make it once (at the module's top level, as
 here, or with `solara.use_memo()`), so that it isn't rendered again each time.
 
-## Using the table in a page an app makes
+## Using the Table in a Page an App Makes
 
 An app that makes its own pages, with templates (as [Flask](https://flask.palletsprojects.com) and
 [Django](https://www.djangoproject.com) apps do) or with [FastHTML](https://fastht.ml), shows an
@@ -445,3 +445,6 @@ spec, in a `<script type="application/json">`, is data, which isn't run. The tab
 inline, so the policy's `style-src` must allow `'unsafe-inline'`. A table whose rows are kept in
 Python (with `~~GTI.i_scale()`) needs an app that answers its asks for pages, so in a page an app
 makes, its rows are in the browser.
+
+This is the last page of the guide's topics. The [Glossary](./29-glossary.qmd) that follows defines
+the terms used throughout it.
