@@ -828,6 +828,10 @@ class LocGrandSummary(Loc):
         The rows to target. Can either be a single row name or a series of row names provided in a
         list. Note that if rows are targeted by index, top and bottom grand summary rows are indexed
         as one combined list starting with the top rows.
+    mask
+        Reserved for cell-based selection with a Polars expression (as in
+        [`loc.body()`](`great_tables.loc.body`)). This isn't yet implemented for grand summary
+        rows: using it raises a `NotImplementedError`.
 
     Returns
     -------
