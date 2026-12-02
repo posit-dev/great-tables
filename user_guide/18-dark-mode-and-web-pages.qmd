@@ -23,6 +23,11 @@ gt_small = GT(small, rowname_col="row").tab_header("A small table")
 
 ## Automatic Light and Dark
 
+```{=html}
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="happy" arms="open" cells="num|char|cur|row/0.11|apricot|49.95|row_1/2.22|banana|17.95|row_2" cell-trick="mode" intro='[["mood", "sleepy"], ["wait", 700], ["mood", "surprised"], ["say", "Light page or dark, I fit right in!"], ["mood", "grin"]]'></gt-tabblen>
+```
+
 By default a table is in `"auto"` mode. It is light, and it turns dark when the page around it is
 dark. It reads that from two places:
 
@@ -250,4 +255,5 @@ report it (older Quarto versions).
   2024); in a browser without it, an `"auto"` table is always light.
 
 For the image, document, and email formats a table can be saved to, see
-[Exporting and Saving](./23-exporting-and-saving.qmd).
+[Exporting and Saving](./23-exporting-and-saving.qmd). The next page,
+[Nanoplots](./19-nanoplots.qmd), puts small line, bar, and box plots in cells.
