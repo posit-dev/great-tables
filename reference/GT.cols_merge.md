@@ -80,12 +80,12 @@ sp500_mini = (
 
 | open/close      | low/high        |
 |-----------------|-----------------|
-| 2033.47--2018.94 | 2017.22--2037.97 |
-| 2033.13--2030.77 | 2026.61--2039.12 |
-| 2031.73--2033.66 | 2022.31--2034.45 |
-| 2024.37--2033.11 | 2020.46--2033.54 |
-| 1996.47--2023.86 | 1996.47--2024.15 |
-| 2003.66--1994.24 | 1990.73--2009.56 |
+| 6736.75--6735.35 | 6722.03--6752.16 |
+| 6690.05--6735.13 | 6690.05--6744.35 |
+| 6613.27--6664.01 | 6603.76--6678.88 |
+| 6689.02--6629.07 | 6593.99--6709.34 |
+| 6688.27--6671.06 | 6612.11--6724.12 |
+| 6602.49--6644.31 | 6555.07--6680.70 |
 
 Now we'll use a portion of the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) for the next example that accounts for missing values in the `pattern=` parameter. Use the `.cols_merge()` method twice to merge together the: (1) `trq` and `trq_rpm` columns, and (2) `mpg_c` & `mpg_h` columns. Given the presence of missing values, we can use patterns with `<<`/`>>` to create conditional text spans, avoiding results where any of the merged columns have missing values.
 

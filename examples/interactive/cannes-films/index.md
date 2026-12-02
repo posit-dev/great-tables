@@ -2,7 +2,7 @@
 
 | Every Film in Competition at Cannes |  |  |  |  |
 |----|----|----|----|----|
-| The 1,851 films from 1946 to 2024, to search, filter and sort |  |  |  |  |
+| The 1,895 films from 1946 to 2026, to search, filter and sort |  |  |  |  |
 | Year | Film | Original title | Director | Minutes |
 | 1946 | [The Lovers](https://www.imdb.com/title/tt0038297/) | Amanti in fuga | Giacomo Gentilomo | 90 |
 | 1946 | [Anna and the King of Siam](https://www.imdb.com/title/tt0038303/) |  | John Cromwell | 128 |
@@ -1855,12 +1855,56 @@
 | 2024 | [The Shrouds](https://www.imdb.com/title/tt20212786/) |  | David Cronenberg | 119 |
 | 2024 | [The Substance](https://www.imdb.com/title/tt17526714/) |  | Coralie Fargeat | 140 |
 | 2024 | [Three Kilometres to the End of the World](https://www.imdb.com/title/tt32186523/) | Trei kilometri până la capătul lumii | Emanuel Parvu | 105 |
+| 2025 | [Sentimental Value](https://www.imdb.com/title/tt27714581/) | Affeksjonsverdi | Joachim Trier | 135 |
+| 2025 | [Alpha](https://www.imdb.com/title/tt32275943/) |  | Julia Ducournau | 128 |
+| 2025 | [Die My Love](https://www.imdb.com/title/tt9362736/) |  | Lynne Ramsay | 118 |
+| 2025 | [Case 137](https://www.imdb.com/title/tt34794183/) | Dossier 137 | Dominik Moll | 115 |
+| 2025 | [Eagles of the Republic](https://www.imdb.com/title/tt30781967/) |  | Tarik Saleh | 129 |
+| 2025 | [Eddington](https://www.imdb.com/title/tt31176520/) |  | Ari Aster | 148 |
+| 2025 | [Fuori](https://www.imdb.com/title/tt34768402/) |  | Mario Martone | 117 |
+| 2025 | [Young Mothers](https://www.imdb.com/title/tt32909489/) | Jeunes mères | Jean-Pierre Dardenne, Luc Dardenne | 105 |
+| 2025 | [Resurrection](https://www.imdb.com/title/tt29002950/) | Kuang ye shi dai | Bi Gan | 160 |
+| 2025 | [The Little Sister](https://www.imdb.com/title/tt28326501/) | La petite dernière | Hafsia Herzi | 106 |
+| 2025 | [Nouvelle Vague](https://www.imdb.com/title/tt31688586/) |  | Richard Linklater | 106 |
+| 2025 | [The Secret Agent](https://www.imdb.com/title/tt27847051/) | O Agente Secreto | Kleber Mendonça Filho | 158 |
+| 2025 | [Renoir](https://www.imdb.com/title/tt30220107/) |  | Chie Hayakawa | 120 |
+| 2025 | [Romería](https://www.imdb.com/title/tt32538648/) |  | Carla Simón | 114 |
+| 2025 | [Sirât](https://www.imdb.com/title/tt32298285/) |  | Oliver Laxe | 115 |
+| 2025 | [Sound of Falling](https://www.imdb.com/title/tt28690468/) | In die Sonne schauen | Mascha Schilinski | 149 |
+| 2025 | [The History of Sound](https://www.imdb.com/title/tt15799524/) |  | Oliver Hermanus | 127 |
+| 2025 | [The Mastermind](https://www.imdb.com/title/tt33455099/) |  | Kelly Reichardt | 110 |
+| 2025 | [The Phoenician Scheme](https://www.imdb.com/title/tt30840798/) |  | Wes Anderson | 101 |
+| 2025 | [Two Prosecutors](https://www.imdb.com/title/tt35521200/) | Dva prokurora | Sergey Loznitsa | 117 |
+| 2025 | [It Was Just an Accident](https://www.imdb.com/title/tt36491653/) | Yek tasadef sadeh | Jafar Panahi | 105 |
+| 2025 | [Woman and Child](https://www.imdb.com/title/tt36631507/) | Zan va bache | Saeed Roustayi | 131 |
+| 2026 | [Bitter Christmas](https://www.imdb.com/title/tt28088049/) | Amarga Navidad | Pedro Almodóvar | 111 |
+| 2026 | [Coward](https://www.imdb.com/title/tt39328391/) |  | Lukas Dhont | 127 |
+| 2026 | [The Dreamed Adventure](https://www.imdb.com/title/tt21188986/) | Das geträumte Abenteuer | Valeska Grisebach | 167 |
+| 2026 | [The Beloved](https://www.imdb.com/title/tt33451014/) | El ser querido | Rodrigo Sorogoyen | 135 |
+| 2026 | [Fjord](https://www.imdb.com/title/tt35410859/) |  | Cristian Mungiu | 146 |
+| 2026 | [Another Day](https://www.imdb.com/title/tt38584405/) | Garance | Jeanne Herry | 120 |
+| 2026 | [Gentle Monster](https://www.imdb.com/title/tt37020296/) |  | Marie Kreutzer | 115 |
+| 2026 | [Sheep in the Box](https://www.imdb.com/title/tt38551209/) | Hako no naka no hitsuji | Kore-eda Hirokazu | 127 |
+| 2026 | [The Birthday Party](https://www.imdb.com/title/tt30495381/) | Histoires de la nuit | Léa Mysius | 114 |
+| 2026 | [Parallel Tales](https://www.imdb.com/title/tt36646880/) | Histoires parallèles | Asghar Farhadi | 140 |
+| 2026 | [Hope](https://www.imdb.com/title/tt27369017/) |  | Na Hong-jin | 156 |
+| 2026 | [The Unknown](https://www.imdb.com/title/tt32359586/) | L'inconnue | Arthur Harari | 139 |
+| 2026 | [La bola negra](https://www.imdb.com/title/tt35511966/) |  | Javier Calvo, Javier Ambrossi | 159 |
+| 2026 | [A Woman's Life](https://www.imdb.com/title/tt39299437/) | La vie d'une femme | Charline Bourgeois-Tacquet | 98 |
+| 2026 | [Minotaur](https://www.imdb.com/title/tt37118301/) | Minotavr | Andrey Zvyagintsev | 142 |
+| 2026 | [Moulin](https://www.imdb.com/title/tt36899180/) |  | László Nemes | 130 |
+| 2026 | [Nagi Notes](https://www.imdb.com/title/tt28551050/) | Nagi daiari | Kôji Fukada | 110 |
+| 2026 | [A Man of His Time](https://www.imdb.com/title/tt41593304/) | Notre salut | Emmanuel Marre | 155 |
+| 2026 | [Paper Tiger](https://www.imdb.com/title/tt34385689/) |  | James Gray | 114 |
+| 2026 | [All of a Sudden](https://www.imdb.com/title/tt36834996/) | Soudain | Ryûsuke Hamaguchi | 197 |
+| 2026 | [The Man I Love](https://www.imdb.com/title/tt37522972/) |  | Ira Sachs | 95 |
+| 2026 | [Fatherland](https://www.imdb.com/title/tt37304295/) | Vaterland | Pawel Pawlikowski | 82 |
 | An original title is given for the films released under another title in English. Each title links to the film's page on IMDb. |  |  |  |  |
 | Source: the films dataset. |  |  |  |  |
 
 ## About the data
 
-The [films](../../../reference/data.films.md#great_tables.data.films) dataset has the 1,851 films in competition at the Cannes Film Festival from 1946 to 2024, with each one's director, its original title when it was released in English under another, its running time and its page on IMDb. That's too many rows for a static table, so this one is interactive: search for a title or a director, narrow the years or the running times with the filters under the column labels, sort by any column, and page through the rest.
+The [films](../../../reference/data.films.md#great_tables.data.films) dataset has the 1,895 films in competition at the Cannes Film Festival from 1946 to 2026, with each one's director, its original title when it was released in English under another, its running time and its page on IMDb. That's too many rows for a static table, so this one is interactive: search for a title or a director, narrow the years or the running times with the filters under the column labels, sort by any column, and page through the rest.
 
 ## How it's built
 
@@ -1893,7 +1937,7 @@ films_table = (
     GTI(films)
     .tab_header(
         title="Every Film in Competition at Cannes",
-        subtitle="The 1,851 films from 1946 to 2024, to search, filter and sort",
+        subtitle="The 1,895 films from 1946 to 2026, to search, filter and sort",
     )
     .cols_label(
         year="Year",

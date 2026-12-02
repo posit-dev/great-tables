@@ -8,7 +8,7 @@ Each entry in the [films](../reference/data.films.md#great_tables.data.films) is
 
 ## Details
 
-This is a dataset with 1,851 rows and 8 columns.
+This is a dataset with 1,895 rows and 8 columns.
 
 - `year`: The year of the festival in which the film was in competition.
 - [title](../reference/loc.title.md#great_tables.loc.title), `original_title`: The [title](../reference/loc.title.md#great_tables.loc.title) field provides the film title used for English-speaking audiences. The `original_title` field is populated when [title](../reference/loc.title.md#great_tables.loc.title) differs greatly from the non-English original.

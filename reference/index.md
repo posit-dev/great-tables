@@ -648,7 +648,7 @@ Twice hourly solar zenith angles by month & latitude.
 Deluxe automobiles from the 2014-2017 period.
 
 [data.sp500](data.sp500.md#great_tables.data.sp500)  
-Daily S&P 500 Index data from 1950 to 2015.
+Daily S&P 500 Index data from 1950 to 2025.
 
 [data.pizzaplace](data.pizzaplace.md#great_tables.data.pizzaplace)  
 A year of pizza sales from a pizza place.

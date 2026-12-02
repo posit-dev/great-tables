@@ -4,7 +4,7 @@ The stations of the Paris Metro.
 
 `data.metro=_read_csv(_metro_fname, dtype=_metro_dtype)`
 
-A dataset with information on all 314 Paris Metro stations as of June 2024. Each record represents a station, describing which Metro lines are serviced by the station, which other connections are available, and annual passenger volumes. Basic location information is provided for each station in terms where they reside on a municipal level, and, through latitude/longitude coordinates.
+A dataset with information on all 321 Paris Metro stations as of December 2026. Each record represents a station, describing which Metro lines are serviced by the station, which other connections are available, and annual passenger volumes. Basic location information is provided for each station in terms where they reside on a municipal level, and, through latitude/longitude coordinates.
 
 The system has 16 lines (numbered from 1 to 14, with two additional lines: 3bis and 7bis) and covers over 200 kilometers of track. The Metro runs on standard gauge tracks (1,435 mm) and operates using a variety of rolling stock, including rubber-tired trains and steel-wheeled trains (which are far more common).
 
@@ -12,18 +12,20 @@ The Metro is operated by the RATP, which also operates other transit systems in 
 
 ## Details
 
-This is a dataset with 314 rows and 11 columns.
+This is a dataset with 321 rows and 11 columns.
 
 - `name`: The name of the station.
 - `caption`: In some cases, a station will have a caption that might describe a nearby place of interest. This is missing if there isn't a caption for the station name.
 - `lines`: All Metro lines associated with the station. This is a string-based, comma-separated series of line names.
 - `connect_rer`: Station connections with the RER. The RER system has five lines (A, B, C, D, and E) with 257 stations and several interchanges with the Metro.
-- `connect_tramway`: Connections with tramway lines. This system has twelve lines in operation (T1, T2, T3a, T3b, T4, T5, T6, T7, T8, T9, T11, and T13) with 235 stations.
-- `connect_transilien`: Connections with Transilien lines. This system has eight lines in operation (H, J, K, L, N, P, R, and U).
-- `connect_other`: Other connections with transportation infrastructure such as regional, intercity, night, and high-speed trains (typically at railway stations).
+- `connect_tramway`: Connections with tramway lines. This system has fifteen lines in operation (T1, T2, T3a, T3b, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, and T14) with 275 stations.
+- `connect_transilien`: Connections with Transilien lines. This system has nine lines in operation (H, J, K, L, N, P, R, U, and V).
+- `connect_other`: Other connections with transportation infrastructure such as regional, intercity, night, and high-speed trains (typically at railway stations), a funicular, a cable car, and an airport shuttle.
 - `latitude`, `longitude`: The location of the station, given as latitude and longitude values in decimal degrees.
 - `location`: The arrondissement of Paris or municipality in which the station resides. For some stations located at borders, the grouping of locations will be presented as a comma-separated series.
-- `passengers`: The total number of Metro station entries during 2021. Some of the newest stations in the Metro system do not have this data, thus they show as missing values.
+- `passengers`: The total number of Metro station entries during 2021, the last year that the RATP published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12, and
+
+14) don't have this data, thus they show as missing values.
 
 ## Preview
 
@@ -41,7 +43,7 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Concorde | None | 1, 8, 12 | None | None | None | None | 3401219 | 48.86541 | 2.32111 | Paris 1st |
 | Esplanade de La Défense | None | 1 | None | None | None | None | 4708183 | 48.888333 | 2.25 | Courbevoie, Puteaux |
 | Franklin D. Roosevelt | None | 1, 9 | None | None | None | None | 6173830 | 48.868977 | 2.30989 | Paris 8th |
-| Gare de Lyon | None | 1, 14 | A, D | None | R | TGV, TGV Lyria, Renfe-SNCF, OUIGO, Frecciarossa | 28640475 | 48.844722 | 2.373889 | Paris 12th |
+| Gare de Lyon | None | 1, 14 | A, D | None | R | TGV, TGV Lyria, OUIGO, Frecciarossa | 28640475 | 48.844722 | 2.373889 | Paris 12th |
 | George V | None | 1 | None | None | None | None | 3842260 | 48.871944 | 2.300556 | Paris 8th |
 | Hôtel de Ville | None | 1, 11 | None | None | None | None | 7251729 | 48.857487 | 2.351525 | Paris 4th |
 | La Défense | Grande Arche | 1 | A, E | T2 | L, U | None | 9256802 | 48.891852 | 2.238539 | Puteaux |
@@ -51,7 +53,7 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Palais Royal-Musée du Louvre | None | 1, 7 | None | None | None | None | 4822599 | 48.862644 | 2.336578 | Paris 1st |
 | Pont de Neuilly | None | 1 | None | None | None | None | 4809503 | 48.885 | 2.259722 | Neuilly-sur-Seine |
 | Porte de Vincennes | None | 1 | None | T3a, T3b | None | None | 5446602 | 48.847326 | 2.407759 | Paris 12th, Paris 20th |
-| Porte Maillot | Palais des Congrès | 1 | C | None | None | None | 4138301 | 48.878056 | 2.281944 | Paris 16th, Paris 17th |
+| Porte Maillot | Palais des Congrès | 1 | C, E | T3b | None | None | 4138301 | 48.878056 | 2.281944 | Paris 16th, Paris 17th |
 | Reuilly--Diderot | None | 1, 8 | None | None | None | None | 4580091 | 48.846944 | 2.386389 | Paris 12th |
 | Saint-Mandé | None | 1 | None | None | None | None | 3944640 | 48.846111 | 2.418889 | Saint-Mandé |
 | Saint-Paul | Le Marais | 1 | None | None | None | None | 4295823 | 48.855214 | 2.360859 | Paris 4th |
@@ -66,14 +68,14 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Courcelles | None | 2 | None | None | None | None | 1583429 | 48.879167 | 2.304167 | Paris 8th, Paris 17th |
 | Couronnes | None | 2 | None | None | None | None | 2151515 | 48.869521 | 2.379861 | Paris 11th, Paris 20th |
 | Jaurès | None | 2, 5, 7bis | None | None | None | None | 4055461 | 48.88292 | 2.37067 | Paris 10th, Paris 19th |
-| La Chapelle | None | 2 | B, D, E | None | H, K | TGV, TER, Thalys, Eurostar | 4855531 | 48.884411 | 2.360288 | Paris 10th, Paris 18th |
+| La Chapelle | None | 2 | B, D, E | None | H, K | TGV, TER, Eurostar | 4855531 | 48.884411 | 2.360288 | Paris 10th, Paris 18th |
 | Ménilmontant | None | 2 | None | None | None | None | 2847264 | 48.866248 | 2.383618 | Paris 11th, Paris 20th |
 | Monceau | None | 2 | None | None | None | None | 1148677 | 48.88 | 2.308333 | Paris 8th, Paris 17th |
 | Père Lachaise | None | 2, 3 | None | None | None | None | 3465307 | 48.862921 | 2.387388 | Paris 11th, Paris 20th |
 | Philippe Auguste | None | 2 | None | None | None | None | 1262653 | 48.858021 | 2.390938 | Paris 11th, Paris 20th |
 | Pigalle | None | 2, 12 | None | None | None | None | 3501831 | 48.882255 | 2.337573 | Paris 9th, Paris 18th |
 | Place de Clichy | None | 2, 13 | None | None | None | None | 5161932 | 48.883889 | 2.3275 | Paris 8th, Paris 9th, Paris 17th, Paris 18th |
-| Porte Dauphine | None | 2 | C | None | None | None | 2021656 | 48.87139 | 2.27667 | Paris 16th |
+| Porte Dauphine | None | 2 | C | T3b | None | None | 2021656 | 48.87139 | 2.27667 | Paris 16th |
 | Rome | None | 2 | None | None | None | None | 1696331 | 48.882425 | 2.322052 | Paris 8th, Paris 17th |
 | Stalingrad | None | 2, 5, 7 | None | None | None | None | 4924583 | 48.88429 | 2.36586 | Paris 10th, Paris 19th |
 | Ternes | None | 2 | None | None | None | None | 2292256 | 48.877778 | 2.298611 | Paris 8th, Paris 17th |
@@ -84,7 +86,7 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Bourse | None | 3 | None | None | None | None | 1725043 | 48.868738 | 2.34137 | Paris 2nd |
 | Europe | None | 3 | None | None | None | None | 1106459 | 48.878821 | 2.32238 | Paris 8th |
 | Gallieni | Parc de Bagnolet | 3 | None | None | None | None | 3899195 | 48.8635 | 2.41578 | Bagnolet |
-| Gambetta | None | 3 | None | None | None | None | 4796724 | 48.864947 | 2.398451 | Paris 20th |
+| Gambetta | None | 3, 3bis | None | None | None | None | 4796724 | 48.864947 | 2.398451 | Paris 20th |
 | Havre--Caumartin | None | 3, 9 | A, E | None | None | None | 5894982 | 48.873465 | 2.327968 | Paris 9th |
 | Louise Michel | None | 3 | None | None | None | None | 2319185 | 48.889273 | 2.288073 | Levallois-Perret |
 | Malesherbes | None | 3 | None | None | None | None | 1427143 | 48.882476 | 2.311002 | Paris 17th |
@@ -93,7 +95,7 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Pereire | None | 3 | C | None | None | None | 3130190 | 48.884648 | 2.299211 | Paris 17th |
 | Pont de Levallois--Bécon | None | 3 | None | None | None | None | 2984777 | 48.897313 | 2.280787 | Levallois-Perret |
 | Porte de Bagnolet | None | 3 | None | T3b | None | None | 3085790 | 48.864565 | 2.407278 | Paris 20th |
-| Porte de Champerret | None | 3 | None | None | None | None | 2101673 | 48.885851 | 2.293487 | Paris 17th |
+| Porte de Champerret | None | 3 | None | T3b | None | None | 2101673 | 48.885851 | 2.293487 | Paris 17th |
 | Quatre-Septembre | None | 3 | None | None | None | None | 1165004 | 48.869574 | 2.336633 | Paris 2nd |
 | Réaumur--Sébastopol | None | 3, 4 | None | None | None | None | 3579544 | 48.866111 | 2.3525 | Paris 2nd, Paris 3rd |
 | République | None | 3, 5, 8, 9, 11 | None | None | None | None | 11079708 | 48.867503 | 2.363811 | Paris 3rd, Paris 10th, Paris 11th |
@@ -113,8 +115,8 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Cité | None | 4 | None | None | None | None | 1004657 | 48.855278 | 2.346389 | Paris 4th |
 | Denfert-Rochereau | None | 4, 6 | B | None | None | None | 2543959 | 48.833901 | 2.332728 | Paris 14th |
 | Étienne Marcel | None | 4 | None | None | None | None | 1705639 | 48.864167 | 2.350556 | Paris 1st |
-| Gare de l'Est | None | 4, 5, 7 | None | None | P | TGV, TER, OUIGO, Nightjet | 15538471 | 48.876111 | 2.358333 | Paris 10th |
-| Gare du Nord | None | 4, 5 | B, D, E | None | H, K | TGV, TER, Thalys, Eurostar | 34503097 | 48.880556 | 2.355 | Paris 10th |
+| Gare de l'Est | None | 4, 5, 7 | None | None | P | TGV, TER, OUIGO | 15538471 | 48.876111 | 2.358333 | Paris 10th |
+| Gare du Nord | None | 4, 5 | B, D, E | None | H, K | TGV, TER, Eurostar | 34503097 | 48.880556 | 2.355 | Paris 10th |
 | Les Halles | None | 4 | A, B, D | None | None | None | 10623876 | 48.8625 | 2.34611 | Paris 1st |
 | Mairie de Montrouge | None | 4 | None | None | None | None | 4316647 | 48.81843 | 2.31953 | Montrouge |
 | Marcadet--Poissonniers | None | 4, 12 | None | None | None | None | 3982005 | 48.890278 | 2.35 | Paris 18th |
@@ -133,7 +135,7 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Vavin | None | 4 | None | None | None | None | 1322588 | 48.842233 | 2.32895 | Paris 6th, Paris 14th |
 | Bobigny--Pablo Picasso | Préfecture--Hôtel du Département | 5 | None | T1 | None | None | 6561327 | 48.906538 | 2.449994 | Bobigny |
 | Bobigny--Pantin--Raymond Queneau | None | 5 | None | None | None | None | 2335465 | 48.895 | 2.425 | Bobigny |
-| Bréguet--Sabin | None | 5 | None | None | None | None | 1490160 | 8.856 | 2.37 | Paris 11th |
+| Bréguet--Sabin | None | 5 | None | None | None | None | 1490160 | 48.856141 | 2.370209 | Paris 11th |
 | Campo Formio | None | 5 | None | None | None | None | 1016150 | 48.835 | 2.358 | Paris 13th |
 | Église de Pantin | None | 5 | None | None | None | None | 2832467 | 48.894 | 2.413 | Pantin |
 | Gare d'Austerlitz | None | 5, 10 | C | None | None | TGV, TER, Intercités | 6318543 | 48.842626 | 2.364971 | Paris 13th |
@@ -182,9 +184,9 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Le Kremlin--Bicêtre | None | 7 | None | None | None | None | 2925325 | 48.810388 | 2.361849 | Le Kremlin-Bicêtre |
 | Le Peletier | None | 7 | None | None | None | None | 1677832 | 48.87472 | 2.33955 | Paris 9th |
 | Les Gobelins | None | 7 | None | None | None | None | 2365942 | 48.8364 | 2.35225 | Paris 5th, Paris 13th |
-| Louis Blanc | None | 7 | None | None | None | None | 1548029 | 48.881137 | 2.364839 | Paris 10th |
+| Louis Blanc | None | 7, 7bis | None | None | None | None | 1548029 | 48.881137 | 2.364839 | Paris 10th |
 | Mairie d'Ivry | None | 7 | None | None | None | None | 2042071 | 48.81112 | 2.38339 | Ivry-sur-Seine |
-| Maison Blanche | None | 7 | None | None | None | None | 1203631 | 48.822155 | 2.358531 | Paris 13th |
+| Maison Blanche | None | 7, 14 | None | None | None | None | 1203631 | 48.822155 | 2.358531 | Paris 13th |
 | Pierre et Marie Curie | None | 7 | None | None | None | None | 1100552 | 48.81592 | 2.37789 | Ivry-sur-Seine |
 | Place Monge | Jardin des Plantes--Arènes de Lutèce | 7 | None | None | None | None | 1837996 | 48.84359 | 2.352279 | Paris 5th |
 | Poissonnière | None | 7 | None | None | None | None | 2306725 | 48.87708 | 2.34845 | Paris 9th, Paris 10th |
@@ -198,8 +200,8 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Riquet | None | 7 | None | None | None | None | 1588438 | 48.88788 | 2.373578 | Paris 19th |
 | Sully--Morland | None | 7 | None | None | None | None | 1124169 | 48.851425 | 2.361894 | Paris 4th |
 | Tolbiac | None | 7 | None | None | None | None | 2287918 | 48.826665 | 2.357678 | Paris 13th |
-| Villejuif--Léo Lagrange | None | 7 | None | T7 | None | None | 1952627 | 48.803768 | 2.363927 | Villejuif |
-| Villejuif--Louis Aragon | None | 7 | None | None | None | None | 5218070 | 48.787175 | 2.367564 | Villejuif |
+| Villejuif--Léo Lagrange | None | 7 | None | None | None | None | 1952627 | 48.803768 | 2.363927 | Villejuif |
+| Villejuif--Louis Aragon | None | 7 | None | T7 | None | None | 5218070 | 48.787175 | 2.367564 | Villejuif |
 | Villejuif--Paul Vaillant-Couturier | Hôpital Paul Brousse | 7 | None | None | None | None | 1764879 | 48.795991 | 2.368248 | Villejuif |
 | Bolivar | None | 7bis | None | None | None | None | 367598 | 48.880502 | 2.374922 | Paris 19th |
 | Botzaris | None | 7bis | None | None | None | None | 669323 | 48.879552 | 2.38804 | Paris 19th |
@@ -232,10 +234,10 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Maisons-Alfort--Stade | None | 8 | None | None | None | None | 1702479 | 48.808681 | 2.436073 | Maisons-Alfort |
 | Michel Bizot | None | 8 | None | None | None | None | 1403416 | 48.837485 | 2.401234 | Paris 12th |
 | Montgallet | None | 8 | None | None | None | None | 1108395 | 48.844276 | 2.389974 | Paris 12th |
-| Pointe du Lac | Créteil | 8 | None | None | None | None | 2114438 | 48.76889 | 2.46472 | Créteil |
+| Pointe du Lac | Créteil | 8 | None | None | None | Câble C1 | 2114438 | 48.76889 | 2.46472 | Créteil |
 | Porte de Charenton | None | 8 | None | T3a | None | None | 1529778 | 48.83278 | 2.4004 | Paris 12th |
 | Porte Dorée | None | 8 | None | T3a | None | None | 1918182 | 48.835481 | 2.4061 | Paris 12th |
-| Richelieu--Drouot | None | 8 | None | None | None | None | 2994510 | 48.871987 | 2.338741 | Paris 2nd, Paris 9th |
+| Richelieu--Drouot | None | 8, 9 | None | None | None | None | 2994510 | 48.871987 | 2.338741 | Paris 2nd, Paris 9th |
 | Saint-Sébastien--Froissart | None | 8 | None | None | None | None | 1151192 | 48.86048 | 2.367358 | Paris 3rd, Paris 11th |
 | Alma--Marceau | None | 9 | None | None | None | None | 2564842 | 48.864904 | 2.300234 | Paris 8th, Paris 16th |
 | Billancourt | None | 9 | None | None | None | None | 1967532 | 48.83209 | 2.238177 | Boulogne-Billancourt |
@@ -340,8 +342,15 @@ Here is the dataset as an interactive table. Each column has its dtype and a pro
 | Saint-Denis--Université | None | 13 | None | T5 | None | None | 3569990 | 48.94583 | 2.36361 | Saint-Denis |
 | Saint-François-Xavier | None | 13 | None | None | None | None | 1213378 | 48.851951 | 2.314475 | Paris 7th |
 | Varenne | None | 13 | None | None | None | None | 782697 | 48.856238 | 2.314921 | Paris 7th |
+| Aéroport d'Orly | None | 14 | None | T7 | None | Orlyval | None | 48.728083 | 2.362591 | Paray-Vieille-Poste |
 | Bibliothèque François Mitterrand | None | 14 | C | T3a | None | None | 11104474 | 48.829822 | 2.376781 | Paris 13th |
+| Chevilly-Larue | Marché International | 14 | None | T7 | None | None | None | 48.75955 | 2.366485 | Chevilly-Larue |
 | Cour Saint-Émilion | None | 14 | None | None | None | None | 2985122 | 48.834 | 2.386 | Paris 12th |
+| Hôpital Bicêtre | None | 14 | None | None | None | None | None | 48.80981 | 2.34975 | Le Kremlin-Bicêtre |
+| L'Haÿ-les-Roses | None | 14 | None | None | None | None | None | 48.775314 | 2.354365 | L'Haÿ-les-Roses |
 | Olympiades | None | 14 | None | None | None | None | 5214595 | 48.827222 | 2.368333 | Paris 13th |
 | Pont Cardinet | None | 14 | None | None | L | None | 4168538 | 48.889481 | 2.315206 | Paris 17th |
+| Saint-Denis--Pleyel | None | 14 | D | None | None | None | None | 48.917469 | 2.346545 | Saint-Denis |
 | Saint-Ouen | None | 14 | C | None | None | None | 3420852 | 48.904497 | 2.321806 | Clichy, Saint-Ouen-sur-Seine |
+| Thiais--Orly | Pont de Rungis | 14 | C | None | None | None | None | 48.746979 | 2.37284 | Thiais |
+| Villejuif--Gustave Roussy | None | 14 | None | None | None | None | None | 48.793055 | 2.349365 | Villejuif |
