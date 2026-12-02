@@ -51,6 +51,112 @@ Now that we've moved away from the default palette and specified colors, we can 
 
 When choosing palette colors, consider the nature of your data. For sequential data (low to high), use a single-hue gradient or a well-known sequential palette. For diverging data (values above and below a midpoint), use a diverging palette with a neutral middle color. Avoid using red-green combinations, which are difficult for colorblind readers (blue-orange or purple-green are safer alternatives).
 
+### Named Palettes
+
+Instead of a list of colors, `palette=` can take the name of a palette from ColorBrewer or the viridis family.
+
+``` python
+GT(simple_df).data_color(palette="YlGnBu")
+```
+
+| integer | float | category |
+|---------|-------|----------|
+| 1       | 2.3   | one      |
+| 2       | 1.3   | two      |
+| 3       | 5.1   | three    |
+| 4       | None  | one      |
+| 5       | 4.4   | three    |
+
+There are 40 named palettes, shown below. Sequential palettes suit values from low to high, diverging ones suit values on either side of a midpoint, and qualitative ones suit categories with no order. The viridis palettes are sequential too, made to change evenly in lightness. An eye () marks the palettes that work for colorblind readers. Hover over a color to see its hexadecimal code.
+
+Sequential
+
+`"Blues"`
+
+`"BuGn"`
+
+`"BuPu"`
+
+`"GnBu"`
+
+`"Greens"`
+
+`"Greys"`
+
+`"Oranges"`
+
+`"OrRd"`
+
+`"PuBu"`
+
+`"PuBuGn"`
+
+`"PuRd"`
+
+`"Purples"`
+
+`"RdPu"`
+
+`"Reds"`
+
+`"YlGn"`
+
+`"YlGnBu"`
+
+`"YlOrBr"`
+
+`"YlOrRd"`
+
+Diverging
+
+`"BrBG"`
+
+`"PiYG"`
+
+`"PRGn"`
+
+`"PuOr"`
+
+`"RdBu"`
+
+`"RdYlBu"`
+
+`"RdGy"`
+
+`"RdYlGn"`
+
+`"Spectral"`
+
+Qualitative
+
+`"Dark2"`
+
+`"Paired"`
+
+`"Set1"`
+
+`"Set2"`
+
+`"Set3"`
+
+`"Accent"`
+
+`"Pastel1"`
+
+`"Pastel2"`
+
+Viridis
+
+`"viridis"`
+
+`"inferno"`
+
+`"plasma"`
+
+`"magma"`
+
+`"cividis"`
+
 ## Coloring Missing Values with `na_color=`
 
 There is a lone `"None"` value in the `float` column, and it has a gray background. Throughout the **Great Tables** package, missing values are treated in different ways and, in this case, it's given a default color value. We can change that with the `na_color=` argument. Let's try it now:

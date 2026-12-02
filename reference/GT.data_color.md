@@ -4,7 +4,7 @@ Perform data cell colorization.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L62-L564)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L62-L567)
 
 ``` python
 GT.data_color(
@@ -147,7 +147,7 @@ All palettes from the ColorBrewer package can be accessed by providing the palet
 | 34  | `"YlOrBr"`   | 9      | Sequential  | Yes                 |
 | 35  | `"YlOrRd"`   | 9      | Sequential  | Yes                 |
 
-We can also use the *viridis* and associated color palettes by providing to `palette=` any of the following string values: `"viridis"`, `"plasma"`, `"inferno"`, `"magma"`, or `"cividis"`.
+We can also use the *viridis* and associated color palettes by providing to `palette=` any of the following string values: `"viridis"`, `"plasma"`, `"inferno"`, `"magma"`, or `"cividis"`. The colors of every palette are shown in the [*Named Palettes*](../user-guide/colorizing-with-data.md#named-palettes) section of the **User Guide**.
 
 ## Custom Color-Mapping Functions
 
