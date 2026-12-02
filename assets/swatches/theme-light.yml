@@ -1,0 +1,12 @@
+# The built-in light colors of a table's theme tokens (`LIGHT` in great_tables/_theme.py).
+# tests/test_docs_swatches.py checks these against the source.
+- name: background
+  hex: "#FFFFFF"
+- name: foreground
+  hex: "#333333"
+- name: border
+  hex: "#D3D3D3"
+- name: border_strong
+  hex: "#A8A8A8"
+- name: stripe
+  hex: "#F4F4F4"

@@ -1,0 +1,15 @@
+# The colors of `GT.opt_stylize(color=)`, each by its main shade: the stub's fill and the lines
+# between the table's parts in `style=1` (`location_hlines_color` in great_tables/_options.py).
+# tests/test_docs_swatches.py checks these against the source.
+- name: blue
+  hex: "#0076BA"
+- name: cyan
+  hex: "#01837B"
+- name: pink
+  hex: "#CB2A7B"
+- name: green
+  hex: "#038901"
+- name: red
+  hex: "#E4220C"
+- name: gray
+  hex: "#5F5F5F"

@@ -77,7 +77,21 @@ gt_ex.opt_stylize(style=2, color="red")
 | row_5                                  | 5,550.00 | None    | \$1,325.81  |
 | This is only a portion of the dataset. |          |         |             |
 
-Notice that the first table (blue) emphasizes the row labels with a solid background color. The second table (red) emphasizes the column labels, and uses solid lines to separate the body cell values. There are six colors to choose from: `"blue"` (the default), `"cyan"`, `"pink"`, `"green"`, `"red"`, and `"gray"`.
+Notice that the first table (blue) emphasizes the row labels with a solid background color. The second table (red) emphasizes the column labels, and uses solid lines to separate the body cell values. There are six colors to choose from: `"blue"` (the default), `"cyan"`, `"pink"`, `"green"`, `"red"`, and `"gray"`. Each is a family of shades, with darker and lighter ones for different parts of the table. Here is the main shade of each.
+
+Colors of opt_stylize()
+
+blue \#0076BA
+
+cyan \#01837B
+
+pink \#CB2A7B
+
+green \#038901
+
+red \#E4220C
+
+gray \#5F5F5F
 
 There are six styles available, each emphasizing different table parts. The `style=` values are numbered from `1` to `6`:
 
@@ -461,6 +475,32 @@ A [Theme](../reference/Theme.md#great_tables.Theme) holds values for a few token
 | `font_size` | `--gt-font-size` | The base font size, as a CSS length or a number of pixels. |
 
 Any other argument is the name of a [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) option, checked the same way. An unknown name raises an error.
+
+The five color tokens have these built-in values, which a theme's colors replace. A table uses the dark ones on a dark page (see [Colors for Dark Mode](#colors-for-dark-mode)).
+
+Built-in light colors
+
+background \#FFFFFF
+
+foreground \#333333
+
+border \#D3D3D3
+
+border_strong \#A8A8A8
+
+stripe \#F4F4F4
+
+Built-in dark colors
+
+background \#1E1E1E
+
+foreground \#E0E0E0
+
+border \#4A4A4A
+
+border_strong \#6E6E6E
+
+stripe \#2A2A2A
 
 A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table picks the light or the dark one for that background, as it does for `table_background_color=` in [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options).
 
