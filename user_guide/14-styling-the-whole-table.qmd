@@ -4,6 +4,7 @@ description-meta: How to use tab_style() with location specifiers to style the h
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling]
 ---
 
 In [Styling the Table Body](./13-styling-the-table-body.qmd), we discussed styling table data with
