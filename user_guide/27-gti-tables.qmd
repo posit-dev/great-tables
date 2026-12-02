@@ -4,6 +4,7 @@ description-meta: Make a GTI table when readers need more than opt_interactive()
 jupyter: python3
 html-table-processing: none
 guide-section: Interactive Tables
+tags: [Interactive]
 ---
 
 When readers need more than `~~GT.opt_interactive()` gives them (see
