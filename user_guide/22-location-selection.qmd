@@ -243,3 +243,6 @@ location specifiers with column selectors, row filters, and Polars expressions, 
 to exactly the right cells. For more details on styling itself, see
 [Styling the Table Body](./13-styling-the-table-body.qmd) and
 [Styling the Whole Table](./14-styling-the-whole-table.qmd).
+
+The next page, [Exporting and Saving Tables](./23-exporting-and-saving.qmd), covers getting a
+finished table out of Python: as HTML, as LaTeX, and as an image or a document.
