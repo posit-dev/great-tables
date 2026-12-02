@@ -16,7 +16,7 @@ get_ipython().run_cell(open("table.py").read()).raise_error()
 
 ## About the data
 
-The `metro` dataset has the 314 stations of the Paris Métro, with where each one is, the Métro
+The `metro` dataset has the 321 stations of the Paris Métro, with where each one is, the Métro
 lines that stop there, its connections to the region's other railways, and the passengers who
 entered it in 2021. The five busiest are at mainline railway stations, led by the Gare du Nord
 with 34.5 million. Châtelet meets the most lines of the ten, five of the Métro and three of the RER.

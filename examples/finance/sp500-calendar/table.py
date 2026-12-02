@@ -4,10 +4,10 @@ from great_tables import GT, data, loc, style
 
 MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-# The index's close on the last trading day of each month, from the end of 2005
+# The index's close on the last trading day of each month, from the end of 2015
 month_ends = (
     data.pl.sp500.with_columns(pl.col("date").str.to_date())
-    .filter(pl.col("date") >= pl.date(2005, 12, 1))
+    .filter(pl.col("date") >= pl.date(2015, 12, 1))
     .sort("date")
     .group_by_dynamic("date", every="1mo")
     .agg(pl.col("close").last())
@@ -18,7 +18,7 @@ monthly = month_ends.with_columns(
     year=pl.col("date").dt.year(),
     month=pl.col("date").dt.strftime("%b"),
     change=pl.col("close").pct_change(),
-).filter(pl.col("year") >= 2006)
+).filter(pl.col("year") >= 2016)
 
 # Each year's change, from the close of the year before
 yearly = (
@@ -37,15 +37,15 @@ calendar_table = (
     GT(calendar, rowname_col="year")
     .tab_header(
         title="Ten Years of the S&P 500, Month by Month",
-        subtitle="The change in the index in each month and each year from 2006 to 2015",
+        subtitle="The change in the index in each month and each year from 2016 to 2025",
     )
     .tab_spanner(label="Month", columns=MONTHS)
     .cols_label(all_year="Year")
     .fmt_percent(decimals=1, force_sign=True)
     # Losses in red and gains in blue, on domains that center no change; the year has its own,
     # since a year's change can be far larger than a month's
-    .data_color(columns=MONTHS, palette="RdBu", domain=[-0.17, 0.17])
-    .data_color(columns="all_year", palette="RdBu", domain=[-0.4, 0.4])
+    .data_color(columns=MONTHS, palette="RdBu", domain=[-0.13, 0.13])
+    .data_color(columns="all_year", palette="RdBu", domain=[-0.3, 0.3])
     # A rule between the months and the year
     .tab_style(
         style=style.borders(sides="left", color="#888888", weight="3px"),

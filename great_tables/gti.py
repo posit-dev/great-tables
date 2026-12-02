@@ -915,12 +915,12 @@ class GTI(GT):
         import pandas as pd
         from great_tables.data import sp500
 
-        sp500_2015 = sp500[sp500["date"] >= "2015-01-01"].assign(
+        sp500_2025 = sp500[sp500["date"] >= "2025-01-01"].assign(
             date=lambda df: pd.to_datetime(df["date"])
         )
 
         (
-            GTI(sp500_2015[["date", "open", "close"]])
+            GTI(sp500_2025[["date", "open", "close"]])
             .fmt_date(columns="date", date_style="month_day_year")
             .fmt_currency(columns=["open", "close"])
             .i_cols_filter(columns="date")
@@ -1417,12 +1417,12 @@ class GTI(GT):
         import pandas as pd
         from great_tables.data import sp500
 
-        sp500_2015 = sp500[sp500["date"] >= "2015-01-01"].assign(
+        sp500_2025 = sp500[sp500["date"] >= "2025-01-01"].assign(
             date=lambda df: pd.to_datetime(df["date"])
         )
 
         (
-            GTI(sp500_2015[["date", "open", "close", "volume"]])
+            GTI(sp500_2025[["date", "open", "close", "volume"]])
             .fmt_date(columns="date", date_style="month_day_year")
             .fmt_currency(columns=["open", "close"])
             .fmt_number(columns="volume", compact=True)

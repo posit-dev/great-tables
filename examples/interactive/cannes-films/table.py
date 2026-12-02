@@ -16,7 +16,7 @@ films_table = (
     GTI(films)
     .tab_header(
         title="Every Film in Competition at Cannes",
-        subtitle="The 1,851 films from 1946 to 2024, to search, filter and sort",
+        subtitle="The 1,895 films from 1946 to 2026, to search, filter and sort",
     )
     .cols_label(
         year="Year",
