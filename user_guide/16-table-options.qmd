@@ -4,6 +4,7 @@ description-meta: Use tab_options() to set the colors, fonts, borders, and spaci
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling]
 # The font stacks table wraps its text instead, to show the samples at full size
 scale-to-fit:
   - ".gt_table:not(gt-table .gt_table):not(#font-stacks .gt_table)"
@@ -99,7 +100,7 @@ Here are the parts supported in `~~GT.tab_options()`:
 
 * `container`, `table`
 * `heading`, `column_labels`, `row_group`
-* `stub`, `stub_row`, `table_body`, `data_row`
+* `stub`{.gd-no-link}, `stub_row`, `table_body`, `data_row`
 * `summary_row`, `grand_summary_row`
 * `footnotes`, `source_notes`
 * `row_striping`
