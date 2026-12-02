@@ -125,6 +125,10 @@ class GTIState:
     An interactive table's state in a Streamlit app, as [`st_gti()`](`great_tables.streamlit.st_gti`)
     gives it.
 
+    The state is a frozen dataclass, made by `st_gti()` rather than by the app. Its `query`,
+    `search` and `sort` properties give those parts of its `view` directly. To change the table's
+    state from the app, use [`update_gti()`](`great_tables.streamlit.update_gti`).
+
     Attributes
     ----------
     view
@@ -138,6 +142,27 @@ class GTIState:
         browser has found them (when the app is run again).
     selection
         The data rows selected, in data order.
+
+    Examples
+    --------
+    The state's rows and selection are positions in the data, so they pick the rows of the
+    DataFrame the table was made from. Here the app shows the rows the reader's search keeps, and
+    the selected ones, as Streamlit DataFrames.
+
+    ```python
+    import streamlit as st
+    from great_tables import GTI, exibble
+    from great_tables.streamlit import st_gti
+
+    state = st_gti(GTI(exibble).i_search().i_selection("multiple"), key="table")
+
+    if state.search:
+        st.write(f"Rows with {state.search!r}:")
+        st.dataframe(exibble.iloc[state.rows or []])
+    if state.selection:
+        st.write("Selected rows:")
+        st.dataframe(exibble.iloc[state.selection])
+    ```
     """
 
     view: dict[str, Any]
@@ -451,6 +476,11 @@ def update_gti(
         The data rows to select (numbered by position in the data, from 0), and only those; `[]`
         for none. The table must let readers select rows (with
         [`i_selection()`](`great_tables.GTI.i_selection`)).
+
+    Returns
+    -------
+    None
+        The change is kept for the table's next `st_gti()`, and nothing is returned.
 
     Examples
     --------
