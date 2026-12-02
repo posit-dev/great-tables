@@ -165,7 +165,7 @@ def tab_spanner(
     ```
 
     We can also use Markdown formatting for the spanner label. In this example, we'll use
-    `gt.md("*Performance*")` to make the label italicized.
+    `md("*Performance*")` to make the label italicized.
 
     ```{python}
     (
@@ -374,12 +374,13 @@ def tab_spanner_delim(
 
     Examples
     --------
-    Let's create a table table that includes the column names province.NL_ZH.pop, province.NL_ZH.gdp,
-    province.NL_NH.pop, and province.NL_NH.gdp, we can see that we have a naming system that has
-    a well-defined structure. We start with the more general to the left ("province") and move to
-    the more specific on the right ("pop"). If the columns are in the table in this exact order,
-    then things are in an ideal state as the eventual spanner labels will form from this neighboring.
-    When using tab_spanner_delim() here with delim set as "." we get the following table:
+    Let's create a table that includes the column names `province.NL_ZH.pop`, `province.NL_ZH.gdp`,
+    `province.NL_NH.pop`, and `province.NL_NH.gdp`. We can see that we have a naming system that has
+    a well-defined structure. We start with the more general to the left (`"province"`) and move to
+    the more specific on the right (`"pop"`). If the columns are in the table in this exact order,
+    then things are in an ideal state as the eventual spanner labels will form from this
+    neighboring. When using `tab_spanner_delim()` here with `delim="."` (the default) we get the
+    following table:
 
     ```{python}
     import polars as pl
@@ -393,20 +394,28 @@ def tab_spanner_delim(
         "province.NL_NH.gdp": [10, 11, 12],
     }
 
-    gt = GT(pl.DataFrame(data))
-    gt.tab_spanner_delim()
+    gt_tbl = GT(pl.DataFrame(data))
+    gt_tbl.tab_spanner_delim()
     ```
+
+    With `limit=1`, each column name is split only once. Splitting starts from the last delimiter
+    (the default `split="last"`), so the column labels are `"pop"` and `"gdp"` and a single level of
+    spanners keeps the rest of the name (e.g., `"province.NL_ZH"`).
 
     ```{python}
-    gt.tab_spanner_delim(limit=1)
+    gt_tbl.tab_spanner_delim(limit=1)
     ```
+
+    With `reverse=True`, the order of the fragments is reversed, so that the first fragment
+    (`"province"`) becomes the column label of every column, and `"pop"` and `"gdp"` are the
+    top-level spanners.
 
     ```{python}
-    # the name "province" repeats in the styled table,
-    # because the first spanner is column names
-    gt.tab_spanner_delim(reverse=True)
+    gt_tbl.tab_spanner_delim(reverse=True)
     ```
 
+    Here's another example, with the `population_*` columns of the `towny` dataset split at the
+    underscore.
 
     ```{python}
     from great_tables.data import towny
@@ -502,21 +511,21 @@ def tab_spanner_label_with(
         ["name", "population_2016", "population_2021", "density_2016", "density_2021"]
     ].head(5)
 
-    gt = GT(towny_mini, rowname_col="name").tab_spanner_delim(delim="_")
-    gt
+    gt_tbl = GT(towny_mini, rowname_col="name").tab_spanner_delim(delim="_")
+    gt_tbl
     ```
 
     We can pass `str.title` to the `fn` parameter to capitalize the spanner labels.
 
     ```{python}
-    gt.tab_spanner_label_with(fn=str.title)
+    gt_tbl.tab_spanner_label_with(fn=str.title)
     ```
 
     The function can return a string that uses units notation. Here, only the spanner with the ID
     `"density"` is relabeled, with the units of population density added to its label.
 
     ```{python}
-    gt.tab_spanner_label_with(
+    gt_tbl.tab_spanner_label_with(
         fn=lambda x: x.title() + " ({{ppl / km^2}})",
         spanners="density",
     )
