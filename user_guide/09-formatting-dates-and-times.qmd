@@ -11,6 +11,11 @@ lives, and a reader should never have to guess. **Great Tables** has formatters 
 date-times and durations, each with a set of styles and support for the conventions of many
 locales.
 
+```{=html}
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="thinking" arms="point rest" cells="03-04|18:00|12-25|02-29/08:00|07-04|01-15|13:00/10-31|05-01|23:00|06-21" cell-trick="dates" intro='[["say", "Is 03-04 in March or April?"], ["mood", "grin"], ["cellTrick", 0, 0]]'></gt-tabblen>
+```
+
 This page follows [Formatting Values](./08-formatting-values.qmd), which covers numbers.
 
 ## Formatting Dates
