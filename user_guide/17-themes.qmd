@@ -1,5 +1,6 @@
 ---
 title: Themes
+description-meta: Give a whole table its look in one call, with the premade opt_stylize() themes or a reusable Theme of your own, including dark mode colors and brand.yml.
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
