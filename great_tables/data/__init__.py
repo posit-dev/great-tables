@@ -491,15 +491,15 @@ GTI(data.pl.gtcars, preset="explorer").i_responsive("scroll")
 
 sp500 = _read_csv(_sp500_fname, dtype=_sp500_dtype)  # type: ignore
 sp500.__doc__ = """
-Daily S&P 500 Index data from 1950 to 2015.
+Daily S&P 500 Index data from 1950 to 2025.
 
 This dataset provides daily price indicators for the S&P 500 index from the beginning of 1950 to the
-end of 2015. The index includes 500 leading companies and captures about 80 percent coverage of
+end of 2025. The index includes 500 leading companies and captures about 80 percent coverage of
 available market capitalization.
 
 Details
 -------
-This is a dataset with 16,607 rows and 7 columns.
+This is a dataset with 19,121 rows and 7 columns.
 
 - `date`: The date expressed as `Date` values.
 - `open`, `high`, `low`, `close`: The day's opening, high, low, and closing prices in USD. The
@@ -791,7 +791,7 @@ necessary).
 
 Details
 -------
-This is a dataset with 1,851 rows and 8 columns.
+This is a dataset with 1,895 rows and 8 columns.
 
 - `year`: The year of the festival in which the film was in competition.
 - `title`, `original_title`: The `title` field provides the film title used for English-speaking
@@ -825,7 +825,7 @@ metro = _read_csv(_metro_fname, dtype=_metro_dtype)  # type: ignore
 metro.__doc__ = """
 The stations of the Paris Metro.
 
-A dataset with information on all 314 Paris Metro stations as of June 2024. Each record represents a
+A dataset with information on all 321 Paris Metro stations as of December 2026. Each record represents a
 station, describing which Metro lines are serviced by the station, which other connections are
 available, and annual passenger volumes. Basic location information is provided for each station in
 terms where they reside on a municipal level, and, through latitude/longitude coordinates.
@@ -844,7 +844,7 @@ l'Est, etc.), and many bus lines.
 
 Details
 -------
-This is a dataset with 314 rows and 11 columns.
+This is a dataset with 321 rows and 11 columns.
 
 - `name`: The name of the station.
 - `caption`: In some cases, a station will have a caption that might describe a nearby place of
@@ -853,19 +853,21 @@ interest. This is missing if there isn't a caption for the station name.
 series of line names.
 - `connect_rer`: Station connections with the RER. The RER system has five lines (A, B, C, D, and E)
 with 257 stations and several interchanges with the Metro.
-- `connect_tramway`: Connections with tramway lines. This system has twelve lines in operation (T1,
-T2, T3a, T3b, T4, T5, T6, T7, T8, T9, T11, and T13) with 235 stations.
-- `connect_transilien`: Connections with Transilien lines. This system has eight lines in operation
-(H, J, K, L, N, P, R, and U).
+- `connect_tramway`: Connections with tramway lines. This system has fifteen lines in operation (T1,
+T2, T3a, T3b, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, and T14) with 275 stations.
+- `connect_transilien`: Connections with Transilien lines. This system has nine lines in operation
+(H, J, K, L, N, P, R, U, and V).
 - `connect_other`: Other connections with transportation infrastructure such as regional, intercity,
-night, and high-speed trains (typically at railway stations).
+night, and high-speed trains (typically at railway stations), a funicular, a cable car, and an
+airport shuttle.
 - `latitude`, `longitude`: The location of the station, given as latitude and longitude values in
 decimal degrees.
 - `location`: The arrondissement of Paris or municipality in which the station resides. For some
 stations located at borders, the grouping of locations will be presented as a comma-separated
 series.
-- `passengers`: The total number of Metro station entries during 2021. Some of the newest stations
-in the Metro system do not have this data, thus they show as missing values.
+- `passengers`: The total number of Metro station entries during 2021, the last year that the RATP
+published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12, and
+14) don't have this data, thus they show as missing values.
 
 Preview
 -------
