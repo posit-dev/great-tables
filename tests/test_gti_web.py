@@ -204,5 +204,5 @@ def test_demo_app(tmp_path, monkeypatch):
 
 def test_demo_app_is_the_docs():
     # (The code shown is the app that's run)
-    (code,) = docs_code("28-gti-in-python-and-apps.qmd", "Using the table in a page an app makes")
+    (code,) = docs_code("28-gti-in-python-and-apps.qmd", "Using the Table in a Page an App Makes")
     assert code == DEMO.read_text(encoding="utf-8")
