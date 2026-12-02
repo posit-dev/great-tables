@@ -22,7 +22,7 @@
 //   intro    steps for play(), as JSON, to do when he's first seen ('[["wave", 2], ["say", "Hi!"]]')
 //   cell-trick  what a double click on a cell does: ripple (the default), shuffle, flip, slots,
 //            heatmap, zen, scroll, frame, spanner, merge, footnote, totals, remove, format,
-//            formats, dates, substitute, style, paint, colorize, options, stylize, nanoplot,
+//            formats, dates, mode, substitute, style, paint, colorize, options, stylize, nanoplot,
 //            columns, rows, locations, extend, read, sort, export, select or define (see
 //            cellTrick())
 //
@@ -83,6 +83,8 @@
 //                                 formats  each cell spins through formats and stops at one
 //                                 dates    the dates and times flip over to English forms, then
 //                                          to German ones
+//                                 mode     the cells, then the header and footer, switch to the
+//                                          other mode (light or dark), and back
 //                                 substitute  missing, zero, tiny and huge values flip over to
 //                                          substitutes
 //                                 style    the cell's row, the cell and its column get styles
@@ -186,7 +188,7 @@
   const RING = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [2, 3], [2, 2], [2, 1], [2, 0], [1, 0]];
   const CELL_TRICKS = [
     "ripple", "shuffle", "flip", "slots", "heatmap", "zen", "scroll", "frame", "spanner", "merge", "footnote",
-    "totals", "remove", "format", "formats", "dates", "substitute", "style", "paint", "colorize", "options", "stylize",
+    "totals", "remove", "format", "formats", "dates", "mode", "substitute", "style", "paint", "colorize", "options", "stylize",
     "nanoplot", "columns", "rows", "locations", "extend", "read", "sort", "export", "select", "define",
   ];
 
@@ -221,6 +223,9 @@
     ["08:00", "8 AM", "08:00"], ["07-04", "Jul 4", "4. Juli"], ["01-15", "Jan 15", "15. Jan."], ["13:00", "1 PM", "13:00"],
     ["10-31", "Oct 31", "31. Okt."], ["05-01", "May 1", "1. Mai"], ["23:00", "11 PM", "23:00"], ["06-21", "Jun 21", "21. Juni"],
   ];
+
+  // The background and text colors of a dark table and of a light one, for the mode cell trick
+  const MODES = { dark: ["#1f2228", "#ececf1"], light: ["#ffffff", "#2b2b33"] };
 
   // Light colors of ColorBrewer's Paired scheme (as on the Styling the Whole Table page), a little
   // see-through, for the paint cell trick
@@ -1531,6 +1536,40 @@
         await sleep(1600);
         await this._flipTo(texts, row, col, 50);
         await sleep(still() ? 0 : 300);
+      } else if (trick === "mode") {
+        // (As an "auto" table follows its page: his cells, from the cell out, and then his header
+        // and footer switch to the other mode (dark on a light page, light on a dark one), and
+        // then switch back)
+        const dark = this.getAttribute("theme") !== "dark";
+        const [paper, ink] = dark ? MODES.dark : MODES.light;
+        const cells = this._cells.flat();
+        const colors = cells.map((cell) => cell.text.style.fill);
+        this.mood(dark ? "sleepy" : "surprised");
+        await Promise.all(
+          cells.map(async (cell, i) => {
+            await sleep(still() ? 0 : away(...at(i)) * 80);
+            cell.fill.setAttribute("fill", paper);
+            cell.text.style.fill = ink;
+          }),
+        );
+        this._headFill.setAttribute("fill", paper);
+        this._fillFeet(paper);
+        await this.mood(dark ? "wink" : "grin");
+        this._quip(dark ? "Lights out!" : "Lights on!", 1400);
+        await sleep(1600);
+        this.mood("happy");
+        await Promise.all(
+          cells.map(async (cell, i) => {
+            await sleep(still() ? 0 : away(...at(i)) * 50);
+            cell.fill.setAttribute("fill", fills[(i / 4) | 0][i % 4]);
+            cell.text.style.fill = colors[i];
+          }),
+        );
+        this._headFill.setAttribute("fill", "transparent");
+        this._fillFeet("");
+        this._quip("I follow the page!", 1400);
+        await this.mood("grin");
+        await sleep(still() ? 900 : 1200);
       } else if (trick === "substitute") {
         // (The values that look awkward light up and shake, then flip over to what the sub_*()
         // methods put in their place, and back)
