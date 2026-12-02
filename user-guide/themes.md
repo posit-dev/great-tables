@@ -462,7 +462,7 @@ A [Theme](../reference/Theme.md#great_tables.Theme) holds values for a few token
 
 Any other argument is the name of a [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) option, checked the same way. An unknown name raises an error.
 
-A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table picks the light or the dark one for that background, as it does for `~~GT.tab_options(table_background_color=...)`.
+A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table picks the light or the dark one for that background, as it does for `table_background_color=` in [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options).
 
 ``` python
 compact = Theme(

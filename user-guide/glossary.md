@@ -102,7 +102,7 @@ Preset
 The settings a **GTI table** starts with, chosen with `GTI(preset=...)`: `"report"` (the default), for a table to be read, or `"explorer"`, for looking through data, with every column filtered, profiled, hideable and movable, compact monospaced rows, CSV export, and the **row numbers** and **status line** of [i_inspect()](../reference/GTI.i_inspect.md#great_tables.GTI.i_inspect). The `i_` methods change a preset as they would any table.
 
 Query  
-A **GTI table**'s **filters** written as text, such as `mfr in ("Ferrari") and hp >= 600`. The `{ }` button in the **control bar** opens the query for readers to edit, and `~~GTI.i_view(filter=...)` takes one to set the filters the table starts with.
+A **GTI table**'s **filters** written as text, such as `mfr in ("Ferrari") and hp >= 600`. The `{ }` button in the **control bar** opens the query for readers to edit, and the `filter=` argument of [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view) takes one to set the filters the table starts with.
 
 Responsive layout  
 How a **GTI table** fits a container narrower than itself, set with [i_responsive()](../reference/GTI.i_responsive.md#great_tables.GTI.i_responsive): `"scroll"` (the table scrolls sideways), `"stack"` (each row becomes a card, below `stack_below=` pixels), or `"collapse"` (columns are dropped by their priority from [i_cols_priority()](../reference/GTI.i_cols_priority.md#great_tables.GTI.i_cols_priority), and each row gets a button showing what was dropped). The default, `"auto"`, picks one from the table's columns.
