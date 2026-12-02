@@ -3,6 +3,7 @@ title: "The Stable Isotopes, Hydrogen to Oxygen"
 description: "Sixteen nuclei in isotope notation, grouped by element, with a quantity computed from the data."
 image: thumbnail.webp
 categories: [Physics, chemical notation, row groups, merging]
+tags: [Structure, Formatting]
 dataset: nuclides
 order: 2
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

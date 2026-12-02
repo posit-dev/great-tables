@@ -3,6 +3,7 @@ title: Introduction
 jupyter: python3
 html-table-processing: none
 guide-section: Getting Started
+tags: [Structure, Data]
 ---
 
 The **Great Tables** package is all about making it simple to produce nice-looking display tables.

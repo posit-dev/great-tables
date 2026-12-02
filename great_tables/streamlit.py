@@ -214,7 +214,8 @@ def st_gti(
         The table to show: a `GTI` table, or a `GT` table with `opt_interactive()`.
     key
         The table's key, unique in the app: the table keeps its view and selection by it (when
-        it's made again on each run, but rendered the same), and `update_gti()` changes it.
+        it's made again on each run, but rendered the same), and
+        [`update_gti()`](`great_tables.streamlit.update_gti`) changes it.
     on_change
         What a change the reader makes does: run the app again (`"rerun"`, the default); not, so
         that the table's state is only what the app made it (`"ignore"`); or call a function (with

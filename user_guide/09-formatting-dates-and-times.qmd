@@ -3,6 +3,7 @@ title: Formatting Dates and Times
 jupyter: python3
 html-table-processing: none
 guide-section: Formatting Data
+tags: [Formatting]
 ---
 
 Dates and times are some of the most ambiguous values a table can show. Is "03/04/2025" the 3rd of

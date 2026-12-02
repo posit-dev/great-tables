@@ -3,6 +3,7 @@ title: "How Long Pollutants Last in the Air"
 description: "Atmospheric lifetimes computed from rate constants, written as durations, with each compound's fastest sink in bold."
 image: thumbnail.webp
 categories: [Chemistry, durations, chemical notation, styling, row groups]
+tags: [Structure, Formatting, Styling]
 dataset: reactions
 order: 1
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

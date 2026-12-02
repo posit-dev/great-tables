@@ -629,6 +629,19 @@ class GT(
         self,
         context: str,
     ) -> str:
+        """
+        Render the table as an HTML fragment (the `<div>` holding its styles and `<table>`).
+
+        Parameters
+        ----------
+        context
+            The output its values are formatted for, usually `"html"`.
+
+        Returns
+        -------
+        str
+            The table's HTML. Use `as_raw_html()` for more control over it.
+        """
         # Note ideally, this function will forward to things like .as_raw_html(), using a
         # context dataclass to set the options on those functions. E.g. a LatexContext
         # would have the options for a .as_latex() method, etc..

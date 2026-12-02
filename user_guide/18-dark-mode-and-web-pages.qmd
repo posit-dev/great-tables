@@ -3,6 +3,7 @@ title: Dark Mode and Web Pages
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling, Colors]
 ---
 
 A table follows the light or dark look of the page it is shown in, with no code from you. This page

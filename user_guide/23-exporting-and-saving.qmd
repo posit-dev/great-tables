@@ -3,6 +3,7 @@ title: Exporting and Saving Tables
 jupyter: python3
 html-table-processing: none
 guide-section: Advanced Topics
+tags: [Export]
 ---
 
 Once you have built a table, you need to get it into its final destination. That might be a notebook
@@ -20,6 +21,34 @@ displayed interactively, saved as HTML, rendered as LaTeX, or captured as an ima
 don't need to maintain separate table-building code for different output formats. Your single chain
 of formatting, styling, and structural methods produces the canonical table, and the export step
 simply serializes it for the target medium.
+
+Each route out of a table is a method, and the image and document files are both written by
+`~~GT.gtsave()` (the file's extension picks the format, and with it the route):
+
+```{d2}
+#| layout: elk
+direction: right
+
+table: GT table
+
+show: "show()"
+html: "as_raw_html()\nwrite_raw_html()"
+latex: "as_latex()"
+chrome: "gtsave(), with headless Chrome"
+gridwell: "gtsave(), with gridwell"
+
+display: Notebook or browser
+html_out: HTML
+latex_out: LaTeX
+images: "PNG, PDF, JPEG, WebP"
+docs: "SVG, Word, Excel, PowerPoint, RTF, Typst"
+
+table -> show -> display
+table -> html -> html_out
+table -> latex -> latex_out
+table -> chrome -> images
+table -> gridwell -> docs
+```
 
 ## Displaying Tables
 

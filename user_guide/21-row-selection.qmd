@@ -3,6 +3,7 @@ title: Row Selection
 jupyter: python3
 html-table-processing: none
 guide-section: Advanced Topics
+tags: [Selection, Data]
 ---
 
 Just as you can target specific columns, **Great Tables** also provides flexible ways to select

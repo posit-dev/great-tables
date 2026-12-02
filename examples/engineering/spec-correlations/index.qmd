@@ -3,6 +3,7 @@ title: "What Goes with What in a Supercar?"
 description: "A correlation matrix made in Pandas, with only the lower triangle, rotated labels and a diverging palette."
 image: thumbnail.webp
 categories: [Engineering, colors, rotated labels]
+tags: [Structure, Colors]
 dataset: gtcars
 order: 2
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

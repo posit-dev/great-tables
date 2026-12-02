@@ -3,6 +3,7 @@ title: "Every Film in Competition at Cannes"
 description: "All 1,895 films in an interactive table made in Polars, to search, filter by year and running time, sort and page through."
 image: thumbnail.webp
 categories: [Interactive Tables, interactive, links]
+tags: [Formatting, Interactive]
 dataset: films
 order: 1
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

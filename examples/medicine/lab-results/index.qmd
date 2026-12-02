@@ -3,6 +3,7 @@ title: "A Week of Lab Results"
 description: "One patient's tests with out-of-range values flagged, and a nanoplot per test shaded with its own normal range."
 image: thumbnail.webp
 categories: [Medicine, nanoplots, styling, units, row groups]
+tags: [Formatting, Styling, Nanoplots]
 dataset: illness
 order: 1
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

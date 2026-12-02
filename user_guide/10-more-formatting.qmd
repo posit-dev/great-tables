@@ -3,6 +3,7 @@ title: More Formatting Options
 jupyter: python3
 html-table-processing: none
 guide-section: Formatting Data
+tags: [Formatting]
 ---
 
 The [Formatting Values](./08-formatting-values.qmd) page covered numbers, percentages and

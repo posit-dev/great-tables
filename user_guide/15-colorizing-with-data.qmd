@@ -3,6 +3,7 @@ title: Colorizing with Data
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling, Colors]
 ---
 
 You sometimes come across heat maps in data visualization, and they're used to represent data values

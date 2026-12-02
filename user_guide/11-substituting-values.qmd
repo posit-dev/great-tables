@@ -3,6 +3,7 @@ title: Substituting Values
 jupyter: python3
 html-table-processing: none
 guide-section: Formatting Data
+tags: [Formatting]
 ---
 
 Real-world data often contains missing values, zeros, or extreme numbers that can look awkward or

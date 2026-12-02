@@ -3,6 +3,7 @@ title: Extending Great Tables
 jupyter: python3
 html-table-processing: none
 guide-section: Advanced Topics
+tags: [Extending]
 ---
 
 The **Great Tables** package boasts a diverse range of methods for creating beautiful tables. With

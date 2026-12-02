@@ -3,6 +3,7 @@ title: Location Selection
 jupyter: python3
 html-table-processing: none
 guide-section: Advanced Topics
+tags: [Styling, Selection]
 ---
 
 The `loc` module is what connects your styling intentions to specific parts of the table. Each
