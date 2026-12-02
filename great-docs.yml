@@ -77,6 +77,25 @@ sections:
     dir: examples
     type: blog
 
+# Page Tags (set in the front matter of the User Guide and Examples pages, shown at the foot of
+# each page and gathered on a tags page)
+tags:
+  enabled: true
+  location: bottom
+  icons:
+    Structure: layout-panel-top
+    Formatting: hash
+    Styling: paintbrush
+    Colors: palette
+    Nanoplots: chart-line
+    Selection: crosshair
+    Interactive: mouse-pointer-click
+    Apps: app-window
+    Export: file-output
+    Accessibility: accessibility
+    Extending: puzzle
+    Data: database
+
 # API Reference Structure
 reference:
   title: "Reference"
