@@ -302,5 +302,5 @@ def test_demo_notebook(capsys):
 def test_demo_notebook_is_the_docs():
     # (The code shown is the notebook's, which the docs run in JupyterLite)
     assert [code + "\n" for code in notebook_code()] == docs_code(
-        "28-gti-in-python-and-apps.qmd", "Using the table from Python"
+        "28-gti-in-python-and-apps.qmd", "Using the Table from Python"
     )
