@@ -133,6 +133,33 @@ def write_runtime(directory: str | Path) -> list[Path]:
     -------
     list[Path]
         The files written.
+
+    Examples
+    --------
+    The files are written to the directory given (here, a temporary one), and their paths are
+    returned.
+
+    ```{python}
+    import tempfile
+    from great_tables.web import write_runtime
+
+    paths = write_runtime(tempfile.mkdtemp())
+
+    [path.name for path in paths]
+    ```
+
+    A Flask app can write them to its `static/gti` folder when it starts, so that the files are
+    always of the Great Tables version it runs with, and link to them with
+    `runtime_tags(url="/static/gti/")` (as the example of `runtime_tags()` does).
+
+    ```python
+    from pathlib import Path
+    from flask import Flask
+    from great_tables.web import write_runtime
+
+    app = Flask(__name__)
+    write_runtime(Path(app.static_folder) / "gti")
+    ```
     """
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
