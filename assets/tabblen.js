@@ -22,8 +22,9 @@
 //   intro    steps for play(), as JSON, to do when he's first seen ('[["wave", 2], ["say", "Hi!"]]')
 //   cell-trick  what a double click on a cell does: ripple (the default), shuffle, flip, slots,
 //            heatmap, zen, scroll, frame, spanner, merge, footnote, totals, remove, format,
-//            formats, substitute, style, paint, colorize, options, stylize, nanoplot, columns, rows,
-//            locations, extend, read, sort, export, select or define (see cellTrick())
+//            formats, dates, substitute, style, paint, colorize, options, stylize, nanoplot,
+//            columns, rows, locations, extend, read, sort, export, select or define (see
+//            cellTrick())
 //
 // A click (or tap) on him does a trick. A double click does something for the part that's
 // clicked: his feet click their heels in a hop, his eyes bug out, his mouth giggles, his forehead
@@ -80,6 +81,8 @@
 //                                          moment
 //                                 format   the numbers flip over to formatted ones
 //                                 formats  each cell spins through formats and stops at one
+//                                 dates    the dates and times flip over to English forms, then
+//                                          to German ones
 //                                 substitute  missing, zero, tiny and huge values flip over to
 //                                          substitutes
 //                                 style    the cell's row, the cell and its column get styles
@@ -183,7 +186,7 @@
   const RING = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [2, 3], [2, 2], [2, 1], [2, 0], [1, 0]];
   const CELL_TRICKS = [
     "ripple", "shuffle", "flip", "slots", "heatmap", "zen", "scroll", "frame", "spanner", "merge", "footnote",
-    "totals", "remove", "format", "formats", "substitute", "style", "paint", "colorize", "options", "stylize",
+    "totals", "remove", "format", "formats", "dates", "substitute", "style", "paint", "colorize", "options", "stylize",
     "nanoplot", "columns", "rows", "locations", "extend", "read", "sort", "export", "select", "define",
   ];
 
@@ -209,6 +212,14 @@
     ["0.25", "25%"], ["1.75", "1¾"], ["1.5e6", "1.5 MB"], ["7500", "2h 5m"],
     ["True", "✓"], ["False", "✗"], ["H2O", "H₂O"], ["m s^-2", "m s⁻²"],
     ["6e23", "6×10²³"], ["4.99", "$4.99"], ["3", "III"], ["1500", "1.5K"],
+  ];
+
+  // ISO dates (without their year) and times, and how fmt_date() and fmt_time() show them in
+  // English and in German (with the "MMMd", "h_p" and "Hm" styles), for the dates cell trick
+  const DATES = [
+    ["03-04", "Mar 4", "4. März"], ["18:00", "6 PM", "18:00"], ["12-25", "Dec 25", "25. Dez."], ["02-29", "Feb 29", "29. Feb."],
+    ["08:00", "8 AM", "08:00"], ["07-04", "Jul 4", "4. Juli"], ["01-15", "Jan 15", "15. Jan."], ["13:00", "1 PM", "13:00"],
+    ["10-31", "Oct 31", "31. Okt."], ["05-01", "May 1", "1. Mai"], ["23:00", "11 PM", "23:00"], ["06-21", "Jun 21", "21. Juni"],
   ];
 
   // Light colors of ColorBrewer's Paired scheme (as on the Styling the Whole Table page), a little
@@ -1504,6 +1515,20 @@
         await this.mood("grin");
         this._quip("A format for everything!", 1700);
         await sleep(1800);
+        await this._flipTo(texts, row, col, 50);
+        await sleep(still() ? 0 : 300);
+      } else if (trick === "dates") {
+        // (The dates and times flip over to how they'd read in English, then in German, from the
+        // cell out, and back)
+        this.mood("happy");
+        await this._flipTo(DATES.map((d) => d[1]), row, col);
+        await this.mood("grin");
+        this._quip("No more guessing!", 1400);
+        await sleep(1600);
+        this.mood("wink");
+        await this._flipTo(DATES.map((d) => d[2]), row, col);
+        this._quip("Und auf Deutsch!", 1400);
+        await sleep(1600);
         await this._flipTo(texts, row, col, 50);
         await sleep(still() ? 0 : 300);
       } else if (trick === "substitute") {
