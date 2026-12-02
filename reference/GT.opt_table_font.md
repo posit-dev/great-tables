@@ -4,7 +4,7 @@ Options to define font choices for the entire table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1448-L1654)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1448-L1658)
 
 ``` python
 GT.opt_table_font(
@@ -59,6 +59,8 @@ There are several themed font stacks available via the `system_fonts()` helper f
 - `"antique"`
 - `"didone"`
 - `"handwritten"`
+
+To see how each of these stacks looks, on your own device and in an example table, see the [*Themed Font Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
 
 ## Examples
 

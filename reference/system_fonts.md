@@ -4,13 +4,13 @@ Get a themed font stack that works well across systems.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L444-L660)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L444-L663)
 
 ``` python
 system_fonts(name="system-ui")
 ```
 
-A font stack can be obtained from [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) using one of various keywords such as `"system-ui"`, `"old-style"`, and `"humanist"` (there are 15 in total) representing a themed set of fonts. These sets comprise a font family that has been tested to work across a wide range of computer systems.
+A font stack can be obtained from [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) using one of various keywords such as `"system-ui"`, `"old-style"`, and `"humanist"` (there are 15 in total) representing a themed set of fonts. These sets comprise a font family that has been tested to work across a wide range of computer systems. To see every stack drawn with the fonts on your own device, along with an example table in each one, see the [*Themed Font Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
 
 ## Parameters
 
