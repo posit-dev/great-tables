@@ -134,8 +134,8 @@ Any other argument is the name of a `~~GT.tab_options()` option, checked the sam
 name raises an error.
 
 A theme that sets `background` but not `foreground` keeps the built-in text colors, and the table
-picks the light or the dark one for that background, as it does for
-`~~GT.tab_options(table_background_color=...)`.
+picks the light or the dark one for that background, as it does for `table_background_color=` in
+`~~GT.tab_options()`.
 
 ```{python}
 compact = Theme(
