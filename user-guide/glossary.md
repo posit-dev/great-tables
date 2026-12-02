@@ -135,7 +135,7 @@ Status line
 In a **GTI table** with [i_inspect()](../reference/GTI.i_inspect.md#great_tables.GTI.i_inspect), the line just above the table saying what the data is and how much of it is shown (e.g., "Polars DataFrame · 12 of 47 rows × 4 columns").
 
 Stub  
-A reserved leftmost column of the table that holds row labels, visually set apart from the **body** by a vertical dividing line. Created by passing `rowname_col=` to [GT()](../reference/GT.md#great_tables.GT). The stub provides a way to name rows and is required for row-based selection by name. Targetable with [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub). The `stub` sentinel object (importable from `great_tables`) can be used in [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) to set the stub column's width.
+A reserved leftmost column of the table that holds row labels, visually set apart from the **body** by a vertical dividing line. Created by passing `rowname_col=` to [GT()](../reference/GT.md#great_tables.GT). The stub provides a way to name rows and is required for row-based selection by name. Targetable with [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub). The [stub](../reference/stub.md#great_tables.stub) sentinel object (importable from `great_tables`) can be used in [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) to set the stub column's width.
 
 Stubhead  
 The cell at the top-left corner of the table, at the intersection of the **stub** and the **column header**. It exists only when a **stub** is present and can be labeled with [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead). Targetable with [loc.stubhead()](../reference/loc.stubhead.md#great_tables.loc.stubhead).

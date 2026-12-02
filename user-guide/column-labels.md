@@ -204,7 +204,7 @@ Each column is as wide as its content needs, and it's aligned by the type of its
 | 2023-05-01 | 01:20 | 17.8 | 0.77     | 6.7        | 1014.6   |
 | 2023-05-01 | 01:50 | 18.9 | 0.73     | 6.7        | 1014.6   |
 
-The widths can be given as keyword arguments, as here, or as a dictionary through `cases=`. A dictionary also takes the `stub` sentinel (`from great_tables import stub`) as a key, for the width of the stub. The [px()](../reference/px.md#great_tables.px) and [pct()](../reference/pct.md#great_tables.pct) helpers write the same lengths from a number, so `px(80)` is `"80px"` and `pct(20)` is `"20%"`.
+The widths can be given as keyword arguments, as here, or as a dictionary through `cases=`. A dictionary also takes the [stub](../reference/stub.md#great_tables.stub) sentinel (`from great_tables import stub`) as a key, for the width of the stub. The [px()](../reference/px.md#great_tables.px) and [pct()](../reference/pct.md#great_tables.pct) helpers write the same lengths from a number, so `px(80)` is `"80px"` and `pct(20)` is `"20%"`.
 
 A width set for some of the columns is honored, with the others sized to their content. Once every column has a width, the table uses exactly those widths, even when content is wider than its column. To line numbers up on their decimal marks rather than on their right edges, see [Aligning on the Decimal Mark](more-formatting.md#aligning-on-the-decimal-mark).
 

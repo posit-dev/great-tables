@@ -6,11 +6,11 @@ Sentinel for selecting the stub column(s).
 
 Use it in [`cols_width()`](../reference/GT.cols_width.md#great_tables.GT.cols_width), or in the `columns=` of methods that can target the stub (e.g., the `fmt_*()` methods, or [`cols_hide()`](../reference/GT.cols_hide.md#great_tables.GT.cols_hide)), as in `fmt_number(columns=stub)`. It refers to the stub whatever its column is named, so the same code works for tables with different stubs. Methods that don't apply to the stub (e.g., spanners) skip it, just as they skip a stub column given by name.
 
-With a hierarchical stub (where `rowname_col=` is a list of columns), `stub` refers to every stub column. Call it with a number to refer to a single level, counting from the right: `stub(1)` is the last (row label) column, `stub(2)` the one to its left, and so on.
+With a hierarchical stub (where `rowname_col=` is a list of columns), [stub](../reference/stub.md#great_tables.stub) refers to every stub column. Call it with a number to refer to a single level, counting from the right: `stub(1)` is the last (row label) column, `stub(2)` the one to its left, and so on.
 
 ## Examples
 
-Pass `stub` as a dictionary key to set the width of the stub column without risking a collision with a data column named `"stub"`.
+Pass [stub](../reference/stub.md#great_tables.stub) as a dictionary key to set the width of the stub column without risking a collision with a data column named `"stub"`.
 
 ``` python
 from great_tables import GT, exibble, stub
