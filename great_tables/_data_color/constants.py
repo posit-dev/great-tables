@@ -1100,6 +1100,46 @@ COLORBREWER_NAME_TO_PALETTE = {
     ],
 }
 
+# The kind of each ColorBrewer palette, and whether it suits colorblind readers (as listed in
+# the docs of `GT.data_color()`, and shown on the Colorizing with Data page of the User Guide)
+COLORBREWER_PALETTE_KINDS = {
+    "BrBG": ("Diverging", True),
+    "PiYG": ("Diverging", True),
+    "PRGn": ("Diverging", True),
+    "PuOr": ("Diverging", True),
+    "RdBu": ("Diverging", True),
+    "RdYlBu": ("Diverging", True),
+    "RdGy": ("Diverging", False),
+    "RdYlGn": ("Diverging", False),
+    "Spectral": ("Diverging", False),
+    "Dark2": ("Qualitative", True),
+    "Paired": ("Qualitative", True),
+    "Set1": ("Qualitative", False),
+    "Set2": ("Qualitative", True),
+    "Set3": ("Qualitative", False),
+    "Accent": ("Qualitative", False),
+    "Pastel1": ("Qualitative", False),
+    "Pastel2": ("Qualitative", False),
+    "Blues": ("Sequential", True),
+    "BuGn": ("Sequential", True),
+    "BuPu": ("Sequential", True),
+    "GnBu": ("Sequential", True),
+    "Greens": ("Sequential", True),
+    "Greys": ("Sequential", True),
+    "Oranges": ("Sequential", True),
+    "OrRd": ("Sequential", True),
+    "PuBu": ("Sequential", True),
+    "PuBuGn": ("Sequential", True),
+    "PuRd": ("Sequential", True),
+    "Purples": ("Sequential", True),
+    "RdPu": ("Sequential", True),
+    "Reds": ("Sequential", True),
+    "YlGn": ("Sequential", True),
+    "YlGnBu": ("Sequential", True),
+    "YlOrBr": ("Sequential", True),
+    "YlOrRd": ("Sequential", True),
+}
+
 
 # viridis palettes: viridis, inferno, plasma, magma, cividis
 VIRIDIS_NAME_TO_PALETTE = {
