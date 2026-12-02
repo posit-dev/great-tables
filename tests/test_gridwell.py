@@ -556,6 +556,25 @@ def test_summary_rows_at_the_top_are_where_great_tables_draws_them():
     assert [r["role"] for r in groups[2]["summary_rows"]] == ["grand_summary_row"]
 
 
+def test_summary_styles_reach_only_their_groups():
+    total = lambda x: x[["num"]].sum()  # noqa: E731
+    gt = (
+        GT(exibble[["num", "row", "group"]], rowname_col="row", groupname_col="group")
+        .summary_rows(fns={"Sum": total})
+        .tab_style(style.fill("#FF0000"), loc.summary(groups="grp_a"))
+        .tab_style(style.fill("#0000FF"), loc.summary_stub(groups="grp_b"))
+    )
+    ir = ir_of(gt)
+    fills = [
+        [
+            defs_of(ir, c["style_id"]).get("background_color")
+            for c in group["summary_rows"][0]["cells"]
+        ]
+        for group in ir["table"]["tbody"]
+    ]
+    assert fills == [[None, "#FF0000"], ["#0000FF", None]]
+
+
 def test_a_group_with_summary_rows_on_both_sides_has_them_below():
     total = lambda x: x[["num"]].sum()  # noqa: E731
     gt = (

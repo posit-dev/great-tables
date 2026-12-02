@@ -1,5 +1,6 @@
 ---
 title: Table Options
+description-meta: Use tab_options() to set the colors, fonts, borders, and spacing of whole parts of a table, such as all of its column labels, its heading, or the lines between body rows.
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
@@ -601,7 +602,20 @@ The rules use the class names that **Great Tables** gives to the parts of the ta
 `gt_table_body` for the body and `gt_row` for its cells. Each `~~GT.opt_css()` call adds to the CSS
 of earlier ones; `add=False` replaces it instead.
 
-## Going Further
+When a function makes many tables for the same page, each needs an ID of its own. The `random_id()`
+helper makes one from random letters (10 by default), which can then be used in the rules.
+
+```{python}
+from great_tables import random_id
+
+table_id = random_id()
+
+(
+    gt_ex
+    .with_id(table_id)
+    .opt_css(css=f"#{table_id} .gt_table_body .gt_row {{ font-variant-numeric: tabular-nums; }}")
+)
+```
 
 With `~~GT.tab_options()` and the `opt_*()` methods, you can define the visual identity of a table
 at a broad level. The structured naming convention makes it straightforward to find and set the

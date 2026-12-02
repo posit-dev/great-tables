@@ -24,13 +24,18 @@ table might strip those away for a cleaner, more compact look. Rather than maint
 table-building functions, you maintain one and selectively remove what you don't need.
 
 To have something to remove, let's build up a table that uses several components at once. We'll take
-a small slice of the `gtcars` dataset and give it a header, a stubhead label, a spanner, a footnote,
-and two source notes.
+a small slice of the `gtcars` dataset and give it a header, a stubhead label, a spanner, two
+footnotes, and two source notes.
 
 ```{python}
+import polars as pl
 from great_tables import GT, data, loc, md
 
-gtcars_mini = data.pl.gtcars.select("model", "mfr", "hp", "trq", "msrp").head(5)
+gtcars_mini = (
+    data.pl.gtcars.select("model", "mfr", "hp", "trq", "msrp")
+    .head(5)
+    .with_columns(pl.col("hp", "trq", "msrp").cast(pl.Int64))
+)
 
 gt_tbl = (
     GT(gtcars_mini, rowname_col="model")
@@ -38,6 +43,7 @@ gt_tbl = (
     .tab_stubhead(label="car")
     .tab_spanner(label="performance", columns=["hp", "trq"], id="performance")
     .tab_footnote(footnote="Horsepower.", locations=loc.body(columns="hp", rows=[0]))
+    .tab_footnote(footnote="Torque, in lb-ft.", locations=loc.column_labels(columns="trq"))
     .tab_source_note(source_note="Source: the gtcars dataset.")
     .tab_source_note(source_note=md("Prices in *USD*."))
 )
@@ -90,6 +96,14 @@ of indices when you want to remove specific ones while keeping the rest.
 gt_tbl.rm_footnotes()
 ```
 
+The indices follow the order in which the footnotes were added (not the order of their marks, which
+follow their place in the table), so `footnotes=0` removes the horsepower note and keeps the torque
+one.
+
+```{python}
+gt_tbl.rm_footnotes(footnotes=0)
+```
+
 ## Removing Spanners
 
 Spanners are removed with `~~GT.rm_spanners()`, which takes away the spanner labels while leaving
@@ -106,6 +120,19 @@ handy when a table has stacked (nested) spanners and you want to clear an entire
 both `spanners=` and `levels=` are supplied, only the spanners that match *both* conditions are
 removed.
 
+Here a second spanner, `"specs"`, goes over the `"performance"` spanner and two more columns, so it
+sits on level `1`. Removing that level takes away `"specs"` and keeps `"performance"`.
+
+```{python}
+gt_nested = gt_tbl.tab_spanner(label="specs", columns=["mfr", "hp", "trq", "msrp"], id="specs")
+
+gt_nested
+```
+
+```{python}
+gt_nested.rm_spanners(levels=1)
+```
+
 The ability to remove by level is especially useful when working with deeply nested spanners
 (spanners that span other spanners). Rather than tracking individual spanner IDs (which can become
 unwieldy as the number of spanners grows) you can clear an entire tier at once. For instance, if you
@@ -115,4 +142,6 @@ single `rm_spanners(levels=[1, 2])` call will do the job cleanly.
 The `rm_*()` methods round out the table-building workflow: the `tab_*()` methods put components in
 place, and their `rm_*()` counterparts take them back out. Because each returns a `GT` object, you
 can freely mix additions and removals within a single chain, which makes it easy to adapt a table
-that was created elsewhere to suit your needs.
+that was created elsewhere to suit your needs. The next page,
+[Formatting Values](./08-formatting-values.qmd), turns from the parts of a table to the values in
+its cells.

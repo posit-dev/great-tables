@@ -304,6 +304,22 @@ puts before the amount unless you set `placement="right"` (with `incl_space=True
 that German and French use). To set only the marks, `sep_mark=` and `dec_mark=` override them
 directly.
 
+The `~~GT.with_locale()` method sets the table's locale too, which is handy when the table is made
+somewhere else. A formatter uses the locale the table has when the formatter is called, so call
+`with_locale()` before the formatters it should change. Here, the revenue is formatted after the
+locale is set and follows it, while the share was formatted before and doesn't.
+
+```{python}
+(
+    GT(sales_df, rowname_col="store")
+    .fmt_percent(columns="share", decimals=1)
+    .with_locale("fr")
+    .fmt_currency(columns="revenue", currency="EUR", placement="right", incl_space=True)
+)
+```
+
+A `locale=` given to a formatter takes precedence over the table's locale, wherever it was set.
+
 Digits can also be grouped with the Indian numbering system by using `system="ind"` in
 `~~GT.fmt_number()` and `~~GT.fmt_integer()`. Here, the last three digits are separated and then
 groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large
@@ -421,11 +437,10 @@ The same escaping applies to row group labels, summary row labels, column labels
 subtitle, footnotes, and source notes. In all of these places, wrap the text in `md()` or `html()`
 when you do want it interpreted as Markdown or HTML.
 
-## Conclusion
-
 Formatting is one of the most impactful things you can do to improve a table's readability. Choose
 the precision a column needs, keep it the same down the column, give changes a sign, and keep years
 and IDs free of separators. With the `fmt_*()` methods on a `GT` object and the corresponding
 functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into
-polished, publication-ready content. Next, [Formatting Dates and
-Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and durations.
+polished, publication-ready content. Next,
+[Formatting Dates and Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and
+durations.

@@ -454,18 +454,11 @@ row including its label.
 )
 ```
 
-## Learning More
-
 The combination of `~~GT.tab_style()`, `~~GT.tab_style_body()`, location specifiers, and the various
 style functions gives you precise control over the visual presentation of your table body. Whether
 you are highlighting outliers, applying conditional formatting, or using column-driven styles, these
 tools let you communicate data insights through visual cues that complement the numeric values
 themselves.
-
-The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
-on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
-their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./15-colorizing-with-data.qmd).
 
 For further reference, consult the API documentation:
 
@@ -474,3 +467,8 @@ For further reference, consult the API documentation:
   - `~~GT.tab_style_body()`
   - [`style.*` and `loc.*` functions](/reference/index.qmd#location-targeting-and-styling-classes)
   - `from_column()`
+
+The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
+their values, with a palette or a gradient rather than one style per condition, see
+[Colorizing with Data](./15-colorizing-with-data.qmd).

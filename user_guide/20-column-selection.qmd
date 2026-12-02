@@ -83,8 +83,33 @@ In general, selection should match the behaviors of the **Polars** `DataFrame.se
 lil_exibble.select(cs.starts_with("c") | cs.starts_with("f")).columns
 ```
 
+Selectors can also pick columns by their data type. Here `cs.numeric()` selects the only numeric
+column, `num`, and `cs.temporal()` would select date and time columns that have a date or time type
+(the `date` and `time` columns of `exibble` hold strings, so it would select none of them here).
+
+```{python}
+gt_ex.fmt_number(columns=cs.numeric(), decimals=1)
+```
+
+Selecting by type keeps working when numeric columns are added or renamed, which suits a formatter
+that should apply to every number in the table. The selection includes a numeric column used for
+the row labels (like an ID or a year), so leave that column out (e.g.,
+`cs.numeric() - cs.by_name("year")`) or format it afterward.
+
 See the [Selectors page in the Polars docs](https://docs.pola.rs/api/python/stable/reference/selectors.html)
 for more information on this.
+
+## Selecting Columns in a **Pandas** DataFrame
+
+Polars selectors work only with Polars DataFrames; giving one with a Pandas DataFrame raises an
+error. With Pandas, the other options all work, and Pandas itself can find the columns of a type:
+`select_dtypes()` returns them, and its `.columns` gives their names as a list.
+
+```{python}
+exibble_pd = data.exibble[["num", "char", "currency"]].head(4)
+
+GT(exibble_pd).fmt_number(columns=exibble_pd.select_dtypes("number").columns.tolist(), decimals=1)
+```
 
 ## Using Functions
 
@@ -104,3 +129,4 @@ complex naming convention rule).
 These selection methods work consistently across all **Great Tables** methods that accept a
 `columns=` argument. Whether you prefer explicit column names, positional indexing, Polars
 selectors, or custom functions, you can choose the approach that best fits your workflow and data.
+The next page, [Row Selection](./21-row-selection.qmd), does the same for the `rows=` argument.

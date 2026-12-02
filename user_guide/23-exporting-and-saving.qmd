@@ -299,4 +299,6 @@ GT(export_df)
 
 Each export method preserves the styling, formatting, and structural components you have built into
 your table. Choose the method that matches your final output medium, and your carefully crafted
-table will look great wherever it lands.
+table will look great wherever it lands. The next page,
+[Extending Great Tables](./24-extensions.qmd), shows how to write functions of your own that add to
+what a table can do.

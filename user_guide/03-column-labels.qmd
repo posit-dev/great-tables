@@ -142,8 +142,8 @@ data: "when and where" before "what happened."
 Note that even though columns were moved using `~~GT.cols_move_to_start()`, the
 *spanner column labels* still spanned above the correct *column labels*. There are a number of
 methods on `GT` to move columns, including `~~GT.cols_move()` and `~~GT.cols_move_to_end()`, and
-`~~GT.cols_reorder()` sets the order of every column in a single call. And there's even a method to
-hide columns: `~~GT.cols_hide()`.
+`~~GT.cols_reorder()` sets the order of every column in a single call. Columns can also be hidden,
+as shown [below](#hiding-columns).
 
 Multiple columns can be renamed in a single use of `~~GT.cols_label()`. Further to this, the helper
 functions `md()` and `html()` can be used to create column labels with additional styling. In the
@@ -167,6 +167,56 @@ them, if `columns=` is left out):
 The `dir=` argument controls the direction of the text (`"sideways-lr"`, the default, reads from
 bottom to top).
 
+## Column Widths and Alignment
+
+Each column is as wide as its content needs, and it's aligned by the type of its values. Numbers,
+dates, and text that reads as a number go to the right, other text goes to the left, and anything
+else is centered. That's why the `date` and `time` columns of `gibraltar_mini` are on the right: they
+hold text like `"2023-05-01"` and `"00:20"`.
+
+`~~GT.cols_align()` sets the alignment (`"left"`, `"center"`, or `"right"`) of the columns you
+choose, for their labels and their cells. `~~GT.cols_width()` sets the widths of columns, as a pixel
+length like `"80px"` or a percentage of the table's width like `"20%"`.
+
+```{python}
+(
+    GT(gibraltar_mini.head(4))
+    .cols_move_to_start(columns=["date", "time"])
+    .cols_align(align="center", columns=["date", "time"])
+    .cols_width(date="120px", time="80px")
+)
+```
+
+The widths can be given as keyword arguments, as here, or as a dictionary through `cases=`. A
+dictionary also takes the `stub` sentinel (`from great_tables import stub`) as a key, for the width
+of the stub. The `px()` and `pct()` helpers write the same lengths from a number, so `px(80)` is
+`"80px"` and `pct(20)` is `"20%"`.
+
+A width set for some of the columns is honored, with the others sized to their content. Once every
+column has a width, the table uses exactly those widths, even when content is wider than its column.
+To line numbers up on their decimal marks rather than on their right edges, see
+[Aligning on the Decimal Mark](./10-more-formatting.qmd#aligning-on-the-decimal-mark).
+
+## Hiding Columns
+
+A column can be in the data without being shown. `~~GT.cols_hide()` hides the columns you choose, and
+`~~GT.cols_unhide()` shows them again, which helps when a table comes from a function that hid
+columns you want to see.
+
+```{python}
+gt_hidden = GT(gibraltar_mini.head(3)).cols_hide(columns=["humidity", "pressure", "date"])
+
+gt_hidden
+```
+
+```{python}
+gt_hidden.cols_unhide(columns="pressure")
+```
+
+A hidden column is still part of the table, so other methods can use its values. For example, a style
+on the visible columns can be driven by a hidden one (see
+[Styling the Table Body](./13-styling-the-table-body.qmd#combining-styling-with-cols_hide)).
+
 ## Targeting Columns for `columns=`
 
 In the above examples, we selected columns to span or move using a list of column names (as
@@ -186,4 +236,5 @@ Inputs like strings, integers, and Polars selectors are also supported. For more
 
 Between spanners, relabeling, and reordering, you have full control over how your column labels
 communicate the structure of your data. These tools let you transform raw DataFrame column names
-into polished, informative headers that guide readers through the table.
+into polished, informative headers that guide readers through the table. The next page,
+[Merging Columns](./04-merging-columns.qmd), combines the values of several columns into one.

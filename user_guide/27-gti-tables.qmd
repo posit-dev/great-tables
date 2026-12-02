@@ -1,5 +1,6 @@
 ---
 title: GTI Tables
+description-meta: Make a GTI table when readers need more than opt_interactive() gives them, with column filters, sorting, row selection, downloads, and more.
 jupyter: python3
 html-table-processing: none
 guide-section: Interactive Tables
@@ -14,7 +15,7 @@ with the most powerful cars at the top, and readers can download the rows they'v
 #| include: false
 # (On this page, the tables scroll sideways in a narrow container, as if made with
 # `i_responsive("scroll")`, rather than being stacked as cards on a phone: the cards are shown
-# once, under "Narrow containers", where they're explained)
+# once, under "Narrow Containers", where they're explained)
 import functools
 
 import great_tables.gti
@@ -59,7 +60,7 @@ GTI.from_gt(gt_tbl).i_cols_filter(columns="mfr", type="facet")
 Each of the `i_` methods has examples on its reference page (e.g., `~~GTI.i_cols_filter()`), and
 the [API Reference](/reference/index.qmd#interactive-table-controls) has them all.
 
-## The parts of a `GTI` table
+## The Parts of a `GTI` Table
 
 A `GTI` table is the table GT made, with a few parts added around it. Here they are in teal, on a
 table that's filtered by `mfr`, sorted by `hp` and scrolls within a set height:
@@ -135,7 +136,7 @@ names, which follow its parts as you sort, filter, page or scroll it.
 )
 ```
 
-## Filtering the rows
+## Filtering the Rows
 
 Each column given to `~~GTI.i_cols_filter()` gets a filter button under its label, which opens its
 filter. The filter's type goes by the column's values, unless `type=` names one:
@@ -210,7 +211,7 @@ underscores, or as it is in backticks, so a column labeled `Country of origin` c
 `country_of_origin`. The name is put in its place as the word ends. The URL and `i_view()` take
 only names.
 
-## Sorting by several columns, and the keyboard
+## Sorting by Several Columns, and the Keyboard
 
 A click on a column's sort arrows (or its label) sorts the table by it: once for ascending order,
 again for descending, and a third time for the table's own order. With Shift held, a click adds the
@@ -248,7 +249,7 @@ in it) these keys work too:
 
 The keyboard button at the start of the control bar lists the keys the table has.
 
-## Selecting rows
+## Selecting Rows
 
 With `~~GTI.i_selection()`, readers can select rows, by clicking them or their checkboxes, in a
 column before the others. With `"multiple"` (the method's default), Shift and a click selects the
@@ -274,7 +275,7 @@ The selection stays as the rows are sorted, searched, filtered and paged. It's w
 together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget
 or in an app (see [GTI in Python and Apps](28-gti-in-python-and-apps.qmd)).
 
-## Keeping the view
+## Keeping the View
 
 With `~~GTI.i_view_state()`, the reader's view of the table (its filters, sort, search, page, page
 size, hidden columns, the column its rows are grouped by, and the height of a body that scrolls) is
@@ -307,7 +308,7 @@ The control bar has undo and redo buttons (and Ctrl+Z and Ctrl+Y, or ⌘Z and �
 info panel a button that goes back to the view the table is first shown with. Undo alone,
 `i_view_state(url=False)`, doesn't need an ID.
 
-## Scrolling in place
+## Scrolling in Place
 
 With `~~GTI.i_scroll()`, the table takes up no more than a set height, and its body scrolls within
 it. The table's header and column labels stay in view, each group's heading sticks below them while
@@ -335,7 +336,7 @@ height to all of the rows; a double click on it puts the set height back. The he
 of pixels, or a CSS length such as `"60vh"`. Pagination and scrolling go together too: with both,
 each page scrolls within the height.
 
-## Wide tables
+## Wide Tables
 
 A table wider than its container scrolls sideways, with its stub (and the row group column, if row
 groups are shown as one) staying in view on the left. A **Scroll for more →** hint and a shade at
@@ -374,7 +375,7 @@ Scrolling is one of three ways `~~GTI.i_responsive()` fits a table to a narrow c
 others, stacking the rows as cards and dropping columns, are in
 [Narrow containers](#narrow-containers).
 
-## Pinned columns
+## Pinned Columns
 
 With `~~GTI.i_cols_pin()`, more columns stay in view as a wide table scrolls: pinned to the left,
 after the stub, or to the right. Here's the table above, with each car's make staying by its name,
@@ -396,7 +397,7 @@ can't take up more than half of the table's container; in a narrower one, only t
 pinned, until the container is wide enough again. The left is the stub's side, so in a page written
 right to left, the columns pinned to the "left" are on the right, by the stub.
 
-## Narrow containers
+## Narrow Containers
 
 A table wider than its container scrolls, as above, but `~~GTI.i_responsive()` has two other ways
 to fit it. With `"stack"`, in a container narrower than `stack_below=` pixels (420, by default, as
@@ -449,7 +450,7 @@ left. By default (`"auto"`), a table drops columns if any have a priority; other
 below `stack_below=` if it shows no more than six columns (not counting the stub), and scrolls if
 it shows more.
 
-## Summary rows
+## Summary Rows
 
 A `GTI` table keeps the summary rows that `~~GT.summary_rows()` and `~~GT.grand_summary_rows()` add
 (see [Summary Rows](06-summary-rows.qmd)). The rows are sorted within their groups, and each
@@ -479,7 +480,7 @@ readers search or filter the rows. (Choose a make in the `Make` filter, and its 
 are still those of all of its cars.) A group with no rows left is hidden, with its heading and
 summary rows.
 
-## Footnotes and source notes
+## Footnotes and Source Notes
 
 A table's footnotes and source notes are in its footer, as in a `GT` table, and the footnote marks
 stay with their cells as the rows are sorted, filtered and paged. Here, a footnote on the `HP`
@@ -506,7 +507,7 @@ The search doesn't match them, and exports leave them out. A table of a lazy fra
 LazyFrame, a DuckDB relation or an Ibis table), whose rows are collected as they're shown, can have
 footnotes on its title, column labels and the rest, but not on its body or stub.
 
-## Row details
+## Row Details
 
 With `~~GTI.i_row_details()`, each row can have more to show under it, when the reader asks for it.
 A function makes a row's details from its values (including those of columns the table hides): as
@@ -548,7 +549,7 @@ exported (and each `GT` table in them brings its own CSS, so many of them make a
 column can hold them instead, with each row's details: `i_row_details()` takes its name, and the
 column is then left out of the table.
 
-## Column profiles
+## Column Profiles
 
 With `~~GTI.i_cols_profile()`, columns get a small plot under their labels of how their values are
 spread: a histogram of numbers and dates, and a strip of the most common values of the others
@@ -577,7 +578,7 @@ column whose values are each in one row, like an ID or a name, says how many uni
 have instead. Profiles aren't shown when the table is stacked as
 cards in a narrow container.
 
-## Choosing what readers can do with each column
+## Choosing What Readers Can Do with Each Column
 
 Readers can sort, search and resize every column, by default, and hide or move none. With
 `~~GTI.i_cols_controls()`, each of these is set for the columns it's given:
@@ -630,7 +631,7 @@ Italy and Germany; remove the token to show them all. The search doesn't look in
 exports leave it out, but the code copied for the view filters by it. This is also how a column that
 `~~GT.cols_hide()` hid can be kept for querying.
 
-## Colors from the rows kept
+## Colors from the Rows Kept
 
 With `data_color="recompute"` in `~~GTI.i_cols_controls()`, a column's colors from `data_color()`
 are made again from the rows a search or filter keeps, as `data_color()` would make them from those
@@ -657,7 +658,7 @@ rows can be made again: those `data_color()` made down a column from the values 
 with `domain=`, nor from an ordered categorical's levels), and without `fn=`. A cell that a later
 style colors keeps that style's colors.
 
-## Grouping rows
+## Grouping Rows
 
 With `groupable=True` in `~~GTI.i_cols_controls()`, readers can group the rows by any of the chosen
 columns, from the **Group rows** button in the table's control bar. Each group is under a heading
@@ -686,7 +687,7 @@ table with (`group_by=`) and `~~GTI.i_view_state()` can keep. This grouping is t
 table with row groups of its own (from `groupname_col=`) or with summary rows can't have columns
 to group by.
 
-## Linked tables
+## Linked Tables
 
 With `~~GTI.i_link()`, tables on the same page work together: tables with the same group name are
 linked by a column they each have, so that the rows a reader selects in one filter the others to the
@@ -730,7 +731,7 @@ the browser, with no server, so this works in a Quarto document or an HTML page,
 whose cells' outputs share a page (in Jupyter, but not in Colab, which shows each cell's output in a
 frame of its own).
 
-## How the rows look
+## How the Rows Look
 
 `~~GTI.i_display()` sets how the table's rows look:
 
@@ -766,7 +767,7 @@ Each call sets all of these, so `i_display(compact=True)` also puts back the hig
 wrapping, if an earlier call took them away. The compact rows' padding is only where the table
 hasn't set its own, as with `tab_options(data_row_padding=)`.
 
-## An explorer for looking through data
+## An Explorer for Looking Through Data
 
 `GTI(df, preset="explorer")` starts a table set up for looking through a DataFrame rather than
 presenting it:
@@ -794,7 +795,7 @@ but also makes its rows less compact and puts them in the table's own font, unle
 dtypes and dimensions on. `i_inspect()` and `~~GTI.i_display()` work on their own as well, on any
 `GTI` table.
 
-## Exporting the rows
+## Exporting the Rows
 
 With `~~GTI.i_export()`, an export button in the control bar opens a panel with a button for each
 way readers can take the rows away: downloaded as a CSV, TSV or JSON file (`"csv"`, `"tsv"`,
@@ -832,7 +833,7 @@ the one shown), in the order shown, with the columns' text as the table shows it
 The formats' buttons are in the order `i_export()` is given them. With `~~GTI.i_selection()`,
 readers can export the rows they've selected instead.
 
-## Using the table from Python and in apps
+## Using the Table from Python and in Apps
 
 Python can read what readers do with a `GTI` table and change it: in a notebook, with the table as a
 widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app

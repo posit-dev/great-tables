@@ -796,7 +796,7 @@ def _summary_rows(
 
     Styles and footnotes are found as Great Tables finds them: by the row's index
     among its group's rows on the same side (a grand summary row's among all of
-    them, the top ones first), and a footnote also by its group (a style isn't).
+    them, the top ones first), and by its group.
     The label has the stub's table options under the row's, as Great Tables
     draws it."""
     if not summaries:
@@ -833,14 +833,19 @@ def _summary_rows(
                 }
             )
         if stub.group is not None:
-            styles = decor.styles(stub_loc, lambda x, index=index: x.rownum == index)
+            styles = decor.styles(
+                stub_loc, lambda x, index=index: x.rownum == index and in_group(x)
+            )
         else:
             styles = decor.styles(
-                cell_loc, lambda x, index=index: x.rownum == index and x.colname == label_var
+                cell_loc,
+                lambda x, index=index: x.rownum == index and x.colname == label_var and in_group(x),
             ) + decor.styles(
                 stub_loc,
                 lambda x, index=index: (
-                    (x.colname is None or x.colname == label_var) and x.rownum == index
+                    (x.colname is None or x.colname == label_var)
+                    and x.rownum == index
+                    and in_group(x)
                 ),
             )
         stub_opts = decor.options.stub
@@ -878,7 +883,9 @@ def _summary_rows(
                     "style_id": decor.style_id(
                         decor.styles(
                             cell_loc,
-                            lambda x, index=index, var=var: x.rownum == index and x.colname == var,
+                            lambda x, index=index, var=var: (
+                                x.rownum == index and x.colname == var and in_group(x)
+                            ),
                         )
                     ),
                     "is_stub": False,

@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from typing import Callable
 
@@ -543,3 +544,28 @@ def test_summary_stub_loc_groups_as_list():
     )
     html = render_only_body(res)
     assert "font-weight: bold;" in html
+
+
+def test_summary_styles_reach_only_their_groups(frame_constructor: DataFrameConstructor):
+    df = frame_constructor(
+        {"group": ["A", "A", "B", "B"], "row": ["r1", "r2", "r3", "r4"], "x": [1, 2, 3, 4]}
+    )
+    total = by_backend(
+        df,
+        pandas=lambda df: df[["x"]].sum(),
+        polars=pl.col("x").sum(),
+        pyarrow=pyarrow_summary(pc.sum, ["x"]),
+    )
+    res = (
+        GT(df, rowname_col="row", groupname_col="group")
+        .summary_rows(fns={"Sum": total})
+        .tab_style(style.text(color="red"), loc.summary(groups="A"))
+        .tab_style(style.text(weight="bold"), loc.summary_stub(groups="B"))
+    )
+    html = render_only_body(res)
+    summary_a, summary_b = [
+        row for row in re.findall(r"<tr>.*?</tr>", html, re.S) if "gt_summary_row" in row
+    ]
+
+    assert "color: red;" in summary_a and "font-weight: bold;" not in summary_a
+    assert "color: red;" not in summary_b and "font-weight: bold;" in summary_b

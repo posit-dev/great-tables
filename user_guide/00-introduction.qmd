@@ -237,4 +237,5 @@ but can be skipped for internal dashboards. Let the context guide your choices.
 Each of these parts is covered in detail throughout the rest of this User Guide. The pages that
 follow will show you how to add a header and footer, create a stub with row labels and groupings,
 organize your column labels with spanners, format cell values, and apply styling to any part of the
-table.
+table. The next page, [Working with Datasets](./01-datasets.qmd), introduces the datasets that come
+with the package, which the examples in this guide use.
