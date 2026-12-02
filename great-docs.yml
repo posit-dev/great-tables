@@ -229,9 +229,11 @@ reference:
         - loc.spanner_labels
         - loc.column_labels
         - loc.grand_summary_stub
+        - loc.summary_stub
         - loc.stub
         - loc.row_groups
         - loc.grand_summary
+        - loc.summary
         - loc.body
         - loc.footer
         - loc.source_notes
@@ -252,12 +254,16 @@ reference:
         - md
         - html
         - from_column
+        - stub
         - google_font
         - system_fonts
         - Theme
         - Theme.from_brand
         - define_units
         - nanoplot_options
+        - px
+        - pct
+        - random_id
 
     - title: Table options
       desc: >
@@ -329,10 +335,10 @@ reference:
     - title: Interactive tables in Python and apps
       desc: >
         An interactive table's view (its search, filters and sort) and selection can be read and
-        set from Python: in a notebook, with the table as a widget, and in Shiny, Streamlit, Panel
-        and Solara apps. A table with many rows can keep them in Python and send the browser a page
-        at a time. Pages an app makes itself (with Flask, Django or FastHTML) can show the tables,
-        with their runtime once.
+        set from Python: in a notebook, with the table as a widget; in marimo, as a UI element; and
+        in Shiny, Streamlit, Panel and Solara apps. A table with many rows can keep them in Python
+        and send the browser a page at a time. Pages an app makes itself (with Flask, Django or
+        FastHTML) can show the tables, with their runtime once.
       contents:
         - GTI.i_as_widget
         - GTI.i_scale
@@ -350,14 +356,17 @@ reference:
     - title: Export
       desc: >
         There may come a day when you need to export a table to some specific format. A great method
-        for that is `gtsave()`, which allows us to save the table as a standalone image file or PDF.
-        You can also get the table code as an HTML fragment with the `*_raw_html()` methods.
+        for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with
+        gridwell) a format such as Word or Excel. You can also get the table code as an HTML
+        fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, and as gridwell's JSON
+        description of the table with `as_gridwell()`.
       contents:
         - GT.gtsave
         - GT.show
         - GT.as_raw_html
         - GT.write_raw_html
         - GT.as_latex
+        - GT.as_gridwell
 
     - title: Pipeline
       desc: >
@@ -370,7 +379,7 @@ reference:
     - title: Value Formatting Functions
       desc: >
         If you have single values (or lists of them) in need of formatting, we have a set of
-        `val_fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
+        `vals.fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.
       contents:
         - vals.fmt_number
         - vals.fmt_integer
