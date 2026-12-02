@@ -44,6 +44,32 @@ test("pads a short page to the height of a full one", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("keeps the window's place, scrolled to its end, as a padded page is left", async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 400 });
+  const errors = await ready(page, "pad.html");
+  await page.addStyleTag({ content: "body { padding-top: 600px; padding-bottom: 20px; }" });
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  await el(page).evaluate((node: any) => {
+    node.page = 2;
+  });
+  await expect(fillers(page)).toHaveCount(2);
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(scrollY).toBeGreaterThan(0);
+  const end = await scrollY();
+  // (The table is as tall on each page, and only a moment shorter as it changes, if at all)
+  await el(page).evaluate((node: any) => {
+    node.page = 1;
+  });
+  await expect(fillers(page)).toHaveCount(0);
+  expect(await scrollY()).toBe(end);
+  await el(page).evaluate((node: any) => {
+    node.page = 2;
+  });
+  expect(await scrollY()).toBe(end);
+  await expect(el(page)).not.toHaveAttribute("style", /min-height/);
+  expect(errors).toEqual([]);
+});
+
 test("pads the rows a search finds, and the row saying that none do", async ({ page }) => {
   const errors = await ready(page, "pad.html");
   const full = await height(table(page));

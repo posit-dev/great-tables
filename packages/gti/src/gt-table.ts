@@ -10220,6 +10220,7 @@ export class GtTable extends HTMLElement {
       return;
     }
     const size = this.size;
+    const release = this.keepHeight();
     this.removeFillers();
     this.layGroups();
     if (!this.widthsFixed && this.needsWidths()) {
@@ -10251,6 +10252,7 @@ export class GtTable extends HTMLElement {
       this.pad(size - Math.max(1, shown.length), tall);
     }
     this.hold();
+    release();
     // Other rows (a new page, or search results) are shown from the top
     if (this.scroller !== null && (start !== before.start || total !== before.total)) {
       this.scroller.scrollTop = 0;
@@ -11285,6 +11287,23 @@ export class GtTable extends HTMLElement {
     if (this.held > height) {
       table.style.marginBottom = `${this.held - height}px`;
     }
+  }
+
+  // Keep the table as tall as it is till the function returned is called: so that a window scrolled
+  // to its end isn't scrolled back as the table is, for a moment, shorter while its rows are shown
+  // again (without a short page's empty rows, as the page is measured). WebKit and Firefox scroll
+  // back so, and not down again once the table is as tall as it was; Chromium's scroll anchoring
+  // keeps the window's place
+  private keepHeight(): () => void {
+    const height = this.rect(this).height;
+    if (height <= 0) {
+      return () => {};
+    }
+    const before = this.style.minHeight;
+    this.style.minHeight = `${height}px`;
+    return () => {
+      this.style.minHeight = before;
+    };
   }
 
   /**
