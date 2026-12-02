@@ -204,7 +204,7 @@ Preset
 Query
 : A **GTI table**'s **filters** written as text, such as `mfr in ("Ferrari") and hp >= 600`. The
   `{ }` button in the **control bar** opens the query for readers to edit, and
-  `~~GTI.i_view(filter=...)` takes one to set the filters the table starts with.
+  the `filter=` argument of `~~GTI.i_view()` takes one to set the filters the table starts with.
 
 Responsive layout
 : How a **GTI table** fits a container narrower than itself, set with `~~GTI.i_responsive()`:
