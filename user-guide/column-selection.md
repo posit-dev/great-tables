@@ -82,7 +82,39 @@ lil_exibble.select(cs.starts_with("c") | cs.starts_with("f")).columns
 
     ['char', 'fctr']
 
+Selectors can also pick columns by their data type. Here `cs.numeric()` selects the only numeric column, `num`, and `cs.temporal()` would select date and time columns that have a date or time type (the `date` and `time` columns of [exibble](../reference/data.exibble.md#great_tables.data.exibble) hold strings, so it would select none of them here).
+
+``` python
+gt_ex.fmt_number(columns=cs.numeric(), decimals=1)
+```
+
+| num   | char    | fctr  | date       | time  |
+|-------|---------|-------|------------|-------|
+| 0.1   | apricot | one   | 2015-01-15 | 13:35 |
+| 2.2   | banana  | two   | 2015-02-15 | 14:40 |
+| 33.3  | coconut | three | 2015-03-15 | 15:45 |
+| 444.4 | durian  | four  | 2015-04-15 | 16:50 |
+
+Selecting by type keeps working when numeric columns are added or renamed, which suits a formatter that should apply to every number in the table. The selection includes a numeric column used for the row labels (like an ID or a year), so leave that column out (e.g., `cs.numeric() - cs.by_name("year")`) or format it afterward.
+
 See the [Selectors page in the Polars docs](https://docs.pola.rs/api/python/stable/reference/selectors.html) for more information on this.
+
+## Selecting Columns in a **Pandas** DataFrame
+
+Polars selectors work only with Polars DataFrames; giving one with a Pandas DataFrame raises an error. With Pandas, the other options all work, and Pandas itself can find the columns of a type: `select_dtypes()` returns them, and its `.columns` gives their names as a list.
+
+``` python
+exibble_pd = data.exibble[["num", "char", "currency"]].head(4)
+
+GT(exibble_pd).fmt_number(columns=exibble_pd.select_dtypes("number").columns.tolist(), decimals=1)
+```
+
+| num   | char    | currency |
+|-------|---------|----------|
+| 0.1   | apricot | 50.0     |
+| 2.2   | banana  | 17.9     |
+| 33.3  | coconut | 1.4      |
+| 444.4 | durian  | 65,100.0 |
 
 ## Using Functions
 
@@ -101,4 +133,4 @@ gt_ex.cols_move_to_start(columns=lambda x: "c" in x)
 
 To summarize when to reach for each approach: use a plain list of names when you know exactly which columns you want and the list is short. Use Polars selectors when you want to match by dtype, prefix, suffix, or other structural properties of the columns. Use a function when you need custom logic that doesn't fit neatly into a selector (e.g., matching against an external list or applying a complex naming convention rule).
 
-These selection methods work consistently across all **Great Tables** methods that accept a `columns=` argument. Whether you prefer explicit column names, positional indexing, Polars selectors, or custom functions, you can choose the approach that best fits your workflow and data.
+These selection methods work consistently across all **Great Tables** methods that accept a `columns=` argument. Whether you prefer explicit column names, positional indexing, Polars selectors, or custom functions, you can choose the approach that best fits your workflow and data. The next page, [Row Selection](row-selection.md), does the same for the `rows=` argument.

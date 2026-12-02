@@ -196,6 +196,78 @@ country_groups = countries_mini.with_columns(
 
 The table now groups its rows by region, with labels appearing above each group. Row groups make it much easier for readers to scan and compare related entries.
 
+### Ordering Row Groups
+
+The groups appear in the order of their first rows in the data. Here that puts `"Asia"` first, since the data is sorted by population. [row_group_order()](../reference/GT.row_group_order.md#great_tables.GT.row_group_order) takes a list of the groups in the order you want, without sorting the data itself.
+
+``` python
+(
+    GT(country_groups)
+    .tab_stub(rowname_col="country_name", groupname_col="region")
+    .row_group_order(["Africa", "Americas", "Asia", "Europe"])
+)
+```
+
+|                    | population |
+|--------------------|------------|
+| Africa             |            |
+| Nigeria            | 218541212  |
+| Americas           |            |
+| United States      | 333287557  |
+| Brazil             | 215313498  |
+| Mexico             | 127504125  |
+| Asia               |            |
+| India              | 1417173173 |
+| China              | 1412175000 |
+| Indonesia          | 275501339  |
+| Pakistan           | 235824862  |
+| Bangladesh         | 171186372  |
+| Europe             |            |
+| Russian Federation | 143555736  |
+
+Groups left out of the list follow the listed ones, in the order they had before, so `row_group_order(["Europe"])` would move `"Europe"` to the top and leave the rest as they were.
+
+### Indenting Row Labels
+
+Row groups are one way to show that rows belong together. Another is to keep everything in the stub and indent the rows that belong under others, as the parts of a total do. [tab_stub_indent()](../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent) indents the rows you select by one level, or to the level you give it (from `0` to `5`). Below, each region's total comes before its countries, and the countries are indented beneath it.
+
+``` python
+population_tree = pl.concat(
+    pl.concat([
+        group.select(pl.col("region").first().alias("country_name"), pl.col("population").sum()),
+        group.select("country_name", "population"),
+    ])
+    for _, group in country_groups.group_by("region", maintain_order=True)
+)
+
+(
+    GT(population_tree, rowname_col="country_name")
+    .tab_header(title="The Top Ten Countries, by Region")
+    .tab_stub_indent(rows=pl.col("country_name").is_in(list(regions)), indent=2)
+    .fmt_integer(columns="population")
+)
+```
+
+| The Top Ten Countries, by Region |               |
+|----------------------------------|---------------|
+|                                  | population    |
+| Asia                             | 3,511,860,746 |
+| India                            | 1,417,173,173 |
+| China                            | 1,412,175,000 |
+| Indonesia                        | 275,501,339   |
+| Pakistan                         | 235,824,862   |
+| Bangladesh                       | 171,186,372   |
+| Americas                         | 676,105,180   |
+| United States                    | 333,287,557   |
+| Brazil                           | 215,313,498   |
+| Mexico                           | 127,504,125   |
+| Africa                           | 218,541,212   |
+| Nigeria                          | 218,541,212   |
+| Europe                           | 143,555,736   |
+| Russian Federation               | 143,555,736   |
+
+Calling it again with `indent="increase"` (the default) or `indent="decrease"` moves the selected labels one level in or out from where they are.
+
 ## GT Convenience Arguments
 
 Rather than using the [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) method, the `GT(rowname_col=..., groupname_col=...)` arguments provide a quick way to specify row names and groups.
@@ -221,4 +293,4 @@ GT(country_groups, rowname_col="country_name", groupname_col="region")
 | Europe             |            |
 | Russian Federation | 143555736  |
 
-The stub provides a clear organizational framework for your data by separating identifiers from values. Whether you simply need named rows or a fully grouped hierarchy, the combination of `rowname_col=`, `groupname_col=`, and [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) gives you precise control over how readers navigate your table.
+The stub provides a clear organizational framework for your data by separating identifiers from values. Whether you simply need named rows or a fully grouped hierarchy, the combination of `rowname_col=`, `groupname_col=`, and [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) gives you precise control over how readers navigate your table. The next page, [Column Labels](column-labels.md), turns to the labels above the columns: relabeling them, grouping them under spanners, and setting their widths and alignment.

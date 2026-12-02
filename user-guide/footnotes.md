@@ -274,4 +274,4 @@ Footnote text supports Markdown formatting through the [md()](../reference/md.md
 | 2023-05-01 | 02:20 | 18.9 | 0.68 | 6.7 | 1014.6 |
 | 1 Observations from the *Gibraltar Airport Station* (GIB). |  |  |  |  |  |
 
-Footnotes are a subtle but important tool for building informative tables. They let you add precision and context where it matters most, keeping the main table body clean while ensuring readers have access to the details they need. The automatic sequencing and placement system means you can focus on content rather than managing mark numbers manually.
+Footnotes are a subtle but important tool for building informative tables. They let you add precision and context where it matters most, keeping the main table body clean while ensuring readers have access to the details they need. The automatic sequencing and placement system means you can focus on content rather than managing mark numbers manually. The next page, [Summary Rows](summary-rows.md), adds rows of aggregated values to row groups and to the whole table.

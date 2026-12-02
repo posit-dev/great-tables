@@ -309,4 +309,4 @@ You can chain multiple text methods together. They are applied in the order spec
 | Report writing  | Not Started  | Medium ● | 0        |
 | Peer review     | **Complete** | Low ●    | 100      |
 
-The text transformation methods provide a final layer of control over how your table content appears. Whether you need simple find-and-replace, switch-like mappings, or complex conditional logic, these methods let you shape the text to match your exact presentation needs.
+The text transformation methods provide a final layer of control over how your table content appears. Whether you need simple find-and-replace, switch-like mappings, or complex conditional logic, these methods let you shape the text to match your exact presentation needs. The next page, [Styling the Table Body](styling-the-table-body.md), turns to how cells look, with fills, borders, and text styles.

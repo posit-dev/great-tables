@@ -137,7 +137,7 @@ GTI.from_gt(gt_tbl).i_cols_filter(columns="mfr", type="facet")
 
 Each of the `i_` methods has examples on its reference page (e.g., [i_cols_filter()](../reference/GTI.i_cols_filter.md#great_tables.GTI.i_cols_filter)), and the [API Reference](../reference/index.md#interactive-table-controls) has them all.
 
-## The parts of a `GTI` table
+## The Parts of a `GTI` Table
 
 A [GTI](../reference/GTI.md#great_tables.GTI) table is the table GT made, with a few parts added around it. Here they are in teal, on a table that's filtered by `mfr`, sorted by `hp` and scrolls within a set height:
 
@@ -234,7 +234,7 @@ For a page that shows readers the parts, as this one does, [i_display()](../refe
 | Rolls-Royce   | Dawn           | 2016 | 563 | 575    | \$335,000.00   |
 | Rolls-Royce   | Wraith         | 2016 | 624 | 590    | \$304,350.00   |
 
-## Filtering the rows
+## Filtering the Rows
 
 Each column given to [i_cols_filter()](../reference/GTI.i_cols_filter.md#great_tables.GTI.i_cols_filter) gets a filter button under its label, which opens its filter. The filter's type goes by the column's values, unless `type=` names one:
 
@@ -1717,7 +1717,7 @@ The clauses are joined by `and`, and groups are written with `or`, `not` and par
 
 While the query is open, each filtered column's name is shown under its label, and a click on one puts it in at the caret. Tab (or ↓) lists the columns where one can go. A column's label can be typed in place of its name (unless another column has the same label): as its words joined by underscores, or as it is in backticks, so a column labeled `Country of origin` can be typed as `country_of_origin`. The name is put in its place as the word ends. The URL and [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view) take only names.
 
-## Sorting by several columns, and the keyboard
+## Sorting by Several Columns, and the Keyboard
 
 A click on a column's sort arrows (or its label) sorts the table by it: once for ascending order, again for descending, and a third time for the table's own order. With Shift held, a click adds the column to the sort, so that it sorts the rows the columns before it leave tied, and the arrows are numbered in the order the columns sort the rows. Here, the cars are sorted by their make and then from the most powerful down; Shift-click `Year` to sort the cars that tie by year as well, or click `HP` alone to sort by it only. The info panel (from the (i) button) says how the table is sorted, and can put it back in its own order.
 
@@ -1796,7 +1796,7 @@ The table's controls are buttons and fields, reached with Tab, and with the tabl
 
 The keyboard button at the start of the control bar lists the keys the table has.
 
-## Selecting rows
+## Selecting Rows
 
 With [i_selection()](../reference/GTI.i_selection.md#great_tables.GTI.i_selection), readers can select rows, by clicking them or their checkboxes, in a column before the others. With `"multiple"` (the method's default), Shift and a click selects the rows from the last one clicked, and the checkbox in the column labels selects every row the search and filters keep (on every page, not only the one shown); with `"single"`, selecting a row clears the one selected before. The info panel says how many rows are selected, and its **Clear** button clears them. Here, select a few cars, then open the export panel: with **Selected rows only** checked, only they're exported.
 
@@ -1865,7 +1865,7 @@ With [i_selection()](../reference/GTI.i_selection.md#great_tables.GTI.i_selectio
 
 The selection stays as the rows are sorted, searched, filtered and paged. It's what links tables together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget or in an app (see [GTI in Python and Apps](gti-in-python-and-apps.md)).
 
-## Keeping the view
+## Keeping the View
 
 With [i_view_state()](../reference/GTI.i_view_state.md#great_tables.GTI.i_view_state), the reader's view of the table (its filters, sort, search, page, page size, hidden columns, the column its rows are grouped by, and the height of a body that scrolls) is kept as they change it: in the page's URL, by default, so that reloading the page, or sharing its link, opens the table as it was; and with `storage=True`, in the browser's storage too, so that the reader finds the table as they left it when they come back to the page. The view is kept by the table's ID, so the table needs one (from `GTI(id=)`, or [with_id()](../reference/GT.with_id.md#great_tables.GT.with_id)). Here, choose a make or two and sort the cars, then look at the page's address, and reload the page.
 
@@ -1936,7 +1936,7 @@ In the URL, each part of the view is in the query string, named after the table'
 
 The control bar has undo and redo buttons (and Ctrl+Z and Ctrl+Y, or ⌘Z and ⇧⌘Z on a Mac), and the info panel a button that goes back to the view the table is first shown with. Undo alone, `i_view_state(url=False)`, doesn't need an ID.
 
-## Scrolling in place
+## Scrolling in Place
 
 With [i_scroll()](../reference/GTI.i_scroll.md#great_tables.GTI.i_scroll), the table takes up no more than a set height, and its body scrolls within it. The table's header and column labels stay in view, each group's heading sticks below them while its rows go by, and the grand summary rows at the bottom stick to the bottom. Footnotes and source notes scroll with the body. Here are all 47 cars, with pagination off, in a body 400 pixels high.
 
@@ -2015,7 +2015,7 @@ gtcars_grouped = data.pl.gtcars.select(["ctry_origin", "mfr", "model", "year", "
 
 Drag the height handle at the foot of the body down or up for a taller or shorter one, from a row's height to all of the rows; a double click on it puts the set height back. The height can be a number of pixels, or a CSS length such as `"60vh"`. Pagination and scrolling go together too: with both, each page scrolls within the height.
 
-## Wide tables
+## Wide Tables
 
 A table wider than its container scrolls sideways, with its stub (and the row group column, if row groups are shown as one) staying in view on the left. A **Scroll for more →** hint and a shade at the edge say there's more to the right, and the table's title, footnotes and source notes stay in view as it scrolls. Here's every column of the cars, with each cell's text on one line (with [i_display()](../reference/GTI.i_display.md#great_tables.GTI.i_display)), which is more than this page has room for; scroll it with a trackpad, with Shift and the mouse wheel, or by dragging the scrollbar.
 
@@ -2095,7 +2095,7 @@ On one line, a column of text is as wide as most of its cells need, rather than 
 
 Scrolling is one of three ways [i_responsive()](../reference/GTI.i_responsive.md#great_tables.GTI.i_responsive) fits a table to a narrow container; the others, stacking the rows as cards and dropping columns, are in [Narrow containers](#narrow-containers).
 
-## Pinned columns
+## Pinned Columns
 
 With [i_cols_pin()](../reference/GTI.i_cols_pin.md#great_tables.GTI.i_cols_pin), more columns stay in view as a wide table scrolls: pinned to the left, after the stub, or to the right. Here's the table above, with each car's make staying by its name, and its price at the other side.
 
@@ -2162,7 +2162,7 @@ With [i_cols_pin()](../reference/GTI.i_cols_pin.md#great_tables.GTI.i_cols_pin),
 
 Pinned columns have to be next to their side of the table, with only other pinned columns between them and it (as `mfr` is next to the stub, and `msrp` is the last column), so a column further in is moved there first, with [cols_move_to_start()](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start) or [cols_move_to_end()](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end). Pinned columns can't take up more than half of the table's container; in a narrower one, only the stub stays pinned, until the container is wide enough again. The left is the stub's side, so in a page written right to left, the columns pinned to the "left" are on the right, by the stub.
 
-## Narrow containers
+## Narrow Containers
 
 A table wider than its container scrolls, as above, but [i_responsive()](../reference/GTI.i_responsive.md#great_tables.GTI.i_responsive) has two other ways to fit it. With `"stack"`, in a container narrower than `stack_below=` pixels (420, by default, as on a phone), each row becomes a card, titled by its stub, with each column's label next to its value. Row groups become headings between the cards, and summary rows cards of their own. The column labels are shown above the cards as chips, which sort the table and open its filters as the labels do. Here, `stack_below=` is past this page's width, so the cards are shown whatever its width; sort by `HP` with its chip, or filter by `Make` with the filter button on its chip.
 
@@ -2298,7 +2298,7 @@ With `"collapse"`, the table drops columns until it fits: first those without a 
 
 The dropped columns are still searched, filtered and exported. They're dropped by the table's script, so without it the table scrolls, as it does once only the columns that are never dropped are left. By default (`"auto"`), a table drops columns if any have a priority; otherwise it's stacked below `stack_below=` if it shows no more than six columns (not counting the stub), and scrolls if it shows more.
 
-## Summary rows
+## Summary Rows
 
 A [GTI](../reference/GTI.md#great_tables.GTI) table keeps the summary rows that [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) and [grand_summary_rows()](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows) add (see [Summary Rows](summary-rows.md)). The rows are sorted within their groups, and each group's summary rows stay with it: those at its bottom are on the page where the group ends (and those at its top, on the page where it starts). The grand summary rows are on every page. Here, the most powerful cars of each country come first; page through to see each country's averages, and the averages and highest values of all the cars under every page.
 
@@ -2383,7 +2383,7 @@ A [GTI](../reference/GTI.md#great_tables.GTI) table keeps the summary rows that 
 
 The summary rows' values are those found in Python, from all of the data: they don't change as readers search or filter the rows. (Choose a make in the `Make` filter, and its country's averages are still those of all of its cars.) A group with no rows left is hidden, with its heading and summary rows.
 
-## Footnotes and source notes
+## Footnotes and Source Notes
 
 A table's footnotes and source notes are in its footer, as in a [GT](../reference/GT.md#great_tables.GT) table, and the footnote marks stay with their cells as the rows are sorted, filtered and paged. Here, a footnote on the `HP` label says what it is, and another marks the cars of over 700 hp; sort by `HP` to bring them to the top.
 
@@ -2458,7 +2458,7 @@ from great_tables import loc
 
 The marks are numbered as the table was first made, so a sorted table can have them out of order. The search doesn't match them, and exports leave them out. A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table), whose rows are collected as they're shown, can have footnotes on its title, column labels and the rest, but not on its body or stub.
 
-## Row details
+## Row Details
 
 With [i_row_details()](../reference/GTI.i_row_details.md#great_tables.GTI.i_row_details), each row can have more to show under it, when the reader asks for it. A function makes a row's details from its values (including those of columns the table hides): as text, with [md()](../reference/md.md#great_tables.md) or [html()](../reference/html.md#great_tables.md), or as a [GT](../reference/GT.md#great_tables.GT) table of their own. Here, each car has a few lines about its engine. Click the arrow by a car's name to show them, or use **Expand all** in the table's info panel to show every car's.
 
@@ -2546,7 +2546,7 @@ The **Base Coupe** (coupe, RWD) makes 647 hp at 6,250 rpm, and 550 lb-ft of torq
 
 The details are in the table's HTML, made as it's rendered, but aren't searched, filtered or exported (and each [GT](../reference/GT.md#great_tables.GT) table in them brings its own CSS, so many of them make a larger page). A column can hold them instead, with each row's details: [i_row_details()](../reference/GTI.i_row_details.md#great_tables.GTI.i_row_details) takes its name, and the column is then left out of the table.
 
-## Column profiles
+## Column Profiles
 
 With [i_cols_profile()](../reference/GTI.i_cols_profile.md#great_tables.GTI.i_cols_profile), columns get a small plot under their labels of how their values are spread: a histogram of numbers and dates, and a strip of the most common values of the others (each value's segment as wide as its share of the rows, with its name in it if that fits), each with the share of rows that have a missing value (and a red bar of them, last). The plots follow the rows a search or filter keeps, so they show at a glance what's left. Here, choose a few makes in the `Make` filter and watch the horsepower and prices narrow; point at a bar (or slide a finger along the plot) to see its values and its number of rows. A double click or double tap on a profile (or Enter on it) opens a larger view of it, with axes, the whole caption, and each bar's rows.
 
@@ -2615,7 +2615,7 @@ With [i_cols_profile()](../reference/GTI.i_cols_profile.md#great_tables.GTI.i_co
 
 A profile's bars span the whole column, not just the rows that are left, so that they stay put as the reader filters (only their heights change). A strip has segments for the 5 values most rows have, one for the other values in more than one row, and one for the values in one row each; a column whose values are each in one row, like an ID or a name, says how many unique values the rows have instead. Profiles aren't shown when the table is stacked as cards in a narrow container.
 
-## Choosing what readers can do with each column
+## Choosing What Readers Can Do with Each Column
 
 Readers can sort, search and resize every column, by default, and hide or move none. With [i_cols_controls()](../reference/GTI.i_cols_controls.md#great_tables.GTI.i_cols_controls), each of these is set for the columns it's given:
 
@@ -2705,7 +2705,7 @@ A hidden column is hidden in every row, the search doesn't look in it, and expor
 
 The country of origin here is in the data but not in the table, with `display=False`: it can't be shown, but it can be filtered by (from its token in the bar, or the `{ }` button), and the table can be sorted by it with [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view), or by a view kept in the URL. The cars start filtered to those from Italy and Germany; remove the token to show them all. The search doesn't look in such a column and exports leave it out, but the code copied for the view filters by it. This is also how a column that [cols_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide) hid can be kept for querying.
 
-## Colors from the rows kept
+## Colors from the Rows Kept
 
 With `data_color="recompute"` in [i_cols_controls()](../reference/GTI.i_cols_controls.md#great_tables.GTI.i_cols_controls), a column's colors from [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) are made again from the rows a search or filter keeps, as [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) would make them from those rows alone, so that the whole palette is spread over them. Here, choose a make or two in the `Make` filter: its most powerful car takes the darkest orange, and its most expensive the darkest blue, however they compare to the rest of the cars. Show every row again and the first colors come back.
 
@@ -2776,7 +2776,7 @@ With `data_color="recompute"` in [i_cols_controls()](../reference/GTI.i_cols_con
 
 Sorting the rows or turning the page doesn't change the colors. Only colors that depend on the rows can be made again: those [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) made down a column from the values it found there (not with `domain=`, nor from an ordered categorical's levels), and without `fn=`. A cell that a later style colors keeps that style's colors.
 
-## Grouping rows
+## Grouping Rows
 
 With `groupable=True` in [i_cols_controls()](../reference/GTI.i_cols_controls.md#great_tables.GTI.i_cols_controls), readers can group the rows by any of the chosen columns, from the **Group rows** button in the table's control bar. Each group is under a heading with its value and its number of rows (of those a search or filter keeps), the groups in the order of their values (or the other way around, when the column is sorted descending) with any missing values last. The rows are sorted within their groups, and a group running over pages has its heading on each one. Here, the cars start grouped by their country of origin, the most powerful first in each; group them by make instead, or by none.
 
@@ -2847,7 +2847,7 @@ by_country = data.pl.gtcars.select(["mfr", "model", "ctry_origin", "year", "hp",
 
 The column the rows are grouped by is part of the table's view, which [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view) starts the table with (`group_by=`) and [i_view_state()](../reference/GTI.i_view_state.md#great_tables.GTI.i_view_state) can keep. This grouping is the reader's: a table with row groups of its own (from `groupname_col=`) or with summary rows can't have columns to group by.
 
-## Linked tables
+## Linked Tables
 
 With [i_link()](../reference/GTI.i_link.md#great_tables.GTI.i_link), tables on the same page work together: tables with the same group name are linked by a column they each have, so that the rows a reader selects in one filter the others to the rows with the same values. Here, select a make or two in the first table, and the second shows only their cars; clear the selection to show them all again.
 
@@ -2956,7 +2956,7 @@ makes = (
 
 A filtered table says what it's filtered by with a token in its control bar ("Selected in Makes: Ferrari, Lamborghini"), which goes to the selection, and whose ✕ shows every row again (until the selection changes); its info panel says so too. The filter is on top of the table's own search and filters, but isn't part of its view, so it isn't kept by [i_view_state()](../reference/GTI.i_view_state.md#great_tables.GTI.i_view_state). The tables link in the browser, with no server, so this works in a Quarto document or an HTML page, and in a notebook whose cells' outputs share a page (in Jupyter, but not in Colab, which shows each cell's output in a frame of its own).
 
-## How the rows look
+## How the Rows Look
 
 [i_display()](../reference/GTI.i_display.md#great_tables.GTI.i_display) sets how the table's rows look:
 
@@ -3031,7 +3031,7 @@ Here are the cars in compact rows, in a monospaced font, without the highlight:
 
 Each call sets all of these, so `i_display(compact=True)` also puts back the highlight and the wrapping, if an earlier call took them away. The compact rows' padding is only where the table hasn't set its own, as with `tab_options(data_row_padding=)`.
 
-## An explorer for looking through data
+## An Explorer for Looking Through Data
 
 `GTI(df, preset="explorer")` starts a table set up for looking through a DataFrame rather than presenting it:
 
@@ -3098,7 +3098,7 @@ GTI(cars, preset="explorer")
 
 A preset is only where the table starts: the `i_` methods change it as they'd change any table. Each sets all of its feature's settings, so `.i_display(wrap=True)` on an explorer lets its text wrap, but also makes its rows less compact and puts them in the table's own font, unless it's given `compact=True` and `monospace=True` too; and `.i_inspect(missing=False)` leaves the row numbers, dtypes and dimensions on. [i_inspect()](../reference/GTI.i_inspect.md#great_tables.GTI.i_inspect) and [i_display()](../reference/GTI.i_display.md#great_tables.GTI.i_display) work on their own as well, on any [GTI](../reference/GTI.md#great_tables.GTI) table.
 
-## Exporting the rows
+## Exporting the Rows
 
 With [i_export()](../reference/GTI.i_export.md#great_tables.GTI.i_export), an export button in the control bar opens a panel with a button for each way readers can take the rows away: downloaded as a CSV, TSV or JSON file (`"csv"`, `"tsv"`, `"json"`), copied (`"clipboard"`), or as code that gets them from the data (`"code"`). Here, filter the cars to a make or two and sort them, then export what's left; the files are named `gtcars.csv`, `gtcars.tsv` and `gtcars.json`.
 
@@ -3174,6 +3174,6 @@ An export has the rows readers see: every row the search and filters keep (on ev
 
 The formats' buttons are in the order [i_export()](../reference/GTI.i_export.md#great_tables.GTI.i_export) is given them. With [i_selection()](../reference/GTI.i_selection.md#great_tables.GTI.i_selection), readers can export the rows they've selected instead.
 
-## Using the table from Python and in apps
+## Using the Table from Python and in Apps
 
 Python can read what readers do with a [GTI](../reference/GTI.md#great_tables.GTI) table and change it: in a notebook, with the table as a widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app makes itself, with Flask, Django or FastHTML, can show it. See [GTI in Python and Apps](gti-in-python-and-apps.md), where a marimo notebook and a Streamlit and a Panel app with a [GTI](../reference/GTI.md#great_tables.GTI) table can be run in the browser, to see a selection reach Python and Python sort the table.

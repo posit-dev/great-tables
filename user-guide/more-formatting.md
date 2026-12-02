@@ -2,7 +2,7 @@
 
 The [Formatting Values](formatting-values.md) page covered numbers, percentages and currencies, and [Formatting Dates and Times](formatting-dates-and-times.md) covered dates, times and durations. But **Great Tables** has a much larger formatting toolkit. This page covers the specialized formatters that handle fractions, byte sizes, engineering notation, SI prefixes, scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each formatter transforms raw cell data into presentation-ready content.
 
-When choosing a formatter, start with the semantic meaning of your data. If a column represents a file size, reach for [fmt_bytes()](../reference/GT.fmt_bytes.md#great_tables.GT.fmt_bytes) rather than [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with manual suffix logic. If a column holds time durations, use [fmt_duration()](../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) (on the [previous page](./09-formatting-dates-and-times.md#durations)) instead of formatting seconds by hand. Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and scaling) automatically, so you get correct results without writing extra logic.
+When choosing a formatter, start with the semantic meaning of your data. If a column represents a file size, reach for [fmt_bytes()](../reference/GT.fmt_bytes.md#great_tables.GT.fmt_bytes) rather than [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with manual suffix logic. If a column holds time durations, use [fmt_duration()](../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) (on the [previous page](formatting-dates-and-times.md#durations)) instead of formatting seconds by hand. Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and scaling) automatically, so you get correct results without writing extra logic.
 
 ## Fraction Formatting
 
@@ -211,6 +211,26 @@ units_df = pl.DataFrame({
 | Acceleration       | m s⁻²     |
 
 The units notation supports Greek letters (`:alpha:`, `:beta:`, `:sigma:`), chemical formulas in percent delimiters (`%H2O%`), and combined subscripts and superscripts (`t_i^2`).
+
+The same notation works in column labels and spanner labels, between double braces. A label like `"Speed ({{m s^-1}})"` shows the units part as units. For units anywhere else, [define_units()](../reference/define_units.md#great_tables.define_units) turns the notation into HTML (with `.to_html()`), which [html()](../reference/html.md#great_tables.md) can then place in a title, a footnote, or a source note.
+
+``` python
+from great_tables import define_units, html
+
+speeds_df = pl.DataFrame({"site": ["Gibraltar", "Tarifa"], "wind": [6.7, 9.4]})
+
+(
+    GT(speeds_df, rowname_col="site")
+    .cols_label(wind="Wind speed ({{m s^-1}})")
+    .tab_source_note(html(f"Gusts above 15 {define_units('m s^-1').to_html()} are left out."))
+)
+```
+
+|                                    | Wind speed (m s⁻¹) |
+|------------------------------------|--------------------|
+| Gibraltar                          | 6.7                |
+| Tarifa                             | 9.4                |
+| Gusts above 15 m s⁻¹ are left out. |                    |
 
 ## Chemical Formulas
 
@@ -469,4 +489,4 @@ The [fmt()](../reference/GT.fmt.md#great_tables.GT.fmt) method is the escape hat
 
 [fmt()](../reference/GT.fmt.md#great_tables.GT.fmt) is what makes **Great Tables**' formatting system fully extensible. Any transformation you can express in Python (lookups, conditional logic, external API calls) can become a cell formatter. If you find yourself writing the same custom formatter repeatedly, consider wrapping it in a reusable function and sharing it across tables. This is exactly the pattern described in the [Extending Great Tables](extensions.md) page.
 
-The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation needs. From scientific notation to country flags, from boolean indicators to custom functions, you have the tools to make every column in your table look exactly right for its audience and context.
+The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation needs. From scientific notation to country flags, from boolean indicators to custom functions, you have the tools to make every column in your table look exactly right for its audience and context. The next page, [Substituting Values](substituting-values.md), replaces missing values, zeros, and values too small or too large to show with text of your choosing.

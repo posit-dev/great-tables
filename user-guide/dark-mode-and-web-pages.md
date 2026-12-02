@@ -223,4 +223,4 @@ Quarto renders use literal styles unless the format is HTML. HTML shown in a Qua
 - **Other dark pages get a light table.** Colab and Databricks give no theme signal. Sites built with Sphinx or MkDocs may have a dark theme of their own, but the table follows it only if the theme sets `color-scheme`. Add `color-scheme: dark` to the page's dark CSS, or use `mode="dark"` if the page is always dark.
 - **Older browsers show the light table.** Switching needs CSS `light-dark()` (in browsers since 2024); in a browser without it, an `"auto"` table is always light.
 
-For the image, document, and email formats a table can be saved to, see [Exporting and Saving](exporting-and-saving.md).
+For the image, document, and email formats a table can be saved to, see [Exporting and Saving](exporting-and-saving.md). The next page, [Nanoplots](nanoplots.md), puts small line, bar, and box plots in cells.

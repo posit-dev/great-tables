@@ -581,11 +581,7 @@ When your table has a stub (row labels), you can extend the styling into it with
 | row_7 | 777000.0  | grapefruit | None     |
 | row_8 | 8880000.0 | honeydew   | 0.44     |
 
-## Learning More
-
 The combination of [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style), [tab_style_body()](../reference/GT.tab_style_body.md#great_tables.GT.tab_style_body), location specifiers, and the various style functions gives you precise control over the visual presentation of your table body. Whether you are highlighting outliers, applying conditional formatting, or using column-driven styles, these tools let you communicate data insights through visual cues that complement the numeric values themselves.
-
-The next page, [Styling the Whole Table](styling-the-whole-table.md), uses [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) on the other parts of the table: the header, column labels, stub, and footer. To color many cells by their values, with a palette or a gradient rather than one style per condition, see [Colorizing with Data](colorizing-with-data.md).
 
 For further reference, consult the API documentation:
 
@@ -594,3 +590,5 @@ For further reference, consult the API documentation:
   - [tab_style_body()](../reference/GT.tab_style_body.md#great_tables.GT.tab_style_body)
   - [`style.*` and `loc.*` functions](../reference/index.md#location-targeting-and-styling-classes)
   - [from_column()](../reference/from_column.md#great_tables.from_column)
+
+The next page, [Styling the Whole Table](styling-the-whole-table.md), uses [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) on the other parts of the table: the header, column labels, stub, and footer. To color many cells by their values, with a palette or a gradient rather than one style per condition, see [Colorizing with Data](colorizing-with-data.md).

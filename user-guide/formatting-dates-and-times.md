@@ -305,6 +305,4 @@ print(fmt_date_1, fmt_date_2, fmt_date_3, fmt_time_1, fmt_time_2, sep="\n")
     ['11:03 PM', '12:55 AM', '8:23 AM']
     ['11 PM', '12 AM', '8 AM']
 
-## Conclusion
-
-Pick a date style for what the reader needs (the full date, the month and year, or only the day and month) and for where the reader is. Fixed styles keep one order everywhere; flexible styles adapt to the locale. For times, choose between the 12-hour and 24-hour clocks to match your readers, and for durations, show only as many units as the comparison needs. [More Formatting Options](more-formatting.md) covers the remaining formatters, from byte sizes and units to flags, images and custom functions.
+Pick a date style for what the reader needs (the full date, the month and year, or only the day and month) and for where the reader is. Fixed styles keep one order everywhere; flexible styles adapt to the locale. For times, choose between the 12-hour and 24-hour clocks to match your readers, and for durations, show only as many units as the comparison needs. The next page, [More Formatting Options](more-formatting.md), covers the remaining formatters, from byte sizes and units to flags, images and custom functions.

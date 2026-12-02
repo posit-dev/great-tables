@@ -262,3 +262,5 @@ Substitutions are applied after all of the formatters have run, so you can chain
 | Widget E | 3     | N/A   | N/A                     |
 
 Even though [sub_zero()](../reference/GT.sub_zero.md#great_tables.GT.sub_zero) was called before [fmt_integer()](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), the zero in the `count` column still reads `"none"`, while the other counts are formatted as integers.
+
+The next page, [Text Transforms](text-transforms.md), changes the text of cells in other ways: with regular expressions, with mappings of values to new text, and with functions of your own.

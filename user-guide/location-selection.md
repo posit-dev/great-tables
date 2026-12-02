@@ -291,3 +291,5 @@ gt_stub.tab_style(
 | None    | 5550.0 |
 
 The `loc` module provides a complete vocabulary for addressing any part of your table. By combining location specifiers with column selectors, row filters, and Polars expressions, you can apply styles to exactly the right cells. For more details on styling itself, see [Styling the Table Body](styling-the-table-body.md) and [Styling the Whole Table](styling-the-whole-table.md).
+
+The next page, [Exporting and Saving Tables](exporting-and-saving.md), covers getting a finished table out of Python: as HTML, as LaTeX, and as an image or a document.

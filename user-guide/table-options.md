@@ -896,7 +896,33 @@ The rules below do two things that no option does. Body rows are highlighted whi
 
 The rules use the class names that **Great Tables** gives to the parts of the table, like `gt_table_body` for the body and `gt_row` for its cells. Each [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css) call adds to the CSS of earlier ones; `add=False` replaces it instead.
 
-## Going Further
+When a function makes many tables for the same page, each needs an ID of its own. The `random_id()` helper makes one from random letters (10 by default), which can then be used in the rules.
+
+``` python
+from great_tables import random_id
+
+table_id = random_id()
+
+(
+    gt_ex
+    .with_id(table_id)
+    .opt_css(css=f"#{table_id} .gt_table_body .gt_row {{ font-variant-numeric: tabular-nums; }}")
+)
+```
+
+| THE HEADING       |           |         |          |
+|-------------------|-----------|---------|----------|
+| (a subtitle)      |           |         |          |
+| THE STUBHEAD      | num       | char    | currency |
+| grp_a             |           |         |          |
+| row_1             | 0.1111    | apricot | 49.95    |
+| row_2             | 2.222     | banana  | 17.95    |
+| row_3             | 33.33     | coconut | 1.39     |
+| row_4             | 444.4     | durian  | 65100.0  |
+| grp_b             |           |         |          |
+| row_5             | 5550.0    | None    | 1325.81  |
+| GRAND SUMMARY ROW | 6030.0631 | ---     | 66495.1  |
+| THE SOURCE NOTE   |           |         |          |
 
 With [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) and the `opt_*()` methods, you can define the visual identity of a table at a broad level. The structured naming convention makes it straightforward to find and set the options you need, and [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css) covers what the options don't.
 

@@ -237,9 +237,39 @@ gt_tbl.tab_style(style.fill("yellow"), loc.stubhead())
 
 The stubhead label cell receives the yellow background. This is useful for visually linking the stubhead to the stub column below it.
 
+## Group Summary Rows
+
+Summary rows added to each row group with [summary_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) have their own two locations: `loc.summary_stub()` for their labels and `loc.summary()` for their cells. Both take a `groups=` argument, so the summary of one group can be styled differently from the others.
+
+``` python
+(
+    gt_tbl.summary_rows(fns={"Mean": pl.col("num").mean()})
+    .tab_style(style.fill("yellow"), loc.summary_stub())
+    .tab_style(style.fill("lightblue"), loc.summary(groups="grp_a"))
+)
+```
+
+| title |  |  |  |
+|----|----|----|----|
+| subtitle |  |  |  |
+| stubhead | num1 | spanner |  |
+|  |  | char | fctr |
+| grp_a |  |  |  |
+| row_1 | 0.1111 | apricot | one |
+| row_2 | 2.222 | banana | two |
+| Mean | 1.16655 | --- | --- |
+| grp_b |  |  |  |
+| row_5 | 5550.0 | None | five |
+| Mean | 5550.0 | --- | --- |
+| Total | 5552.3331 | --- | --- |
+| 1 Values are shown without formatting. |  |  |  |
+| Source: the exibble dataset, included with Great Tables. |  |  |  |
+
+Every group summary label is yellow, while only the summary cells of `grp_a` are light blue. The `columns=` and `rows=` arguments of `loc.summary()` narrow the target further, to some of the summary columns or to one summary row (by its label, like `"Mean"`).
+
 ## Grand Summary Rows
 
-Grand summary rows appear at the bottom of the table. You can style the summary data cells and the summary stub area independently.
+Grand summary rows appear at the bottom of the table and summarize all of its rows. Their labels and their cells are styled with [loc.grand_summary_stub()](../reference/loc.grand_summary_stub.md#great_tables.loc.grand_summary_stub) and [loc.grand_summary()](../reference/loc.grand_summary.md#great_tables.loc.grand_summary).
 
 ``` python
 (

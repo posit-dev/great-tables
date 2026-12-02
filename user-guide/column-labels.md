@@ -156,7 +156,7 @@ Let's do both of these things in the next example:
 
 Column order matters because readers scan left to right. Placing the most important or identifying columns first improves usability. In many tables, time or context columns work well on the left, with measurements and results on the right. This mirrors how people naturally ask questions about data: "when and where" before "what happened."
 
-Note that even though columns were moved using [cols_move_to_start()](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start), the *spanner column labels* still spanned above the correct *column labels*. There are a number of methods on [GT](../reference/GT.md#great_tables.GT) to move columns, including [cols_move()](../reference/GT.cols_move.md#great_tables.GT.cols_move) and [cols_move_to_end()](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end), and [cols_reorder()](../reference/GT.cols_reorder.md#great_tables.GT.cols_reorder) sets the order of every column in a single call. And there's even a method to hide columns: [cols_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide).
+Note that even though columns were moved using [cols_move_to_start()](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start), the *spanner column labels* still spanned above the correct *column labels*. There are a number of methods on [GT](../reference/GT.md#great_tables.GT) to move columns, including [cols_move()](../reference/GT.cols_move.md#great_tables.GT.cols_move) and [cols_move_to_end()](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end), and [cols_reorder()](../reference/GT.cols_reorder.md#great_tables.GT.cols_reorder) sets the order of every column in a single call. Columns can also be hidden, as shown [below](#hiding-columns).
 
 Multiple columns can be renamed in a single use of [cols_label()](../reference/GT.cols_label.md#great_tables.GT.cols_label). Further to this, the helper functions [md()](../reference/md.md#great_tables.md) and [html()](../reference/html.md#great_tables.md) can be used to create column labels with additional styling. In the above example, we provided column labels as HTML so that we can insert linebreaks with `<br>`, insert a superscripted `−1` (with `<sup>&minus;1</sup>`), and insert a degree symbol as an HTML entity (`&deg;`).
 
@@ -178,6 +178,63 @@ When a table has many narrow columns with long labels, the labels can be rotated
 | 17.8 | 0.77     | 6.7        | 1014.6   | 2023-05-01 | 01:20 |
 
 The `dir=` argument controls the direction of the text (`"sideways-lr"`, the default, reads from bottom to top).
+
+## Column Widths and Alignment
+
+Each column is as wide as its content needs, and it's aligned by the type of its values. Numbers, dates, and text that reads as a number go to the right, other text goes to the left, and anything else is centered. That's why the `date` and `time` columns of `gibraltar_mini` are on the right: they hold text like `"2023-05-01"` and `"00:20"`.
+
+[cols_align()](../reference/GT.cols_align.md#great_tables.GT.cols_align) sets the alignment (`"left"`, `"center"`, or `"right"`) of the columns you choose, for their labels and their cells. [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) sets the widths of columns, as a pixel length like `"80px"` or a percentage of the table's width like `"20%"`.
+
+``` python
+(
+    GT(gibraltar_mini.head(4))
+    .cols_move_to_start(columns=["date", "time"])
+    .cols_align(align="center", columns=["date", "time"])
+    .cols_width(date="120px", time="80px")
+)
+```
+
+    /home/runner/work/great-tables/great-tables/great_tables/_render_checks.py:37: RenderWarning: Rendering table with .cols_width() in Quarto may result in unexpected behavior. This is because Quarto performs custom table processing. Either use all percentage widths, or set .tab_options(quarto_disable_processing=True) to disable Quarto table processing.
+      warnings.warn(
+
+| date       | time  | temp | humidity | wind_speed | pressure |
+|------------|-------|------|----------|------------|----------|
+| 2023-05-01 | 00:20 | 18.9 | 0.68     | 6.7        | 1015.2   |
+| 2023-05-01 | 00:50 | 18.9 | 0.73     | 7.2        | 1015.2   |
+| 2023-05-01 | 01:20 | 17.8 | 0.77     | 6.7        | 1014.6   |
+| 2023-05-01 | 01:50 | 18.9 | 0.73     | 6.7        | 1014.6   |
+
+The widths can be given as keyword arguments, as here, or as a dictionary through `cases=`. A dictionary also takes the [stub](../reference/loc.stub.md#great_tables.loc.stub) sentinel (`from great_tables import stub`) as a key, for the width of the stub. The `px()` and `pct()` helpers write the same lengths from a number, so `px(80)` is `"80px"` and `pct(20)` is `"20%"`.
+
+A width set for some of the columns is honored, with the others sized to their content. Once every column has a width, the table uses exactly those widths, even when content is wider than its column. To line numbers up on their decimal marks rather than on their right edges, see [Aligning on the Decimal Mark](more-formatting.md#aligning-on-the-decimal-mark).
+
+## Hiding Columns
+
+A column can be in the data without being shown. [cols_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide) hides the columns you choose, and [cols_unhide()](../reference/GT.cols_unhide.md#great_tables.GT.cols_unhide) shows them again, which helps when a table comes from a function that hid columns you want to see.
+
+``` python
+gt_hidden = GT(gibraltar_mini.head(3)).cols_hide(columns=["humidity", "pressure", "date"])
+
+gt_hidden
+```
+
+| temp | wind_speed | time  |
+|------|------------|-------|
+| 18.9 | 6.7        | 00:20 |
+| 18.9 | 7.2        | 00:50 |
+| 17.8 | 6.7        | 01:20 |
+
+``` python
+gt_hidden.cols_unhide(columns="pressure")
+```
+
+| temp | wind_speed | pressure | time  |
+|------|------------|----------|-------|
+| 18.9 | 6.7        | 1015.2   | 00:20 |
+| 18.9 | 7.2        | 1015.2   | 00:50 |
+| 17.8 | 6.7        | 1014.6   | 01:20 |
+
+A hidden column is still part of the table, so other methods can use its values. For example, a style on the visible columns can be driven by a hidden one (see [Styling the Table Body](styling-the-table-body.md#combining-styling-with-cols_hide)).
 
 ## Targeting Columns for `columns=`
 
@@ -207,4 +264,4 @@ For example, you can use a lambda function:
 
 Inputs like strings, integers, and Polars selectors are also supported. For more information, see [Column Selection](column-selection.md).
 
-Between spanners, relabeling, and reordering, you have full control over how your column labels communicate the structure of your data. These tools let you transform raw DataFrame column names into polished, informative headers that guide readers through the table.
+Between spanners, relabeling, and reordering, you have full control over how your column labels communicate the structure of your data. These tools let you transform raw DataFrame column names into polished, informative headers that guide readers through the table. The next page, [Merging Columns](merging-columns.md), combines the values of several columns into one.

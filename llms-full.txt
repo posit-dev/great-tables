@@ -817,6 +817,55 @@ constants_mini = (
 
 row_group_order(self: GTSelf, groups: RowGroups) -> GTSelf
 
+Set the order of the row groups.
+
+::: {.doc-text}
+
+Row groups appear in the order their first rows have in the data. With `row_group_order()`, you
+can put them in any order you like, without sorting the data itself.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[groups]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [RowGroups]{.doc-parameter-annotation}</code>
+
+:   A list of row group IDs (the values of the `groupname_col=` column), in the order they
+    should appear. Groups that aren't in the list follow the listed ones, in the order they had
+    before.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [GT]{.doc-parameter-annotation}</code>
+
+:   The GT object is returned. This is the same object that the method is called on so that we
+    can facilitate method chaining.
+:::
+
+## Examples {.doc-examples}
+
+In this piece of the `exibble` dataset, the `"grp_a"` rows come first, so that group is shown
+first.
+
+```{python}
+from great_tables import GT, data
+
+exibble_mini = data.pl.exibble.select("num", "char", "row", "group")
+
+GT(exibble_mini, rowname_col="row", groupname_col="group")
+```
+
+Giving `row_group_order()` a list of the groups puts `"grp_b"` first.
+
+```{python}
+(
+    GT(exibble_mini, rowname_col="row", groupname_col="group")
+    .row_group_order(["grp_b", "grp_a"])
+)
+```
+
 tab_footnote(self: GTSelf, footnote: str | Text, locations: Loc | list[Loc | None] | None = None, placement: PlacementOptions = 'auto') -> GTSelf
 
 Add a table footnote.
@@ -10997,13 +11046,16 @@ GT(exibble).with_id("your-table-id")
 
 with_locale(self: GTSelf, locale: str | None = None) -> GTSelf
 
-Set a column to be the default locale.
+Set the default locale of the table.
 
 ::: {.doc-text}
 
 Setting a default locale affects formatters like [`fmt_number()`](`great_tables.GT.fmt_number`),
 and [`fmt_date()`](`great_tables.GT.fmt_date`), by having them default to locale-specific
-features (e.g. representing one thousand as 1.000,00)
+features (e.g. representing one thousand as 1.000,00). It sets the same thing as the `locale=`
+argument of `GT()`, and a formatter's own `locale=` takes precedence over it. A formatter uses
+the locale the table has when the formatter is called, so call `with_locale()` before the
+formatters it should affect.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19482,7 +19534,8 @@ but can be skipped for internal dashboards. Let the context guide your choices.
 Each of these parts is covered in detail throughout the rest of this User Guide. The pages that
 follow will show you how to add a header and footer, create a stub with row labels and groupings,
 organize your column labels with spanners, format cell values, and apply styling to any part of the
-table.
+table. The next page, [Working with Datasets](./01-datasets.qmd), introduces the datasets that come
+with the package, which the examples in this guide use.
 
 
 ### Working with Datasets
@@ -19607,7 +19660,8 @@ bundled CSV files, so no network access is needed and the data is always availab
 Whichever approach you choose, the resulting DataFrame can be passed directly to `GT()` to start
 building a table. In the rest of this User Guide we'll mostly use Polars DataFrames loaded through
 `data.pl` (e.g., `data.pl.gtcars`), but everything you see works just as well with the Pandas
-versions of the datasets.
+versions of the datasets. The next page, [Header, Footer, and Stub](./02-header-footer-stub.qmd),
+starts building tables with them.
 
 
 
@@ -19783,6 +19837,50 @@ country_groups = countries_mini.with_columns(
 The table now groups its rows by region, with labels appearing above each group. Row groups make it
 much easier for readers to scan and compare related entries.
 
+### Ordering Row Groups
+
+The groups appear in the order of their first rows in the data. Here that puts `"Asia"` first, since
+the data is sorted by population. `~~GT.row_group_order()` takes a list of the groups in the order
+you want, without sorting the data itself.
+
+```{python}
+(
+    GT(country_groups)
+    .tab_stub(rowname_col="country_name", groupname_col="region")
+    .row_group_order(["Africa", "Americas", "Asia", "Europe"])
+)
+```
+
+Groups left out of the list follow the listed ones, in the order they had before, so
+`row_group_order(["Europe"])` would move `"Europe"` to the top and leave the rest as they were.
+
+### Indenting Row Labels
+
+Row groups are one way to show that rows belong together. Another is to keep everything in the stub
+and indent the rows that belong under others, as the parts of a total do. `~~GT.tab_stub_indent()`
+indents the rows you select by one level, or to the level you give it (from `0` to `5`). Below, each
+region's total comes before its countries, and the countries are indented beneath it.
+
+```{python}
+population_tree = pl.concat(
+    pl.concat([
+        group.select(pl.col("region").first().alias("country_name"), pl.col("population").sum()),
+        group.select("country_name", "population"),
+    ])
+    for _, group in country_groups.group_by("region", maintain_order=True)
+)
+
+(
+    GT(population_tree, rowname_col="country_name")
+    .tab_header(title="The Top Ten Countries, by Region")
+    .tab_stub_indent(rows=pl.col("country_name").is_in(list(regions)), indent=2)
+    .fmt_integer(columns="population")
+)
+```
+
+Calling it again with `indent="increase"` (the default) or `indent="decrease"` moves the selected
+labels one level in or out from where they are.
+
 ## GT Convenience Arguments
 
 Rather than using the `~~GT.tab_stub()` method, the `GT(rowname_col=..., groupname_col=...)`
@@ -19795,7 +19893,9 @@ GT(country_groups, rowname_col="country_name", groupname_col="region")
 The stub provides a clear organizational framework for your data by separating identifiers from
 values. Whether you simply need named rows or a fully grouped hierarchy, the combination of
 `rowname_col=`, `groupname_col=`, and `~~GT.tab_stubhead()` gives you precise control over how
-readers navigate your table.
+readers navigate your table. The next page, [Column Labels](./03-column-labels.qmd), turns to the
+labels above the columns: relabeling them, grouping them under spanners, and setting their widths
+and alignment.
 
 
 ### Column Labels
@@ -19937,8 +20037,8 @@ data: "when and where" before "what happened."
 Note that even though columns were moved using `~~GT.cols_move_to_start()`, the
 *spanner column labels* still spanned above the correct *column labels*. There are a number of
 methods on `GT` to move columns, including `~~GT.cols_move()` and `~~GT.cols_move_to_end()`, and
-`~~GT.cols_reorder()` sets the order of every column in a single call. And there's even a method to
-hide columns: `~~GT.cols_hide()`.
+`~~GT.cols_reorder()` sets the order of every column in a single call. Columns can also be hidden,
+as shown [below](#hiding-columns).
 
 Multiple columns can be renamed in a single use of `~~GT.cols_label()`. Further to this, the helper
 functions `md()` and `html()` can be used to create column labels with additional styling. In the
@@ -19962,6 +20062,56 @@ them, if `columns=` is left out):
 The `dir=` argument controls the direction of the text (`"sideways-lr"`, the default, reads from
 bottom to top).
 
+## Column Widths and Alignment
+
+Each column is as wide as its content needs, and it's aligned by the type of its values. Numbers,
+dates, and text that reads as a number go to the right, other text goes to the left, and anything
+else is centered. That's why the `date` and `time` columns of `gibraltar_mini` are on the right: they
+hold text like `"2023-05-01"` and `"00:20"`.
+
+`~~GT.cols_align()` sets the alignment (`"left"`, `"center"`, or `"right"`) of the columns you
+choose, for their labels and their cells. `~~GT.cols_width()` sets the widths of columns, as a pixel
+length like `"80px"` or a percentage of the table's width like `"20%"`.
+
+```{python}
+(
+    GT(gibraltar_mini.head(4))
+    .cols_move_to_start(columns=["date", "time"])
+    .cols_align(align="center", columns=["date", "time"])
+    .cols_width(date="120px", time="80px")
+)
+```
+
+The widths can be given as keyword arguments, as here, or as a dictionary through `cases=`. A
+dictionary also takes the `stub` sentinel (`from great_tables import stub`) as a key, for the width
+of the stub. The `px()` and `pct()` helpers write the same lengths from a number, so `px(80)` is
+`"80px"` and `pct(20)` is `"20%"`.
+
+A width set for some of the columns is honored, with the others sized to their content. Once every
+column has a width, the table uses exactly those widths, even when content is wider than its column.
+To line numbers up on their decimal marks rather than on their right edges, see
+[Aligning on the Decimal Mark](./10-more-formatting.qmd#aligning-on-the-decimal-mark).
+
+## Hiding Columns
+
+A column can be in the data without being shown. `~~GT.cols_hide()` hides the columns you choose, and
+`~~GT.cols_unhide()` shows them again, which helps when a table comes from a function that hid
+columns you want to see.
+
+```{python}
+gt_hidden = GT(gibraltar_mini.head(3)).cols_hide(columns=["humidity", "pressure", "date"])
+
+gt_hidden
+```
+
+```{python}
+gt_hidden.cols_unhide(columns="pressure")
+```
+
+A hidden column is still part of the table, so other methods can use its values. For example, a style
+on the visible columns can be driven by a hidden one (see
+[Styling the Table Body](./13-styling-the-table-body.qmd#combining-styling-with-cols_hide)).
+
 ## Targeting Columns for `columns=`
 
 In the above examples, we selected columns to span or move using a list of column names (as
@@ -19981,7 +20131,8 @@ Inputs like strings, integers, and Polars selectors are also supported. For more
 
 Between spanners, relabeling, and reordering, you have full control over how your column labels
 communicate the structure of your data. These tools let you transform raw DataFrame column names
-into polished, informative headers that guide readers through the table.
+into polished, informative headers that guide readers through the table. The next page,
+[Merging Columns](./04-merging-columns.qmd), combines the values of several columns into one.
 
 
 ### Merging Columns
@@ -20169,7 +20320,8 @@ Column merging is a powerful technique for building information-dense tables. By
 values into unified columns, you reduce visual clutter and help readers process the data more
 efficiently. The specialized `cols_merge_uncert()`, `cols_merge_range()`, and `cols_merge_n_pct()`
 methods handle the most common patterns, while `cols_merge()` with its pattern syntax gives you full
-flexibility for any custom arrangement.
+flexibility for any custom arrangement. The next page, [Footnotes](./05-footnotes.qmd), adds notes
+to any part of the table.
 
 
 ### Footnotes
@@ -20383,7 +20535,9 @@ emphasis, links, or other inline formatting in your footnotes.
 Footnotes are a subtle but important tool for building informative tables. They let you add
 precision and context where it matters most, keeping the main table body clean while ensuring
 readers have access to the details they need. The automatic sequencing and placement system means
-you can focus on content rather than managing mark numbers manually.
+you can focus on content rather than managing mark numbers manually. The next page,
+[Summary Rows](./06-summary-rows.qmd), adds rows of aggregated values to row groups and to the whole
+table.
 
 
 ### Summary Rows
@@ -20627,7 +20781,8 @@ from great_tables import loc, style
 
 Summary rows are a natural companion to row groups, providing the aggregated context that readers
 need to interpret grouped data. By combining group-level and grand summaries, formatting, and
-targeted styling, you can build tables that tell a complete analytical story.
+targeted styling, you can build tables that tell a complete analytical story. The next page,
+[Removing Table Parts](./07-removing-parts.qmd), shows how to take components back out of a table.
 
 
 ### Removing Table Parts
@@ -20651,13 +20806,18 @@ table might strip those away for a cleaner, more compact look. Rather than maint
 table-building functions, you maintain one and selectively remove what you don't need.
 
 To have something to remove, let's build up a table that uses several components at once. We'll take
-a small slice of the `gtcars` dataset and give it a header, a stubhead label, a spanner, a footnote,
-and two source notes.
+a small slice of the `gtcars` dataset and give it a header, a stubhead label, a spanner, two
+footnotes, and two source notes.
 
 ```{python}
+import polars as pl
 from great_tables import GT, data, loc, md
 
-gtcars_mini = data.pl.gtcars.select("model", "mfr", "hp", "trq", "msrp").head(5)
+gtcars_mini = (
+    data.pl.gtcars.select("model", "mfr", "hp", "trq", "msrp")
+    .head(5)
+    .with_columns(pl.col("hp", "trq", "msrp").cast(pl.Int64))
+)
 
 gt_tbl = (
     GT(gtcars_mini, rowname_col="model")
@@ -20665,6 +20825,7 @@ gt_tbl = (
     .tab_stubhead(label="car")
     .tab_spanner(label="performance", columns=["hp", "trq"], id="performance")
     .tab_footnote(footnote="Horsepower.", locations=loc.body(columns="hp", rows=[0]))
+    .tab_footnote(footnote="Torque, in lb-ft.", locations=loc.column_labels(columns="trq"))
     .tab_source_note(source_note="Source: the gtcars dataset.")
     .tab_source_note(source_note=md("Prices in *USD*."))
 )
@@ -20717,6 +20878,14 @@ of indices when you want to remove specific ones while keeping the rest.
 gt_tbl.rm_footnotes()
 ```
 
+The indices follow the order in which the footnotes were added (not the order of their marks, which
+follow their place in the table), so `footnotes=0` removes the horsepower note and keeps the torque
+one.
+
+```{python}
+gt_tbl.rm_footnotes(footnotes=0)
+```
+
 ## Removing Spanners
 
 Spanners are removed with `~~GT.rm_spanners()`, which takes away the spanner labels while leaving
@@ -20733,6 +20902,19 @@ handy when a table has stacked (nested) spanners and you want to clear an entire
 both `spanners=` and `levels=` are supplied, only the spanners that match *both* conditions are
 removed.
 
+Here a second spanner, `"specs"`, goes over the `"performance"` spanner and two more columns, so it
+sits on level `1`. Removing that level takes away `"specs"` and keeps `"performance"`.
+
+```{python}
+gt_nested = gt_tbl.tab_spanner(label="specs", columns=["mfr", "hp", "trq", "msrp"], id="specs")
+
+gt_nested
+```
+
+```{python}
+gt_nested.rm_spanners(levels=1)
+```
+
 The ability to remove by level is especially useful when working with deeply nested spanners
 (spanners that span other spanners). Rather than tracking individual spanner IDs (which can become
 unwieldy as the number of spanners grows) you can clear an entire tier at once. For instance, if you
@@ -20742,7 +20924,9 @@ single `rm_spanners(levels=[1, 2])` call will do the job cleanly.
 The `rm_*()` methods round out the table-building workflow: the `tab_*()` methods put components in
 place, and their `rm_*()` counterparts take them back out. Because each returns a `GT` object, you
 can freely mix additions and removals within a single chain, which makes it easy to adapt a table
-that was created elsewhere to suit your needs.
+that was created elsewhere to suit your needs. The next page,
+[Formatting Values](./08-formatting-values.qmd), turns from the parts of a table to the values in
+its cells.
 
 
 
@@ -21049,6 +21233,22 @@ puts before the amount unless you set `placement="right"` (with `incl_space=True
 that German and French use). To set only the marks, `sep_mark=` and `dec_mark=` override them
 directly.
 
+The `~~GT.with_locale()` method sets the table's locale too, which is handy when the table is made
+somewhere else. A formatter uses the locale the table has when the formatter is called, so call
+`with_locale()` before the formatters it should change. Here, the revenue is formatted after the
+locale is set and follows it, while the share was formatted before and doesn't.
+
+```{python}
+(
+    GT(sales_df, rowname_col="store")
+    .fmt_percent(columns="share", decimals=1)
+    .with_locale("fr")
+    .fmt_currency(columns="revenue", currency="EUR", placement="right", incl_space=True)
+)
+```
+
+A `locale=` given to a formatter takes precedence over the table's locale, wherever it was set.
+
 Digits can also be grouped with the Indian numbering system by using `system="ind"` in
 `~~GT.fmt_number()` and `~~GT.fmt_integer()`. Here, the last three digits are separated and then
 groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large
@@ -21166,14 +21366,13 @@ The same escaping applies to row group labels, summary row labels, column labels
 subtitle, footnotes, and source notes. In all of these places, wrap the text in `md()` or `html()`
 when you do want it interpreted as Markdown or HTML.
 
-## Conclusion
-
 Formatting is one of the most impactful things you can do to improve a table's readability. Choose
 the precision a column needs, keep it the same down the column, give changes a sign, and keep years
 and IDs free of separators. With the `fmt_*()` methods on a `GT` object and the corresponding
 functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into
-polished, publication-ready content. Next, [Formatting Dates and
-Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and durations.
+polished, publication-ready content. Next,
+[Formatting Dates and Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and
+durations.
 
 
 ### Formatting Dates and Times
@@ -21420,13 +21619,11 @@ fmt_time_2 = vals.fmt_time(["23:03", "00:55", "08:23"], time_style="h_p")
 print(fmt_date_1, fmt_date_2, fmt_date_3, fmt_time_1, fmt_time_2, sep="\n")
 ```
 
-## Conclusion
-
 Pick a date style for what the reader needs (the full date, the month and year, or only the day and
 month) and for where the reader is. Fixed styles keep one order everywhere; flexible styles adapt to
 the locale. For times, choose between the 12-hour and 24-hour clocks to match your readers, and for
-durations, show only as many units as the comparison needs.
-[More Formatting Options](./10-more-formatting.qmd) covers the remaining formatters, from byte sizes
+durations, show only as many units as the comparison needs. The next page,
+[More Formatting Options](./10-more-formatting.qmd), covers the remaining formatters, from byte sizes
 and units to flags, images and custom functions.
 
 
@@ -21446,8 +21643,8 @@ formatter transforms raw cell data into presentation-ready content.
 
 When choosing a formatter, start with the semantic meaning of your data. If a column represents a
 file size, reach for `~~GT.fmt_bytes()` rather than `~~GT.fmt_number()` with manual suffix logic. If
-a column holds time durations, use `~~GT.fmt_duration()` (on the [previous
-page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
+a column holds time durations, use `~~GT.fmt_duration()` (on the
+[previous page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
 Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and
 scaling) automatically, so you get correct results without writing extra logic.
 
@@ -21624,6 +21821,23 @@ units_df = pl.DataFrame({
 
 The units notation supports Greek letters (`:alpha:`, `:beta:`, `:sigma:`), chemical formulas in
 percent delimiters (`%H2O%`), and combined subscripts and superscripts (`t_i^2`).
+
+The same notation works in column labels and spanner labels, between double braces. A label like
+`"Speed ({{m s^-1}})"` shows the units part as units. For units anywhere else, `define_units()` turns
+the notation into HTML (with `.to_html()`), which `html()` can then place in a title, a footnote, or a
+source note.
+
+```{python}
+from great_tables import define_units, html
+
+speeds_df = pl.DataFrame({"site": ["Gibraltar", "Tarifa"], "wind": [6.7, 9.4]})
+
+(
+    GT(speeds_df, rowname_col="site")
+    .cols_label(wind="Wind speed ({{m s^-1}})")
+    .tab_source_note(html(f"Gusts above 15 {define_units('m s^-1').to_html()} are left out."))
+)
+```
 
 ## Chemical Formulas
 
@@ -21849,6 +22063,8 @@ reusable function and sharing it across tables. This is exactly the pattern desc
 The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation
 needs. From scientific notation to country flags, from boolean indicators to custom functions, you
 have the tools to make every column in your table look exactly right for its audience and context.
+The next page, [Substituting Values](./11-substituting-values.qmd), replaces missing values, zeros,
+and values too small or too large to show with text of your choosing.
 
 
 ### Substituting Values
@@ -22059,6 +22275,9 @@ need to write conditional logic inside your formatters to account for edge cases
 
 Even though `~~GT.sub_zero()` was called before `~~GT.fmt_integer()`, the zero in the `count` column
 still reads `"none"`, while the other counts are formatted as integers.
+
+The next page, [Text Transforms](./12-text-transforms.qmd), changes the text of cells in other ways:
+with regular expressions, with mappings of values to new text, and with functions of your own.
 
 
 ### Text Transforms
@@ -22342,7 +22561,9 @@ whenever they read `"Complete"`.
 
 The text transformation methods provide a final layer of control over how your table content
 appears. Whether you need simple find-and-replace, switch-like mappings, or complex conditional
-logic, these methods let you shape the text to match your exact presentation needs.
+logic, these methods let you shape the text to match your exact presentation needs. The next page,
+[Styling the Table Body](./13-styling-the-table-body.qmd), turns to how cells look, with fills,
+borders, and text styles.
 
 
 
@@ -22799,18 +23020,11 @@ row including its label.
 )
 ```
 
-## Learning More
-
 The combination of `~~GT.tab_style()`, `~~GT.tab_style_body()`, location specifiers, and the various
 style functions gives you precise control over the visual presentation of your table body. Whether
 you are highlighting outliers, applying conditional formatting, or using column-driven styles, these
 tools let you communicate data insights through visual cues that complement the numeric values
 themselves.
-
-The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
-on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
-their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./15-colorizing-with-data.qmd).
 
 For further reference, consult the API documentation:
 
@@ -22819,6 +23033,11 @@ For further reference, consult the API documentation:
   - `~~GT.tab_style_body()`
   - [`style.*` and `loc.*` functions](/reference/index.qmd#location-targeting-and-styling-classes)
   - `from_column()`
+
+The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
+their values, with a palette or a gradient rather than one style per condition, see
+[Colorizing with Data](./15-colorizing-with-data.qmd).
 
 
 ### Styling the Whole Table
@@ -23009,10 +23228,28 @@ gt_tbl.tab_style(style.fill("yellow"), loc.stubhead())
 The stubhead label cell receives the yellow background. This is useful for visually linking the
 stubhead to the stub column below it.
 
+## Group Summary Rows
+
+Summary rows added to each row group with `~~GT.summary_rows()` have their own two locations:
+`loc.summary_stub()` for their labels and `loc.summary()` for their cells. Both take a `groups=`
+argument, so the summary of one group can be styled differently from the others.
+
+```{python}
+(
+    gt_tbl.summary_rows(fns={"Mean": pl.col("num").mean()})
+    .tab_style(style.fill("yellow"), loc.summary_stub())
+    .tab_style(style.fill("lightblue"), loc.summary(groups="grp_a"))
+)
+```
+
+Every group summary label is yellow, while only the summary cells of `grp_a` are light blue. The
+`columns=` and `rows=` arguments of `loc.summary()` narrow the target further, to some of the
+summary columns or to one summary row (by its label, like `"Mean"`).
+
 ## Grand Summary Rows
 
-Grand summary rows appear at the bottom of the table. You can style the summary data cells and the
-summary stub area independently.
+Grand summary rows appear at the bottom of the table and summarize all of its rows. Their labels
+and their cells are styled with `loc.grand_summary_stub()` and `loc.grand_summary()`.
 
 ```{python}
 (
@@ -24136,7 +24373,20 @@ The rules use the class names that **Great Tables** gives to the parts of the ta
 `gt_table_body` for the body and `gt_row` for its cells. Each `~~GT.opt_css()` call adds to the CSS
 of earlier ones; `add=False` replaces it instead.
 
-## Going Further
+When a function makes many tables for the same page, each needs an ID of its own. The `random_id()`
+helper makes one from random letters (10 by default), which can then be used in the rules.
+
+```{python}
+from great_tables import random_id
+
+table_id = random_id()
+
+(
+    gt_ex
+    .with_id(table_id)
+    .opt_css(css=f"#{table_id} .gt_table_body .gt_row {{ font-variant-numeric: tabular-nums; }}")
+)
+```
 
 With `~~GT.tab_options()` and the `opt_*()` methods, you can define the visual identity of a table
 at a broad level. The structured naming convention makes it straightforward to find and set the
@@ -24442,6 +24692,11 @@ gt_small = GT(small, rowname_col="row").tab_header("A small table")
 
 ## Automatic Light and Dark
 
+```{=html}
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="happy" arms="open" cells="num|char|cur|row/0.11|apricot|49.95|row_1/2.22|banana|17.95|row_2" cell-trick="mode" intro='[["mood", "sleepy"], ["wait", 700], ["mood", "surprised"], ["say", "Light page or dark, I fit right in!"], ["mood", "grin"]]'></gt-tabblen>
+```
+
 By default a table is in `"auto"` mode. It is light, and it turns dark when the page around it is
 dark. It reads that from two places:
 
@@ -24669,7 +24924,8 @@ report it (older Quarto versions).
   2024); in a browser without it, an `"auto"` table is always light.
 
 For the image, document, and email formats a table can be saved to, see
-[Exporting and Saving](./23-exporting-and-saving.qmd).
+[Exporting and Saving](./23-exporting-and-saving.qmd). The next page,
+[Nanoplots](./19-nanoplots.qmd), puts small line, bar, and box plots in cells.
 
 
 ### Nanoplots
@@ -25031,7 +25287,8 @@ you can tailor these compact visualizations to match your data and your presenta
 
 For a chart type that nanoplots don't draw,
 [Extending Great Tables](./24-extensions.qmd#extending-with-plots) shows how to put plots of your own
-in cells with `~~GT.fmt()`.
+in cells with `~~GT.fmt()`. The next page, [Column Selection](./20-column-selection.qmd), covers the
+ways to choose the columns that a method works on.
 
 
 
@@ -25117,8 +25374,33 @@ In general, selection should match the behaviors of the **Polars** `DataFrame.se
 lil_exibble.select(cs.starts_with("c") | cs.starts_with("f")).columns
 ```
 
+Selectors can also pick columns by their data type. Here `cs.numeric()` selects the only numeric
+column, `num`, and `cs.temporal()` would select date and time columns that have a date or time type
+(the `date` and `time` columns of `exibble` hold strings, so it would select none of them here).
+
+```{python}
+gt_ex.fmt_number(columns=cs.numeric(), decimals=1)
+```
+
+Selecting by type keeps working when numeric columns are added or renamed, which suits a formatter
+that should apply to every number in the table. The selection includes a numeric column used for
+the row labels (like an ID or a year), so leave that column out (e.g.,
+`cs.numeric() - cs.by_name("year")`) or format it afterward.
+
 See the [Selectors page in the Polars docs](https://docs.pola.rs/api/python/stable/reference/selectors.html)
 for more information on this.
+
+## Selecting Columns in a **Pandas** DataFrame
+
+Polars selectors work only with Polars DataFrames; giving one with a Pandas DataFrame raises an
+error. With Pandas, the other options all work, and Pandas itself can find the columns of a type:
+`select_dtypes()` returns them, and its `.columns` gives their names as a list.
+
+```{python}
+exibble_pd = data.exibble[["num", "char", "currency"]].head(4)
+
+GT(exibble_pd).fmt_number(columns=exibble_pd.select_dtypes("number").columns.tolist(), decimals=1)
+```
 
 ## Using Functions
 
@@ -25138,6 +25420,7 @@ complex naming convention rule).
 These selection methods work consistently across all **Great Tables** methods that accept a
 `columns=` argument. Whether you prefer explicit column names, positional indexing, Polars
 selectors, or custom functions, you can choose the approach that best fits your workflow and data.
+The next page, [Row Selection](./21-row-selection.qmd), does the same for the `rows=` argument.
 
 
 ### Row Selection
@@ -25269,7 +25552,9 @@ gt_ex_pd.tab_style(
 Whether you prefer integer indexing for quick positional access, Polars expressions for declarative
 filtering, or functions for compatibility with Pandas, the `rows=` argument adapts to your data
 workflow. Combined with column selection, these tools give you fine-grained control over exactly
-which cells your formatting and styling operations affect.
+which cells your formatting and styling operations affect. The next page,
+[Location Selection](./22-location-selection.qmd), uses both to target the parts of a table with
+the `loc` module.
 
 
 ### Location Selection
@@ -25512,6 +25797,9 @@ location specifiers with column selectors, row filters, and Polars expressions, 
 to exactly the right cells. For more details on styling itself, see
 [Styling the Table Body](./13-styling-the-table-body.qmd) and
 [Styling the Whole Table](./14-styling-the-whole-table.qmd).
+
+The next page, [Exporting and Saving Tables](./23-exporting-and-saving.qmd), covers getting a
+finished table out of Python: as HTML, as LaTeX, and as an image or a document.
 
 
 ### Exporting and Saving Tables
@@ -25810,7 +26098,9 @@ GT(export_df)
 
 Each export method preserves the styling, formatting, and structural components you have built into
 your table. Choose the method that matches your final output medium, and your carefully crafted
-table will look great wherever it lands.
+table will look great wherever it lands. The next page,
+[Extending Great Tables](./24-extensions.qmd), shows how to write functions of your own that add to
+what a table can do.
 
 
 ### Extending Great Tables
@@ -25860,6 +26150,23 @@ All approaches are valuable contributions to the **Great Tables** ecosystem, and
 them depends on whether you're making it easier to access existing tooling or creating entirely new
 capabilities.
 
+The examples on this page use a few columns of the `gtcars` dataset.
+
+```{python}
+import polars as pl
+from great_tables import GT, data, loc, style
+
+cars = (
+    data.pl.gtcars.select("model", "year", "hp", "trq", "mpg_h")
+    .head(5)
+    .with_columns(pl.col("hp", "trq", "mpg_h").cast(pl.Int64))
+)
+
+gt_cars = GT(cars, rowname_col="model")
+
+gt_cars
+```
+
 ### Wrapping
 
 Let's wrap `~~GT.tab_style()` to perform a specific action supported by the general function.
@@ -25867,10 +26174,7 @@ Let's wrap `~~GT.tab_style()` to perform a specific action supported by the gene
 lightweight might be useful for someone who knows what effect they want, but doesn't want to
 investigate the entire space of options for styling.
 
-```python
-from great_tables import GT, loc, style
-
-
+```{python}
 def highlight_cols(gt: GT, columns: str | list[str]) -> GT:
     locations = [
         loc.body(columns=columns),
@@ -25882,6 +26186,15 @@ def highlight_cols(gt: GT, columns: str | list[str]) -> GT:
         style=style.fill(color="lightblue"),
         locations=locations,
     )
+```
+
+The function takes the table first, so it can be called as `highlight_cols(gt_cars, columns="hp")`.
+In a chain of methods, `~~GT.pipe()` calls it for you: it passes the table to the function, along
+with any other arguments you give, and returns what the function returns. The chain then reads in
+the order the steps happen.
+
+```{python}
+gt_cars.tab_header(title="Five Supercars").pipe(highlight_cols, columns="hp")
 ```
 
 In fact, many of the functions in [**gt-extras**](https://posit-dev.github.io/gt-extras/) are
@@ -25898,8 +26211,8 @@ applying multiple styles, formatting, or themes all at once.
 Here's a flavor of the composed methods that **gt-extras** used in the
 [ESPN theme](https://posit-dev.github.io/gt-extras/reference/gt_theme_espn):
 
-```python
-from great_tables import GT, google_font
+```{python}
+from great_tables import google_font
 
 
 def some_theme(gt: GT) -> GT:
@@ -25911,6 +26224,9 @@ def some_theme(gt: GT) -> GT:
         )
         .opt_row_striping()
     )
+
+
+gt_cars.pipe(some_theme)
 ```
 
 This is where composing really shines. Maybe you want a very standardized look, or you want all of
@@ -25921,26 +26237,36 @@ of the [premade themes](./17-themes.qmd), with styles from any of the
 ### Extending
 
 Perhaps the most complex, this involves new behavior not supported by **Great Tables** methods
-alone. Formatting values is a common way to do this:
+alone. Formatting values is a common way to do this. The function below shows every value under a
+threshold as less than the threshold, rather than as itself.
 
-```python
+```{python}
 def fmt_threshold(gt: GT, columns: str | list[str], threshold: float) -> GT:
-    """Format values to 0 if they are under threshold."""
+    """Format values under the threshold as '<threshold'."""
 
     def _truncate(val: float | None) -> str:
         if val is None:
             return ""
-        return "0" if val < threshold else str(val)
+        return f"&lt;{threshold}" if val < threshold else str(val)
 
     return gt.fmt(_truncate, columns=columns)
+
+
+gt_cars.pipe(fmt_threshold, columns="mpg_h", threshold=20)
 ```
 
+A formatter's output is treated as HTML, so the `<` is written as `&lt;` (see
+[HTML Escaping of Cell Values](./08-formatting-values.qmd#html-escaping-of-cell-values)).
+
 Alternatively, we can extend the post-processing step by building an HTML string containing two
-side-by-side tables. This function takes two separate `~~GT` objects, renders them as HTML using
+side-by-side tables. This function takes two separate `GT` objects, renders them as HTML using
 `~~GT.as_raw_html()`, and then joins them in a custom HTML structure, which would not be possible
 with **Great Tables** methods alone.
 
-```python
+```{python}
+from IPython.display import HTML
+
+
 def double_table(gt1: GT, gt2: GT) -> str:
     table_1_html = gt1.as_raw_html()
     table_2_html = gt2.as_raw_html()
@@ -25950,7 +26276,18 @@ def double_table(gt1: GT, gt2: GT) -> str:
         f"<div>{table_1_html}</div><div>{table_2_html}</div>"
         "</div>"
     )
+
+
+HTML(
+    double_table(
+        GT(cars.select("model", "hp", "trq")).tab_header(title="Power"),
+        GT(cars.select("model", "mpg_h")).tab_header(title="Economy"),
+    )
+)
 ```
+
+The function returns a string of HTML rather than a `GT` object, so it ends a chain rather than
+continuing it. `HTML()` (from IPython) shows the string in a notebook or a Quarto document.
 
 Again, this is a sneak peek of the **gt-extras** function,
 [`gt_two_column_layout()`](https://posit-dev.github.io/gt-extras/reference/gt_two_column_layout),
@@ -25974,19 +26311,25 @@ your data values into visual representations. Your formatting function should ta
 table and return an HTML string containing your plot (whether that's an SVG, a series of styled
 `<div>` elements, or even embedded images).
 
-Here's a basic pattern for a plot extension:
+Here's a basic pattern for a plot extension. The function draws an SVG bar for each value (100
+pixels long for 800 hp) and keeps the number beside it. Any plotting library, or plain HTML and CSS,
+could make the plot instead.
 
-```python
-def create_my_plot(value):
-    # Transform the data value into a visual representation
-    # This could use any plotting library or even pure HTML/CSS
-    plot_html = "<svg>...</svg>"  # Your plot generation logic here
-    return plot_html
+```{python}
+def hp_bar(value: int) -> str:
+    width = round(value / 8)
+    bar = (
+        f'<svg width="100" height="12" aria-hidden="true">'
+        f'<rect width="{width}" height="12" fill="steelblue"></rect></svg>'
+    )
+    return f"{bar} {value}"
 
 
-# Apply to your table
-gt_tbl.fmt(fns=create_my_plot, columns="my_data_column")
+gt_cars.fmt(fns=hp_bar, columns="hp")
 ```
+
+The bar is hidden from screen readers (`aria-hidden="true"`), since the number beside it says the
+same thing (see [Accessibility](./25-accessibility.qmd)).
 
 Check out this [blog post](https://opensource.posit.co/blog/2025-07-03_plots-in-tables/) for a deeper dive into different
 approaches for creating plots in tables.
@@ -26003,14 +26346,22 @@ status indicators, ratings, or categories).
 Here's an example of how you might create a custom icon extension that maps numerical ratings to
 star icons:
 
-```python
+```{python}
 def fmt_star_rating(filled_stars: int) -> str:
     star_html = "★" * filled_stars
-    return f'<span style="color: gold; font-size: 18px;">{star_html}</span>'
+    return (
+        f'<span style="color: gold; font-size: 18px;" role="img" '
+        f'aria-label="{filled_stars} out of 5 stars">{star_html}</span>'
+    )
 
 
-# Apply to your table, again `fmt()` comes in handy!
-gt_tbl.fmt(fns=fmt_star_rating, columns="my_data_column")
+reviews = pl.DataFrame({
+    "dish": ["Margherita", "Quattro Formaggi", "Hawaiian"],
+    "stars": [5, 4, 2],
+})
+
+# Again, `fmt()` comes in handy!
+GT(reviews, rowname_col="dish").fmt(fns=fmt_star_rating, columns="stars")
 ```
 
 ## Beyond
@@ -26026,6 +26377,20 @@ For inspiration on ways to extend **Great Tables**, check out
 | [gt_data_color_by_group](https://posit-dev.github.io/gt-extras/reference/gt_data_color_by_group) | Wrap |
 | [gt_add_divider](https://posit-dev.github.io/gt-extras/reference/gt_add_divider) | Wrap |
 | [gt_theme_538](https://posit-dev.github.io/gt-extras/reference/gt_theme_538) | Compose |
+
+Its functions take the table first, like the ones on this page, so they work with `~~GT.pipe()` too.
+Here a theme from **gt-extras** and one of its plots are added to the table in a single chain
+(installed with `pip install gt-extras`).
+
+```{python}
+import gt_extras as gte
+
+gt_cars.pipe(gte.gt_theme_538).pipe(gte.gt_plt_bar, columns="hp", keep_columns=True)
+```
+
+Extensions like these keep a table's code short and its look consistent, and the add-on functions
+you write for your own tables can grow into a package of their own. Next,
+[Accessibility](./25-accessibility.qmd) covers how to make tables that every reader can use.
 
 
 ### Accessibility
@@ -26183,6 +26548,9 @@ around it.
 - Give tables an id (`GT(id=)`) when a page has more than one
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
 
+The next page, [Making Tables Interactive](./26-interactive-tables.qmd), adds sorting, searching,
+and paging to a table.
+
 
 
 ## Interactive Tables
@@ -26208,7 +26576,7 @@ filtering let readers answer their own questions about the data without you havi
 every view. For static outputs like PDF reports, printed documents, or email, stick with static
 tables since the interactivity features won't be functional in those formats.
 
-## Which one do I want?
+## Which One Do I Want?
 
 There are two ways to make an interactive table, and they render it with the same engine.
 
@@ -26227,7 +26595,7 @@ If you're publishing a table and want readers to be able to sort, search and pag
 `opt_interactive()` is all you need. If the table is a focal point of the page (a lookup tool, a
 dashboard, a view of the data that readers come back to, etc.), it's probably better to use `GTI`.
 
-## Enabling interactivity
+## Enabling Interactivity
 
 A single call to `opt_interactive()` switches the table from static to interactive. The formatting
 methods continue to work exactly as before.
@@ -26275,7 +26643,7 @@ gtcars_grouped = (
 )
 ```
 
-## Search and filters
+## Search and Filters
 
 Pass `use_search=True` to add a search box above the table, and `use_filters=True` to give every
 column a filter. Each column label then has a filter button, which opens a filter suited to the
@@ -26295,7 +26663,7 @@ and text to match for the rest.
 
 Try typing `Audi` in the search box, or setting a range in the `HP` filter, to narrow the results.
 
-## Pagination options
+## Pagination Options
 
 Control the number of rows per page and let users choose from a list of sizes with
 `page_size_default=` and `page_size_values=` (shown with `use_page_size_select=True`). The page
@@ -26419,7 +26787,7 @@ computed from the full dataset, so a cell keeps its color when you filter by `Ma
 can color them again from the rows a filter keeps instead: see
 [Colors from the rows kept](27-gti-tables.qmd#colors-from-the-rows-kept).)
 
-### Multiple columns, shared scale
+### Multiple Columns, Shared Scale
 
 Pass `domain=` to lock the color range across columns so they share a common scale.
 
@@ -26442,7 +26810,7 @@ Pass `domain=` to lock the color range across columns so they share a common sca
 )
 ```
 
-## Going further with `GTI`
+## Going Further with `GTI`
 
 When readers need more than `opt_interactive()` gives them, make the table a `GTI` table: its
 filters, column profiles, grouping, linked tables and the explorer preset are in
@@ -26463,7 +26831,7 @@ with the most powerful cars at the top, and readers can download the rows they'v
 #| include: false
 # (On this page, the tables scroll sideways in a narrow container, as if made with
 # `i_responsive("scroll")`, rather than being stacked as cards on a phone: the cards are shown
-# once, under "Narrow containers", where they're explained)
+# once, under "Narrow Containers", where they're explained)
 import functools
 
 import great_tables.gti
@@ -26508,7 +26876,7 @@ GTI.from_gt(gt_tbl).i_cols_filter(columns="mfr", type="facet")
 Each of the `i_` methods has examples on its reference page (e.g., `~~GTI.i_cols_filter()`), and
 the [API Reference](/reference/index.qmd#interactive-table-controls) has them all.
 
-## The parts of a `GTI` table
+## The Parts of a `GTI` Table
 
 A `GTI` table is the table GT made, with a few parts added around it. Here they are in teal, on a
 table that's filtered by `mfr`, sorted by `hp` and scrolls within a set height:
@@ -26584,7 +26952,7 @@ names, which follow its parts as you sort, filter, page or scroll it.
 )
 ```
 
-## Filtering the rows
+## Filtering the Rows
 
 Each column given to `~~GTI.i_cols_filter()` gets a filter button under its label, which opens its
 filter. The filter's type goes by the column's values, unless `type=` names one:
@@ -26659,7 +27027,7 @@ underscores, or as it is in backticks, so a column labeled `Country of origin` c
 `country_of_origin`. The name is put in its place as the word ends. The URL and `i_view()` take
 only names.
 
-## Sorting by several columns, and the keyboard
+## Sorting by Several Columns, and the Keyboard
 
 A click on a column's sort arrows (or its label) sorts the table by it: once for ascending order,
 again for descending, and a third time for the table's own order. With Shift held, a click adds the
@@ -26697,7 +27065,7 @@ in it) these keys work too:
 
 The keyboard button at the start of the control bar lists the keys the table has.
 
-## Selecting rows
+## Selecting Rows
 
 With `~~GTI.i_selection()`, readers can select rows, by clicking them or their checkboxes, in a
 column before the others. With `"multiple"` (the method's default), Shift and a click selects the
@@ -26723,7 +27091,7 @@ The selection stays as the rows are sorted, searched, filtered and paged. It's w
 together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget
 or in an app (see [GTI in Python and Apps](28-gti-in-python-and-apps.qmd)).
 
-## Keeping the view
+## Keeping the View
 
 With `~~GTI.i_view_state()`, the reader's view of the table (its filters, sort, search, page, page
 size, hidden columns, the column its rows are grouped by, and the height of a body that scrolls) is
@@ -26756,7 +27124,7 @@ The control bar has undo and redo buttons (and Ctrl+Z and Ctrl+Y, or ⌘Z and �
 info panel a button that goes back to the view the table is first shown with. Undo alone,
 `i_view_state(url=False)`, doesn't need an ID.
 
-## Scrolling in place
+## Scrolling in Place
 
 With `~~GTI.i_scroll()`, the table takes up no more than a set height, and its body scrolls within
 it. The table's header and column labels stay in view, each group's heading sticks below them while
@@ -26784,7 +27152,7 @@ height to all of the rows; a double click on it puts the set height back. The he
 of pixels, or a CSS length such as `"60vh"`. Pagination and scrolling go together too: with both,
 each page scrolls within the height.
 
-## Wide tables
+## Wide Tables
 
 A table wider than its container scrolls sideways, with its stub (and the row group column, if row
 groups are shown as one) staying in view on the left. A **Scroll for more →** hint and a shade at
@@ -26823,7 +27191,7 @@ Scrolling is one of three ways `~~GTI.i_responsive()` fits a table to a narrow c
 others, stacking the rows as cards and dropping columns, are in
 [Narrow containers](#narrow-containers).
 
-## Pinned columns
+## Pinned Columns
 
 With `~~GTI.i_cols_pin()`, more columns stay in view as a wide table scrolls: pinned to the left,
 after the stub, or to the right. Here's the table above, with each car's make staying by its name,
@@ -26845,7 +27213,7 @@ can't take up more than half of the table's container; in a narrower one, only t
 pinned, until the container is wide enough again. The left is the stub's side, so in a page written
 right to left, the columns pinned to the "left" are on the right, by the stub.
 
-## Narrow containers
+## Narrow Containers
 
 A table wider than its container scrolls, as above, but `~~GTI.i_responsive()` has two other ways
 to fit it. With `"stack"`, in a container narrower than `stack_below=` pixels (420, by default, as
@@ -26898,7 +27266,7 @@ left. By default (`"auto"`), a table drops columns if any have a priority; other
 below `stack_below=` if it shows no more than six columns (not counting the stub), and scrolls if
 it shows more.
 
-## Summary rows
+## Summary Rows
 
 A `GTI` table keeps the summary rows that `~~GT.summary_rows()` and `~~GT.grand_summary_rows()` add
 (see [Summary Rows](06-summary-rows.qmd)). The rows are sorted within their groups, and each
@@ -26928,7 +27296,7 @@ readers search or filter the rows. (Choose a make in the `Make` filter, and its 
 are still those of all of its cars.) A group with no rows left is hidden, with its heading and
 summary rows.
 
-## Footnotes and source notes
+## Footnotes and Source Notes
 
 A table's footnotes and source notes are in its footer, as in a `GT` table, and the footnote marks
 stay with their cells as the rows are sorted, filtered and paged. Here, a footnote on the `HP`
@@ -26955,7 +27323,7 @@ The search doesn't match them, and exports leave them out. A table of a lazy fra
 LazyFrame, a DuckDB relation or an Ibis table), whose rows are collected as they're shown, can have
 footnotes on its title, column labels and the rest, but not on its body or stub.
 
-## Row details
+## Row Details
 
 With `~~GTI.i_row_details()`, each row can have more to show under it, when the reader asks for it.
 A function makes a row's details from its values (including those of columns the table hides): as
@@ -26997,7 +27365,7 @@ exported (and each `GT` table in them brings its own CSS, so many of them make a
 column can hold them instead, with each row's details: `i_row_details()` takes its name, and the
 column is then left out of the table.
 
-## Column profiles
+## Column Profiles
 
 With `~~GTI.i_cols_profile()`, columns get a small plot under their labels of how their values are
 spread: a histogram of numbers and dates, and a strip of the most common values of the others
@@ -27026,7 +27394,7 @@ column whose values are each in one row, like an ID or a name, says how many uni
 have instead. Profiles aren't shown when the table is stacked as
 cards in a narrow container.
 
-## Choosing what readers can do with each column
+## Choosing What Readers Can Do with Each Column
 
 Readers can sort, search and resize every column, by default, and hide or move none. With
 `~~GTI.i_cols_controls()`, each of these is set for the columns it's given:
@@ -27079,7 +27447,7 @@ Italy and Germany; remove the token to show them all. The search doesn't look in
 exports leave it out, but the code copied for the view filters by it. This is also how a column that
 `~~GT.cols_hide()` hid can be kept for querying.
 
-## Colors from the rows kept
+## Colors from the Rows Kept
 
 With `data_color="recompute"` in `~~GTI.i_cols_controls()`, a column's colors from `data_color()`
 are made again from the rows a search or filter keeps, as `data_color()` would make them from those
@@ -27106,7 +27474,7 @@ rows can be made again: those `data_color()` made down a column from the values 
 with `domain=`, nor from an ordered categorical's levels), and without `fn=`. A cell that a later
 style colors keeps that style's colors.
 
-## Grouping rows
+## Grouping Rows
 
 With `groupable=True` in `~~GTI.i_cols_controls()`, readers can group the rows by any of the chosen
 columns, from the **Group rows** button in the table's control bar. Each group is under a heading
@@ -27135,7 +27503,7 @@ table with (`group_by=`) and `~~GTI.i_view_state()` can keep. This grouping is t
 table with row groups of its own (from `groupname_col=`) or with summary rows can't have columns
 to group by.
 
-## Linked tables
+## Linked Tables
 
 With `~~GTI.i_link()`, tables on the same page work together: tables with the same group name are
 linked by a column they each have, so that the rows a reader selects in one filter the others to the
@@ -27179,7 +27547,7 @@ the browser, with no server, so this works in a Quarto document or an HTML page,
 whose cells' outputs share a page (in Jupyter, but not in Colab, which shows each cell's output in a
 frame of its own).
 
-## How the rows look
+## How the Rows Look
 
 `~~GTI.i_display()` sets how the table's rows look:
 
@@ -27215,7 +27583,7 @@ Each call sets all of these, so `i_display(compact=True)` also puts back the hig
 wrapping, if an earlier call took them away. The compact rows' padding is only where the table
 hasn't set its own, as with `tab_options(data_row_padding=)`.
 
-## An explorer for looking through data
+## An Explorer for Looking Through Data
 
 `GTI(df, preset="explorer")` starts a table set up for looking through a DataFrame rather than
 presenting it:
@@ -27243,7 +27611,7 @@ but also makes its rows less compact and puts them in the table's own font, unle
 dtypes and dimensions on. `i_inspect()` and `~~GTI.i_display()` work on their own as well, on any
 `GTI` table.
 
-## Exporting the rows
+## Exporting the Rows
 
 With `~~GTI.i_export()`, an export button in the control bar opens a panel with a button for each
 way readers can take the rows away: downloaded as a CSV, TSV or JSON file (`"csv"`, `"tsv"`,
@@ -27281,7 +27649,7 @@ the one shown), in the order shown, with the columns' text as the table shows it
 The formats' buttons are in the order `i_export()` is given them. With `~~GTI.i_selection()`,
 readers can export the rows they've selected instead.
 
-## Using the table from Python and in apps
+## Using the Table from Python and in Apps
 
 Python can read what readers do with a `GTI` table and change it: in a notebook, with the table as a
 widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app
@@ -27309,7 +27677,7 @@ when they're run.
 <gt-tabblen float="right" mood="happy" arms="point rest" cells="mfr|model|hp|mpg_c/BMW|i8|357|28/Ford|GT|647|11" cell-trick="select" intro='[["say", "Python can see what you pick!"], ["mood", "grin"], ["wait", 400], ["mood", "happy"]]'></gt-tabblen>
 ```
 
-## Using the table from Python
+## Using the Table from Python
 
 In a notebook, `~~GTI.i_as_widget()` shows the table as a widget (with
 [anywidget](https://anywidget.dev), installed with `pip install great_tables[widget]`), whose view
@@ -27373,7 +27741,7 @@ which can be
 <gt-demo src="../demos/widget/notebooks/index.html?path=_notebooks/cars.ipynb" poster="../assets/demos/widget.webp" poster-dark="../assets/demos/widget-dark.webp" height="900" label="The notebook" size="35 MB" action="Open this notebook"></gt-demo>
 ```
 
-## Using the table in a marimo notebook or app
+## Using the Table in a marimo Notebook or App
 
 In a [marimo](https://marimo.io) notebook (or one run as an app), `mo_gti()`, from
 `great_tables.marimo` (installed with `pip install great_tables[marimo]`), shows an interactive
@@ -27440,7 +27808,7 @@ the browser has applied it. Running the table's cell again makes a new table, wh
 made. A table whose rows are kept in Python (with `~~GTI.i_scale()`) asks the notebook for each
 page instead, and its rows are always found in Python.
 
-## Using the table in a Shiny app
+## Using the Table in a Shiny App
 
 In a [Shiny](https://shiny.posit.co/py/) app, an interactive table (a `GTI` table, or a `GT` table
 with `opt_interactive()`) rendered with `render_gt()`, from `great_tables.shiny`, gives the server
@@ -27488,7 +27856,7 @@ app = App(app_ui, server)
 The table works in the browser as it does anywhere else, so the server isn't asked for each page,
 sort or search; a table rendered again starts with the view it's given.
 
-## Using the table in a Streamlit app
+## Using the Table in a Streamlit App
 
 In a [Streamlit](https://streamlit.io) app, `st_gti()`, from `great_tables.streamlit` (installed
 with `pip install great_tables[streamlit]`), shows an interactive table (a `GTI` table, or a `GT`
@@ -27535,7 +27903,7 @@ the same. A table whose rows are kept in Python (with `~~GTI.i_scale()`) asks th
 page, which runs it again; make it once, with `st.cache_resource`, so that it isn't rendered again
 each time.
 
-## Using the table in a Panel app
+## Using the Table in a Panel App
 
 In a [Panel](https://panel.holoviz.org) app or notebook, `GTIPane`, from `great_tables.panel`
 (installed with `pip install great_tables[panel]`), shows an interactive table (a `GTI` table, or a
@@ -27589,7 +27957,7 @@ works there. Before the table is shown, Python finds them, except for a `GT` tab
 has shown the table. A table whose rows are kept in Python (with `~~GTI.i_scale()`) asks the app
 for each page instead, and its `rows` are always found in Python.
 
-## Using the table in a Solara app
+## Using the Table in a Solara App
 
 In a [Solara](https://solara.dev) app or notebook, the `GTITable` component, from
 `great_tables.solara` (installed with `pip install great_tables[solara]`), shows an interactive
@@ -27656,7 +28024,7 @@ or one rendered the same. A table whose rows are kept in Python (with `~~GTI.i_s
 app for each page, and its rows are found in Python; make it once (at the module's top level, as
 here, or with `solara.use_memo()`), so that it isn't rendered again each time.
 
-## Using the table in a page an app makes
+## Using the Table in a Page an App Makes
 
 An app that makes its own pages, with templates (as [Flask](https://flask.palletsprojects.com) and
 [Django](https://www.djangoproject.com) apps do) or with [FastHTML](https://fastht.ml), shows an
@@ -27733,6 +28101,9 @@ spec, in a `<script type="application/json">`, is data, which isn't run. The tab
 inline, so the policy's `style-src` must allow `'unsafe-inline'`. A table whose rows are kept in
 Python (with `~~GTI.i_scale()`) needs an app that answers its asks for pages, so in a page an app
 makes, its rows are in the browser.
+
+This is the last page of the guide's topics. The [Glossary](./29-glossary.qmd) that follows defines
+the terms used throughout it.
 
 
 

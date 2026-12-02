@@ -4,7 +4,7 @@
 
 Interactive tables are ideal for exploratory contexts where the reader needs to find specific values in a larger dataset (e.g., dashboards, internal tools, or notebook-based analysis). Sorting and filtering let readers answer their own questions about the data without you having to anticipate every view. For static outputs like PDF reports, printed documents, or email, stick with static tables since the interactivity features won't be functional in those formats.
 
-## Which one do I want?
+## Which One Do I Want?
 
 There are two ways to make an interactive table, and they render it with the same engine.
 
@@ -13,7 +13,7 @@ There are two ways to make an interactive table, and they render it with the sam
 
 If you're publishing a table and want readers to be able to sort, search and page through it, [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive) is all you need. If the table is a focal point of the page (a lookup tool, a dashboard, a view of the data that readers come back to, etc.), it's probably better to use [GTI](../reference/GTI.md#great_tables.GTI).
 
-## Enabling interactivity
+## Enabling Interactivity
 
 A single call to [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive) switches the table from static to interactive. The formatting methods continue to work exactly as before.
 
@@ -145,7 +145,7 @@ gtcars_grouped = (
 | 911                     | 2016 | 350         | 287    | \$84,300    |
 | Panamera                | 2016 | 310         | 295    | \$78,100    |
 
-## Search and filters
+## Search and Filters
 
 Pass `use_search=True` to add a search box above the table, and `use_filters=True` to give every column a filter. Each column label then has a filter button, which opens a filter suited to the column: a range for numbers (and dates), a list of values for a column with only a few of them, and text to match for the rest.
 
@@ -213,7 +213,7 @@ Pass `use_search=True` to add a search box above the table, and `use_filters=Tru
 
 Try typing `Audi` in the search box, or setting a range in the `HP` filter, to narrow the results.
 
-## Pagination options
+## Pagination Options
 
 Control the number of rows per page and let users choose from a list of sizes with `page_size_default=` and `page_size_values=` (shown with `use_page_size_select=True`). The page controls can also be changed with `pagination_type=`: `"numbers"` (a button for each page, the default), `"simple"` (previous and next), `"full"` (first, previous, next and last, with the page number), or `"jump"` (previous and next, with a box to type the page number in).
 
@@ -512,7 +512,7 @@ The [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) met
 
 Each column uses its own independent scale: orange for `HP` and blue for `MSRP`. The scales are computed from the full dataset, so a cell keeps its color when you filter by `Make`. (A [GTI](../reference/GTI.md#great_tables.GTI) table can color them again from the rows a filter keeps instead: see [Colors from the rows kept](gti-tables.md#colors-from-the-rows-kept).)
 
-### Multiple columns, shared scale
+### Multiple Columns, Shared Scale
 
 Pass `domain=` to lock the color range across columns so they share a common scale.
 
@@ -587,6 +587,6 @@ Pass `domain=` to lock the color range across columns so they share a common sca
 | Rolls-Royce | Dawn | 2016 | 563 | 575 | \$335,000.00 |
 | Rolls-Royce | Wraith | 2016 | 624 | 590 | \$304,350.00 |
 
-## Going further with `GTI`
+## Going Further with `GTI`
 
 When readers need more than [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive) gives them, make the table a [GTI](../reference/GTI.md#great_tables.GTI) table: its filters, column profiles, grouping, linked tables and the explorer preset are in [GTI Tables](gti-tables.md). Reading and setting an interactive table's view from Python (in a notebook, in marimo, or in a Shiny, Streamlit, Panel or Solara app, which take [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive) tables too) is in [GTI in Python and Apps](gti-in-python-and-apps.md), as is showing tables in pages an app makes itself, with Flask, Django or FastHTML.

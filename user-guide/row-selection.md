@@ -133,4 +133,4 @@ gt_ex_pd.tab_style(
 | 2.222  | banana  | 17.95    |
 | 33.33  | coconut | 1.39     |
 
-Whether you prefer integer indexing for quick positional access, Polars expressions for declarative filtering, or functions for compatibility with Pandas, the `rows=` argument adapts to your data workflow. Combined with column selection, these tools give you fine-grained control over exactly which cells your formatting and styling operations affect.
+Whether you prefer integer indexing for quick positional access, Polars expressions for declarative filtering, or functions for compatibility with Pandas, the `rows=` argument adapts to your data workflow. Combined with column selection, these tools give you fine-grained control over exactly which cells your formatting and styling operations affect. The next page, [Location Selection](location-selection.md), uses both to target the parts of a table with the `loc` module.

@@ -350,4 +350,4 @@ from great_tables import loc, style
 | Headset          | 95         | 7,125   |
 | Grand Total      | 735        | 113725  |
 
-Summary rows are a natural companion to row groups, providing the aggregated context that readers need to interpret grouped data. By combining group-level and grand summaries, formatting, and targeted styling, you can build tables that tell a complete analytical story.
+Summary rows are a natural companion to row groups, providing the aggregated context that readers need to interpret grouped data. By combining group-level and grand summaries, formatting, and targeted styling, you can build tables that tell a complete analytical story. The next page, [Removing Table Parts](removing-parts.md), shows how to take components back out of a table.

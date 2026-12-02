@@ -33,6 +33,7 @@ Add label text to the stubhead.
 Control indentation of row labels in the stub.
 
 [GT.row_group_order()](GT.row_group_order.md#great_tables.GT.row_group_order)  
+Set the order of the row groups.
 
 [GT.tab_footnote()](GT.tab_footnote.md#great_tables.GT.tab_footnote)  
 Add a table footnote.
@@ -326,7 +327,7 @@ An assortment of helper functions is available in the Great Tables package. The 
 Set the id for this table.
 
 [GT.with_locale()](GT.with_locale.md#great_tables.GT.with_locale)  
-Set a column to be the default locale.
+Set the default locale of the table.
 
 [md()](md.md#great_tables.md)  
 Interpret input text as Markdown-formatted text.

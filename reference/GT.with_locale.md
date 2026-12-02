@@ -1,16 +1,16 @@
 # GT.with_locale()
 
-Set a column to be the default locale.
+Set the default locale of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L127-L178)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L167-L221)
 
 ``` python
 GT.with_locale(locale=None)
 ```
 
-Setting a default locale affects formatters like [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number), and [`fmt_date()`](../reference/GT.fmt_date.md#great_tables.GT.fmt_date), by having them default to locale-specific features (e.g. representing one thousand as 1.000,00)
+Setting a default locale affects formatters like [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number), and [`fmt_date()`](../reference/GT.fmt_date.md#great_tables.GT.fmt_date), by having them default to locale-specific features (e.g. representing one thousand as 1.000,00). It sets the same thing as the `locale=` argument of [GT()](../reference/GT.md#great_tables.GT), and a formatter's own `locale=` takes precedence over it. A formatter uses the locale the table has when the formatter is called, so call [with_locale()](../reference/GT.with_locale.md#great_tables.GT.with_locale) before the formatters it should affect.
 
 ## Parameters
 

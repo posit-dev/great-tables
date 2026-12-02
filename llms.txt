@@ -23,7 +23,7 @@
 - [GT.tab_stub](https://posit-dev.github.io/great-tables/reference/GT.tab_stub.html): Add a table stub, to emphasize row and group information
 - [GT.tab_stubhead](https://posit-dev.github.io/great-tables/reference/GT.tab_stubhead.html): Add label text to the stubhead
 - [GT.tab_stub_indent](https://posit-dev.github.io/great-tables/reference/GT.tab_stub_indent.html): Control indentation of row labels in the stub
-- [GT.row_group_order](https://posit-dev.github.io/great-tables/reference/GT.row_group_order.html)
+- [GT.row_group_order](https://posit-dev.github.io/great-tables/reference/GT.row_group_order.html): Set the order of the row groups
 - [GT.tab_footnote](https://posit-dev.github.io/great-tables/reference/GT.tab_footnote.html): Add a table footnote
 - [GT.tab_source_note](https://posit-dev.github.io/great-tables/reference/GT.tab_source_note.html): Add a source note citation
 - [GT.rm_header](https://posit-dev.github.io/great-tables/reference/GT.rm_header.html): Remove the table header
@@ -143,7 +143,7 @@
 
 
 - [GT.with_id](https://posit-dev.github.io/great-tables/reference/GT.with_id.html): Set the id for this table
-- [GT.with_locale](https://posit-dev.github.io/great-tables/reference/GT.with_locale.html): Set a column to be the default locale
+- [GT.with_locale](https://posit-dev.github.io/great-tables/reference/GT.with_locale.html): Set the default locale of the table
 - [md](https://posit-dev.github.io/great-tables/reference/md.html): Interpret input text as Markdown-formatted text
 - [html](https://posit-dev.github.io/great-tables/reference/html.html): Interpret input text as HTML-formatted text
 - [from_column](https://posit-dev.github.io/great-tables/reference/from_column.html): Specify that a style value should be fetched from a column in the data

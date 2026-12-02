@@ -319,6 +319,25 @@ sales_df = pl.DataFrame({
 
 A locale ID is a language code (`"de"`, `"fr"`, `"ja"`), optionally with a region (`"de-AT"`, `"fr-CA"`, `"en-IN"`). The locale sets the decimal mark, the digit separators and the month and day names used by date formatters. It doesn't move the currency symbol, which [fmt_currency()](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) puts before the amount unless you set `placement="right"` (with `incl_space=True` for the space that German and French use). To set only the marks, `sep_mark=` and `dec_mark=` override them directly.
 
+The [with_locale()](../reference/GT.with_locale.md#great_tables.GT.with_locale) method sets the table's locale too, which is handy when the table is made somewhere else. A formatter uses the locale the table has when the formatter is called, so call [with_locale()](../reference/GT.with_locale.md#great_tables.GT.with_locale) before the formatters it should change. Here, the revenue is formatted after the locale is set and follows it, while the share was formatted before and doesn't.
+
+``` python
+(
+    GT(sales_df, rowname_col="store")
+    .fmt_percent(columns="share", decimals=1)
+    .with_locale("fr")
+    .fmt_currency(columns="revenue", currency="EUR", placement="right", incl_space=True)
+)
+```
+
+|         | revenue        | share |
+|---------|----------------|-------|
+| Berlin  | 1 234 567,50 € | 46.2% |
+| Munich  | 987 654,25 €   | 36.9% |
+| Hamburg | 456 789,00 €   | 16.9% |
+
+A `locale=` given to a formatter takes precedence over the table's locale, wherever it was set.
+
 Digits can also be grouped with the Indian numbering system by using `system="ind"` in [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) and [fmt_integer()](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer). Here, the last three digits are separated and then groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large values are then expressed in lakhs (`Lac`) and crores (`Cr`).
 
 ``` python
@@ -433,6 +452,4 @@ df = pl.DataFrame({
 
 The same escaping applies to row group labels, summary row labels, column labels, the title and subtitle, footnotes, and source notes. In all of these places, wrap the text in [md()](../reference/md.md#great_tables.md) or [html()](../reference/html.md#great_tables.md) when you do want it interpreted as Markdown or HTML.
 
-## Conclusion
-
-Formatting is one of the most impactful things you can do to improve a table's readability. Choose the precision a column needs, keep it the same down the column, give changes a sign, and keep years and IDs free of separators. With the `fmt_*()` methods on a [GT](../reference/GT.md#great_tables.GT) object and the corresponding functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into polished, publication-ready content. Next, [Formatting Dates and Times](./09-formatting-dates-and-times.md) does the same for dates, times and durations.
+Formatting is one of the most impactful things you can do to improve a table's readability. Choose the precision a column needs, keep it the same down the column, give changes a sign, and keep years and IDs free of separators. With the `fmt_*()` methods on a [GT](../reference/GT.md#great_tables.GT) object and the corresponding functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into polished, publication-ready content. Next, [Formatting Dates and Times](formatting-dates-and-times.md) does the same for dates, times and durations.

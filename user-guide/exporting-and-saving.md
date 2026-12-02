@@ -51,9 +51,9 @@ html_str = gt_tbl.as_raw_html()
 print(html_str[:200])
 ```
 
-    <div id="lkqjqysvrf" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+    <div id="eqwoeelmbt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
     <style>
-    #lkqjqysvrf table {
+    #eqwoeelmbt table {
               font
 
 The method accepts several arguments that control the output format.
@@ -244,4 +244,4 @@ The following table summarizes when to use each export approach:
 | gtsave() | Static image files for reports and slides | PNG/PDF/JPEG/WebP file |
 | gtsave() with gridwell | Office documents, vector graphics, and Typst | SVG/DOCX/XLSX/PPTX/RTF/Typst file |
 
-Each export method preserves the styling, formatting, and structural components you have built into your table. Choose the method that matches your final output medium, and your carefully crafted table will look great wherever it lands.
+Each export method preserves the styling, formatting, and structural components you have built into your table. Choose the method that matches your final output medium, and your carefully crafted table will look great wherever it lands. The next page, [Extending Great Tables](extensions.md), shows how to write functions of your own that add to what a table can do.

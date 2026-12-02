@@ -145,3 +145,5 @@ LaTeX output and images saved with [gtsave()](../reference/GT.gtsave.md#great_ta
 - Don't rely on color alone, and keep `autocolor_text=True` with [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color)
 - Give tables an id (`GT(id=)`) when a page has more than one
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
+
+The next page, [Making Tables Interactive](interactive-tables.md), adds sorting, searching, and paging to a table.
