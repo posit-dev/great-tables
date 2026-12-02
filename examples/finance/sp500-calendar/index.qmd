@@ -3,6 +3,7 @@ title: "Ten Years of the S&P 500, Month by Month"
 description: "A calendar of monthly returns made in Polars, with gains and losses on a diverging palette and the year's return set apart by a rule."
 image: thumbnail.webp
 categories: [Finance, colors, pivoting, styling]
+tags: [Styling, Colors]
 dataset: sp500
 order: 1
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

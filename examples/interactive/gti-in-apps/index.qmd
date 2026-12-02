@@ -3,6 +3,7 @@ title: "GTI in Apps"
 description: "One interactive table of cars in a notebook, in marimo, and in Streamlit and Panel apps, each run in the browser."
 image: ../../../assets/demos/streamlit.webp
 categories: [Interactive Tables, interactive, apps]
+tags: [Interactive, Apps]
 dataset: gtcars
 order: 2
 ---
@@ -14,6 +15,8 @@ by horsepower.
 
 [![](../../../assets/demos/streamlit.webp){.light-content fig-alt="The Streamlit app: a GTI table of cars, two of them selected, and a bar chart of their horsepower."}](../../../demos/streamlit/)
 [![](../../../assets/demos/streamlit-dark.webp){.dark-content fig-alt="The Streamlit app: a GTI table of cars, two of them selected, and a bar chart of their horsepower."}](../../../demos/streamlit/)
+
+{{< hr preset="fade" >}}
 
 ## The demos
 

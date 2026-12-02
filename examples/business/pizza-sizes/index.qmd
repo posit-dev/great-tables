@@ -3,6 +3,7 @@ title: "The Pizza Place's Best Sellers"
 description: "The top pizzas of each kind made in Pandas, with counts and shares merged into one cell, price ranges, and the best-selling size in bold."
 image: thumbnail.webp
 categories: [Business, merging, row groups, styling]
+tags: [Structure, Styling]
 dataset: pizzaplace
 order: 2
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

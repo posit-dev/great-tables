@@ -3,6 +3,7 @@ title: "The Busiest Stations of the Paris Métro"
 description: "The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts."
 image: thumbnail.webp
 categories: [Engineering, images, spanners]
+tags: [Structure, Formatting]
 dataset: metro
 order: 3
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

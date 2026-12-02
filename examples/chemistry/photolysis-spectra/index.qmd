@@ -3,6 +3,7 @@ title: "How Fast Sunlight Breaks Molecules Apart"
 description: "Absorption spectra drawn as nanoplots on a shared wavelength axis, beside photolysis lifetimes computed from the data."
 image: thumbnail.webp
 categories: [Chemistry, nanoplots, chemical notation, durations, row groups]
+tags: [Structure, Formatting, Nanoplots]
 dataset: photolysis
 order: 3
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

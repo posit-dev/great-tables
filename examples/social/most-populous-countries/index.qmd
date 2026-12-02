@@ -3,6 +3,7 @@ title: "The World's Most Populous Countries"
 description: "The ten largest countries made in Pandas, with flags, compact numbers, and their growth since 1960 drawn on one shared scale."
 image: thumbnail.webp
 categories: [Social Sciences, flags, nanoplots, merging]
+tags: [Structure, Formatting, Nanoplots]
 dataset: countrypops
 order: 1
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

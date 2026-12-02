@@ -3,6 +3,7 @@ title: "Eight Decades of the S&P 500"
 description: "Each decade of the index made in Pandas, with its growth a year, its biggest days and a line of its monthly closes."
 image: thumbnail.webp
 categories: [Finance, nanoplots, merging, footnotes, spanners]
+tags: [Structure, Nanoplots]
 dataset: sp500
 order: 2
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 
