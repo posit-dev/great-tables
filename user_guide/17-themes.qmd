@@ -4,6 +4,7 @@ description-meta: Give a whole table its look in one call, with the premade opt_
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling, Colors]
 ---
 
 A theme sets the look of a whole table in one call. **Great Tables** has two kinds: the premade
