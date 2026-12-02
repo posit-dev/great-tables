@@ -234,7 +234,7 @@ GT(exibble[["group", "row", "num"]].head(4), rowname_col=["group", "row"]).cols_
 ```
 
 The stub's values can be formatted like any column's. Here the stub holds doses, which
-`fmt_number()` gives one decimal place and a unit.
+[`fmt_number()`](`great_tables.GT.fmt_number`) gives one decimal place and a unit.
 
 ```{python}
 import polars as pl
@@ -465,19 +465,25 @@ def random_id(n: int = 10) -> str:
 
 
 def letters() -> list[str]:
-    """Lowercase letters of the Roman alphabet
+    """
+    Lowercase letters of the Roman alphabet.
 
-    Returns:
-        list[str]: the 26 lowercase letters of the Roman alphabet
+    Returns
+    -------
+    list[str]
+        The 26 lowercase letters of the Roman alphabet.
     """
     return list(string.ascii_lowercase)
 
 
 def LETTERS() -> list[str]:
-    """Uppercase letters of the Roman alphabet
+    """
+    Uppercase letters of the Roman alphabet.
 
-    Returns:
-        list[str]: the 26 uppercase letters of the Roman alphabet
+    Returns
+    -------
+    list[str]
+        The 26 uppercase letters of the Roman alphabet.
     """
     return list(string.ascii_uppercase)
 
