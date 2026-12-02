@@ -211,3 +211,6 @@ need to write conditional logic inside your formatters to account for edge cases
 
 Even though `~~GT.sub_zero()` was called before `~~GT.fmt_integer()`, the zero in the `count` column
 still reads `"none"`, while the other counts are formatted as integers.
+
+The next page, [Text Transforms](./12-text-transforms.qmd), changes the text of cells in other ways:
+with regular expressions, with mappings of values to new text, and with functions of your own.
