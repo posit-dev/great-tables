@@ -161,12 +161,27 @@ class CellStyleCss(CellStyle):
     Returns
     -------
     CellStyleCss
-        A CellStyleCss object, which is used for a `styles` argument if specifying a custom CSS
+        A CellStyleCss object, which is used for a `style=` argument if specifying a custom CSS
         rule.
 
     Examples
     --------
-    See [`GT.tab_style()`](`great_tables.GT.tab_style`).
+    Here, `style.css()` sets the `char` column's values in small capitals, a CSS property that
+    [`style.text()`](`great_tables.style.text`) doesn't have.
+
+    ```{python}
+    from great_tables import GT, exibble, loc, style
+
+    (
+        GT(exibble[["num", "char", "fctr"]].head(4))
+        .tab_style(
+            style=style.css("font-variant: small-caps; letter-spacing: 0.05em;"),
+            locations=loc.body(columns="char"),
+        )
+    )
+    ```
+
+    See [`GT.tab_style()`](`great_tables.GT.tab_style`) for more examples.
     """
 
     rule: str
@@ -179,22 +194,29 @@ class CellStyleCss(CellStyle):
 class CellStyleText(CellStyle):
     """A style specification for cell text.
 
-    The `style.text()` class is to be used with the `tab_style()` method, which itself allows for
-    the setting of custom styles to one or more cells. With it, you can specify the color of the
-    text, the font family, the font size, and the horizontal and vertical alignment of the text and
-    more.
+    The `style.text()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
+    method, which itself allows for the setting of custom styles to one or more cells. With it, you
+    can specify the color of the text, the font family, the font size, and the horizontal and
+    vertical alignment of the text and more.
+
+    Each argument can also take its values from a column, with
+    [`from_column()`](`great_tables.from_column`) (or, for a Polars DataFrame, a Polars expression),
+    so that each targeted cell gets the value in its row.
 
     Parameters
     ----------
     color
-        The text color can be modified through the `color` argument.
+        The text color can be modified through the `color` argument. This can be any valid CSS color
+        value, such as a hex code, a named color, or an RGB value.
     font
-        The font or collection of fonts (subsequent font names are) used as fallbacks.
+        The font family, as a CSS `font-family` value (e.g., `"Georgia, serif"`, where the names
+        after the first are fallbacks), or a Google Font from
+        [`google_font()`](`great_tables.google_font`).
     size
-        The size of the font. Can be provided as a number that is assumed to represent `px` values
-        (or could be wrapped in the `px()` helper function). We can also use one of the following
-        absolute size keywords: `"xx-small"`, `"x-small"`, `"small"`, `"medium"`, `"large"`,
-        `"x-large"`, or `"xx-large"`.
+        The size of the font, as a CSS length (e.g., `"14px"`, which the
+        [`px()`](`great_tables.px`) helper function gives for `px(14)`, or `"80%"`). We can also use
+        one of the following absolute size keywords: `"xx-small"`, `"x-small"`, `"small"`,
+        `"medium"`, `"large"`, `"x-large"`, or `"xx-large"`.
     align
         The text in a cell can be horizontally aligned though one of the following options:
         `"center"`, `"left"`, `"right"`, or `"justify"`.
@@ -204,7 +226,7 @@ class CellStyleText(CellStyle):
     style
         Can be one of either `"normal"`, `"italic"`, or `"oblique"`.
     weight
-        The weight of the font can be modified thorough a text-based option such as `"normal"`,
+        The weight of the font can be modified through a text-based option such as `"normal"`,
         `"bold"`, `"lighter"`, `"bolder"`, or, a numeric value between `1` and `1000`, inclusive.
         Note that only variable fonts may support the numeric mapping of weight.
     stretch
@@ -229,12 +251,31 @@ class CellStyleText(CellStyle):
     Returns
     -------
     CellStyleText
-        A CellStyleText object, which is used for a `styles` argument if specifying any cell text
+        A CellStyleText object, which is used for a `style=` argument if specifying any cell text
         properties.
 
     Examples
-    ------
-    See [`GT.tab_style()`](`great_tables.GT.tab_style`).
+    --------
+    Here, `style.text()` sets the `num` column's values in a bold, dark blue font, and the `char`
+    column's values in italics, aligned to the right.
+
+    ```{python}
+    from great_tables import GT, exibble, loc, style
+
+    (
+        GT(exibble[["num", "char", "fctr"]].head(4))
+        .tab_style(
+            style=style.text(color="darkblue", weight="bold"),
+            locations=loc.body(columns="num"),
+        )
+        .tab_style(
+            style=style.text(style="italic", align="right"),
+            locations=loc.body(columns="char"),
+        )
+    )
+    ```
+
+    See [`GT.tab_style()`](`great_tables.GT.tab_style`) for more examples.
     """
 
     color: str | ColumnExpr | None = None
@@ -312,25 +353,64 @@ class CellStyleText(CellStyle):
 class CellStyleFill(CellStyle):
     """A style specification for the background fill of targeted cells.
 
-    The `style.fill()` class is to be used with the `tab_style()` method, which itself allows for
-    the setting of custom styles to one or more cells. Specifically, the call to `style.fill()`
-    should be bound to the `styles` argument of `tab_style()`.
+    The `style.fill()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
+    method, which itself allows for the setting of custom styles to one or more cells.
+    Specifically, the call to `style.fill()` should be bound to the `style=` argument of
+    `tab_style()`.
 
     Parameters
     ----------
     color
         The color to use for the cell background fill. This can be any valid CSS color value, such
-        as a hex code, a named color, or an RGB value.
+        as a hex code, a named color, or an RGB value. It can also take its values from a column,
+        with [`from_column()`](`great_tables.from_column`) (or, for a Polars DataFrame, a Polars
+        expression), so that each targeted cell gets the color in its row.
 
     Returns
     -------
     CellStyleFill
-        A CellStyleFill object, which is used for a `styles` argument if specifying a cell fill
+        A CellStyleFill object, which is used for a `style=` argument if specifying a cell fill
         value.
 
     Examples
-    ------
-    See [`GT.tab_style()`](`great_tables.GT.tab_style`).
+    --------
+    Here, `style.fill()` gives the rows with a `num` value above `100` a light yellow background.
+
+    ```{python}
+    from great_tables import GT, exibble, loc, style
+
+    (
+        GT(exibble[["num", "char", "fctr"]].head(6))
+        .tab_style(
+            style=style.fill(color="lightyellow"),
+            locations=loc.body(rows=lambda df: df["num"] > 100),
+        )
+    )
+    ```
+
+    The color can also come from a column of the data, with
+    [`from_column()`](`great_tables.from_column`). Here, each `color` cell is filled with the color
+    it names, and the `color` column is then hidden from the table.
+
+    ```{python}
+    import polars as pl
+    from great_tables import GT, from_column, loc, style
+
+    df = pl.DataFrame(
+        {"fruit": ["apple", "banana", "plum"], "color": ["#F8C9C9", "#FFF3B0", "#D9C8F0"]}
+    )
+
+    (
+        GT(df)
+        .tab_style(
+            style=style.fill(color=from_column("color")),
+            locations=loc.body(columns="fruit"),
+        )
+        .cols_hide(columns="color")
+    )
+    ```
+
+    See [`GT.tab_style()`](`great_tables.GT.tab_style`) for more examples.
     """
 
     color: str | ColumnExpr
@@ -350,8 +430,8 @@ class _FillWithoutContrastText(CellStyleFill):
 class CellStyleBorders(CellStyle):
     """A style specification for cell borders.
 
-    The `styles.borders()` class is to be used with the `tab_style()` method, which itself allows
-    for the setting of custom styles to one or more cells. The `sides` argument is where we define
+    The `style.borders()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
+    method, which itself allows for the setting of custom styles to one or more cells. The `sides` argument is where we define
     which borders should be modified (e.g., `"left"`, `"right"`, etc.). With that selection, the
     `color`, `style`, and `weight` of the selected borders can then be modified.
 
@@ -359,7 +439,8 @@ class CellStyleBorders(CellStyle):
     ----------
     sides
         The border sides to be modified. Options include `"left"`, `"right"`, `"top"`, and
-        `"bottom"`. For all borders surrounding the selected cells, we can use the `"all"` option.
+        `"bottom"`, or a list of them. For all borders surrounding the selected cells, we can use
+        the `"all"` option (the default).
     color
         The border `color` can be defined with any valid CSS color value, such as a hex code, a
         named color, or an RGB value. The default `color` value is `"#000000"` (black).
@@ -367,17 +448,37 @@ class CellStyleBorders(CellStyle):
         The border `style` can be one of either `"solid"` (the default), `"dashed"`, `"dotted"`,
         `"hidden"`, or `"double"`.
     weight
-        The default value for `weight` is `"1px"` and higher values will become more visually
-        prominent.
+        The thickness of the borders, as a CSS length (e.g., `"2px"`, which the
+        [`px()`](`great_tables.px`) helper function gives for `px(2)`). The default value for
+        `weight` is `"1px"` and higher values will become more visually prominent.
 
     Returns
     -------
     CellStyleBorders
-        A CellStyleBorders object, which is used for a `styles` argument if specifying cell borders.
+        A CellStyleBorders object, which is used for a `style=` argument if specifying cell borders.
 
     Examples
-    ------
-    See [`GT.tab_style()`](`great_tables.GT.tab_style`).
+    --------
+    Here, `style.borders()` draws a thick red line below the third row, and dashed lines on either
+    side of the `char` column's values.
+
+    ```{python}
+    from great_tables import GT, exibble, loc, style
+
+    (
+        GT(exibble[["num", "char", "fctr"]].head(5))
+        .tab_style(
+            style=style.borders(sides="bottom", color="red", weight="3px"),
+            locations=loc.body(rows=[2]),
+        )
+        .tab_style(
+            style=style.borders(sides=["left", "right"], style="dashed"),
+            locations=loc.body(columns="char"),
+        )
+    )
+    ```
+
+    See [`GT.tab_style()`](`great_tables.GT.tab_style`) for more examples.
     """
 
     sides: (
