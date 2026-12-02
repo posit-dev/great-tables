@@ -3,6 +3,7 @@ title: Header, Footer, and Stub
 jupyter: python3
 html-table-processing: none
 guide-section: Table Structure
+tags: [Structure]
 ---
 
 Three structural components frame the data in your table: the **Table Header** introduces it with a
