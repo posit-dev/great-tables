@@ -191,27 +191,29 @@ def cols_label_with(
 
     Examples
     --------
-    Let's use a subset of the `sp500` dataset to create a gt table.
+    Let's use a subset of the `sp500` dataset to create a table.
+
     ```{python}
     from great_tables import GT, md
     from great_tables.data import sp500
 
-    gt = GT(sp500.head())
-    gt
+    gt_tbl = GT(sp500.head())
+    gt_tbl
     ```
 
     We can pass `str.upper` to the `fn` parameter to convert all column labels to uppercase.
+
     ```{python}
-    gt.cols_label_with(fn=str.upper)
+    gt_tbl.cols_label_with(fn=str.upper)
     ```
 
-    One useful use case is using `md()`, provided by **Great Tables**, to format column labels.
-    For example, the following code demonstrates how to make the `date` and `adj_close` column labels
-    bold using markdown syntax.
-    ```{python}
-    gt.cols_label_with(["date", "adj_close"], lambda x: md(f"**{x}**"))
-    ```
+    One useful use case is using [`md()`](`great_tables.md`), provided by **Great Tables**, to
+    format column labels. For example, the following code demonstrates how to make the `date` and
+    `adj_close` column labels bold using Markdown syntax.
 
+    ```{python}
+    gt_tbl.cols_label_with(["date", "adj_close"], lambda x: md(f"**{x}**"))
+    ```
     """
     if fn is None:
         raise ValueError("Must provide the `fn=` parameter to use `cols_label_with()`.")
@@ -549,6 +551,24 @@ def cols_label_rotate(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Notes
+    -----
+    The `dir` parameter uses the following keywords to alter the direction of the column label text.
+
+    ##### `"sideways-lr"`
+
+    For ltr scripts, content flows vertically from bottom to top. For rtl scripts, content flows
+    vertically from top to bottom. Characters are set sideways toward the left.
+
+    ##### `"sideways-rl"`
+
+    For ltr scripts, content flows vertically from top to bottom. For rtl scripts, content flows
+    vertically from bottom to top. Characters are set sideways toward the right.
+
+    ##### `"vertical-lr"`
+
+    Like `"sideways-rl"`, but CJK characters are kept upright rather than set sideways.
+
     Examples
     --------
     The example below rotates column labels such that the text is set to the left.
@@ -581,7 +601,7 @@ def cols_label_rotate(
     characters, which `"vertical-lr"` keeps upright.
 
     Other styles you provide won't override the column label rotation directives. Here we set the
-    text to the right.
+    text to the right with `dir="vertical-lr"` and make the `fctr` label bold.
 
     ```{python}
     (
@@ -603,25 +623,6 @@ def cols_label_rotate(
         .cols_label_rotate(columns="num", align="center")
     )
     ```
-
-    Note
-    --------
-    The `dir` parameter uses the following keywords to alter the direction of the column label text.
-
-    ##### `"sideways-lr"`
-
-    For ltr scripts, content flows vertically from bottom to top. For rtl scripts, content flows
-    vertically from top to bottom. Characters are set sideways toward the left.
-
-    ##### `"sideways-rl"`
-
-    For ltr scripts, content flows vertically from top to bottom. For rtl scripts, content flows
-    vertically from bottom to top. Characters are set sideways toward the right.
-
-    ##### `"vertical-lr"`
-
-    Like `"sideways-rl"`, but CJK characters are kept upright rather than set sideways.
-
     """
     # Throw if `align` is not one of the four allowed values
     if align not in (None, "left", "center", "right"):
