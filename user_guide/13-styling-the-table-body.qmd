@@ -3,6 +3,7 @@ title: Styling the Table Body
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling]
 ---
 
 Visual styling helps draw attention to important values and makes patterns in your data easier to
