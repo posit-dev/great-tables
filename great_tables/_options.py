@@ -204,32 +204,39 @@ def tab_options(
     Modify the table output options.
 
     Modify the options available in a table. These options are named by the components, the
-    subcomponents, and the element that can adjusted.
+    subcomponents, and the element that can be adjusted. Every option is `None` by default, which
+    leaves its current value as it is (the defaults given below are the values a new table starts
+    with).
+
+    Many of these options have shortcuts in the `opt_*()` methods (e.g.,
+    [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`) or
+    [`opt_interactive()`](`great_tables.GT.opt_interactive`)), and a set of them can be kept as a
+    reusable [`Theme`](`great_tables.Theme`).
 
     Parameters
     ----------
     container_width
-        The width of the table's container. Can be specified as a single-length
-        character with units of pixels or as a percentage. If provided as a scalar numeric
-        value, it is assumed that the value is given in units of pixels.
+        The width of the table's container. Can be specified as a string with units of pixels or as
+        a percentage. If provided as a numeric value, it is assumed that the value is given in units
+        of pixels. The default is `"auto"`.
     container_height
-        The height of the table's container.
+        The height of the table's container. Same rules apply as for `container_width`.
     container_padding_x
-        The horizontal padding of the table's container. Can be specified as a single-length
-        character with units of pixels or as a percentage. If provided as a scalar numeric
-        value, it is assumed that the value is given in units of pixels.
+        The horizontal padding of the table's container. Can be specified as a string with units of
+        pixels or as a percentage. If provided as a numeric value, it is assumed that the value is
+        given in units of pixels.
     container_padding_y
         The vertical padding of the table's container. Same rules apply as for
         `container_padding_x`.
     container_overflow_x
-        An option to enable scrolling in the horizontal direction when the table content overflows
-        the container dimensions. Using `True` (the default) means that horizontal scrolling is
-        enabled to view the entire table in those directions. With `False`, the table may be clipped
-        if the table width or height exceeds the `container_width`.
+        How the container handles table content that overflows it in the horizontal direction, as a
+        value of the CSS `overflow-x` property. The default, `"auto"`, enables horizontal scrolling
+        when the table is wider than the container (see `container_width`). With `"hidden"`, the
+        table may be clipped instead; `"scroll"` and `"visible"` are other options.
     container_overflow_y
-        An option to enable scrolling in the vertical direction when the table content overflows.
-        Same rules apply as for `container_overflow_x`; the dependency here is that of the table
-        height (`container_height`).
+        How the container handles table content that overflows it in the vertical direction, as a
+        value of the CSS `overflow-y` property. Same rules apply as for `container_overflow_x`; the
+        dependency here is that of the container's height (`container_height`).
     table_width
         The width of the table. Can be specified as a string with units of pixels or as a
         percentage. If provided as a numeric value, it is assumed that the value is given in
@@ -238,14 +245,14 @@ def tab_options(
         The value for the `table-layout` CSS style in the HTML output context. By default, this
         is `"fixed"` but another valid option is `"auto"`.
     table_margin_left
-        The size of the margins on the left of the table within the container. Can be
-        specified as a single-length value with units of pixels or as a percentage. If
-        provided as a numeric value, it is assumed that the value is given in units of pixels.
-        Using `table_margin_left` will overwrite any values set by `table_align`.
+        The size of the margins on the left of the table within the container. Can be specified as
+        a string with units of pixels or as a percentage. If provided as a numeric value, it is
+        assumed that the value is given in units of pixels. The default is `"auto"`, which (with
+        `table_margin_right="auto"`) centers the table; `table_margin_left="0px"` aligns it to the
+        left.
     table_margin_right
         The size of the margins on the right of the table within the container. Same rules apply
-        as for `table_margin_left`. Using `table_margin_right` will overwrite any values set by
-        `table_align`.
+        as for `table_margin_left`.
     table_background_color
         The background color for the table. A color name or a hexadecimal color code should be
         provided.
@@ -384,12 +391,17 @@ def tab_options(
     row_group_background_color
         The background color for the row group labels. A color name or a hexadecimal color code
         should be provided.
-    row_group_font_weight
-        The font weight for all row group labels present in the table.
     row_group_font_size
         The font size to use for all row group labels.
+    row_group_font_weight
+        The font weight for all row group labels present in the table.
+    row_group_text_transform
+        The text transformation for the row group labels. Either of the `"uppercase"`,
+        `"lowercase"`, or `"capitalize"` keywords can be used.
     row_group_padding
         The amount of vertical padding to incorporate in the row group labels.
+    row_group_padding_horizontal
+        The amount of horizontal padding to incorporate in the row group labels.
     row_group_border_top_style
         The style of the top border of the `row_group` location.
     row_group_border_top_width
@@ -415,6 +427,7 @@ def tab_options(
         The style of the right border of the `row_group` location.
     row_group_border_right_width
         The width of the right border of the `row_group` location. If the `width` of this border is
+        larger, then it will be the visible border.
     row_group_border_right_color
         The color of the right border of the `row_group` location.
     row_group_as_column
@@ -444,6 +457,7 @@ def tab_options(
         The style of the bottom border of the `table_body` location.
     table_body_border_bottom_width
         The width of the bottom border of the `table_body` location. If the `width` of this border
+        is larger, then it will be the visible border.
     table_body_border_bottom_color
         The color of the bottom border of the `table_body` location.
     stub_background_color
@@ -480,6 +494,61 @@ def tab_options(
         The amount of vertical padding to incorporate in the body/stub rows.
     data_row_padding_horizontal
         The amount of horizontal padding to incorporate in the body/stub rows.
+    summary_row_background_color
+        The background color for the group summary rows (made with
+        [`summary_rows()`](`great_tables.GT.summary_rows`)). A color name or a hexadecimal color
+        code should be provided. By default, these rows have no background color of their own.
+    summary_row_text_transform
+        The text transformation for the group summary rows. Either of the `"uppercase"`,
+        `"lowercase"`, or `"capitalize"` keywords can be used.
+    summary_row_padding
+        The amount of vertical padding to incorporate in the group summary rows.
+    summary_row_padding_horizontal
+        The amount of horizontal padding to incorporate in the group summary rows.
+    summary_row_border_style
+        The style of the border between the group summary rows and the group's data rows. The
+        default is `"solid"`.
+    summary_row_border_width
+        The width of the border between the group summary rows and the group's data rows. The
+        default is `"2px"`.
+    summary_row_border_color
+        The color of the border between the group summary rows and the group's data rows.
+    grand_summary_row_background_color
+        The background color for the grand summary rows (made with
+        [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`)). A color name or a
+        hexadecimal color code should be provided. By default, these rows have no background color
+        of their own.
+    grand_summary_row_text_transform
+        The text transformation for the grand summary rows. Either of the `"uppercase"`,
+        `"lowercase"`, or `"capitalize"` keywords can be used.
+    grand_summary_row_padding
+        The amount of vertical padding to incorporate in the grand summary rows.
+    grand_summary_row_padding_horizontal
+        The amount of horizontal padding to incorporate in the grand summary rows.
+    grand_summary_row_border_style
+        The style of the border between the grand summary rows and the table body. The default is
+        `"double"`.
+    grand_summary_row_border_width
+        The width of the border between the grand summary rows and the table body. The default is
+        `"6px"`.
+    grand_summary_row_border_color
+        The color of the border between the grand summary rows and the table body.
+    footnotes_marks
+        The set of footnote marks: a keyword (`"numbers"`, the default, `"letters"`, `"LETTERS"`,
+        `"standard"`, or `"extended"`) or a list of marks. See
+        [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`), a shortcut for this option.
+    footnotes_spec_ref
+        A spec string for the formatting of the footnote marks next to cell content. The default is
+        `"^i"` (superscript and italic). See
+        [`opt_footnote_spec()`](`great_tables.GT.opt_footnote_spec`) for the codes it can have.
+    footnotes_spec_ftr
+        A spec string for the formatting of the footnote marks in the footer. The default is `"^i"`
+        (superscript and italic). See [`opt_footnote_spec()`](`great_tables.GT.opt_footnote_spec`)
+        for the codes it can have.
+    footnotes_order
+        The order of the marked footnotes and those without marks in the footer: `"marks_last"`
+        (the default), `"marks_first"`, or `"preserve_order"`. See
+        [`opt_footnote_order()`](`great_tables.GT.opt_footnote_order`).
     source_notes_background_color
         The background color for the source notes. A color name or a hexadecimal color code should
         be provided.
@@ -489,14 +558,6 @@ def tab_options(
         The amount of vertical padding to incorporate in the source notes.
     source_notes_padding_horizontal
         The amount of horizontal padding to incorporate in the source notes.
-    source_notes_multiline
-        An option to either put source notes in separate lines (the default, or `True`) or render
-        them as a continuous line of text with `source_notes_sep` providing the separator (by
-        default `" "`) between notes.
-    source_notes_sep
-        The separating characters between adjacent source notes when rendered as a continuous line
-        of text (when `source_notes_multiline` is `False`). The default value is a single space
-        character (`" "`).
     source_notes_border_bottom_style
         The style of the bottom border of the `source_notes` location.
     source_notes_border_bottom_width
@@ -511,6 +572,14 @@ def tab_options(
         this border is larger, then it will be the visible border.
     source_notes_border_lr_color
         The color of the left and right borders of the `source_notes` location.
+    source_notes_multiline
+        An option to either put source notes in separate lines (the default, or `True`) or render
+        them as a continuous line of text with `source_notes_sep` providing the separator (by
+        default `" "`) between notes.
+    source_notes_sep
+        The separating characters between adjacent source notes when rendered as a continuous line
+        of text (when `source_notes_multiline` is `False`). The default value is a single space
+        character (`" "`).
     row_striping_background_color
         The background color for striped table body rows. A color name or a hexadecimal color code
         should be provided.
@@ -519,8 +588,49 @@ def tab_options(
     row_striping_include_table_body
         An option for whether to include the table body when striping rows.
     quarto_disable_processing
-        Whether to disable Quarto table processing.
-
+        Whether to disable Quarto table processing. The default is `False`.
+    ihtml_active
+        Whether the table is interactive in HTML output. The default is `False`. This and the other
+        `ihtml_*` options are set together by
+        [`opt_interactive()`](`great_tables.GT.opt_interactive`), whose arguments (`active=`,
+        `use_pagination=`, and so on) they match, and which describes them in full.
+    ihtml_use_pagination
+        Whether an interactive table is split into pages. The default is `True`.
+    ihtml_use_pagination_info
+        Whether an interactive table shows the rows on its page (e.g., "1–10 of 32 rows"). The
+        default is `True`.
+    ihtml_use_sorting
+        Whether readers can sort an interactive table by its columns. The default is `True`.
+    ihtml_use_search
+        Whether an interactive table has a search box. The default is `False`.
+    ihtml_use_filters
+        Whether an interactive table has a filter for each column. The default is `False`.
+    ihtml_use_resizers
+        Whether readers can resize an interactive table's columns. The default is `False`.
+    ihtml_use_highlight
+        Whether an interactive table highlights the row under the pointer. The default is `False`.
+    ihtml_use_compact_mode
+        Whether an interactive table's rows are more compact. The default is `False`.
+    ihtml_use_text_wrapping
+        Whether an interactive table's cell text wraps. The default is `True`.
+    ihtml_use_page_size_select
+        Whether an interactive table lets readers choose the number of rows on a page. The default
+        is `False`.
+    ihtml_page_size_default
+        The number of rows on an interactive table's page. The default is `10`.
+    ihtml_page_size_values
+        The page sizes readers can choose from (with `ihtml_use_page_size_select=True`). The
+        default is `[10, 25, 50, 100]`.
+    ihtml_pagination_type
+        The kind of page controls an interactive table has: `"numbers"` (the default), `"jump"`,
+        `"simple"`, or `"full"`.
+    ihtml_height
+        The most an interactive table can be in height (it scrolls within it), as a CSS length or a
+        number of pixels. The default, `"auto"`, lets the table grow with its content.
+    ihtml_selection_mode
+        Whether readers can select rows of an interactive table: `"single"` or `"multiple"`. The
+        table starts without selection. Since `None` leaves an option as it is, this can't turn
+        selection off again: use `opt_interactive()`, where `selection_mode=None` does.
 
     Returns
     -------
@@ -555,7 +665,7 @@ def tab_options(
     gt_tbl
     ```
 
-    We can modify the table width to be set as `"100%`". In effect, this spans the table to entirely
+    We can modify the table width to be set as `"100%"`. In effect, this spans the table to entirely
     fill the content width area. This is done with the `table_width` option.
 
     ```{python}
@@ -676,19 +786,17 @@ def opt_footnote_marks(self: GTSelf, marks: str | list[str] = "numbers") -> GTSe
     Alter the footnote marks for any footnotes that may be present in the table. Either a list
     of marks can be provided (including Unicode characters), or, a specific keyword could be
     used to signify a preset sequence. This method serves as a shortcut for using
-    `tab_options(footnotes_marks=<marks>)`
+    `tab_options(footnotes_marks=<marks>)`.
 
-    We can supply a list of strings will represent the series of marks. The series of footnote
+    We can supply a list of strings that will represent the series of marks. The series of footnote
     marks is recycled when its usage goes beyond the length of the set. At each cycle, the marks
     are simply doubled, tripled, and so on (e.g., `*` -> `**` -> `***`). The option exists for
     providing keywords for certain types of footnote marks. The keywords are
 
     - `"numbers"`: numeric marks, they begin from 1 and these marks are not subject to recycling
     behavior
-    - `"letters"`: lowercase alphabetic marks. Same as using the `gt.letters()` function which
-    produces a list of 26 lowercase letters from the Roman alphabet
-    - `"LETTERS"`: uppercase alphabetic marks. Same as using the `gt.LETTERS()` function which
-    produces a list of 26 uppercase letters from the Roman alphabet
+    - `"letters"`: lowercase alphabetic marks, the 26 lowercase letters of the Roman alphabet
+    - `"LETTERS"`: uppercase alphabetic marks, the 26 uppercase letters of the Roman alphabet
     - `"standard"`: symbolic marks, four symbols in total
     - `"extended"`: symbolic marks, extends the standard set by adding two more symbols, making
     six
@@ -707,6 +815,35 @@ def opt_footnote_marks(self: GTSelf, marks: str | list[str] = "numbers") -> GTSe
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Examples
+    --------
+    Let's make a table with three footnotes, which are marked with numbers by default.
+
+    ```{python}
+    from great_tables import GT, exibble, loc
+
+    gt_tbl = (
+        GT(exibble[["num", "char", "currency"]].head(4))
+        .tab_footnote("A number.", locations=loc.body(columns="num", rows=[0]))
+        .tab_footnote("A fruit.", locations=loc.body(columns="char", rows=[1]))
+        .tab_footnote("Money.", locations=loc.column_labels(columns="currency"))
+    )
+
+    gt_tbl
+    ```
+
+    With the `"standard"` keyword, the marks are symbols instead.
+
+    ```{python}
+    gt_tbl.opt_footnote_marks(marks="standard")
+    ```
+
+    A list of strings gives marks of our own (here, Greek letters), used in order.
+
+    ```{python}
+    gt_tbl.opt_footnote_marks(marks=["α", "β", "γ"])
+    ```
     """
     # Validate the marks keyword passed in as a string
     if marks is str:
@@ -954,7 +1091,7 @@ def opt_align_table_header(self: GTSelf, align: str = "center") -> GTSelf:
     By default, an added table header will have center alignment for both the title and the subtitle
     elements. This method allows us to easily set the horizontal alignment of the title and subtitle
     to the left, right, or center by using the `"align"` argument. This method serves as a
-    convenient shortcut for `gt.tab_options(heading_align=<align>)`.
+    convenient shortcut for `tab_options(heading_align=<align>)`.
 
     Parameters
     ----------
@@ -1006,7 +1143,7 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
 
     This method allows us to scale the vertical padding of the table by a factor of `scale`. The
     default value is `1.0` and this method serves as a convenient shortcut for
-    `gt.tab_options(heading_padding=<new_val>, column_labels_padding=<new_val>,
+    `tab_options(heading_padding=<new_val>, column_labels_padding=<new_val>,
     data_row_padding=<new_val>, row_group_padding=<new_val>, source_notes_padding=<new_val>)`.
 
     Parameters
@@ -1102,7 +1239,7 @@ def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     Option to scale the horizontal padding of the table.
 
     This method allows us to scale the horizontal padding of the table by a factor of `scale`. The
-    default value is `1.0` and this method serves as a convenient shortcut for `gt.tab_options(
+    default value is `1.0` and this method serves as a convenient shortcut for `tab_options(
     heading_padding_horizontal=<new_val>, column_labels_padding_horizontal=<new_val>,
     data_row_padding_horizontal=<new_val>, row_group_padding_horizontal=<new_val>,
     source_notes_padding_horizontal=<new_val>)`.
