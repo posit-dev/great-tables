@@ -3,6 +3,7 @@ title: Column Selection
 jupyter: python3
 html-table-processing: none
 guide-section: Advanced Topics
+tags: [Selection, Data]
 ---
 
 Many **Great Tables** methods accept a `columns=` argument for targeting specific columns. Rather
