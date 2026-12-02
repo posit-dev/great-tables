@@ -25,6 +25,46 @@ if TYPE_CHECKING:
 
 
 def row_group_order(self: GTSelf, groups: RowGroups) -> GTSelf:
+    """Set the order of the row groups.
+
+    Row groups appear in the order their first rows have in the data. With `row_group_order()`, you
+    can put them in any order you like, without sorting the data itself.
+
+    Parameters
+    ----------
+    groups
+        A list of row group IDs (the values of the `groupname_col=` column), in the order they
+        should appear. Groups that aren't in the list follow the listed ones, in the order they had
+        before.
+
+    Returns
+    -------
+    GT
+        The GT object is returned. This is the same object that the method is called on so that we
+        can facilitate method chaining.
+
+    Examples
+    --------
+    In this piece of the `exibble` dataset, the `"grp_a"` rows come first, so that group is shown
+    first.
+
+    ```{python}
+    from great_tables import GT, data
+
+    exibble_mini = data.pl.exibble.select("num", "char", "row", "group")
+
+    GT(exibble_mini, rowname_col="row", groupname_col="group")
+    ```
+
+    Giving `row_group_order()` a list of the groups puts `"grp_b"` first.
+
+    ```{python}
+    (
+        GT(exibble_mini, rowname_col="row", groupname_col="group")
+        .row_group_order(["grp_b", "grp_a"])
+    )
+    ```
+    """
     new_stub = self._stub.order_groups(groups)
 
     return self._replace(_stub=new_stub)
@@ -125,11 +165,14 @@ def tab_stub(
 
 
 def with_locale(self: GTSelf, locale: str | None = None) -> GTSelf:
-    """Set a column to be the default locale.
+    """Set the default locale of the table.
 
     Setting a default locale affects formatters like [`fmt_number()`](`great_tables.GT.fmt_number`),
     and [`fmt_date()`](`great_tables.GT.fmt_date`), by having them default to locale-specific
-    features (e.g. representing one thousand as 1.000,00)
+    features (e.g. representing one thousand as 1.000,00). It sets the same thing as the `locale=`
+    argument of `GT()`, and a formatter's own `locale=` takes precedence over it. A formatter uses
+    the locale the table has when the formatter is called, so call `with_locale()` before the
+    formatters it should affect.
 
     Parameters
     ----------
