@@ -1184,8 +1184,9 @@ def cols_width(self: GTSelf, cases: dict[str, str] | None = None, **kwargs: str)
 
     When a table has a stub (row labels), use the [`stub`](`great_tables.stub`) sentinel to set its
     width. This avoids any ambiguity with a data column that happens to be named `"stub"`. With a
-    hierarchical stub, `stub` sets the width of every stub column, and `stub(n)` sets the width of a
-    single level, counting from the right (`stub(1)` is the column holding the row labels).
+    hierarchical stub, [`stub`](`great_tables.stub`) sets the width of every stub column, and
+    `stub(n)` sets the width of a single level, counting from the right (`stub(1)` is the column
+    holding the row labels).
 
     ```{python}
     from great_tables import GT, stub
