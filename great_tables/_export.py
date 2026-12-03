@@ -117,21 +117,25 @@ def show(
     if target == "auto":
         target = _infer_render_target()
 
+    # (The table is shown apart from the page: in an iframe in a notebook, or on a page of its own,
+    # where no shared CSS can reach it)
+    table = self._replace(_shared_css=False) if self._shared_css else self
+
     if target == "notebook" and _running_in_marimo():
         import marimo
 
-        marimo.output.append(self)
+        marimo.output.append(table)
     elif target == "notebook":
         from IPython.core.display import display_html
 
-        html = self._repr_html_()
+        html = table._repr_html_()
 
         # https://github.com/ipython/ipython/pull/10962
         display_html(  # pyright: ignore[reportUnknownVariableType]
             html, raw=True, metadata={"text/html": {"isolated": True}}
         )
     elif target == "browser":
-        html = self.as_raw_html(make_page=True)
+        html = table.as_raw_html(make_page=True)
         with tempfile.TemporaryDirectory() as tmp_dir:
             f_path = Path(tmp_dir) / "index.html"
             f_path.write_text(html, encoding="utf-8")

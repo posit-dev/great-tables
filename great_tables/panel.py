@@ -229,6 +229,8 @@ class GTIPane(ReactiveESM):
                 "`GTIPane` shows interactive tables (a `GTI` table, or a `GT` table with "
                 "`opt_interactive()`); show a static one with `pn.pane.HTML(table.as_raw_html())`."
             )
+        # (The pane is in a shadow root, where no shared CSS reaches: the table has all of its CSS)
+        table = table._replace(_shared_css=False)
         if isinstance(table, GTI):
             html, spec, engine = render_table(table)
         else:

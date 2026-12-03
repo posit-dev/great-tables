@@ -612,6 +612,12 @@ def compile_scss(
         own = own_var_blocks(
             f"#{id}.gt_shared", *theme_declarations(data, resolved), data._shared_theme
         )
+        # (The added CSS again, nested in `:root`: that adds a class's specificity to each rule,
+        # so that a rule as specific as the shared ones (`#id .gt_title`) wins wherever the shared
+        # CSS is on the page, as it does over a table's own rules. The plain copy is for browsers
+        # without CSS nesting)
+        if has_additional_css:
+            additional_css_block += f":root {{\n{table_additional_css}\n}}\n"
         return f"{google_font_css}{own}{additional_css_block}"
 
     # Generate styles ----

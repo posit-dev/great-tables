@@ -177,7 +177,7 @@ def test_themed_shared_css_resolves_to_the_tables_own_css(
     theme = PAGE_THEMES[page]
     data = CONFIGS[config](gt).opt_theme(mode=mode).opt_shared_css(theme=theme)
     # (The table as it is without sharing: with the page's theme, unless it has its own)
-    alone = data.opt_shared_css(False)
+    alone = data._replace(_shared_css=False, _shared_theme=None)
     assert shared_resolved_css(data, dark, theme) == resolved_css(alone, dark)
 
 
@@ -214,3 +214,116 @@ def test_shared_css_rejects_what_is_not_a_theme():
         shared_css("dark")
     with pytest.raises(TypeError, match="Theme"):
         GT(pd.DataFrame({"x": [1]})).opt_shared_css(theme="dark")
+
+
+def test_shared_css_is_a_string():
+    import copy
+    import pickle
+
+    theme = PAGE_THEMES["dark"]
+    css = shared_css(theme)
+    assert isinstance(css, str)
+    assert css == shared_stylesheet(theme)
+    assert len(css) == len(shared_stylesheet(theme))
+    assert css + "a" == "".join([css, "a"]) == f"{css}a" == shared_stylesheet(theme) + "a"
+    assert repr(css) == f"SharedCSS(theme={theme!r}, all_important=None)"
+    # (A copy, or a pickle, is made from the same arguments)
+    for again in (copy.copy(css), copy.deepcopy(css), pickle.loads(pickle.dumps(css))):
+        assert type(again) is type(css) and again == css
+        assert again.theme == theme and again.all_important is None
+        assert again._repr_html_() == css._repr_html_()
+
+
+def test_added_css_outweighs_the_shared_rules(gt: GT):
+    rule = "#abc .gt_title { color: red; }"
+    shared = gt.opt_css(rule).opt_shared_css().as_raw_html()
+    # (Nested in `:root` too, which adds a class's specificity: the browser tests check that it
+    # wins over shared rules that come after it)
+    assert f"\n{rule}\n:root {{\n{rule}\n}}\n" in shared
+    assert ":root {" not in gt.opt_css(rule).as_raw_html()
+
+
+def test_a_later_call_replaces_the_pages_theme(gt: GT):
+    first, second = PAGE_THEMES["dark"], PAGE_THEMES["navy"]
+    again = gt.opt_shared_css(theme=first).opt_shared_css(theme=second)
+    assert again._theme is second and again._shared_theme is second
+    assert again.as_raw_html() == gt.opt_shared_css(theme=second).as_raw_html()
+
+    without = gt.opt_shared_css(theme=first).opt_shared_css()
+    assert without._theme is None and without._shared_theme is None
+
+    # (`False` gives the table all of its CSS again, without the page's theme)
+    off = gt.opt_shared_css(theme=first).opt_shared_css(False)
+    assert off._theme is None and off._shared_theme is None
+    assert off.as_raw_html() == gt.as_raw_html()
+
+
+def test_a_later_call_keeps_the_tables_own_theme(gt: GT):
+    own = Theme(border="#00AA00")
+    for data in (
+        gt.opt_theme(own).opt_shared_css(theme=PAGE_THEMES["dark"]),
+        gt.opt_shared_css(theme=PAGE_THEMES["dark"]).opt_theme(own),
+    ):
+        assert data.opt_shared_css(theme=PAGE_THEMES["navy"])._theme is own
+        assert data.opt_shared_css(False)._theme is own
+        assert data.opt_shared_css(False).as_raw_html() == gt.opt_theme(own).as_raw_html()
+
+
+@pytest.mark.parametrize("value", ["yes", 1, None])
+def test_shared_css_must_be_a_bool(gt: GT, value: object):
+    with pytest.raises(TypeError, match="`shared_css=` must be `True` or `False`"):
+        gt.opt_shared_css(value)  # type: ignore[arg-type]
+
+
+def test_show_in_a_notebook_ignores_the_flag(gt: GT):
+    from unittest.mock import MagicMock, patch
+
+    # (Shown in an iframe, where the notebook's shared CSS doesn't reach)
+    with patch("IPython.core.display.display_html") as display:
+        gt.opt_shared_css().show(target="notebook")
+    assert display.call_args.args[0] == gt._repr_html_()
+    assert display.call_args.kwargs["metadata"] == {"text/html": {"isolated": True}}
+
+    marimo = MagicMock()
+    marimo.running_in_notebook.return_value = True
+    with patch.dict("sys.modules", {"marimo": marimo}):
+        gt.opt_shared_css().show(target="notebook")
+    shown = marimo.output.append.call_args.args[0]
+    assert shown._repr_html_() == gt._repr_html_()
+
+
+@pytest.mark.parametrize("frame", ["pandas", "polars"])
+def test_row_details_tables_have_all_their_css(frame: str):
+    from great_tables import GTI
+    from great_tables._gti import render_gti_html
+
+    inner = GT(pd.DataFrame({"a": [1]}), id="inner").tab_header(title="Inner")
+    data = pd.DataFrame({"x": [1, 2]})
+    if frame == "polars":
+        import polars as pl
+
+        data = pl.from_pandas(data)
+
+    def details(shared: GT) -> str:
+        html = render_gti_html(GTI(data).i_row_details(lambda row: shared), runtime="none")
+        return re.findall(r'<template data-gti-details="0">(.*?)</template>', html, re.DOTALL)[0]
+
+    # (The details are in a shadow root, where the page's shared CSS doesn't reach)
+    found = details(inner.opt_shared_css())
+    assert "gt_shared" not in found
+    assert "#inner .gt_table" in found
+    assert found == details(inner)
+
+
+def test_panel_pane_has_all_of_the_tables_css(gt: GT):
+    pytest.importorskip("panel")
+    from great_tables import GTI
+    from great_tables.panel import GTIPane
+
+    # (The pane is in a shadow root, where the page's shared CSS doesn't reach)
+    for table in (GTI(pd.DataFrame({"x": [1, 2]}), id="abc"), gt.opt_interactive()):
+        pane = GTIPane(table.opt_shared_css())
+        assert "gt_shared" not in pane._html
+        assert "#abc .gt_row" in pane._html
+        assert pane._html == GTIPane(table)._html
+        assert pane._table._shared_css is False

@@ -303,6 +303,48 @@ test("tables with different themes share the CSS on one page", async ({ page }, 
   }
 });
 
+test("CSS added to a table wins over the shared CSS, wherever that is", async ({ page }, testInfo) => {
+  // (Rules as specific as the shared ones, which come after them on the page in the second case)
+  for (const scheme of ["light", "dark"] as const) {
+    const own = await shot(page, "custom.auto", { scheme, ...FOLLOWS });
+    const before = await shot(page, "custom.auto-shared", { scheme, head: FOLLOWS.head + sharedCss() });
+    const after = await shot(page, "custom.auto-shared", { scheme, ...FOLLOWS, around: ["", sharedCss()] });
+    await expectSame(before, own, testInfo, `before ${scheme}`);
+    await expectSame(after, own, testInfo, `after ${scheme}`);
+  }
+});
+
+test("a page's stylesheet before the shared CSS doesn't restyle the tables", async ({ page }, testInfo) => {
+  // (A rule as specific as the shared ones: it loses to a table's own CSS, which comes after it)
+  const host = { body: 'id="page"' };
+  const rule = "<style>#page .gt_row { padding: 20px }</style>";
+  const own = await shot(page, "plain.auto", { scheme: "light", ...host, head: rule });
+  const shared = await shot(page, "plain.auto-shared", { scheme: "light", ...host, head: rule + sharedCss() });
+  await expectSame(shared, own, testInfo, "before");
+  // (After the shared CSS, it wins, as the documentation says)
+  const after = await shot(page, "plain.auto-shared", { scheme: "light", ...host, head: sharedCss() + rule });
+  expect(after.equals(own)).toBe(false);
+});
+
+test("interactive tables share the page's CSS, and the tables in their rows' details have their own", async ({ page }, testInfo) => {
+  // (The details are in a shadow root, where the page's shared CSS doesn't reach)
+  const draw = async (name: string, scheme: Scheme, head: string) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setContent(pageHtml({ head }, fragment(name)));
+    const el = page.locator("gt-table");
+    await expect(el).toHaveAttribute("data-gti-state", "ready");
+    await el.locator(".gt-i-expand").first().click();
+    await expect(el.locator(".gt-i-details-content .gt_table")).toBeVisible();
+    // (Once the details have opened)
+    return el.screenshot({ animations: "disabled" });
+  };
+  for (const scheme of ["light", "dark"] as const) {
+    const own = await draw("gti.auto", scheme, FOLLOWS.head);
+    const shared = await draw("gti.auto-shared", scheme, FOLLOWS.head + sharedCss());
+    await expectSame(shared, own, testInfo, scheme);
+  }
+});
+
 const PAGE_VARIABLES = "<style>:root { --gt-data-row-padding: 2px; --gt-color-border: #ff0000 }</style>";
 
 test("page CSS sets variables", async ({ page }) => {
