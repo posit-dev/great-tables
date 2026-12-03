@@ -39,11 +39,11 @@ GT(countrypops_mini).cols_move_to_end(columns="year")
 
 | country_name | population | year |
 |--------------|------------|------|
-| Benin        | 11940683   | 2018 |
-| Benin        | 12290444   | 2019 |
-| Benin        | 12643123   | 2020 |
-| Benin        | 12996895   | 2021 |
-| Benin        | 13352864   | 2022 |
+| Benin        | 13413417   | 2021 |
+| Benin        | 13759501   | 2022 |
+| Benin        | 14111034   | 2023 |
+| Benin        | 14462724   | 2024 |
+| Benin        | 14814460   | 2025 |
 
 We can also move multiple columns at a time. With the same [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops)-based table (`countrypops_mini`), let's move both the `year` and `country_name` columns to the end of the column series.
 
@@ -53,8 +53,8 @@ GT(countrypops_mini).cols_move_to_end(columns=["year", "country_name"])
 
 | population | year | country_name |
 |------------|------|--------------|
-| 11940683   | 2018 | Benin        |
-| 12290444   | 2019 | Benin        |
-| 12643123   | 2020 | Benin        |
-| 12996895   | 2021 | Benin        |
-| 13352864   | 2022 | Benin        |
+| 13413417   | 2021 | Benin        |
+| 13759501   | 2022 | Benin        |
+| 14111034   | 2023 | Benin        |
+| 14462724   | 2024 | Benin        |
+| 14814460   | 2025 | Benin        |

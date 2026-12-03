@@ -6,37 +6,37 @@
 | Country | Population |  |  | Change, 2000-2020 |
 |  | 2000 | 2010 | 2020 |  |
 | Australasia |  |  |  |  |
-| Australia | 19,028,802 | 22,031,750 | 25,655,289 | +35% |
-| New Zealand | 3,857,700 | 4,350,700 | 5,090,200 | +32% |
-| Total | 22,886,502 | 26,382,450 | 30,745,489 |  |
+| Australia | 19,028,802 | 22,031,750 | 25,649,248 | +35% |
+| New Zealand | 3,857,700 | 4,350,700 | 5,072,400 | +31% |
+| Total | 22,886,502 | 26,382,450 | 30,721,648 |  |
 | Melanesia |  |  |  |  |
-| Papua New Guinea | 5,508,297 | 7,583,269 | 9,749,640 | +77% |
-| Solomon Islands | 429,978 | 540,394 | 691,191 | +61% |
-| Vanuatu | 192,074 | 245,453 | 311,685 | +62% |
-| New Caledonia | 213,230 | 249,750 | 272,460 | +28% |
-| Total | 6,343,579 | 8,618,866 | 11,024,976 |  |
+| Papua New Guinea | 5,537,064 | 7,633,523 | 9,815,746 | +77% |
+| Solomon Islands | 440,469 | 532,968 | 744,498 | +69% |
+| Vanuatu | 186,281 | 238,248 | 298,858 | +60% |
+| New Caledonia | 223,098 | 261,582 | 284,176 | +27% |
+| Total | 6,386,912 | 8,666,321 | 11,143,278 |  |
 | Polynesia |  |  |  |  |
-| French Polynesia | 250,927 | 283,788 | 301,920 | +20% |
-| Samoa | 184,008 | 194,672 | 214,929 | +17% |
-| Tonga | 102,603 | 107,383 | 105,254 | +3% |
-| Tuvalu | 9,638 | 10,550 | 11,069 | +15% |
-| Total | 547,176 | 596,393 | 633,172 |  |
+| French Polynesia | 240,337 | 270,580 | 279,209 | +16% |
+| Samoa | 181,685 | 193,023 | 211,944 | +17% |
+| Tonga | 102,677 | 107,400 | 105,704 | +3% |
+| Tuvalu | 9,544 | 10,614 | 10,399 | +9% |
+| Total | 534,243 | 581,617 | 607,256 |  |
 | Micronesia |  |  |  |  |
-| Guam | 160,188 | 164,905 | 169,231 | +6% |
-| Kiribati | 88,826 | 107,995 | 126,463 | +42% |
-| Micronesia (Federated States) | 111,709 | 107,588 | 112,106 | 0% |
-| Northern Mariana Islands | 80,338 | 54,087 | 49,587 | −38% |
-| Marshall Islands | 54,224 | 53,416 | 43,413 | −20% |
-| Palau | 19,726 | 18,540 | 17,972 | −9% |
-| Nauru | 10,377 | 10,241 | 12,315 | +19% |
-| Total | 525,388 | 516,772 | 531,087 |  |
+| Guam | 160,065 | 166,522 | 162,158 | +1% |
+| Kiribati | 88,613 | 108,704 | 126,099 | +42% |
+| Micronesia (Federated States) | 112,044 | 107,540 | 110,916 | −1% |
+| Northern Mariana Islands | 68,356 | 54,091 | 47,528 | −30% |
+| Marshall Islands | 50,706 | 52,044 | 42,706 | −16% |
+| Palau | 19,178 | 18,396 | 17,792 | −7% |
+| Nauru | 10,168 | 10,043 | 11,643 | +15% |
+| Total | 509,130 | 517,340 | 518,842 |  |
 | Source: the countrypops dataset, from the World Bank. |  |  |  |  |
 
 ------------------------------------------------------------------------
 
 ## About the data
 
-The [countrypops](../../../reference/data.countrypops.md#great_tables.data.countrypops) dataset is long: a row for each country in each year, from 1960 to 2022. This table takes the seventeen countries of Oceania in three of those years. Australia and New Zealand hold more than two thirds of the region's people, and Papua New Guinea has grown fastest. Three of the islands of Micronesia have fewer people now than in 2000.
+The [countrypops](../../../reference/data.countrypops.md#great_tables.data.countrypops) dataset is long: a row for each country in each year, from 1960 to 2025. This table takes the seventeen countries of Oceania in three of those years. Australia and New Zealand hold more than two thirds of the region's people, and Papua New Guinea has grown fastest. Four of the islands of Micronesia had fewer people in 2020 than in 2000.
 
 ## How it's built
 

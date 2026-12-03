@@ -53,8 +53,8 @@ countrypops_mini = countrypops.loc[countrypops["country_name"] == "Japan"][
 
 | country_name | population | year |
 |--------------|------------|------|
-| Japan        | 126811000  | 2018 |
-| Japan        | 126633000  | 2019 |
-| Japan        | 126261000  | 2020 |
 | Japan        | 125681593  | 2021 |
 | Japan        | 125124989  | 2022 |
+| Japan        | 124516650  | 2023 |
+| Japan        | 123975371  | 2024 |
+| Japan        | 123366734  | 2025 |

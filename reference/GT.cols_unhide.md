@@ -39,8 +39,8 @@ GT(countrypops_mini).cols_hide(columns="year").cols_unhide(columns="year")
 
 | country_name | year | population |
 |--------------|------|------------|
-| Benin        | 2018 | 11940683   |
-| Benin        | 2019 | 12290444   |
-| Benin        | 2020 | 12643123   |
-| Benin        | 2021 | 12996895   |
-| Benin        | 2022 | 13352864   |
+| Benin        | 2021 | 13413417   |
+| Benin        | 2022 | 13759501   |
+| Benin        | 2023 | 14111034   |
+| Benin        | 2024 | 14462724   |
+| Benin        | 2025 | 14814460   |

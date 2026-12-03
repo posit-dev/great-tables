@@ -12,9 +12,9 @@ A **Table Header** is easy to add with the [tab_header()](../reference/GT.tab_he
 import polars as pl
 from great_tables import GT, data, md
 
-# Get the ten most populous countries in 2022
+# Get the ten most populous countries in 2025
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -26,25 +26,25 @@ countries_mini = (
     GT(countries_mini)
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The top ten in 2022 are presented"
+        subtitle="The top ten in 2025 are presented"
     )
 )
 ```
 
 | The World's Most Populous Countries |            |
 |-------------------------------------|------------|
-| The top ten in 2022 are presented   |            |
+| The top ten in 2025 are presented   |            |
 | country_name                        | population |
-| India                               | 1417173173 |
-| China                               | 1412175000 |
-| United States                       | 333287557  |
-| Indonesia                           | 275501339  |
-| Pakistan                            | 235824862  |
-| Nigeria                             | 218541212  |
-| Brazil                              | 215313498  |
-| Bangladesh                          | 171186372  |
-| Russian Federation                  | 143555736  |
-| Mexico                              | 127504125  |
+| India                               | 1463865525 |
+| China                               | 1406585000 |
+| United States                       | 341784857  |
+| Indonesia                           | 285721236  |
+| Pakistan                            | 255219554  |
+| Nigeria                             | 237527782  |
+| Brazil                              | 212812405  |
+| Bangladesh                          | 175686899  |
+| Russian Federation                  | 143513328  |
+| Ethiopia                            | 135472051  |
 
 As a rule of thumb, any table that will be seen outside your own notebook benefits from a title. It also immediately orients the reader as to what the table's all about.
 
@@ -57,7 +57,7 @@ gt_tbl = (
     GT(countries_mini.head(2))
     .tab_header(
         title=md("The *World's* Most Populous Countries &#x1F310;"),
-        subtitle=md("The top **ten** in 2022 are presented")
+        subtitle=md("The top **ten** in 2025 are presented")
     )
 )
 
@@ -66,10 +66,10 @@ gt_tbl
 
 | The *World's* Most Populous Countries 🌐 |            |
 |------------------------------------------|------------|
-| The top **ten** in 2022 are presented    |            |
+| The top **ten** in 2025 are presented    |            |
 | country_name                             | population |
-| India                                    | 1417173173 |
-| China                                    | 1412175000 |
+| India                                    | 1463865525 |
+| China                                    | 1406585000 |
 
 With a title and subtitle in place, the reader immediately knows what the table is about before looking at any data.
 
@@ -92,10 +92,10 @@ A *source note* can be added to the table's **Footer** through use of the [tab_s
 
 | The *World's* Most Populous Countries 🌐 |  |
 |----|----|
-| The top **ten** in 2022 are presented |  |
+| The top **ten** in 2025 are presented |  |
 | country_name | population |
-| India | 1417173173 |
-| China | 1412175000 |
+| India | 1463865525 |
+| China | 1406585000 |
 | Total population counts all residents regardless of legal status or citizenship. |  |
 | Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL). |  |
 
@@ -117,16 +117,16 @@ GT(countries_mini).tab_stub(rowname_col="country_name")
 
 |                    | population |
 |--------------------|------------|
-| India              | 1417173173 |
-| China              | 1412175000 |
-| United States      | 333287557  |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Nigeria            | 218541212  |
-| Brazil             | 215313498  |
-| Bangladesh         | 171186372  |
-| Russian Federation | 143555736  |
-| Mexico             | 127504125  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| United States      | 341784857  |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Nigeria            | 237527782  |
+| Brazil             | 212812405  |
+| Bangladesh         | 175686899  |
+| Russian Federation | 143513328  |
+| Ethiopia           | 135472051  |
 
 Notice that the country names are now placed to the left? That's the **Stub**. Notably, there is a prominent border to the right of it but there's no label above the **Stub**. We can change this and apply what's known as a *stubhead label* through use of the [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) method:
 
@@ -140,16 +140,16 @@ Notice that the country names are now placed to the left? That's the **Stub**. N
 
 | country            | population |
 |--------------------|------------|
-| India              | 1417173173 |
-| China              | 1412175000 |
-| United States      | 333287557  |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Nigeria            | 218541212  |
-| Brazil             | 215313498  |
-| Bangladesh         | 171186372  |
-| Russian Federation | 143555736  |
-| Mexico             | 127504125  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| United States      | 341784857  |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Nigeria            | 237527782  |
+| Brazil             | 212812405  |
+| Bangladesh         | 175686899  |
+| Russian Federation | 143513328  |
+| Ethiopia           | 135472051  |
 
 A very important thing to note here is that the table now has one column. Before, when there was no **Stub**, two columns were present (with the **Column Labels** of `"country_name"` and `"population"`) but now column number `1` (the only column remaining) is `population`.
 
@@ -163,7 +163,7 @@ Let's incorporate row groups into the display table. This divides rows into grou
 regions = {
     "India": "Asia", "China": "Asia", "Indonesia": "Asia", "Pakistan": "Asia",
     "Bangladesh": "Asia", "United States": "Americas", "Brazil": "Americas",
-    "Mexico": "Americas", "Nigeria": "Africa", "Russian Federation": "Europe",
+    "Nigeria": "Africa", "Ethiopia": "Africa", "Russian Federation": "Europe",
 }
 
 country_groups = countries_mini.with_columns(
@@ -180,19 +180,19 @@ country_groups = countries_mini.with_columns(
 | country            | population |
 |--------------------|------------|
 | Asia               |            |
-| India              | 1417173173 |
-| China              | 1412175000 |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Bangladesh         | 171186372  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Bangladesh         | 175686899  |
 | Americas           |            |
-| United States      | 333287557  |
-| Brazil             | 215313498  |
-| Mexico             | 127504125  |
+| United States      | 341784857  |
+| Brazil             | 212812405  |
 | Africa             |            |
-| Nigeria            | 218541212  |
+| Nigeria            | 237527782  |
+| Ethiopia           | 135472051  |
 | Europe             |            |
-| Russian Federation | 143555736  |
+| Russian Federation | 143513328  |
 
 The table now groups its rows by region, with labels appearing above each group. Row groups make it much easier for readers to scan and compare related entries.
 
@@ -211,19 +211,19 @@ The groups appear in the order of their first rows in the data. Here that puts `
 |                    | population |
 |--------------------|------------|
 | Africa             |            |
-| Nigeria            | 218541212  |
+| Nigeria            | 237527782  |
+| Ethiopia           | 135472051  |
 | Americas           |            |
-| United States      | 333287557  |
-| Brazil             | 215313498  |
-| Mexico             | 127504125  |
+| United States      | 341784857  |
+| Brazil             | 212812405  |
 | Asia               |            |
-| India              | 1417173173 |
-| China              | 1412175000 |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Bangladesh         | 171186372  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Bangladesh         | 175686899  |
 | Europe             |            |
-| Russian Federation | 143555736  |
+| Russian Federation | 143513328  |
 
 Groups left out of the list follow the listed ones, in the order they had before, so `row_group_order(["Europe"])` would move `"Europe"` to the top and leave the rest as they were.
 
@@ -251,20 +251,20 @@ population_tree = pl.concat(
 | The Top Ten Countries, by Region |               |
 |----------------------------------|---------------|
 |                                  | population    |
-| Asia                             | 3,511,860,746 |
-| India                            | 1,417,173,173 |
-| China                            | 1,412,175,000 |
-| Indonesia                        | 275,501,339   |
-| Pakistan                         | 235,824,862   |
-| Bangladesh                       | 171,186,372   |
-| Americas                         | 676,105,180   |
-| United States                    | 333,287,557   |
-| Brazil                           | 215,313,498   |
-| Mexico                           | 127,504,125   |
-| Africa                           | 218,541,212   |
-| Nigeria                          | 218,541,212   |
-| Europe                           | 143,555,736   |
-| Russian Federation               | 143,555,736   |
+| Asia                             | 3,587,078,214 |
+| India                            | 1,463,865,525 |
+| China                            | 1,406,585,000 |
+| Indonesia                        | 285,721,236   |
+| Pakistan                         | 255,219,554   |
+| Bangladesh                       | 175,686,899   |
+| Americas                         | 554,597,262   |
+| United States                    | 341,784,857   |
+| Brazil                           | 212,812,405   |
+| Africa                           | 372,999,833   |
+| Nigeria                          | 237,527,782   |
+| Ethiopia                         | 135,472,051   |
+| Europe                           | 143,513,328   |
+| Russian Federation               | 143,513,328   |
 
 Calling it again with `indent="increase"` (the default) or `indent="decrease"` moves the selected labels one level in or out from where they are.
 
@@ -279,18 +279,18 @@ GT(country_groups, rowname_col="country_name", groupname_col="region")
 |                    | population |
 |--------------------|------------|
 | Asia               |            |
-| India              | 1417173173 |
-| China              | 1412175000 |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Bangladesh         | 171186372  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Bangladesh         | 175686899  |
 | Americas           |            |
-| United States      | 333287557  |
-| Brazil             | 215313498  |
-| Mexico             | 127504125  |
+| United States      | 341784857  |
+| Brazil             | 212812405  |
 | Africa             |            |
-| Nigeria            | 218541212  |
+| Nigeria            | 237527782  |
+| Ethiopia           | 135472051  |
 | Europe             |            |
-| Russian Federation | 143555736  |
+| Russian Federation | 143513328  |
 
 The stub provides a clear organizational framework for your data by separating identifiers from values. Whether you simply need named rows or a fully grouped hierarchy, the combination of `rowname_col=`, `groupname_col=`, and [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) gives you precise control over how readers navigate your table. The next page, [Column Labels](column-labels.md), turns to the labels above the columns: relabeling them, grouping them under spanners, and setting their widths and alignment.

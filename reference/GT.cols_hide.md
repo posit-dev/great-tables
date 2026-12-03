@@ -39,11 +39,11 @@ GT(countrypops_mini).cols_hide(columns="year")
 
 | country_name | population |
 |--------------|------------|
-| Benin        | 11940683   |
-| Benin        | 12290444   |
-| Benin        | 12643123   |
-| Benin        | 12996895   |
-| Benin        | 13352864   |
+| Benin        | 13413417   |
+| Benin        | 13759501   |
+| Benin        | 14111034   |
+| Benin        | 14462724   |
+| Benin        | 14814460   |
 
 ## Details
 

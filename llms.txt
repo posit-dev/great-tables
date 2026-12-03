@@ -280,7 +280,7 @@
 
 
 - [load_dataset](https://posit-dev.github.io/great-tables/reference/load_dataset.html): Load a dataset from the library as a specified table type
-- [data.countrypops](https://posit-dev.github.io/great-tables/reference/data.countrypops.html): Yearly populations of countries from 1960 to 2022
+- [data.countrypops](https://posit-dev.github.io/great-tables/reference/data.countrypops.html): Yearly populations of countries from 1960 to 2025
 - [data.sza](https://posit-dev.github.io/great-tables/reference/data.sza.html): Twice hourly solar zenith angles by month & latitude
 - [data.gtcars](https://posit-dev.github.io/great-tables/reference/data.gtcars.html): Deluxe automobiles from the 2014-2017 period
 - [data.sp500](https://posit-dev.github.io/great-tables/reference/data.sp500.html): Daily S&P 500 Index data from 1950 to 2025

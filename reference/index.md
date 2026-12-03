@@ -639,7 +639,7 @@ The Great Tables package is equipped with 16 datasets that come in all shapes an
 Load a dataset from the library as a specified table type.
 
 [data.countrypops](data.countrypops.md#great_tables.data.countrypops)  
-Yearly populations of countries from 1960 to 2022.
+Yearly populations of countries from 1960 to 2025.
 
 [data.sza](data.sza.md#great_tables.data.sza)  
 Twice hourly solar zenith angles by month & latitude.

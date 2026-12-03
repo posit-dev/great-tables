@@ -41,11 +41,11 @@ GT(countrypops_mini).cols_move_to_start(columns="year")
 
 | year | country_name | population |
 |------|--------------|------------|
-| 2018 | Fiji         | 918996     |
-| 2019 | Fiji         | 918465     |
-| 2020 | Fiji         | 920422     |
-| 2021 | Fiji         | 924610     |
-| 2022 | Fiji         | 929766     |
+| 2021 | Fiji         | 916711     |
+| 2022 | Fiji         | 919422     |
+| 2023 | Fiji         | 924145     |
+| 2024 | Fiji         | 928784     |
+| 2025 | Fiji         | 933154     |
 
 We can also move multiple columns at a time. With the same [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops)-based table (`countrypops_mini`), let's move both the `year` and `population` columns to the start of the column series.
 
@@ -55,8 +55,8 @@ GT(countrypops_mini).cols_move_to_start(columns=["year", "population"])
 
 | year | population | country_name |
 |------|------------|--------------|
-| 2018 | 918996     | Fiji         |
-| 2019 | 918465     | Fiji         |
-| 2020 | 920422     | Fiji         |
-| 2021 | 924610     | Fiji         |
-| 2022 | 929766     | Fiji         |
+| 2021 | 916711     | Fiji         |
+| 2022 | 919422     | Fiji         |
+| 2023 | 924145     | Fiji         |
+| 2024 | 928784     | Fiji         |
+| 2025 | 933154     | Fiji         |

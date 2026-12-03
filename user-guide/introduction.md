@@ -33,14 +33,14 @@ An interactive table ([GTI](../reference/GTI.md#great_tables.GTI)) of a Polars L
 
 ## A Basic Table using **Great Tables**
 
-Let's use a subset of the [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops) dataset available within `great_tables.data`, keeping the ten most populous countries in 2022:
+Let's use a subset of the [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops) dataset available within `great_tables.data`, keeping the ten most populous countries in 2025:
 
 ``` python
 import polars as pl
 from great_tables import GT, data
 
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -59,16 +59,16 @@ gt_tbl
 
 | country_name       | population |
 |--------------------|------------|
-| India              | 1417173173 |
-| China              | 1412175000 |
-| United States      | 333287557  |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Nigeria            | 218541212  |
-| Brazil             | 215313498  |
-| Bangladesh         | 171186372  |
-| Russian Federation | 143555736  |
-| Mexico             | 127504125  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| United States      | 341784857  |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Nigeria            | 237527782  |
+| Brazil             | 212812405  |
+| Bangladesh         | 175686899  |
+| Russian Federation | 143513328  |
+| Ethiopia           | 135472051  |
 
 That doesn't look too bad! Sure, it's basic but we really didn't ask for much. We did receive a proper table with column labels and the data. Even this minimal output is an improvement over a raw DataFrame: you get proper HTML rendering, consistent spacing, and a clean visual structure that works in notebooks, reports, and web pages alike. But the real power of Great Tables comes from layering on the structural components described next. Oftentimes, you'll want a bit more: a **Table Header**, a **Stub**, and sometimes *source notes* in the **Table Footer** component.
 
@@ -92,16 +92,16 @@ countries_mini.style
 
 | country_name       | population |
 |--------------------|------------|
-| India              | 1417173173 |
-| China              | 1412175000 |
-| United States      | 333287557  |
-| Indonesia          | 275501339  |
-| Pakistan           | 235824862  |
-| Nigeria            | 218541212  |
-| Brazil             | 215313498  |
-| Bangladesh         | 171186372  |
-| Russian Federation | 143555736  |
-| Mexico             | 127504125  |
+| India              | 1463865525 |
+| China              | 1406585000 |
+| United States      | 341784857  |
+| Indonesia          | 285721236  |
+| Pakistan           | 255219554  |
+| Nigeria            | 237527782  |
+| Brazil             | 212812405  |
+| Bangladesh         | 175686899  |
+| Russian Federation | 143513328  |
+| Ethiopia           | 135472051  |
 
 > **Note**
 >
@@ -117,16 +117,16 @@ GTI.from_gt(countries_mini.style.fmt_integer(columns="population"))
 
 | country_name       | population    |
 |--------------------|---------------|
-| India              | 1,417,173,173 |
-| China              | 1,412,175,000 |
-| United States      | 333,287,557   |
-| Indonesia          | 275,501,339   |
-| Pakistan           | 235,824,862   |
-| Nigeria            | 218,541,212   |
-| Brazil             | 215,313,498   |
-| Bangladesh         | 171,186,372   |
-| Russian Federation | 143,555,736   |
-| Mexico             | 127,504,125   |
+| India              | 1,463,865,525 |
+| China              | 1,406,585,000 |
+| United States      | 341,784,857   |
+| Indonesia          | 285,721,236   |
+| Pakistan           | 255,219,554   |
+| Nigeria            | 237,527,782   |
+| Brazil             | 212,812,405   |
+| Bangladesh         | 175,686,899   |
+| Russian Federation | 143,513,328   |
+| Ethiopia           | 135,472,051   |
 
 ## Some Beautiful Examples
 
@@ -137,7 +137,7 @@ import polars as pl
 from great_tables import GT, data, md
 
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -147,7 +147,7 @@ countries_mini = (
     GT(countries_mini, rowname_col="country_name")
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The top ten in 2022 are presented"
+        subtitle="The top ten in 2025 are presented"
     )
     .fmt_integer(columns="population")
     .tab_source_note(
@@ -162,18 +162,18 @@ countries_mini = (
 
 | The World's Most Populous Countries |  |
 |----|----|
-| The top ten in 2022 are presented |  |
+| The top ten in 2025 are presented |  |
 | country | population |
-| India | 1,417,173,173 |
-| China | 1,412,175,000 |
-| United States | 333,287,557 |
-| Indonesia | 275,501,339 |
-| Pakistan | 235,824,862 |
-| Nigeria | 218,541,212 |
-| Brazil | 215,313,498 |
-| Bangladesh | 171,186,372 |
-| Russian Federation | 143,555,736 |
-| Mexico | 127,504,125 |
+| India | 1,463,865,525 |
+| China | 1,406,585,000 |
+| United States | 341,784,857 |
+| Indonesia | 285,721,236 |
+| Pakistan | 255,219,554 |
+| Nigeria | 237,527,782 |
+| Brazil | 212,812,405 |
+| Bangladesh | 175,686,899 |
+| Russian Federation | 143,513,328 |
+| Ethiopia | 135,472,051 |
 | Total population counts all residents regardless of legal status or citizenship. |  |
 | Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL). |  |
 

@@ -62,11 +62,11 @@ countrypops_mini = countrypops.loc[countrypops["country_name"] == "Uganda"][
 
 | Country Name | Year | Population |
 |--------------|------|------------|
-| Uganda       | 2018 | 41515395   |
-| Uganda       | 2019 | 42949080   |
-| Uganda       | 2020 | 44404611   |
-| Uganda       | 2021 | 45853778   |
-| Uganda       | 2022 | 47249585   |
+| Uganda       | 2021 | 45910930   |
+| Uganda       | 2022 | 47312719   |
+| Uganda       | 2023 | 48656601   |
+| Uganda       | 2024 | 50015092   |
+| Uganda       | 2025 | 51384894   |
 
 Note that we supplied the name of the column as the key, and the new label as the value.
 
@@ -88,11 +88,11 @@ from great_tables.data import countrypops
 
 | Name   | Year | *Population* |
 |--------|------|--------------|
-| Uganda | 2018 | 41515395     |
-| Uganda | 2019 | 42949080     |
-| Uganda | 2020 | 44404611     |
-| Uganda | 2021 | 45853778     |
-| Uganda | 2022 | 47249585     |
+| Uganda | 2021 | 45910930     |
+| Uganda | 2022 | 47312719     |
+| Uganda | 2023 | 48656601     |
+| Uganda | 2024 | 50015092     |
+| Uganda | 2025 | 51384894     |
 
 We can also use unit notation to format the column labels. In this example, we'll use `{cm^3 molecules^-1 s^-1}` for part of the label for the `OH_k298` column.
 

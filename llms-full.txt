@@ -19625,20 +19625,20 @@ gtcars_pl = load_dataset(dataset="gtcars", tbl_type="polars")
 
 countrypops = _read_csv(_countrypops_fname, dtype=_countrypops_dtype)
 
-Yearly populations of countries from 1960 to 2022.
+Yearly populations of countries from 1960 to 2025.
 
 ::: {.doc-text}
 
 A dataset that presents yearly, total populations of countries. Total population is based on counts
 of all residents regardless of legal status or citizenship. Country identifiers include the
 English-language country names, and the 2- and 3-letter ISO 3166-1 country codes. Each row contains
-a population value for a given year (from 1960 to 2022). Any missing values for populations indicate
+a population value for a given year (from 1960 to 2025). Any missing values for populations indicate
 the non-existence of the entity during that year.
 :::
 
 ## Details {.doc-details}
 
-This is a dataset with 13,545 rows and 5 columns.
+This is a dataset with 14,190 rows and 5 columns.
 
 - `country_name`: The name of the country.
 - `country_code_2`, `country_code_3`: The 2- and 3-letter ISO 3166-1 country codes.
@@ -20568,14 +20568,14 @@ negated text filter needs Narwhals 2.25.
 ## A Basic Table using **Great Tables**
 
 Let’s use a subset of the `countrypops` dataset available within `great_tables.data`, keeping the
-ten most populous countries in 2022:
+ten most populous countries in 2025:
 
 ```{python}
 import polars as pl
 from great_tables import GT, data
 
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -20654,7 +20654,7 @@ import polars as pl
 from great_tables import GT, data, md
 
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -20664,7 +20664,7 @@ countries_mini = (
     GT(countries_mini, rowname_col="country_name")
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The top ten in 2022 are presented"
+        subtitle="The top ten in 2025 are presented"
     )
     .fmt_integer(columns="population")
     .tab_source_note(
@@ -20908,9 +20908,9 @@ looks with a *title* and a *subtitle*:
 import polars as pl
 from great_tables import GT, data, md
 
-# Get the ten most populous countries in 2022
+# Get the ten most populous countries in 2025
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -20922,7 +20922,7 @@ countries_mini = (
     GT(countries_mini)
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The top ten in 2022 are presented"
+        subtitle="The top ten in 2025 are presented"
     )
 )
 ```
@@ -20943,7 +20943,7 @@ gt_tbl = (
     GT(countries_mini.head(2))
     .tab_header(
         title=md("The *World's* Most Populous Countries &#x1F310;"),
-        subtitle=md("The top **ten** in 2022 are presented")
+        subtitle=md("The top **ten** in 2025 are presented")
     )
 )
 
@@ -21035,7 +21035,7 @@ of `~~GT.tab_stub()`. Here we will create four row groups (with row group labels
 regions = {
     "India": "Asia", "China": "Asia", "Indonesia": "Asia", "Pakistan": "Asia",
     "Bangladesh": "Asia", "United States": "Americas", "Brazil": "Americas",
-    "Mexico": "Americas", "Nigeria": "Africa", "Russian Federation": "Europe",
+    "Nigeria": "Africa", "Ethiopia": "Africa", "Russian Federation": "Europe",
 }
 
 country_groups = countries_mini.with_columns(
