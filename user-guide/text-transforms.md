@@ -4,6 +4,12 @@ Sometimes the final step in preparing a table involves modifying the text conten
 
 To clarify the distinction: `fmt_*()` methods work on raw data values *before* they become text. Text transforms work on the *already-rendered text* after formatting. This means you can use [fmt_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) to get consistent decimal places, and then use [text_transform()](../reference/GT.text_transform.md#great_tables.GT.text_transform) to wrap the result in custom HTML or append a unit label. The two layers complement each other, where formatting handles the numeric conversion, and text transforms handle the final presentation touches.
 
+A cell gets its text in a fixed order, whatever order the methods are called in: its value is formatted (with `fmt_*()`), then substituted (`sub_*()`), merged with other columns (`cols_merge*()`), and transformed (`text_*()`). Text transforms come last, so they see the text that the others have made:
+
+![](d2-e89045bf9d79-light.svg)
+
+![](d2-e89045bf9d79-dark.svg)
+
 ## Setting Up the Example Data
 
 ``` python

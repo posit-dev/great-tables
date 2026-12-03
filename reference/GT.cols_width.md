@@ -4,7 +4,7 @@ Set the widths of columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1073-L1271)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1073-L1272)
 
 ``` python
 GT.cols_width(
@@ -132,7 +132,7 @@ If we set the width of all columns, the table will be forced to use the specifie
 
 Notice that in the above example, the `num` column is very small (only `30px`) and the content overflows. When not specifying the width of all columns, the table will automatically adjust the column widths based on the content (and you wouldn't get the overflowing behavior seen in the previous example).
 
-When a table has a stub (row labels), use the [`stub`](../reference/stub.md#great_tables.stub) sentinel to set its width. This avoids any ambiguity with a data column that happens to be named `"stub"`. With a hierarchical stub, [stub](../reference/stub.md#great_tables.stub) sets the width of every stub column, and `stub(n)` sets the width of a single level, counting from the right (`stub(1)` is the column holding the row labels).
+When a table has a stub (row labels), use the [`stub`](../reference/stub.md#great_tables.stub) sentinel to set its width. This avoids any ambiguity with a data column that happens to be named `"stub"`. With a hierarchical stub, [`stub`](../reference/stub.md#great_tables.stub) sets the width of every stub column, and `stub(n)` sets the width of a single level, counting from the right (`stub(1)` is the column holding the row labels).
 
 ``` python
 from great_tables import GT, stub

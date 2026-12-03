@@ -4,7 +4,7 @@ Get a themed font stack that works well across systems.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L575-L794)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L581-L800)
 
 ``` python
 system_fonts(name="system-ui")

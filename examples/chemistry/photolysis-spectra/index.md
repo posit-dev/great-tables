@@ -24,6 +24,8 @@
 | The spectra share one wavelength axis, but each has its own vertical scale. J is the photolysis rate with the sun directly overhead. |  |  |  |  |  |
 | Source: the photolysis dataset. |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 Some molecules in the air are broken apart by sunlight itself. How quickly depends on which wavelengths a molecule absorbs, and the [photolysis](../../../reference/data.photolysis.md#great_tables.data.photolysis) dataset holds each compound's absorption spectrum as two comma-separated strings, one of wavelengths and one of cross sections. It also gives three parameters, `l`, `m` and `n`, for the photolysis rate as a function of the sun's angle: J = l cos(χ)m exp(-n sec χ). Nitrous acid absorbs the near-UV light that reaches the ground, and lasts minutes. Nitric acid absorbs mostly at wavelengths the ozone layer filters out, and lasts weeks.

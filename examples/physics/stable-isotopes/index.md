@@ -2,6 +2,8 @@
 
 [TABLE]
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [nuclides](../../../reference/data.nuclides.md#great_tables.data.nuclides) dataset describes all 3,383 known nuclides, the stable and the radioactive. Only 16 of the nuclides of the first eight elements are stable, and they're the ones this table shows. Most elements are dominated by a single isotope, and the binding energy shows why helium-4 is so common: it's bound far more tightly than its neighbors.

@@ -2,6 +2,8 @@
 
 [TABLE]
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [peeps](../../../reference/data.peeps.md#great_tables.data.peeps) dataset is a synthesized list of 100 people, ten from each of ten countries, with a date of birth, a height and a weight for each. That's enough for the first table of nearly every medical paper, which describes who took part: a column for each group, a row for each characteristic, and a summary statistic in each cell. Here the groups are the sexes, and the cohort's men are taller, heavier and older than its women.

@@ -17,6 +17,8 @@
 | Per year: the growth that, compounded over the decade, takes the index from its start to its end. Each plot spans its own decade's range. |  |  |  |  |  |  |  |
 | Source: the sp500 dataset, of the index's daily prices. |  |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [sp500](../../../reference/data.sp500.md#great_tables.data.sp500) dataset has the daily prices of the S&P 500 index from 1950 to 2025. The 1990s grew the fastest, at 15.1% a year, and the 2000s were the only decade to end lower than they began. The 1980s had both the deepest fall, the 20.5% of October 19, 1987, and one of the sharpest recoveries, two days later. The 2020s have had the next deepest fall, the 12.0% of March 16, 2020, and the second-best day, the 9.5% of April 9, 2025. The shares traded each day grew more than two-thousandfold over the eight decades.

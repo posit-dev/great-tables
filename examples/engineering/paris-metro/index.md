@@ -18,6 +18,8 @@
 | Passengers are the entries into each station over the year. The RER and the Transilien are the region's suburban rail networks. |  |  |  |  |  |  |
 | Source: the metro dataset. |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [metro](../../../reference/data.metro.md#great_tables.data.metro) dataset has the 321 stations of the Paris Métro, with where each one is, the Métro lines that stop there, its connections to the region's other railways, and the passengers who entered it in 2021. The five busiest are at mainline railway stations, led by the Gare du Nord with 34.5 million. Châtelet meets the most lines of the ten, five of the Métro and three of the RER.

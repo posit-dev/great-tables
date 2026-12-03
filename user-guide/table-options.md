@@ -102,7 +102,7 @@ For example, the option `row_group_border_top_color` has these pieces:
 >
 > - `container`, `table`
 > - `heading`, [column_labels](../reference/loc.column_labels.md#great_tables.loc.column_labels), `row_group`
-> - [stub](../reference/stub.md#great_tables.stub), `stub_row`, `table_body`, `data_row`
+> - `stub`, `stub_row`, `table_body`, `data_row`
 > - `summary_row`, `grand_summary_row`
 > - [footnotes](../reference/loc.footnotes.md#great_tables.loc.footnotes), [source_notes](../reference/loc.source_notes.md#great_tables.loc.source_notes)
 > - `row_striping`

@@ -2,6 +2,8 @@
 
 [TABLE]
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [nuclides](../../../reference/data.nuclides.md#great_tables.data.nuclides) dataset gives the half-life of each radioactive nuclide in seconds. That's one unit for a range no single unit suits: hydrogen-5 lasts 10-22 seconds and tellurium-128 about 1032. The fifteen nuclides here are spread across that range, and most are known for something outside the lab.

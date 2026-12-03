@@ -52,7 +52,7 @@ GT(exibble[["group", "row", "num"]].head(4), rowname_col=["group", "row"]).cols_
 |       | row_3 | 33.33  |
 |       | row_4 | 444.4  |
 
-The stub's values can be formatted like any column's. Here the stub holds doses, which `fmt_number()` gives one decimal place and a unit.
+The stub's values can be formatted like any column's. Here the stub holds doses, which [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) gives one decimal place and a unit.
 
 ``` python
 import polars as pl

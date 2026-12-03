@@ -18,6 +18,8 @@
 | Changes are from close to close: each month's from the last close of the month before, and each year's from the last close of the year before. |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Source: the sp500 dataset, of the index's daily prices. |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [sp500](../../../reference/data.sp500.md#great_tables.data.sp500) dataset has the daily prices of the S&P 500 index, an index of 500 large U.S. companies, from 1950 to 2025. These ten years take in the pandemic: the index fell 12.5% in March 2020 and rose 12.7% in April, its largest moves in a month of the ten years. It lost 19.4% in 2022, but rose in eight of the ten years, by the most in 2019, at 28.9%.

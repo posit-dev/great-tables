@@ -23,6 +23,8 @@
 | The countries and languages are those listed first for each of their films. Each title links to the film's page on IMDb. |  |  |  |  |  |
 | Source: the films dataset. |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [films](../../../reference/data.films.md#great_tables.data.films) dataset has the 1,895 films in competition at the Cannes Film Festival from 1946 to 2026, with each one's director, its countries of origin, its languages, its running time and its page on IMDb. Eleven directors have had eight or more films in competition, and Ken Loach the most, with 15 from 1981 to 2023. Eight of the eleven made their films in more than one country, and six in more than one language.

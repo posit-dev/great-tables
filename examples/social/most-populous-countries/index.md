@@ -17,6 +17,8 @@
 | The plots show each population as a multiple of its size in 1960, all on the same scale. |  |  |  |  |  |
 | Source: the countrypops dataset, from the World Bank. |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [countrypops](../../../reference/data.countrypops.md#great_tables.data.countrypops) dataset has the population of 215 countries in every year from 1960 to 2022, from the World Bank. In its last year, India has just passed China. Some of the other eight have grown far faster: Pakistan and Nigeria are about five times their size in 1960, while Russia's population peaked in 1992 and is smaller now.

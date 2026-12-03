@@ -21,6 +21,8 @@
 | Blank cells: the sun hasn't risen yet. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | Source: the sza dataset. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [sza](../../../reference/data.sza.md#great_tables.data.sza) dataset holds the solar zenith angle, the angle between the sun and the point straight overhead, averaged over each month. It's given for four latitudes, every half hour from 4:00 to noon. At 40°N (Madrid, Philadelphia or Beijing), the June sun climbs to within 18° of overhead, while the December sun never gets higher than 28° above the horizon.

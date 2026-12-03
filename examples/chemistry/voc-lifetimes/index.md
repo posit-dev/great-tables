@@ -28,6 +28,8 @@
 | Bold marks the oxidant that removes each compound fastest. |  |  |  |  |
 | Source: rate constants at 298 K from the reactions dataset. |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [reactions](../../../reference/data.reactions.md#great_tables.data.reactions) dataset holds rate constants for the reactions of 1,683 compounds with the air's main oxidants: the hydroxyl radical (OH), ozone (O₃), the nitrate radical (NO₃) and chlorine atoms. A rate constant is hard to read on its own. Multiplied by a typical concentration of the oxidant and inverted, it becomes a lifetime: roughly how long a molecule lasts before it reacts. That shows which compounds linger for weeks, and which ones plants release only to lose within minutes after dark.

@@ -23,6 +23,8 @@
 | Bold values are outside the normal range. The shaded band in each plot is the normal range. |  |  |  |  |  |
 | Source: the illness dataset (artificial data). |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [illness](../../../reference/data.illness.md#great_tables.data.illness) dataset is an artificial case: daily lab tests for a patient with Yellow Fever, from the third day of the illness to the ninth. Each of its 39 tests has a value per day, its units, and the bounds of its normal range. A lab report has two jobs: to show which results are abnormal and to show where they're heading. Here, the liver enzymes start hundreds of times above normal and fall, while troponin, a marker of heart damage, climbs on the last two days.

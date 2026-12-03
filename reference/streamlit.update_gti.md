@@ -4,7 +4,7 @@ Change an interactive table's view or selection, from a Streamlit app.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L444-L528)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L445-L529)
 
 ``` python
 streamlit.update_gti(

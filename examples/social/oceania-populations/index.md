@@ -32,6 +32,8 @@
 | Total | 525,388 | 516,772 | 531,087 |  |
 | Source: the countrypops dataset, from the World Bank. |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [countrypops](../../../reference/data.countrypops.md#great_tables.data.countrypops) dataset is long: a row for each country in each year, from 1960 to 2022. This table takes the seventeen countries of Oceania in three of those years. Australia and New Zealand hold more than two thirds of the region's people, and Papua New Guinea has grown fastest. Three of the islands of Micronesia have fewer people now than in 2000.

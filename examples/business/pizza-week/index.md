@@ -15,6 +15,8 @@
 | Each bar is the average number of orders in an hour, over the days of that kind the place was open. |  |  |  |  |  |  |
 | Source: the pizzaplace dataset. |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [pizzaplace](../../../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset has every pizza sold at a pizza place in 2015, nearly 50,000 of them, with the order each was part of, its time, its size and its price. Friday is the busiest day and Sunday the quietest, but an order comes to about \$38 whatever the day. On weekdays the orders peak at lunch, from 12:00 to 14:00, and again in the early evening. Weekends have no lunch rush, and on Fridays and Saturdays the evening runs late.

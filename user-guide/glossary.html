@@ -456,11 +456,15 @@ ul.task-list li input[type="checkbox"] {
 <p>Terms used throughout the <strong>Great Tables</strong> documentation, listed alphabetically. Where a term has a direct counterpart in the API, the relevant class, method, or module is noted.</p>
 <script src="../assets/tabblen.js" defer=""></script>
 <gt-tabblen float="right" mood="thinking" arms="rest" cells="A–F|G–L|M–S|T–Z/Body|Header|Stub|Title/Footer|Locale|Style|" cell-trick="define" intro="[[&quot;say&quot;, &quot;All the table words, A to Z!&quot;], [&quot;mood&quot;, &quot;happy&quot;]]"></gt-tabblen>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">B</span><span class="gd-hr-line"></span></div>
 <dl>
 <dt>Body</dt>
 <dd>
 The main data area of the table, consisting of rows and columns of cells that hold the underlying data values (after any formatting or substitution has been applied). The body excludes the <strong>header</strong>, <strong>column header</strong>, <strong>stub</strong>, <strong>footer</strong>, and any <strong>summary rows</strong>. Targetable with <a href="../reference/loc.body.html#great_tables.loc.body" class="gdls-link gdls-code">loc.body()</a>.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">C</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Cell</dt>
 <dd>
 A single value at the intersection of a row and a column within the <strong>body</strong>, <strong>stub</strong>, or <strong>summary rows</strong>. Cells are the fundamental unit that <strong>formatters</strong>, <strong>styles</strong>, and <strong>footnotes</strong> act upon.
@@ -489,10 +493,16 @@ An expression passed to a <code>columns=</code> parameter to identify which colu
 <dd>
 The row of controls just below a <strong>GTI table</strong> that brings together what readers can do with the table as a whole: the <strong>search</strong> and keyboard shortcuts, the <strong>page controls</strong>, the <strong>query</strong> button (<code>{ }</code>), the buttons that open the table’s <strong>panels</strong>, undo and redo (see <strong>view state</strong>), and a Reset button once the <strong>view</strong> has changed. A table made with <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a> has a <strong>pager</strong> instead.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">D</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Data color</dt>
 <dd>
 A technique for colorizing <strong>cell</strong> backgrounds based on data values, providing a visual encoding of magnitude or category directly in the table. Applied with <a href="../reference/GT.data_color.html#great_tables.GT.data_color" class="gdls-link gdls-code">data_color()</a>, which supports custom palettes, ColorBrewer palettes, domain specification, and automatic contrasting text color.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">F</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Filter</dt>
 <dd>
 In an <strong>interactive table</strong>, a control that keeps only the rows matching a condition on one column, opened from the column’s filter button. A <strong>GTI table</strong> gets filters with <a href="../reference/GTI.i_cols_filter.html#great_tables.GTI.i_cols_filter" class="gdls-link gdls-code">i_cols_filter()</a>, of five types: <code>"text"</code>, <code>"facet"</code> (a checklist of values), <code>"range"</code>, <code>"date"</code>, and <code>"bool"</code>. A row is shown when it passes every filter and the <strong>search</strong>.
@@ -517,6 +527,9 @@ A small symbol (number, letter, or typographic symbol) attached to a <strong>cel
 <dd>
 A method that transforms how raw data values are displayed in <strong>cells</strong> without altering the underlying data. All built-in formatters follow the <code>fmt_*()</code> naming convention (e.g., <a href="../reference/GT.fmt_number.html#great_tables.GT.fmt_number" class="gdls-link gdls-code">fmt_number()</a>, <a href="../reference/GT.fmt_currency.html#great_tables.GT.fmt_currency" class="gdls-link gdls-code">fmt_currency()</a>, <a href="../reference/GT.fmt_date.html#great_tables.GT.fmt_date" class="gdls-link gdls-code">fmt_date()</a>). A general-purpose <a href="../reference/GT.fmt.html#great_tables.GT.fmt" class="gdls-link gdls-code">fmt()</a> method accepts a custom formatting function. The <code>vals</code> module provides standalone equivalents for use outside a <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> object, such as in <strong>summary rows</strong> definitions.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">G</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Grand summary rows</dt>
 <dd>
 Aggregation rows that summarize the entire table’s data, regardless of <strong>row groups</strong>. Created with <a href="../reference/GT.grand_summary_rows.html#great_tables.GT.grand_summary_rows" class="gdls-link gdls-code">grand_summary_rows()</a> and placed at the very bottom of the <strong>body</strong> (above the <strong>footer</strong>). Targetable with <a href="../reference/loc.grand_summary.html#great_tables.loc.grand_summary" class="gdls-link gdls-code">loc.grand_summary()</a>.
@@ -529,6 +542,9 @@ The central object in <strong>Great Tables</strong>, created by passing a Polars
 <dd>
 An <strong>interactive table</strong> made with <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI()</a> rather than <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, built like a <strong>GT object</strong> and rendered as a table readers work with. Its <code>i_</code> methods set what readers can do with it, column by column: which <strong>filters</strong> they get, which columns they can hide, move or pin, how they can export the rows, and how the table is first shown (its <strong>view</strong>). <a href="../reference/GTI.from_gt.html#great_tables.GTI.from_gt" class="gdls-link gdls-code">GTI.from_gt()</a> turns a <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> table into a <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> table.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">H</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Header</dt>
 <dd>
 The topmost region of the table, positioned above the <strong>column header</strong>. It contains the <strong>title</strong> and optionally a <strong>subtitle</strong>. Set with <a href="../reference/GT.tab_header.html#great_tables.GT.tab_header" class="gdls-link gdls-code">tab_header()</a>. Targetable as a whole with <a href="../reference/loc.header.html#great_tables.loc.header" class="gdls-link gdls-code">loc.header()</a>.
@@ -541,10 +557,16 @@ In a <strong>GTI table</strong> whose body scrolls within a set height (with <a 
 <dd>
 A column that is present in the underlying data but not rendered in the output table. Columns can be hidden with <a href="../reference/GT.cols_hide.html#great_tables.GT.cols_hide" class="gdls-link gdls-code">cols_hide()</a> and restored with <a href="../reference/GT.cols_unhide.html#great_tables.GT.cols_unhide" class="gdls-link gdls-code">cols_unhide()</a>. Hidden columns remain accessible for operations like <strong>merged columns</strong> patterns, <strong>data color</strong> mapping, and <a href="../reference/from_column.html#great_tables.from_column" class="gdls-link gdls-code">from_column()</a> references.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">I</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Interactive table</dt>
 <dd>
 A table that readers can sort, search, filter, and page through in the browser, with no server or other library needed. It’s made either by adding <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a> to a <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> table’s method chain, for a published table that readers can browse, or as a <strong>GTI table</strong>, for a table that is an interface. Both keep the table’s formatting, styles, and structure.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">L</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Linked tables</dt>
 <dd>
 <strong>GTI tables</strong> on the same page that work together through <a href="../reference/GTI.i_link.html#great_tables.GTI.i_link" class="gdls-link gdls-code">i_link()</a>: the rows a reader selects in one (see <strong>selection</strong>) filter the others to the rows with the same values in a shared column.
@@ -557,14 +579,23 @@ A language/region identifier (e.g., <code>"en"</code>, <code>"de"</code>, <code>
 <dd>
 An object from the <code>loc</code> module that identifies a specific region or set of <strong>cells</strong> in the table. Location selectors are used in <a href="../reference/GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link gdls-code">tab_style()</a> to target where styles are applied and in <a href="../reference/GT.tab_footnote.html#great_tables.GT.tab_footnote" class="gdls-link gdls-code">tab_footnote()</a> to place <strong>footnote marks</strong>. Examples include <a href="../reference/loc.body.html#great_tables.loc.body" class="gdls-link gdls-code">loc.body()</a>, <a href="../reference/loc.column_labels.html#great_tables.loc.column_labels" class="gdls-link gdls-code">loc.column_labels()</a>, <a href="../reference/loc.stub.html#great_tables.loc.stub" class="gdls-link gdls-code">loc.stub()</a>, and <a href="../reference/loc.header.html#great_tables.loc.header" class="gdls-link gdls-code">loc.header()</a>.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">M</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Merged columns</dt>
 <dd>
 A display technique that combines content from multiple columns into a single column using a pattern string. Created with <a href="../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a>, where the pattern uses <code>{0}</code>, <code>{1}</code>, etc. to reference column values (e.g., <code>"{0} ({1})"</code>). Conditional removal of content when values are missing is supported via <code>&lt;&lt;</code>/<code>&gt;&gt;</code> delimiters in the pattern. Convenience variants include <a href="../reference/GT.cols_merge_uncert.html#great_tables.GT.cols_merge_uncert" class="gdls-link gdls-code">cols_merge_uncert()</a>, <a href="../reference/GT.cols_merge_range.html#great_tables.GT.cols_merge_range" class="gdls-link gdls-code">cols_merge_range()</a>, and <a href="../reference/GT.cols_merge_n_pct.html#great_tables.GT.cols_merge_n_pct" class="gdls-link gdls-code">cols_merge_n_pct()</a>.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">N</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Nanoplot</dt>
 <dd>
 A tiny inline visualization embedded directly in a table <strong>cell</strong> via <a href="../reference/GT.fmt_nanoplot.html#great_tables.GT.fmt_nanoplot" class="gdls-link gdls-code">fmt_nanoplot()</a>. Supports <code>"line"</code>, <code>"bar"</code>, and <code>"boxplot"</code> plot types, with optional reference lines, reference areas, and automatic y-axis scaling across rows. Appearance is customized through <a href="../reference/nanoplot_options.html#great_tables.nanoplot_options" class="gdls-link gdls-code">nanoplot_options()</a>.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">P</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Page controls</dt>
 <dd>
 In a <strong>GTI table</strong>’s <strong>control bar</strong>, the buttons for the first, previous, next, and last pages, around the page counter (“1 / 2”), which can be clicked to type the page to go to. The page size is set with <a href="../reference/GTI.i_pagination.html#great_tables.GTI.i_pagination" class="gdls-link gdls-code">i_pagination()</a>.
@@ -589,10 +620,16 @@ Optional content rendered above the table element itself (before the <strong>hea
 <dd>
 The settings a <strong>GTI table</strong> starts with, chosen with <code>GTI(preset=...)</code>: <code>"report"</code> (the default), for a table to be read, or <code>"explorer"</code>, for looking through data, with every column filtered, profiled, hideable and movable, compact monospaced rows, CSV export, and the <strong>row numbers</strong> and <strong>status line</strong> of <a href="../reference/GTI.i_inspect.html#great_tables.GTI.i_inspect" class="gdls-link gdls-code">i_inspect()</a>. The <code>i_</code> methods change a preset as they would any table.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">Q</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Query</dt>
 <dd>
 A <strong>GTI table</strong>’s <strong>filters</strong> written as text, such as <code>mfr in ("Ferrari") and hp &gt;= 600</code>. The <code>{ }</code> button in the <strong>control bar</strong> opens the query for readers to edit, and the <code>filter=</code> argument of <a href="../reference/GTI.i_view.html#great_tables.GTI.i_view" class="gdls-link gdls-code">i_view()</a> takes one to set the filters the table starts with.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">R</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Responsive layout</dt>
 <dd>
 How a <strong>GTI table</strong> fits a container narrower than itself, set with <a href="../reference/GTI.i_responsive.html#great_tables.GTI.i_responsive" class="gdls-link gdls-code">i_responsive()</a>: <code>"scroll"</code> (the table scrolls sideways), <code>"stack"</code> (each row becomes a card, below <code>stack_below=</code> pixels), or <code>"collapse"</code> (columns are dropped by their priority from <a href="../reference/GTI.i_cols_priority.html#great_tables.GTI.i_cols_priority" class="gdls-link gdls-code">i_cols_priority()</a>, and each row gets a button showing what was dropped). The default, <code>"auto"</code>, picks one from the table’s columns.
@@ -613,6 +650,9 @@ In a <strong>GTI table</strong> with <a href="../reference/GTI.i_inspect.html#gr
 <dd>
 An expression passed to a <code>rows=</code> parameter to identify which rows an operation should act on. Accepts an integer index, a list of indices, a list of row names (when a <strong>stub</strong> is present), a Polars expression, or a callable. Row selectors are used in methods like <a href="../reference/GT.fmt_number.html#great_tables.GT.fmt_number" class="gdls-link gdls-code">fmt_number()</a>, <a href="../reference/GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link gdls-code">tab_style()</a>, <a href="../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a>, and others.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">S</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Search</dt>
 <dd>
 In an <strong>interactive table</strong>, a field that keeps the rows with what’s typed in any searchable column’s cells, as the table shows them, ignoring case and accents. In a <strong>GTI table</strong> it’s in the <strong>control bar</strong> (with <a href="../reference/GTI.i_search.html#great_tables.GTI.i_search" class="gdls-link gdls-code">i_search()</a>, on by default) and is opened with <code>/</code>.
@@ -653,6 +693,9 @@ Secondary descriptive text displayed below the <strong>title</strong> in the <st
 <dd>
 Aggregation rows placed within each <strong>row group</strong> that summarize that group’s data. Created with <a href="../reference/GT.summary_rows.html#great_tables.GT.summary_rows" class="gdls-link gdls-code">summary_rows()</a>, which accepts aggregation functions (Polars expressions or callables) and an optional formatter. Can be placed at the top or bottom of each group with the <code>side=</code> parameter. Targetable with <a href="../reference/loc.summary.html#great_tables.loc.summary" class="gdls-link gdls-code">loc.summary()</a>.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">T</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>Table theme</dt>
 <dd>
 A coordinated set of visual options that control the overall appearance of the table. <strong>Great Tables</strong> provides 36 premade themes via <a href="../reference/GT.opt_stylize.html#great_tables.GT.opt_stylize" class="gdls-link gdls-code">opt_stylize()</a>, combining 6 visual styles with 6 color palettes. Fine-grained control over every aspect of the table’s appearance is available through <a href="../reference/GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link gdls-code">tab_options()</a>.
@@ -661,6 +704,9 @@ A coordinated set of visual options that control the overall appearance of the t
 <dd>
 The main heading text displayed at the top of the <strong>header</strong>. Set via <code>tab_header(title=...)</code>. Supports <a href="../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a> and <a href="../reference/html.html#great_tables.html" class="gdls-link gdls-code">html()</a> formatting. Targetable with <a href="../reference/loc.title.html#great_tables.loc.title" class="gdls-link gdls-code">loc.title()</a>.
 </dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">V</span><span class="gd-hr-line"></span></div>
+<dl>
 <dt>View</dt>
 <dd>
 How a reader has a <strong>GTI table</strong> set up: its <strong>filters</strong>, sort, <strong>search</strong>, page, page size, hidden columns, the column its rows are grouped by, and the height of a body that scrolls. The view the table starts with is set with <a href="../reference/GTI.i_view.html#great_tables.GTI.i_view" class="gdls-link gdls-code">i_view()</a>. See also <strong>view state</strong>.
@@ -1129,6 +1175,8 @@ A <strong>GTI table</strong>’s <strong>view</strong> as it’s kept with <a hr
 <script src="../heading-anchors.js"></script>
 <script src="../details.js"></script>
 <script src="../mermaid-renderer.js"></script>
+<script>window.__GD_TAGS_DATA__={"page_tags": {"user-guide/accessibility.qmd": ["Accessibility"], "user-guide/colorizing-with-data.qmd": ["Styling", "Colors"], "user-guide/dark-mode-and-web-pages.qmd": ["Styling", "Colors"], "user-guide/location-selection.qmd": ["Styling", "Selection"], "user-guide/styling-the-table-body.qmd": ["Styling"], "user-guide/styling-the-whole-table.qmd": ["Styling"], "user-guide/table-options.qmd": ["Styling"], "user-guide/themes.qmd": ["Styling", "Colors"], "examples/business/pizza-sizes/index.qmd": ["Styling", "Structure"], "examples/chemistry/voc-lifetimes/index.qmd": ["Styling", "Structure", "Formatting"], "examples/finance/sp500-calendar/index.qmd": ["Styling", "Colors"], "examples/medicine/lab-results/index.qmd": ["Styling", "Formatting", "Nanoplots"], "examples/engineering/spec-correlations/index.qmd": ["Colors", "Structure"], "examples/physics/half-lives/index.qmd": ["Colors", "Formatting"], "examples/physics/solar-zenith-angles/index.qmd": ["Colors", "Structure"], "examples/social/ontario-municipalities/index.qmd": ["Colors", "Formatting"], "user-guide/column-labels.qmd": ["Structure"], "user-guide/footnotes.qmd": ["Structure"], "user-guide/header-footer-stub.qmd": ["Structure"], "user-guide/introduction.qmd": ["Structure", "Data"], "user-guide/merging-columns.qmd": ["Structure", "Formatting"], "user-guide/removing-parts.qmd": ["Structure"], "user-guide/summary-rows.qmd": ["Structure"], "examples/arts/cannes-directors/index.qmd": ["Structure", "Formatting"], "examples/business/pizza-week/index.qmd": ["Structure", "Nanoplots"], "examples/chemistry/arrhenius-parameters/index.qmd": ["Structure", "Formatting"], "examples/chemistry/photolysis-spectra/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/computing/datasets/index.qmd": ["Structure", "Data", "Formatting", "Nanoplots"], "examples/earth/gibraltar-week/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/engineering/paris-metro/index.qmd": ["Structure", "Formatting"], "examples/engineering/supercar-specs/index.qmd": ["Structure"], "examples/finance/sp500-decades/index.qmd": ["Structure", "Nanoplots"], "examples/medicine/cohort-characteristics/index.qmd": ["Structure", "Selection"], "examples/physics/si-constants/index.qmd": ["Structure", "Formatting"], "examples/physics/stable-isotopes/index.qmd": ["Structure", "Formatting"], "examples/social/most-populous-countries/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/social/oceania-populations/index.qmd": ["Structure"], "user-guide/column-selection.qmd": ["Selection", "Data"], "user-guide/row-selection.qmd": ["Selection", "Data"], "user-guide/datasets.qmd": ["Data"], "user-guide/exporting-and-saving.qmd": ["Export"], "user-guide/extensions.qmd": ["Extending"], "user-guide/formatting-dates-and-times.qmd": ["Formatting"], "user-guide/formatting-values.qmd": ["Formatting"], "user-guide/more-formatting.qmd": ["Formatting"], "user-guide/substituting-values.qmd": ["Formatting"], "user-guide/text-transforms.qmd": ["Formatting"], "examples/computing/every-locale/index.qmd": ["Formatting"], "examples/interactive/cannes-films/index.qmd": ["Formatting", "Interactive"], "user-guide/gti-in-python-and-apps.qmd": ["Interactive", "Apps"], "user-guide/gti-tables.qmd": ["Interactive"], "user-guide/interactive-tables.qmd": ["Interactive"], "examples/interactive/gti-in-apps/index.qmd": ["Interactive", "Apps"], "user-guide/nanoplots.qmd": ["Nanoplots"]}, "tag_meta": {"Accessibility": {"count": 1, "sections": ["User Guide"]}, "Styling": {"count": 11, "sections": ["Examples", "User Guide"]}, "Colors": {"count": 8, "sections": ["Examples", "User Guide"]}, "Structure": {"count": 25, "sections": ["Examples", "User Guide"]}, "Selection": {"count": 4, "sections": ["Examples", "User Guide"]}, "Data": {"count": 5, "sections": ["Examples", "User Guide"]}, "Export": {"count": 1, "sections": ["User Guide"]}, "Extending": {"count": 1, "sections": ["User Guide"]}, "Formatting": {"count": 21, "sections": ["Examples", "User Guide"]}, "Interactive": {"count": 5, "sections": ["Examples", "User Guide"]}, "Apps": {"count": 2, "sections": ["Examples", "User Guide"]}, "Nanoplots": {"count": 8, "sections": ["Examples", "User Guide"]}}, "anchors": {"Accessibility": "accessibility", "Styling": "styling", "Colors": "colors", "Structure": "structure", "Selection": "selection", "Data": "data", "Export": "export", "Extending": "extending", "Formatting": "formatting", "Interactive": "interactive", "Apps": "apps", "Nanoplots": "nanoplots"}, "tooltip_templates": {"one": "1 page in {sections}", "other": "{count} pages in {sections}", "one_no_section": "1 page", "other_no_section": "{count} pages"}, "icons": {"Structure": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect width=\"18\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><\/svg>", "Formatting": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/><\/svg>", "Styling": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"m14.622 17.897-10.68-2.913\"/><path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\"/><path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\"/><\/svg>", "Colors": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/><\/svg>", "Nanoplots": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/><\/svg>", "Selection": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/><\/svg>", "Interactive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/><\/svg>", "Apps": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M10 4v4\"/><path d=\"M2 8h20\"/><path d=\"M6 4v4\"/><\/svg>", "Export": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"m5 11-3 3\"/><path d=\"m5 17-3-3h10\"/><\/svg>", "Accessibility": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"4\" r=\"1\"/><path d=\"m18 19 1-7-6 1\"/><path d=\"m5 8 3-3 5.5 3-2.36 3.5\"/><path d=\"M4.24 14.5a5 5 0 0 0 6.88 6\"/><path d=\"M13.76 17.5a5 5 0 0 0-6.88-6\"/><\/svg>", "Extending": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/><\/svg>", "Data": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/><\/svg>"}, "shadow": [], "hierarchical": true, "default_location": "bottom", "page_tag_locations": {}};</script>
+<script src="../page-tags.js"></script>
 <script src="../tooltips.js"></script>
 <script src="../color-swatch.js"></script>
 <script src="../responsive-tables.js"></script>

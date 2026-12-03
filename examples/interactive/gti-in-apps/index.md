@@ -4,11 +4,13 @@ The same interactive table of cars is shown four ways: as a widget in a notebook
 
 [![](../../../assets/demos/streamlit.webp)](../../../demos/streamlit/) [![](../../../assets/demos/streamlit-dark.webp)](../../../demos/streamlit/)
 
+------------------------------------------------------------------------
+
 ## The demos
 
 - [The notebook](../../../user-guide/gti-in-python-and-apps.md#using-the-table-from-python), in JupyterLite, where [i_as_widget()](../../../reference/GTI.i_as_widget.md#great_tables.GTI.i_as_widget) shows the table as a widget whose view and selection Python can read and set.
 - [The marimo notebook](../../../demos/marimo/), where `mo_gti()` makes the table a UI element, so the cells that read it run again with each change.
-- [The Streamlit app](../../../demos/streamlit/), where [st_gti()](../../../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) gives the table's state each time the app runs, and `update_gti()` changes it from a button's callback.
+- [The Streamlit app](../../../demos/streamlit/), where [st_gti()](../../../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) gives the table's state each time the app runs, and [update_gti()](../../../reference/streamlit.update_gti.md#great_tables.streamlit.update_gti) changes it from a button's callback.
 - [The Panel app](../../../demos/panel/), where [GTIPane](../../../reference/panel.GTIPane.md#great_tables.panel.GTIPane) makes the table a pane whose rows, selection and sort are parameters that Panel can watch and set.
 
 ## How it's built

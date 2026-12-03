@@ -1902,6 +1902,8 @@
 | An original title is given for the films released under another title in English. Each title links to the film's page on IMDb. |  |  |  |  |
 | Source: the films dataset. |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [films](../../../reference/data.films.md#great_tables.data.films) dataset has the 1,895 films in competition at the Cannes Film Festival from 1946 to 2026, with each one's director, its original title when it was released in English under another, its running time and its page on IMDb. That's too many rows for a static table, so this one is interactive: search for a title or a director, narrow the years or the running times with the filters under the column labels, sort by any column, and page through the rest.

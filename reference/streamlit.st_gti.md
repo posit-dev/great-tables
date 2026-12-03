@@ -4,7 +4,7 @@ Show an interactive table in a Streamlit app, and get its state.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L188-L293)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L188-L294)
 
 ``` python
 streamlit.st_gti(
@@ -25,7 +25,7 @@ A [GTI](../reference/GTI.md#great_tables.GTI) table with more rows than the brow
 The table to show: a [GTI](../reference/GTI.md#great_tables.GTI) table, or a [GT](../reference/GT.md#great_tables.GT) table with [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive).
 
 `key: str`  
-The table's key, unique in the app: the table keeps its view and selection by it (when it's made again on each run, but rendered the same), and `update_gti()` changes it.
+The table's key, unique in the app: the table keeps its view and selection by it (when it's made again on each run, but rendered the same), and [`update_gti()`](../reference/streamlit.update_gti.md#great_tables.streamlit.update_gti) changes it.
 
 `on_change: Literal["rerun", "ignore"] | Callable[[], Any] = "rerun"`  
 What a change the reader makes does: run the app again (`"rerun"`, the default); not, so that the table's state is only what the app made it (`"ignore"`); or call a function (with no arguments), and run the app again. A table whose rows are in Python runs the app again for each page all the same.

@@ -20,6 +20,8 @@
 | Eₐ is the activation energy at 25 °C. A negative one means the reaction slows as the air warms, which is typical of OH adding to a double bond. |  |  |  |  |  |  |
 | Source: the reactions dataset. |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 Besides each rate constant at 25 °C, the [reactions](../../../reference/data.reactions.md#great_tables.data.reactions) dataset gives the parameters that describe how it changes with temperature: k(T) = A exp(-B/T) (T/300)n, along with the range of temperatures they were measured over. Those parameters are hard to compare by eye, so the table turns them into two quantities that are easier to read: the activation energy, and how much faster or slower the reaction runs on a day 10 °C warmer. The compounds are alkenes, including the ones that trees release, and the pattern is clear: OH reacts a little more slowly in warmer air, while ozone reacts faster.

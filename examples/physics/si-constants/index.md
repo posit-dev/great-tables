@@ -22,6 +22,8 @@
 | 1 Since the 2019 revision of the SI, these values define the units themselves. |  |  |  |  |
 | Source: CODATA 2018 recommended values, published by NIST. |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [constants](../../../reference/data.constants.md#great_tables.data.constants) dataset holds the 354 CODATA 2018 values for the fundamental physical constants. Since 2019, seven of them have exact values: the SI fixed them, and the second, meter, kilogram, ampere, kelvin, mole and candela are now defined from them. Every other constant is still measured. This table sets the seven beside six measured constants, so the contrast shows in the uncertainty column.

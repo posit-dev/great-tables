@@ -24,6 +24,8 @@
 | Bold marks the size each pizza sold the most in. |  |  |  |  |  |
 | Source: the pizzaplace dataset. |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [pizzaplace](../../../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset has every pizza sold at a pizza place in 2015, each with its name, its kind (classic, chicken, supreme or veggie), its size and its price. The best sellers don't share a favorite size: the Hawaiian sold best as a small, the Thai Chicken and the Mexicana mostly as larges, and the Four Cheese wasn't sold as a small at all.

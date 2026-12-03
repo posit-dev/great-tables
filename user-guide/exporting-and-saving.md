@@ -4,6 +4,12 @@ Once you have built a table, you need to get it into its final destination. That
 
 The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be displayed interactively, saved as HTML, rendered as LaTeX, or captured as an image. This means you don't need to maintain separate table-building code for different output formats. Your single chain of formatting, styling, and structural methods produces the canonical table, and the export step simply serializes it for the target medium.
 
+Each route out of a table is a method, and the image and document files are both written by [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route):
+
+![](d2-a50a6d515e2e-light.svg)
+
+![](d2-a50a6d515e2e-dark.svg)
+
 ## Displaying Tables
 
 In most notebook environments (Jupyter, Quarto, marimo), simply placing a [GT](../reference/GT.md#great_tables.GT) object as the last expression in a cell will render the table automatically. However, you can also use the [show()](../reference/GT.show.md#great_tables.GT.show) method for explicit control over where the table is displayed.
@@ -51,9 +57,9 @@ html_str = gt_tbl.as_raw_html()
 print(html_str[:200])
 ```
 
-    <div id="chmbbftuar" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+    <div id="jbcmycazfk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
     <style>
-    #chmbbftuar table {
+    #jbcmycazfk table {
               font
 
 The method accepts several arguments that control the output format.

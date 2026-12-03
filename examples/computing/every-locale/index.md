@@ -19,6 +19,8 @@
 | Every row formats the same number and date, those of the honeydew row. |  |  |  |  |  |
 | Source: the exibble dataset. |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [exibble](../../../reference/data.exibble.md#great_tables.data.exibble) dataset is a small table of every common type of value, made for trying out the formatting methods. This example takes the number and the date of one row, 8,880,000 and Saturday, August 15, 2015, and writes them as software would for readers in twelve places. The digits are grouped with commas, periods, spaces or apostrophes, the decimal mark is a period or a comma, and the day, the month and the year come in a different order from one language to the next.

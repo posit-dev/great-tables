@@ -4,7 +4,7 @@ With [define_units()](../reference/define_units.md#great_tables.define_units) yo
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1463-L1610)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1469-L1616)
 
 ``` python
 define_units(units_notation)

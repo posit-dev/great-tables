@@ -17,6 +17,8 @@
 | Guelph | City | Wellington | 87.4 | 143,740 | 1,644 | +35% | [guelph.ca](https://guelph.ca) |
 | Source: the towny dataset, from the Canadian census. |  |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [towny](../../../reference/data.towny.md#great_tables.data.towny) dataset has every one of Ontario's 414 local municipalities, with its census populations from 1996 to 2021, its land area, its website and the census division it's in. Most of the densest ten are around Toronto, and they've grown at very different rates: Toronto itself by 13% in twenty years, and Brampton, next door, has doubled.

@@ -13,6 +13,8 @@
 | Pearson correlations, from −1 (red) to 1 (blue). The speeds are engine rpm. |  |  |  |  |  |  |
 | Source: the gtcars dataset. |  |  |  |  |  |  |
 
+------------------------------------------------------------------------
+
 ## About the data
 
 The [gtcars](../../../reference/data.gtcars.md#great_tables.data.gtcars) dataset has 47 high-performance cars from the 2014 to 2017 model years, with their engines' power and torque, the engine speeds those peak at, their fuel economy and their price. More power goes with a higher price and with fewer miles to the gallon, while the torque has almost nothing to do with how fast the engine spins when the power peaks.
