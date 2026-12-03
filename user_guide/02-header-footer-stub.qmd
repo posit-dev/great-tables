@@ -30,9 +30,9 @@ looks with a *title* and a *subtitle*:
 import polars as pl
 from great_tables import GT, data, md
 
-# Get the ten most populous countries in 2022
+# Get the ten most populous countries in 2025
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -44,7 +44,7 @@ countries_mini = (
     GT(countries_mini)
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The top ten in 2022 are presented"
+        subtitle="The top ten in 2025 are presented"
     )
 )
 ```
@@ -65,7 +65,7 @@ gt_tbl = (
     GT(countries_mini.head(2))
     .tab_header(
         title=md("The *World's* Most Populous Countries &#x1F310;"),
-        subtitle=md("The top **ten** in 2022 are presented")
+        subtitle=md("The top **ten** in 2025 are presented")
     )
 )
 
@@ -157,7 +157,7 @@ of `~~GT.tab_stub()`. Here we will create four row groups (with row group labels
 regions = {
     "India": "Asia", "China": "Asia", "Indonesia": "Asia", "Pakistan": "Asia",
     "Bangladesh": "Asia", "United States": "Americas", "Brazil": "Americas",
-    "Mexico": "Americas", "Nigeria": "Africa", "Russian Federation": "Europe",
+    "Nigeria": "Africa", "Ethiopia": "Africa", "Russian Federation": "Europe",
 }
 
 country_groups = countries_mini.with_columns(
