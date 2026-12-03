@@ -2,7 +2,11 @@
 
 Each table is written as `<table>.<variant>.html`. The variants are the table as `as_raw_html()`
 gives it (`auto`), with its mode fixed (`light`, `dark`), and as literal CSS, without variables
-(`light-literal`, `dark-literal`), which the variable CSS must render the same as. Run by
+(`light-literal`, `dark-literal`), which the variable CSS must render the same as. The `auto`,
+`light` and `dark` variants are also written as tables that leave the shared CSS to the page
+(`auto-shared`, ...), and that CSS as `shared.css`; and, for a page whose shared CSS has a theme
+(`shared-themed.css`), as the table is with that theme (`auto-themed`) and as it leaves the theme
+to the page too (`auto-themed-shared`). Run by
 e2e/global-setup.ts; needs great_tables importable (e.g. `pip install -e .` at the repo root).
 """
 
@@ -10,7 +14,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from great_tables import GT, Theme, exibble, loc, style
+from great_tables import GT, Theme, exibble, loc, shared_css, style
 
 OUT = Path(__file__).parent / ".fixtures" / "theme"
 
@@ -54,6 +58,16 @@ def cells() -> GT:
     )
 
 
+# (The theme of a page's shared CSS: its tables have it, unless they have their own)
+PAGE_THEME = Theme(
+    background="#FDF6E3",
+    foreground="#073642",
+    border="#B58900",
+    data_row_padding="4px",
+    dark=Theme(background="#002B36", foreground="#EEE8D5", border="#586E75"),
+)
+
+
 def tables() -> dict[str, GT]:
     return {
         "plain": base("plain"),
@@ -75,15 +89,21 @@ def tables() -> dict[str, GT]:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, gt in tables().items():
-        variants = {"auto": gt.as_raw_html()}
+        variants = {"auto": gt.as_raw_html(), "auto-shared": gt.opt_shared_css().as_raw_html()}
+        on_page = gt.opt_shared_css(theme=PAGE_THEME)
+        variants["auto-themed"] = on_page.opt_shared_css(False).as_raw_html()
+        variants["auto-themed-shared"] = on_page.as_raw_html()
         for mode in ("light", "dark"):
             themed = gt.opt_theme(mode=mode)
             variants[mode] = themed.as_raw_html()
+            variants[f"{mode}-shared"] = themed.opt_shared_css().as_raw_html()
             variants[f"{mode}-literal"] = themed._build_data("html")._render_as_html(
                 variables=False
             )
         for variant, html in variants.items():
             (OUT / f"{name}.{variant}.html").write_text(html, encoding="utf-8")
+    (OUT / "shared.css").write_text(str(shared_css()), encoding="utf-8")
+    (OUT / "shared-themed.css").write_text(str(shared_css(PAGE_THEME)), encoding="utf-8")
 
 
 if __name__ == "__main__":

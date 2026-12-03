@@ -28,6 +28,7 @@ from ._helpers import (
     stub,
     system_fonts,
 )
+from ._shared_css import shared_css
 from ._styles import FromColumn as from_column
 from ._theme import Theme
 from .gt import GT
@@ -54,6 +55,7 @@ __all__ = (
     "pct",
     "px",
     "random_id",
+    "shared_css",
     "stub",
     "style",
     "system_fonts",

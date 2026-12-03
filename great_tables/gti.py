@@ -2259,12 +2259,15 @@ class GTI(GT):
                 "needs a <style> block and a script. Use `GT` for a table in an email."
             )
 
+        # (A page that the table makes has no shared stylesheet)
+        source = self._replace(_shared_css=False) if make_page else self
+
         rows = None
         if rows_src is None:
-            fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
+            fragment = render_gti_html(source, runtime=runtime, all_important=all_important)
         else:
             fragment, rows = render_gti_asset(
-                self, rows_src, runtime=runtime, all_important=all_important
+                source, rows_src, runtime=runtime, all_important=all_important
             )
         return (page_html(fragment, self) if make_page else fragment), rows
 

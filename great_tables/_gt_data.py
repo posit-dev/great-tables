@@ -132,6 +132,8 @@ class GTData:
     _has_built: bool = False
     _theme: Theme | None = None
     _theme_mode: str = "auto"
+    _shared_css: bool = False
+    _shared_theme: Theme | None = None
 
     def _replace(self, **kwargs: Any) -> Self:
         new_obj = copy.copy(self)

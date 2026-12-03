@@ -253,6 +253,56 @@ test("a shadow root follows the page's color scheme only", async ({ page }) => {
   expect(await background(DARK[0]!, "dark")).toBe("rgb(255, 255, 255)");
 });
 
+// The CSS that tables made with `opt_shared_css()` leave to the page, as a `<style>` element
+const sharedCss = (name = "shared") => `<style>${readFileSync(join(fixtures, `${name}.css`), "utf-8")}</style>`;
+
+test("tables that share the page's CSS are drawn as tables with their own", async ({ page }, testInfo) => {
+  for (const table of [...TABLES, CELLS]) {
+    for (const variant of ["auto", "light", "dark"]) {
+      for (const scheme of ["light", "dark"] as const) {
+        const own = await shot(page, `${table}.${variant}`, { scheme, ...FOLLOWS });
+        const shared = await shot(page, `${table}.${variant}-shared`, { scheme, head: FOLLOWS.head + sharedCss() });
+        await expectSame(shared, own, testInfo, `${table} ${variant} ${scheme}`);
+      }
+    }
+  }
+});
+
+test("the shared CSS can come after the tables, and a host's theme reaches them", async ({ page }, testInfo) => {
+  for (const table of SWITCHING) {
+    const own = await shot(page, `${table}.auto`, { scheme: "light", ...DARK[0] });
+    const shared = await shot(page, `${table}.auto-shared`, { scheme: "light", ...DARK[0], around: ["", sharedCss()] });
+    await expectSame(shared, own, testInfo, table);
+  }
+});
+
+test("tables take the theme of the page's shared CSS, or keep their own", async ({ page }, testInfo) => {
+  // (`themed` and `navy` have a theme of their own; the others take the page's)
+  for (const table of [...TABLES, "padded", CELLS]) {
+    for (const scheme of ["light", "dark"] as const) {
+      const own = await shot(page, `${table}.auto-themed`, { scheme, ...FOLLOWS });
+      const shared = await shot(page, `${table}.auto-themed-shared`, { scheme, head: FOLLOWS.head + sharedCss("shared-themed") });
+      await expectSame(shared, own, testInfo, `${table} ${scheme}`);
+    }
+  }
+});
+
+test("tables with different themes share the CSS on one page", async ({ page }, testInfo) => {
+  const names = ["plain", "themed", "navy", "stylized"];
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setContent(pageHtml({ head: FOLLOWS.head + sharedCss() }, names.map((name) => fragment(`${name}.auto-shared`)).join("")));
+    const together = new Map<string, Buffer>();
+    for (const name of names) {
+      together.set(name, await page.locator(`#t-${name} .gt_table`).screenshot());
+    }
+    for (const name of names) {
+      const own = await shot(page, `${name}.auto`, { scheme, ...FOLLOWS });
+      await expectSame(together.get(name)!, own, testInfo, `${name} ${scheme}`);
+    }
+  }
+});
+
 const PAGE_VARIABLES = "<style>:root { --gt-data-row-padding: 2px; --gt-color-border: #ff0000 }</style>";
 
 test("page CSS sets variables", async ({ page }) => {
