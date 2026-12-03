@@ -362,17 +362,17 @@ _airquality_fname = DATA_MOD / "x-airquality.csv"
 
 countrypops = _read_csv(_countrypops_fname, dtype=_countrypops_dtype)  # type: ignore
 countrypops.__doc__ = """
-Yearly populations of countries from 1960 to 2022.
+Yearly populations of countries from 1960 to 2025.
 
 A dataset that presents yearly, total populations of countries. Total population is based on counts
 of all residents regardless of legal status or citizenship. Country identifiers include the
 English-language country names, and the 2- and 3-letter ISO 3166-1 country codes. Each row contains
-a population value for a given year (from 1960 to 2022). Any missing values for populations indicate
+a population value for a given year (from 1960 to 2025). Any missing values for populations indicate
 the non-existence of the entity during that year.
 
 Details
 -------
-This is a dataset with 13,545 rows and 5 columns.
+This is a dataset with 14,190 rows and 5 columns.
 
 - `country_name`: The name of the country.
 - `country_code_2`, `country_code_3`: The 2- and 3-letter ISO 3166-1 country codes.
