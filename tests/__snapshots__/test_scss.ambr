@@ -459,5 +459,13 @@
     vertical-align: 0;
   }
   
+  #abc .gt_table a {
+    color: inherit;
+    font-weight: inherit;
+    text-decoration: underline;
+    text-underline-position: under;
+    text-underline-offset: auto;
+  }
+  
   '''
 # ---

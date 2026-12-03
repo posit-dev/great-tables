@@ -327,3 +327,10 @@ def test_panel_pane_has_all_of_the_tables_css(gt: GT):
         assert "#abc .gt_row" in pane._html
         assert pane._html == GTIPane(table)._html
         assert pane._table._shared_css is False
+
+
+def test_shared_css_styles_links(gt: GT):
+    css = str(shared_css(all_important=True))
+    rule = re.search(rf"{re.escape(SHARED_SCOPE)} \.gt_table a \{{(.*?)\}}", css)[1]
+    assert "color: inherit;" in rule and "!important" not in rule
+    assert ".gt_table a" not in gt.opt_shared_css().as_raw_html()

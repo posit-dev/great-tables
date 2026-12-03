@@ -135,7 +135,8 @@
    #test .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
    #test .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
    #test .gt_asterisk { font-size: 100%; vertical-align: 0; }
-   
+   #test .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
@@ -298,7 +299,8 @@
    #test .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
    #test .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
    #test .gt_asterisk { font-size: 100%; vertical-align: 0; }
-   
+   #test .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
@@ -467,7 +469,8 @@
    #test .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%) !important; padding-top: var(--gt-source-notes-padding, 4px) !important; padding-bottom: var(--gt-source-notes-padding, 4px) !important; padding-left: var(--gt-source-notes-padding-horizontal, 5px) !important; padding-right: var(--gt-source-notes-padding-horizontal, 5px) !important; text-align: left !important; }
    #test .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
    #test .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
-   
+   #test .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
@@ -560,7 +563,8 @@
    #test .gt_sourcenote { font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; text-align: left; }
    #test .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
    #test .gt_asterisk { font-size: 100%; vertical-align: 0; }
-   
+   #test .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
@@ -723,7 +727,8 @@
    #test .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%) !important; padding-top: var(--gt-source-notes-padding, 4px) !important; padding-bottom: var(--gt-source-notes-padding, 4px) !important; padding-left: var(--gt-source-notes-padding-horizontal, 5px) !important; padding-right: var(--gt-source-notes-padding-horizontal, 5px) !important; text-align: left !important; }
    #test .gt_footnote_marks { font-size: 75% !important; vertical-align: 0.4em !important; position: initial !important; }
    #test .gt_asterisk { font-size: 100% !important; vertical-align: 0 !important; }
-   
+   #test .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>

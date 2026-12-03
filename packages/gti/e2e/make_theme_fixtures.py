@@ -8,7 +8,7 @@ gives it (`auto`), with its mode fixed (`light`, `dark`), and as literal CSS, wi
 (`shared-themed.css`), as the table is with that theme (`auto-themed`) and as it leaves the theme
 to the page too (`auto-themed-shared`). A table with CSS added by `opt_css()` (`custom`), and an
 interactive table with a table in a row's details (`gti`), are written as `auto` and `auto-shared`
-only. Run by e2e/global-setup.ts; needs great_tables importable (e.g. `pip install -e .` at the
+only, and a table with links (`links`) as `auto`, `auto-shared` and `light-literal`. Run by e2e/global-setup.ts; needs great_tables importable (e.g. `pip install -e .` at the
 repo root).
 """
 
@@ -16,7 +16,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from great_tables import GT, GTI, Theme, exibble, loc, shared_css, style
+import pandas as pd
+
+from great_tables import GT, GTI, Theme, exibble, loc, md, shared_css, style
 
 OUT = Path(__file__).parent / ".fixtures" / "theme"
 
@@ -95,6 +97,29 @@ def custom() -> GT:
     )
 
 
+def links() -> GT:
+    """A table with links from `fmt_url()` and `fmt_email()` (with a color of their own, or as a
+    button, in the second row), from `fmt_markdown()` (in bold in the second row), and in its title
+    and source note."""
+    data = pd.DataFrame(
+        {
+            "url": ["https://posit.co"] * 2,
+            "email": ["info@posit.co"] * 2,
+            "markdown": ["[Posit](https://posit.co)", "**[Posit](https://posit.co)**"],
+        }
+    )
+    return (
+        GT(data, id="t-links")
+        .tab_header(title=md("Links to [Posit](https://posit.co)"))
+        .fmt_url("url", rows=[0])
+        .fmt_url("url", rows=[1], color="#CC0000")
+        .fmt_email("email", rows=[0])
+        .fmt_email("email", rows=[1], as_button=True)
+        .fmt_markdown("markdown")
+        .tab_source_note(md("Source: [Posit](https://posit.co)"))
+    )
+
+
 def interactive(shared: bool) -> GTI:
     """An interactive table with a table in its first row's details, both made for the shared CSS
     (`shared`) or not."""
@@ -130,6 +155,13 @@ def main() -> None:
     (OUT / "custom.auto.html").write_text(custom().as_raw_html(), encoding="utf-8")
     (OUT / "custom.auto-shared.html").write_text(
         custom().opt_shared_css().as_raw_html(), encoding="utf-8"
+    )
+    (OUT / "links.auto.html").write_text(links().as_raw_html(), encoding="utf-8")
+    (OUT / "links.auto-shared.html").write_text(
+        links().opt_shared_css().as_raw_html(), encoding="utf-8"
+    )
+    (OUT / "links.light-literal.html").write_text(
+        links()._build_data("html")._render_as_html(variables=False), encoding="utf-8"
     )
     (OUT / "gti.auto.html").write_text(interactive(False).as_raw_html(), encoding="utf-8")
     (OUT / "gti.auto-shared.html").write_text(interactive(True).as_raw_html(), encoding="utf-8")

@@ -5615,7 +5615,7 @@ def test_fmt_url_basic():
 
     assert 'href="https://example.com"' in x[0]
     assert 'href="https://google.com"' in x[1]
-    assert "#008B8B" in x[0]
+    assert "color:inherit" in x[0]
     assert "underline" in x[0]
     assert "example.com" in x[0]
 
@@ -5733,6 +5733,33 @@ def test_fmt_url_button_auto_text_color():
     assert "color:#FFFFFF" in x[0]
 
 
+@pytest.mark.parametrize(
+    "method, value", [("fmt_url", "https://example.com"), ("fmt_email", "user@example.com")]
+)
+def test_links_take_the_text_color(
+    frame_constructor: DataFrameConstructor, method: str, value: str
+):
+    # (So that a page's link color doesn't reach into the table)
+    gt = GT(frame_constructor({"x": [value]}))
+    fmt = getattr(gt, method)
+
+    assert 'style="color:inherit;text-decoration:underline;' in body_cells(fmt(columns="x"))[0]
+    assert 'style="color:#FF0000;' in body_cells(fmt(columns="x", color="red"))[0]
+    assert 'style="color:#FFFFFF;' in body_cells(fmt(columns="x", as_button=True))[0]
+
+
+def test_val_fmt_url_takes_the_text_color():
+    assert 'style="color:inherit;' in vals.fmt_url("https://example.com")[0]
+    assert 'style="color:inherit;' in vals.fmt_email("user@example.com")[0]
+
+
+def test_markdown_links_take_the_tables_link_style(frame_constructor: DataFrameConstructor):
+    gt = GT(frame_constructor({"x": ["[a](https://example.com)"]}), id="abc").fmt_markdown("x")
+
+    assert '<a href="https://example.com">a</a>' in body_cells(gt)[0]
+    assert "#abc .gt_table a {" in gt.as_raw_html()
+
+
 def test_fmt_url_latex():
     df = pd.DataFrame(
         {"x": ["https://example.com/a_b%20c?q=1&r=2#top", "[My Site](https://example.com)"]}
@@ -5758,7 +5785,7 @@ def test_fmt_email_basic():
     x = _get_column_of_values(gt, column_name="x", context="html")
 
     assert 'href="mailto:user@example.com"' in x[0]
-    assert "#008B8B" in x[0]
+    assert "color:inherit" in x[0]
     assert "underline" in x[0]
     assert ">user@example.com</a>" in x[0]
 

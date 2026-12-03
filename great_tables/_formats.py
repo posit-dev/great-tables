@@ -3674,7 +3674,8 @@ def fmt_index_context(
 # fmt_url / fmt_email helpers
 # ==============================================================================
 
-_URL_DEFAULT_COLOR = "#008B8B"
+# (A link takes the color of the text around it)
+_URL_DEFAULT_COLOR = "inherit"
 _URL_DEFAULT_BUTTON_FILL = "#4682B4"
 
 
@@ -3791,8 +3792,9 @@ def fmt_url(
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+        The color of the link text. The default `"auto"` gives regular links the color of the text
+        around them (so that a page's link color doesn't reach into the table) and buttons
+        `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
     show_underline
         Should the link be underlined? The default `"auto"` uses `True` for regular links and
         `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -3984,8 +3986,9 @@ def fmt_email(
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+        The color of the link text. The default `"auto"` gives regular links the color of the text
+        around them (so that a page's link color doesn't reach into the table) and buttons
+        `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
     show_underline
         Should the link be underlined? The default `"auto"` uses `True` for regular links and
         `False` for buttons. Set explicitly to `True` or `False` to override.
