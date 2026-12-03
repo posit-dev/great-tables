@@ -59,7 +59,7 @@ The two tables together have a small part of the CSS that either would have alon
 len("".join(tables)), len(GT(exibble.head(2)).as_raw_html())
 ```
 
-    (5703, 23977)
+    (5703, 24132)
 
 With a theme for the page, the shared CSS has the theme and the tables have none of it:
 

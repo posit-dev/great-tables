@@ -1651,7 +1651,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1528-L1617" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1529-L1619" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_email</span>(</span>
@@ -1687,7 +1687,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">color</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"auto"</span></span></code></dt>
 <dd>
-<p>The color of the link text. The default <code>"auto"</code> uses <code>"#008B8B"</code> (dark cyan) for regular links and <code>"#FFFFFF"</code> (white) for buttons. Any CSS color name or hex value can be used.</p>
+<p>The color of the link text. The default <code>"auto"</code> gives regular links the color of the text around them (so that a page’s link color doesn’t reach them) and buttons <code>"#FFFFFF"</code> (white). Any CSS color name or hex value can be used.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">show_underline</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"auto"</span></span></code></dt>
 <dd>
@@ -1726,24 +1726,24 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Each email address becomes a <code>mailto:</code> link, with the address as its text.</p>
-<div id="b6ecf716" class="cell" data-execution_count="1">
+<div id="12ffe17a" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_email([<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>])</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;info@example.com&lt;/a&gt;&lt;/span&gt;',
- '&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;support@example.com&lt;/a&gt;&lt;/span&gt;']</code></pre>
+<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;info@example.com&lt;/a&gt;&lt;/span&gt;',
+ '&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;support@example.com&lt;/a&gt;&lt;/span&gt;']</code></pre>
 </div>
 </div>
 <p>A function given to <code>display_name=</code> makes each link’s text from its address (here, the part before the <code>@</code>).</p>
-<div id="73fc1288" class="cell" data-execution_count="2">
+<div id="d5c11e97" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_email(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>],</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    display_name<span class="op">=</span><span class="kw">lambda</span> address: address.split(<span class="st">"@"</span>)[<span class="dv">0</span>].title(),</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
-<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Info&lt;/a&gt;&lt;/span&gt;',
- '&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Support&lt;/a&gt;&lt;/span&gt;']</code></pre>
+<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Info&lt;/a&gt;&lt;/span&gt;',
+ '&lt;span style="white-space:pre;"&gt;&lt;a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Support&lt;/a&gt;&lt;/span&gt;']</code></pre>
 </div>
 </div>
 

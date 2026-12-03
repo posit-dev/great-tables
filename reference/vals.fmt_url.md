@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1525)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1526)
 
 ``` python
 vals.fmt_url(
@@ -34,7 +34,7 @@ An optional label to use for the link. If a string is provided, it will be used 
 Should the link be styled as a button? By default this is `False`.
 
 `color: str = "auto"`  
-The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+The color of the link text. The default `"auto"` gives regular links the color of the text around them (so that a page's link color doesn't reach them) and buttons `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
 
 `show_underline: str | bool = "auto"`  
 Should the link be underlined? The default `"auto"` uses `True` for regular links and `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -69,8 +69,8 @@ vals.fmt_url(
 )
 ```
 
-    ['<span style="white-space:pre;"><a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>',
-     '<span style="white-space:pre;"><a href="https://posit.co" target="_blank" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>']
+    ['<span style="white-space:pre;"><a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>',
+     '<span style="white-space:pre;"><a href="https://posit.co" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>']
 
 A function given to `label=` makes each link's label from its URL, and `as_button=True` styles the link as a button.
 

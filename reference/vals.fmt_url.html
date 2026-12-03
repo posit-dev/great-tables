@@ -1651,7 +1651,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1525" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1526" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_url</span>(</span>
@@ -1687,7 +1687,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </dd>
 <dt><code><span class="doc-parameter-name">color</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"auto"</span></span></code></dt>
 <dd>
-<p>The color of the link text. The default <code>"auto"</code> uses <code>"#008B8B"</code> (dark cyan) for regular links and <code>"#FFFFFF"</code> (white) for buttons. Any CSS color name or hex value can be used.</p>
+<p>The color of the link text. The default <code>"auto"</code> gives regular links the color of the text around them (so that a page’s link color doesn’t reach them) and buttons <code>"#FFFFFF"</code> (white). Any CSS color name or hex value can be used.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">show_underline</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">"auto"</span></span></code></dt>
 <dd>
@@ -1726,7 +1726,7 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>By default, each URL is its own label. A string given to <code>label=</code> is the label of every link.</p>
-<div id="3a95821f" class="cell" data-execution_count="1">
+<div id="c320d309" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_url(</span>
@@ -1734,12 +1734,12 @@ A list of formatted values is returned.
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="st">"Visit"</span>,</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;',
- '&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit.co" target="_blank" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;']</code></pre>
+<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;',
+ '&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit.co" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;']</code></pre>
 </div>
 </div>
 <p>A function given to <code>label=</code> makes each link’s label from its URL, and <code>as_button=True</code> styles the link as a button.</p>
-<div id="9a0bf854" class="cell" data-execution_count="2">
+<div id="d66f28eb" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_url(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"https://posit.co"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="kw">lambda</span> url: url.removeprefix(<span class="st">"https://"</span>),</span>

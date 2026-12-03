@@ -4465,8 +4465,9 @@ needs to be loaded) and the styling options only apply to HTML output.
 
 <code>[color]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
-:   The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-    links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+:   The color of the link text. The default `"auto"` gives regular links the color of the text
+    around them (so that a page's link color doesn't reach into the table) and buttons
+    `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
 
 <code>[show_underline]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
@@ -4614,8 +4615,9 @@ needs to be loaded) and the styling options only apply to HTML output.
 
 <code>[color]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
-:   The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-    links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+:   The color of the link text. The default `"auto"` gives regular links the color of the text
+    around them (so that a page's link color doesn't reach into the table) and buttons
+    `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
 
 <code>[show_underline]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
@@ -18907,8 +18909,9 @@ standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`).
 
 <code>[color]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
-:   The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-    links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+:   The color of the link text. The default `"auto"` gives regular links the color of the text
+    around them (so that a page's link color doesn't reach them) and buttons `"#FFFFFF"`
+    (white). Any CSS color name or hex value can be used.
 
 <code>[show_underline]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
@@ -18997,8 +19000,9 @@ This is the standalone version of [`GT.fmt_email()`](`great_tables.GT.fmt_email`
 
 <code>[color]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 
-:   The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-    links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+:   The color of the link text. The default `"auto"` gives regular links the color of the text
+    around them (so that a page's link color doesn't reach them) and buttons `"#FFFFFF"`
+    (white). Any CSS color name or hex value can be used.
 
 <code>[show_underline]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}</code>
 

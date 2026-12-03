@@ -4,7 +4,7 @@ Format values as email links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1528-L1617)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1529-L1619)
 
 ``` python
 vals.fmt_email(
@@ -34,7 +34,7 @@ An optional display name to use instead of the raw email address. If a string is
 Should the link be styled as a button? By default this is `False`.
 
 `color: str = "auto"`  
-The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+The color of the link text. The default `"auto"` gives regular links the color of the text around them (so that a page's link color doesn't reach them) and buttons `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
 
 `show_underline: str | bool = "auto"`  
 Should the link be underlined? The default `"auto"` uses `True` for regular links and `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -66,8 +66,8 @@ from great_tables import vals
 vals.fmt_email(["info@example.com", "support@example.com"])
 ```
 
-    ['<span style="white-space:pre;"><a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">info@example.com</a></span>',
-     '<span style="white-space:pre;"><a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">support@example.com</a></span>']
+    ['<span style="white-space:pre;"><a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">info@example.com</a></span>',
+     '<span style="white-space:pre;"><a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">support@example.com</a></span>']
 
 A function given to `display_name=` makes each link's text from its address (here, the part before the `@`).
 
@@ -78,5 +78,5 @@ vals.fmt_email(
 )
 ```
 
-    ['<span style="white-space:pre;"><a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Info</a></span>',
-     '<span style="white-space:pre;"><a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:#008B8B;text-decoration:underline;text-underline-position:under;display:inline-block">Support</a></span>']
+    ['<span style="white-space:pre;"><a href="mailto:info@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Info</a></span>',
+     '<span style="white-space:pre;"><a href="mailto:support@example.com" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Support</a></span>']

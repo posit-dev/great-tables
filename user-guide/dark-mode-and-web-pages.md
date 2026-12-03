@@ -194,7 +194,7 @@ shared = gt_small.opt_shared_css().as_raw_html()
 len(own), len(shared), len(shared_css())
 ```
 
-    (24710, 3306, 22604)
+    (24865, 3306, 22775)
 
 A table with no theme and no options set has no CSS of its own. A table with a theme, with options set by [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), or with CSS added by [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css), keeps only the CSS for those, and it takes precedence over the shared CSS wherever that CSS is on the page.
 

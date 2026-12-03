@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3753-L3944)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3754-L3946)
 
 ``` python
 GT.fmt_url(
@@ -40,7 +40,7 @@ An optional label to use for the link. If a string is provided, it will be used 
 Should the link be styled as a button? By default this is `False`.
 
 `color: str = "auto"`  
-The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+The color of the link text. The default `"auto"` gives regular links the color of the text around them (so that a page's link color doesn't reach into the table) and buttons `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
 
 `show_underline: str | bool = "auto"`  
 Should the link be underlined? The default `"auto"` uses `True` for regular links and `False` for buttons. Set explicitly to `True` or `False` to override.
