@@ -6,15 +6,17 @@ gives it (`auto`), with its mode fixed (`light`, `dark`), and as literal CSS, wi
 `light` and `dark` variants are also written as tables that leave the shared CSS to the page
 (`auto-shared`, ...), and that CSS as `shared.css`; and, for a page whose shared CSS has a theme
 (`shared-themed.css`), as the table is with that theme (`auto-themed`) and as it leaves the theme
-to the page too (`auto-themed-shared`). Run by
-e2e/global-setup.ts; needs great_tables importable (e.g. `pip install -e .` at the repo root).
+to the page too (`auto-themed-shared`). A table with CSS added by `opt_css()` (`custom`), and an
+interactive table with a table in a row's details (`gti`), are written as `auto` and `auto-shared`
+only. Run by e2e/global-setup.ts; needs great_tables importable (e.g. `pip install -e .` at the
+repo root).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from great_tables import GT, Theme, exibble, loc, shared_css, style
+from great_tables import GT, GTI, Theme, exibble, loc, shared_css, style
 
 OUT = Path(__file__).parent / ".fixtures" / "theme"
 
@@ -86,12 +88,35 @@ def tables() -> dict[str, GT]:
     }
 
 
+def custom() -> GT:
+    """A table with CSS added by `opt_css()`, whose rules are as specific as the shared ones."""
+    return base("custom").opt_css(
+        "#t-custom .gt_title { color: #CC0000; } #t-custom .gt_row { padding: 2px 12px; }"
+    )
+
+
+def interactive(shared: bool) -> GTI:
+    """An interactive table with a table in its first row's details, both made for the shared CSS
+    (`shared`) or not."""
+    inner = GT(exibble[["num", "char"]].head(2), id="t-inner").tab_header(title="Details")
+    inner = inner.opt_row_striping().opt_shared_css(shared)
+    gti = (
+        GTI(exibble[["num", "char", "fctr", "row"]], rowname_col="row", id="t-gti")
+        .tab_header(title="Interactive")
+        .i_pagination(page_size=4, page_sizes=None)
+        .i_row_details(lambda row: inner if row["row"] == "row_1" else None)
+    )
+    return gti.opt_shared_css(shared)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     for name, gt in tables().items():
         variants = {"auto": gt.as_raw_html(), "auto-shared": gt.opt_shared_css().as_raw_html()}
         on_page = gt.opt_shared_css(theme=PAGE_THEME)
-        variants["auto-themed"] = on_page.opt_shared_css(False).as_raw_html()
+        # (The table with the page's theme, unless it has its own)
+        alone = gt if gt._theme is not None else gt.opt_theme(PAGE_THEME)
+        variants["auto-themed"] = alone.as_raw_html()
         variants["auto-themed-shared"] = on_page.as_raw_html()
         for mode in ("light", "dark"):
             themed = gt.opt_theme(mode=mode)
@@ -102,8 +127,14 @@ def main() -> None:
             )
         for variant, html in variants.items():
             (OUT / f"{name}.{variant}.html").write_text(html, encoding="utf-8")
-    (OUT / "shared.css").write_text(str(shared_css()), encoding="utf-8")
-    (OUT / "shared-themed.css").write_text(str(shared_css(PAGE_THEME)), encoding="utf-8")
+    (OUT / "custom.auto.html").write_text(custom().as_raw_html(), encoding="utf-8")
+    (OUT / "custom.auto-shared.html").write_text(
+        custom().opt_shared_css().as_raw_html(), encoding="utf-8"
+    )
+    (OUT / "gti.auto.html").write_text(interactive(False).as_raw_html(), encoding="utf-8")
+    (OUT / "gti.auto-shared.html").write_text(interactive(True).as_raw_html(), encoding="utf-8")
+    (OUT / "shared.css").write_text(shared_css(), encoding="utf-8")
+    (OUT / "shared-themed.css").write_text(shared_css(PAGE_THEME), encoding="utf-8")
 
 
 if __name__ == "__main__":
