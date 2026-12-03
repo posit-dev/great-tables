@@ -12346,6 +12346,92 @@ The result is the same as the theme made directly with
 font_size="14px")`. A second brand file can supply colors for dark mode with
 `Theme.from_brand("_brand.yml", dark="_brand-dark.yml")`.
 
+shared_css(theme: Theme | None = None, all_important: bool | None = None) -> SharedCSS
+
+The CSS shared by the tables of a page, for the page to have once.
+
+::: {.doc-text}
+
+Each table normally comes with all of its CSS, most of which is the same for every table. On a
+page with many tables, give the page this CSS once and make each table with
+[`opt_shared_css()`](`great_tables.GT.opt_shared_css`): such a table then has only the CSS that
+is its own (none, for a table with no theme and no options set).
+
+The shared CSS has the rules for every table and the built-in light and dark colors, or those
+of a `theme=` for the page's tables. What a table sets itself (a theme with `opt_theme()`,
+options with `tab_options()`) stays with that table and takes precedence, wherever the shared
+CSS is on the page.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[theme]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Theme | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   A [`Theme`](`great_tables.Theme`) for the page's tables, which the shared CSS then has once.
+    Give each table the same theme, as `opt_shared_css(theme=)`: it then has that theme, and
+    none of the theme's CSS.
+
+<code>[all_important]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   Whether each declaration in the rules is marked `!important`. By default (`None`) they are
+    only when the CSS is displayed in an environment that needs them to be (VS Code, where the
+    notebook's own CSS would otherwise restyle the tables), and not in the CSS as a string.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [SharedCSS]{.doc-parameter-annotation}</code>
+
+:   The CSS. As a string (`str()`) it is the CSS itself, for a `.css` file or a `<style>`
+    element. Displayed in a notebook it is a `<style>` element, as it is in a template that
+    takes what has an `__html__()` as HTML (Jinja, FastHTML).
+:::
+
+## Examples {.doc-examples}
+
+In a notebook, display the shared CSS once (its cell must keep its output) and make each table
+with `opt_shared_css()`:
+
+```python
+from great_tables import GT, exibble, shared_css
+
+shared_css()
+```
+
+```python
+GT(exibble).opt_shared_css()
+```
+
+On a page you write yourself, put the CSS in the `<head>` and the tables in the `<body>`:
+
+```{python}
+from great_tables import GT, exibble, shared_css
+
+tables = [GT(exibble.head(n)).opt_shared_css().as_raw_html() for n in (2, 3)]
+page = f"<html><head><style>{shared_css()}</style></head><body>{''.join(tables)}</body></html>"
+```
+
+The two tables together have a small part of the CSS that either would have alone:
+
+```{python}
+len("".join(tables)), len(GT(exibble.head(2)).as_raw_html())
+```
+
+With a theme for the page, the shared CSS has the theme and the tables have none of it:
+
+```{python}
+from great_tables import Theme
+
+theme = Theme(border="#CC3333", data_row_padding="2px", dark=Theme(background="#101418"))
+
+css = str(shared_css(theme))
+html = GT(exibble.head(2)).opt_shared_css(theme=theme).as_raw_html()
+
+"--gt-color-border: #CC3333" in css, "<style>" in html
+```
+
 define_units(units_notation: str) -> UnitDefinitionList
 
 With `define_units()` you can work with a specially-crafted units notation string and emit the units as HTML (with the `.to_html()` method). This function is useful as a standalone utility and it powers the `fmt_units()` method in **Great Tables**.
@@ -13035,6 +13121,63 @@ gt_tbl.opt_theme(
     mode="dark",
 )
 ```
+
+opt_shared_css(self: GTSelf, shared_css: bool = True, theme: Theme | None = None) -> GTSelf
+
+Leave the CSS that every table has to the page.
+
+::: {.doc-text}
+
+A table normally comes with all of its CSS. With `opt_shared_css()`, the table has only the CSS
+that is its own (its theme, the options set for it, the CSS added with `opt_css()`), and the
+page must have the rest once, as [`shared_css()`](`great_tables.shared_css`) gives it. This is
+for a page with many tables, where the CSS would otherwise be repeated for each of them.
+
+Without the shared CSS on the page, the table is shown unstyled. Where the table's HTML has to
+work alone, the option is ignored and the table has all of its CSS: a page that the table makes
+(`as_raw_html(make_page=True)`, `show()` in a browser), inlined CSS
+(`as_raw_html(inline_css=True)`), and images (`gtsave()`).
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+<code>[shared_css]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}</code>
+
+:   Whether the table leaves the shared CSS to the page. `False` gives the table all of its CSS
+    again.
+
+<code>[theme]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Theme | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+
+:   The [`Theme`](`great_tables.Theme`) that the page's shared CSS was made with
+    (`shared_css(theme)`), if it was made with one. The table has that theme, unless it has
+    one of its own from `opt_theme()`, and leaves the theme's CSS to the page too. Without
+    `theme=`, the table is made for shared CSS with the built-in colors.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+<code> [GT]{.doc-parameter-annotation}</code>
+
+:   The GT object is returned. This is the same object that the method is called on so that we
+    can facilitate method chaining.
+:::
+
+## Examples {.doc-examples}
+
+A table with no theme and no options set has no CSS of its own, so its HTML has no `<style>`
+element:
+
+```{python}
+from great_tables import GT, exibble
+
+html = GT(exibble.head(2)).opt_shared_css().as_raw_html()
+"<style>" in html
+```
+
+See [`shared_css()`](`great_tables.shared_css`) for the CSS that the page needs, and for a
+page whose shared CSS has a theme.
 
 opt_footnote_marks(self: GTSelf, marks: str | list[str] = 'numbers') -> GTSelf
 
@@ -26062,9 +26205,9 @@ mode.
 
 A table follows the light or dark look of the page it is shown in, with no code from you. This page
 covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
-mode, the CSS variables that let a web page restyle the tables on it, and the outputs and pages where
-a table can't follow the page. To write a theme of your own, with colors for dark mode, see
-[Themes](./17-themes.qmd).
+mode, the CSS variables that let a web page restyle the tables on it, how a page with many tables
+can have their CSS once, and the outputs and pages where a table can't follow the page. To write a
+theme of your own, with colors for dark mode, see [Themes](./17-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
@@ -26249,6 +26392,62 @@ cell as raw HTML) reads the variables that Python set on the outer table. The ro
 interactive tables are the exception: the outer table's variables are reset around them. That reset
 also blocks page CSS, so a variable that the outer table sets does not reach a table in its row
 details from the page either.
+
+## Many Tables on One Page
+
+Each table comes with all of its CSS, about 20 KB of it, and most of that is the same for every
+table. On a page with many tables, the page can have that CSS once: `~~shared_css()` gives it, and a
+table made with `~~GT.opt_shared_css()` leaves it out.
+
+```{python}
+from great_tables import shared_css
+
+own = gt_small.as_raw_html()
+shared = gt_small.opt_shared_css().as_raw_html()
+
+len(own), len(shared), len(str(shared_css()))
+```
+
+A table with no theme and no options set has no CSS of its own. A table with a theme, or with
+options set by `~~GT.tab_options()`, keeps only the declarations for those, and they take precedence
+over the shared CSS wherever that CSS is on the page.
+
+The shared CSS is a `<style>` element when it is displayed in a notebook, and the CSS itself as a
+string, for a page's `<head>` or a `.css` file.
+
+```python
+page = f"""
+<html>
+<head><style>{shared_css()}</style></head>
+<body>{shared}</body>
+</html>
+"""
+```
+
+The shared CSS can also have a theme for the page's tables. Give the theme to `shared_css()`, and
+give the same theme to each table as `opt_shared_css(theme=)`. The table then has that theme and
+none of its CSS.
+
+```{python}
+from great_tables import Theme
+
+theme = Theme(border="#CC3333", data_row_padding="2px", dark=Theme(background="#101418"))
+
+page_css = str(shared_css(theme))
+themed = gt_small.opt_shared_css(theme=theme).as_raw_html()
+
+"--gt-color-border: #CC3333" in page_css, "<style>" in themed
+```
+
+A table that has a theme of its own, from `~~GT.opt_theme()`, keeps it on such a page, and has the
+CSS for what differs from the page's theme. Tables made without `theme=` are for shared CSS with the
+built-in colors, so give them the page's theme when its shared CSS has one.
+
+In a notebook, display `shared_css()` in a cell of its own. The tables are unstyled if that cell's
+output is cleared. A table also has all of its CSS, whatever the option, where its HTML has to work
+alone: a page that the table makes (`as_raw_html(make_page=True)`, `~~GT.show()` in a browser),
+inlined CSS (`as_raw_html(inline_css=True)`), and images. The shared CSS does not reach into a
+shadow root or an iframe, so tables shown in one need it there too.
 
 ## Limits
 

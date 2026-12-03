@@ -1,6 +1,6 @@
 # Dark Mode and Web Pages
 
-A table follows the light or dark look of the page it is shown in, with no code from you. This page covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark mode, the CSS variables that let a web page restyle the tables on it, and the outputs and pages where a table can't follow the page. To write a theme of your own, with colors for dark mode, see [Themes](themes.md).
+A table follows the light or dark look of the page it is shown in, with no code from you. This page covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark mode, the CSS variables that let a web page restyle the tables on it, how a page with many tables can have their CSS once, and the outputs and pages where a table can't follow the page. To write a theme of your own, with colors for dark mode, see [Themes](themes.md).
 
 The examples use a small piece of [exibble](../reference/data.exibble.md#great_tables.data.exibble).
 
@@ -180,6 +180,53 @@ There is no text color variable for a single part of the table. A part whose bac
 ### Tables Inside Tables
 
 Custom properties are inherited. A table placed inside another table (for example, one pasted into a cell as raw HTML) reads the variables that Python set on the outer table. The row details of interactive tables are the exception: the outer table's variables are reset around them. That reset also blocks page CSS, so a variable that the outer table sets does not reach a table in its row details from the page either.
+
+## Many Tables on One Page
+
+Each table comes with all of its CSS, about 20 KB of it, and most of that is the same for every table. On a page with many tables, the page can have that CSS once: [shared_css()](../reference/shared_css.md#great_tables.shared_css) gives it, and a table made with [opt_shared_css()](../reference/GT.opt_shared_css.md#great_tables.GT.opt_shared_css) leaves it out.
+
+``` python
+from great_tables import shared_css
+
+own = gt_small.as_raw_html()
+shared = gt_small.opt_shared_css().as_raw_html()
+
+len(own), len(shared), len(str(shared_css()))
+```
+
+    (24710, 3306, 22604)
+
+A table with no theme and no options set has no CSS of its own. A table with a theme, or with options set by [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), keeps only the declarations for those, and they take precedence over the shared CSS wherever that CSS is on the page.
+
+The shared CSS is a `<style>` element when it is displayed in a notebook, and the CSS itself as a string, for a page's `<head>` or a `.css` file.
+
+``` python
+page = f"""
+<html>
+<head><style>{shared_css()}</style></head>
+<body>{shared}</body>
+</html>
+"""
+```
+
+The shared CSS can also have a theme for the page's tables. Give the theme to [shared_css()](../reference/shared_css.md#great_tables.shared_css), and give the same theme to each table as `opt_shared_css(theme=)`. The table then has that theme and none of its CSS.
+
+``` python
+from great_tables import Theme
+
+theme = Theme(border="#CC3333", data_row_padding="2px", dark=Theme(background="#101418"))
+
+page_css = str(shared_css(theme))
+themed = gt_small.opt_shared_css(theme=theme).as_raw_html()
+
+"--gt-color-border: #CC3333" in page_css, "<style>" in themed
+```
+
+    (True, False)
+
+A table that has a theme of its own, from [opt_theme()](../reference/GT.opt_theme.md#great_tables.GT.opt_theme), keeps it on such a page, and has the CSS for what differs from the page's theme. Tables made without `theme=` are for shared CSS with the built-in colors, so give them the page's theme when its shared CSS has one.
+
+In a notebook, display [shared_css()](../reference/shared_css.md#great_tables.shared_css) in a cell of its own. The tables are unstyled if that cell's output is cleared. A table also has all of its CSS, whatever the option, where its HTML has to work alone: a page that the table makes (`as_raw_html(make_page=True)`, [show()](../reference/GT.show.md#great_tables.GT.show) in a browser), inlined CSS (`as_raw_html(inline_css=True)`), and images. The shared CSS does not reach into a shadow root or an iframe, so tables shown in one need it there too.
 
 ## Limits
 
