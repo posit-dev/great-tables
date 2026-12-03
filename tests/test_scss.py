@@ -112,3 +112,37 @@ def test_element_rules_scoped_to_table(compress: bool, id: "str | None", scope: 
 
     assert {f"{scope} {e}" for e in elements} <= set(selectors)
     assert not [s for s in selectors if s.split(" ")[0] in elements]
+
+
+@pytest.mark.parametrize("variables", [True, False])
+@pytest.mark.parametrize("compress", [True, False])
+@pytest.mark.parametrize("id, scope", [("abc", "#abc .gt_table"), (None, ".gt_table")])
+def test_links_take_the_text_color(variables: bool, compress: bool, id: "str | None", scope: str):
+    # (A page's link color, underline offset and font weight don't reach into the table)
+    gt = GT(pd.DataFrame({"x": [1, 2]}))
+    css = compile_scss(gt, id=id, compress=compress, variables=variables)
+    rule = _css_rule(css, f"{scope} a")
+
+    assert "color: inherit;" in rule
+    assert "font-weight: inherit;" in rule
+    assert "text-decoration: underline;" in rule
+    assert "text-underline-offset: auto;" in rule
+
+
+def test_link_rule_is_never_important():
+    # (So that what `fmt_url()` writes on a link, like a color of its own, wins over it)
+    gt = GT(pd.DataFrame({"x": [1, 2]}))
+    css = compile_scss(gt, id="abc", all_important=True)
+
+    assert "padding-top: var(--gt-data-row-padding, 8px) !important;" in css
+    assert "!important" not in _css_rule(css, "#abc .gt_table a")
+
+
+def test_inlined_link_rule_keeps_what_fmt_url_writes():
+    pytest.importorskip("css_inline")
+    df = pd.DataFrame({"u": ["https://a.com"], "m": ["[x](https://x.com)"]})
+    gt = GT(df, id="abc").fmt_url("u", color="red", show_underline=False).fmt_markdown("m")
+    url, md = re.findall(r'<a [^>]*style="([^"]*)"', gt.as_raw_html(inline_css=True))
+
+    assert "color: #FF0000;" in url and "text-decoration: none;" in url
+    assert "color: inherit;" in md and "text-decoration: underline;" in md
