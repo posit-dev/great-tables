@@ -7,23 +7,35 @@ from ._scss import shared_stylesheet
 from ._theme import Theme
 
 if TYPE_CHECKING:
+    from typing_extensions import Self
+
     from ._types import GTSelf
 
 
-class SharedCSS:
+class SharedCSS(str):
     """
     The CSS that tables made with `opt_shared_css()` share, as `shared_css()` gives it.
 
-    As a string it is the CSS itself. Displayed in a notebook, or put in a template that takes what
+    It is a string, the CSS itself. Displayed in a notebook, or put in a template that takes what
     has an `__html__()` as HTML, it is a `<style>` element with that CSS.
     """
 
-    def __init__(self, theme: Theme | None = None, all_important: bool | None = None) -> None:
-        self.theme = theme
-        self.all_important = all_important
+    theme: Theme | None
+    all_important: bool | None
 
-    def __str__(self) -> str:
-        return shared_stylesheet(self.theme, all_important=bool(self.all_important))
+    def __new__(cls, theme: Theme | None = None, all_important: bool | None = None) -> Self:
+        css = super().__new__(cls, shared_stylesheet(theme, all_important=bool(all_important)))
+        css.theme = theme
+        css.all_important = all_important
+        return css
+
+    def __getnewargs__(self) -> tuple[Theme | None, bool | None]:  # type: ignore[override]
+        # (So that a copy, or a pickle, is made from the same arguments, not from the CSS)
+        return (self.theme, self.all_important)
+
+    def __repr__(self) -> str:
+        # (Not the whole stylesheet, which is over 20 KB)
+        return f"SharedCSS(theme={self.theme!r}, all_important={self.all_important!r})"
 
     def _repr_html_(self) -> str:
         # (As with a table's own CSS: marked important where the environment needs it to be)
@@ -31,7 +43,11 @@ class SharedCSS:
         if all_important is None:
             all_important = infer_render_env_defaults()["all_important"]
 
-        return f"<style>\n{shared_stylesheet(self.theme, all_important=all_important)}\n</style>"
+        css = str(self)
+        if all_important != bool(self.all_important):
+            css = shared_stylesheet(self.theme, all_important=all_important)
+
+        return f"<style>\n{css}\n</style>"
 
     def __html__(self) -> str:
         return self._repr_html_()
@@ -53,8 +69,10 @@ def shared_css(theme: Theme | None = None, all_important: bool | None = None) ->
 
     The shared CSS has the rules for every table and the built-in light and dark colors, or those
     of a `theme=` for the page's tables. What a table sets itself (a theme with `opt_theme()`,
-    options with `tab_options()`) stays with that table and takes precedence, wherever the shared
-    CSS is on the page.
+    options with `tab_options()`, CSS added with `opt_css()`) stays with that table and takes
+    precedence, wherever the shared CSS is on the page. Put the shared CSS after the page's other
+    stylesheets: the page's rules that are as specific as the shared ones (like `#content .gt_row`)
+    then don't restyle the tables, as they don't restyle a table that has all of its CSS.
 
     Parameters
     ----------
@@ -70,9 +88,9 @@ def shared_css(theme: Theme | None = None, all_important: bool | None = None) ->
     Returns
     -------
     SharedCSS
-        The CSS. As a string (`str()`) it is the CSS itself, for a `.css` file or a `<style>`
-        element. Displayed in a notebook it is a `<style>` element, as it is in a template that
-        takes what has an `__html__()` as HTML (Jinja, FastHTML).
+        The CSS, as a string (a `str` subclass), for a `.css` file or a `<style>` element. Displayed
+        in a notebook it is a `<style>` element, as it is in a template that takes what has an
+        `__html__()` as HTML (Jinja, FastHTML).
 
     Examples
     --------
@@ -89,7 +107,8 @@ def shared_css(theme: Theme | None = None, all_important: bool | None = None) ->
     GT(exibble).opt_shared_css()
     ```
 
-    On a page you write yourself, put the CSS in the `<head>` and the tables in the `<body>`:
+    On a page you write yourself, put the CSS at the end of the `<head>` and the tables in the
+    `<body>`:
 
     ```{python}
     from great_tables import GT, exibble, shared_css
@@ -111,7 +130,7 @@ def shared_css(theme: Theme | None = None, all_important: bool | None = None) ->
 
     theme = Theme(border="#CC3333", data_row_padding="2px", dark=Theme(background="#101418"))
 
-    css = str(shared_css(theme))
+    css = shared_css(theme)
     html = GT(exibble.head(2)).opt_shared_css(theme=theme).as_raw_html()
 
     "--gt-color-border: #CC3333" in css, "<style>" in html
@@ -133,19 +152,21 @@ def opt_shared_css(self: GTSelf, shared_css: bool = True, theme: Theme | None = 
 
     Without the shared CSS on the page, the table is shown unstyled. Where the table's HTML has to
     work alone, the option is ignored and the table has all of its CSS: a page that the table makes
-    (`as_raw_html(make_page=True)`, `show()` in a browser), inlined CSS
-    (`as_raw_html(inline_css=True)`), and images (`gtsave()`).
+    (`as_raw_html(make_page=True)`), `show()` (which shows the table apart from the notebook, or in
+    a browser), inlined CSS (`as_raw_html(inline_css=True)`), images (`gtsave()`), and a table in a
+    shadow root that Great Tables makes (a `GTI` row's details, Panel's `GTIPane`).
 
     Parameters
     ----------
     shared_css
         Whether the table leaves the shared CSS to the page. `False` gives the table all of its CSS
-        again.
+        again, without the page's theme.
     theme
         The [`Theme`](`great_tables.Theme`) that the page's shared CSS was made with
         (`shared_css(theme)`), if it was made with one. The table has that theme, unless it has
         one of its own from `opt_theme()`, and leaves the theme's CSS to the page too. Without
-        `theme=`, the table is made for shared CSS with the built-in colors.
+        `theme=`, the table is made for shared CSS with the built-in colors. A later call replaces
+        the page's theme.
 
     Returns
     -------
@@ -168,10 +189,18 @@ def opt_shared_css(self: GTSelf, shared_css: bool = True, theme: Theme | None = 
     See [`shared_css()`](`great_tables.shared_css`) for the CSS that the page needs, and for a
     page whose shared CSS has a theme.
     """
+    if not isinstance(shared_css, bool):
+        raise TypeError(f"`shared_css=` must be `True` or `False`, not {shared_css!r}.")
     _check_theme(theme)
+
+    page_theme = theme if shared_css else None
+
+    # (The page's theme is the table's while the table has none of its own: one from an earlier
+    # call is replaced)
+    from_page = self._theme is None or self._theme is self._shared_theme
 
     return self._replace(
         _shared_css=shared_css,
-        _shared_theme=theme,
-        _theme=self._theme if self._theme is not None else theme,
+        _shared_theme=page_theme,
+        _theme=page_theme if from_page else self._theme,
     )
