@@ -57,14 +57,14 @@ negated text filter needs Narwhals 2.25.
 ## A Basic Table using **Great Tables**
 
 Let’s use a subset of the `countrypops` dataset available within `great_tables.data`, keeping the
-ten most populous countries in 2022:
+ten most populous countries in 2025:
 
 ```{python}
 import polars as pl
 from great_tables import GT, data
 
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -143,7 +143,7 @@ import polars as pl
 from great_tables import GT, data, md
 
 countries_mini = (
-    data.pl.countrypops.filter(pl.col("year") == 2022)
+    data.pl.countrypops.filter(pl.col("year") == 2025)
     .sort("population", descending=True)
     .head(10)
     .select("country_name", "population")
@@ -153,7 +153,7 @@ countries_mini = (
     GT(countries_mini, rowname_col="country_name")
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The top ten in 2022 are presented"
+        subtitle="The top ten in 2025 are presented"
     )
     .fmt_integer(columns="population")
     .tab_source_note(
