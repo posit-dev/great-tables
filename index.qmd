@@ -48,7 +48,7 @@ regions = {
     "NG": "Africa",
 }
 
-# The eight most populous countries of 2022, with their populations in 1960 and 2022, and
+# The eight most populous countries of 2025, with their populations in 1960 and 2025, and
 # (in millions) every five years between
 countries = (
     data.pl.countrypops
@@ -57,15 +57,15 @@ countries = (
     .group_by("country_code_2", "country_name", maintain_order=True)
     .agg(
         pop_1960=pl.col("population").first(),
-        pop_2022=pl.col("population").last(),
+        pop_2025=pl.col("population").last(),
         trend=(pl.col("population") / 1e6).round(1).filter(pl.col("year") % 5 == 0),
     )
     .with_columns(
         region=pl.col("country_code_2").replace_strict(regions),
-        change=pl.col("pop_2022") / pl.col("pop_1960") - 1,
+        change=pl.col("pop_2025") / pl.col("pop_1960") - 1,
     )
-    .sort("pop_2022", descending=True)
-    .select("country_code_2", "country_name", "region", "pop_1960", "pop_2022", "change", "trend")
+    .sort("pop_2025", descending=True)
+    .select("country_code_2", "country_name", "region", "pop_1960", "pop_2025", "change", "trend")
 )
 ```
 
@@ -95,14 +95,14 @@ columns and cite the source.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
@@ -124,20 +124,20 @@ percentage, and draw each list of populations as a small plot.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
     )
     .fmt_flag(columns="country_code_2")
-    .fmt_number(columns=["pop_1960", "pop_2022"], compact=True, n_sigfig=3)
+    .fmt_number(columns=["pop_1960", "pop_2025"], compact=True, n_sigfig=3)
     .fmt_percent(columns="change", decimals=0, force_sign=True)
     .fmt_nanoplot(columns="trend", options=nanoplot_options(show_data_points=False))
     .text_replace("United States", "USA", locations=loc.body(columns="country_name"))
@@ -158,20 +158,20 @@ header to the left.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
     )
     .fmt_flag(columns="country_code_2")
-    .fmt_number(columns=["pop_1960", "pop_2022"], compact=True, n_sigfig=3)
+    .fmt_number(columns=["pop_1960", "pop_2025"], compact=True, n_sigfig=3)
     .fmt_percent(columns="change", decimals=0, force_sign=True)
     .fmt_nanoplot(columns="trend", options=nanoplot_options(show_data_points=False))
     .text_replace("United States", "USA", locations=loc.body(columns="country_name"))
@@ -202,20 +202,20 @@ style kept. Try sorting by a column, or filtering by the change.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
     )
     .fmt_flag(columns="country_code_2")
-    .fmt_number(columns=["pop_1960", "pop_2022"], compact=True, n_sigfig=3)
+    .fmt_number(columns=["pop_1960", "pop_2025"], compact=True, n_sigfig=3)
     .fmt_percent(columns="change", decimals=0, force_sign=True)
     .fmt_nanoplot(columns="trend", options=nanoplot_options(show_data_points=False))
     .text_replace("United States", "USA", locations=loc.body(columns="country_name"))

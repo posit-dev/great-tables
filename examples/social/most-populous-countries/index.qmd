@@ -19,20 +19,20 @@ get_ipython().run_cell(open("table.py").read()).raise_error()
 
 ## About the data
 
-The `countrypops` dataset has the population of 215 countries in every year from 1960 to 2022,
-from the World Bank. In its last year, India has just passed China. Some of the other eight have
-grown far faster: Pakistan and Nigeria are about five times their size in 1960, while Russia's
-population peaked in 1992 and is smaller now.
+The `countrypops` dataset has the population of 215 countries in every year from 1960 to 2025,
+from the World Bank. India passed China in 2021, and China's population has fallen since. Some of
+the other eight have grown far faster: Pakistan and Nigeria are more than five times their size in
+1960 and Ethiopia six times, while Russia's population peaked in 1992 and is smaller now.
 
 ## How it's built
 
 The table uses Pandas.
 
 1. **The table is computed in a few lines.** `nlargest()` picks the ten countries, and
-   `assign()` adds their rank, their share of the total for 2022 and their growth since 1960,
+   `assign()` adds their rank, their share of the total for 2025 and their growth since 1960,
    which `map()` looks up from a Series of the 1960 populations indexed by country code.
 2. **A list in each cell holds a whole history.** `groupby().agg(list)` gives each country its
-   63 yearly populations as one list, each divided by the 1960 value, and `map()` puts it in a
+   66 yearly populations as one list, each divided by the 1960 value, and `map()` puts it in a
    column of the table.
 3. **The plots share a scale.** By default, each nanoplot spans its own values, so every line
    would look alike. `expand_y=` widens every row to the same range, from 1 (no growth) to the
@@ -40,7 +40,7 @@ The table uses Pandas.
 4. **Codes become flags.** `~~GT.fmt_flag()` turns the two-letter codes into flag icons, and
    `~~GT.cols_merge()` puts the name beside each flag.
 5. **Large numbers are made compact.** `~~GT.fmt_number()` with `compact=True` and `n_sigfig=3`
-   writes 1,417,173,173 as `1.42B`, and a `pattern=` adds the `×` to the growth.
+   writes 1,463,865,525 as `1.46B`, and a `pattern=` adds the `×` to the growth.
 
 ## The code
 

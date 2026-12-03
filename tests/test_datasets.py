@@ -86,6 +86,13 @@ def test_metro_stations_are_in_ile_de_france():
         assert df["longitude"].min() > 2.1 and df["longitude"].max() < 2.6
 
 
+def test_countrypops_has_every_year_for_each_country():
+    for df in (data.pd.countrypops, data.pl.countrypops):
+        rows = set(zip(df["country_code_3"].to_list(), df["year"].to_list()))
+        assert len(rows) == len(df) == 215 * 66
+        assert (min(df["year"]), max(df["year"])) == (1960, 2025)
+
+
 def test_countrypops_keeps_namibias_code():
     for df in (data.countrypops, data.pd.countrypops):
         namibia = df[df["country_name"] == "Namibia"]
