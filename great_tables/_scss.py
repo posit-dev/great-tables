@@ -54,6 +54,18 @@ ELEMENT_RULE = re.compile(
     flags=re.MULTILINE,
 )
 
+# Links in a table take its text's color, underlined, whatever the page's links look like (a site's
+# link color, or its underline offset or hover color, would otherwise reach into the table)
+LINK_RULE = """
+.gt_table a {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: underline;
+  text-underline-position: under;
+  text-underline-offset: auto;
+}
+"""
+
 DARK_HOSTS = (
     'body[data-jp-theme-light="false"]',
     "body.vscode-dark",
@@ -684,7 +696,15 @@ def _rules(
     if all_important:
         compiled_css = re.sub(r";", " !important;", compiled_css, count=0, flags=re.MULTILINE)
 
-    return gt_table_class_str, compiled_css
+    # (The rule for links is never important, so that what `fmt_url()` writes on a link, like a
+    # color of its own, no underline, or a button's look, wins over it)
+    link_rule = LINK_RULE
+    if compress:
+        link_rule = re.sub(r"\s+", " ", link_rule).strip().replace("}", "}\n")
+    if scope is not None:
+        link_rule = link_rule.replace(".gt_table", f"{scope} .gt_table")
+
+    return gt_table_class_str, compiled_css + link_rule
 
 
 def shared_stylesheet(
