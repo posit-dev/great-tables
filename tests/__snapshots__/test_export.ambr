@@ -135,7 +135,8 @@
    #test_table .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
    #test_table .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
    #test_table .gt_asterisk { font-size: 100%; vertical-align: 0; }
-   
+   #test_table .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" aria-labelledby="test_table-title" aria-describedby="test_table-subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
