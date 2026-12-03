@@ -191,14 +191,14 @@ from great_tables import shared_css
 own = gt_small.as_raw_html()
 shared = gt_small.opt_shared_css().as_raw_html()
 
-len(own), len(shared), len(str(shared_css()))
+len(own), len(shared), len(shared_css())
 ```
 
     (24710, 3306, 22604)
 
-A table with no theme and no options set has no CSS of its own. A table with a theme, or with options set by [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), keeps only the declarations for those, and they take precedence over the shared CSS wherever that CSS is on the page.
+A table with no theme and no options set has no CSS of its own. A table with a theme, with options set by [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), or with CSS added by [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css), keeps only the CSS for those, and it takes precedence over the shared CSS wherever that CSS is on the page.
 
-The shared CSS is a `<style>` element when it is displayed in a notebook, and the CSS itself as a string, for a page's `<head>` or a `.css` file.
+The shared CSS is a string, the CSS itself, for a page's `<head>` or a `.css` file, and a `<style>` element when it is displayed in a notebook. Put it after the page's other stylesheets. A page's rule as specific as the shared ones (`#content .gt_row`, say) doesn't restyle a table that has all of its CSS, and it doesn't restyle the tables when the shared CSS comes after it. When it comes after the shared CSS, it wins.
 
 ``` python
 page = f"""
@@ -216,7 +216,7 @@ from great_tables import Theme
 
 theme = Theme(border="#CC3333", data_row_padding="2px", dark=Theme(background="#101418"))
 
-page_css = str(shared_css(theme))
+page_css = shared_css(theme)
 themed = gt_small.opt_shared_css(theme=theme).as_raw_html()
 
 "--gt-color-border: #CC3333" in page_css, "<style>" in themed
@@ -226,7 +226,7 @@ themed = gt_small.opt_shared_css(theme=theme).as_raw_html()
 
 A table that has a theme of its own, from [opt_theme()](../reference/GT.opt_theme.md#great_tables.GT.opt_theme), keeps it on such a page, and has the CSS for what differs from the page's theme. Tables made without `theme=` are for shared CSS with the built-in colors, so give them the page's theme when its shared CSS has one.
 
-In a notebook, display [shared_css()](../reference/shared_css.md#great_tables.shared_css) in a cell of its own. The tables are unstyled if that cell's output is cleared. A table also has all of its CSS, whatever the option, where its HTML has to work alone: a page that the table makes (`as_raw_html(make_page=True)`, [show()](../reference/GT.show.md#great_tables.GT.show) in a browser), inlined CSS (`as_raw_html(inline_css=True)`), and images. The shared CSS does not reach into a shadow root or an iframe, so tables shown in one need it there too.
+In a notebook, display [shared_css()](../reference/shared_css.md#great_tables.shared_css) in a cell of its own. The tables are unstyled if that cell's output is cleared. A table also has all of its CSS, whatever the option, where its HTML has to work alone: a page that the table makes (`as_raw_html(make_page=True)`), [show()](../reference/GT.show.md#great_tables.GT.show) (which shows the table in an iframe in a notebook, or on a page of its own), inlined CSS (`as_raw_html(inline_css=True)`), images, and the shadow roots that Great Tables makes (a [i_row_details()](../reference/GTI.i_row_details.md#great_tables.GTI.i_row_details) table, Panel's [GTIPane](../reference/panel.GTIPane.md#great_tables.panel.GTIPane)). The shared CSS does not reach into other shadow roots or iframes, so tables shown in one need it there too.
 
 ## Limits
 

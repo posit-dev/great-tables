@@ -1651,7 +1651,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L125-L177" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L144-L206" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GT</span><span class="op">.</span><span class="fu">opt_shared_css</span>(</span>
@@ -1661,7 +1661,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>A table normally comes with all of its CSS. With <a href="../reference/GT.opt_shared_css.html#great_tables.GT.opt_shared_css" class="gdls-link gdls-code">opt_shared_css()</a>, the table has only the CSS that is its own (its theme, the options set for it, the CSS added with <a href="../reference/GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link gdls-code">opt_css()</a>), and the page must have the rest once, as <a href="../reference/shared_css.html#great_tables.shared_css" class="gdls-link"><code>shared_css()</code></a> gives it. This is for a page with many tables, where the CSS would otherwise be repeated for each of them.</p>
-<p>Without the shared CSS on the page, the table is shown unstyled. Where the table’s HTML has to work alone, the option is ignored and the table has all of its CSS: a page that the table makes (<code>as_raw_html(make_page=True)</code>, <a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> in a browser), inlined CSS (<code>as_raw_html(inline_css=True)</code>), and images (<a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>).</p>
+<p>Without the shared CSS on the page, the table is shown unstyled. Where the table’s HTML has to work alone, the option is ignored and the table has all of its CSS: a page that the table makes (<code>as_raw_html(make_page=True)</code>), <a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> (which shows the table apart from the notebook, or in a browser), inlined CSS (<code>as_raw_html(inline_css=True)</code>), images (<a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>), and a table in a shadow root that Great Tables makes (a <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> row’s details, Panel’s <a href="../reference/panel.GTIPane.html#great_tables.panel.GTIPane" class="gdls-link gdls-code">GTIPane</a>).</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -1669,11 +1669,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dl>
 <dt><code><span class="doc-parameter-name">shared_css</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>
-<p>Whether the table leaves the shared CSS to the page. <code>False</code> gives the table all of its CSS again.</p>
+<p>Whether the table leaves the shared CSS to the page. <code>False</code> gives the table all of its CSS again, without the page’s theme.</p>
 </dd>
 <dt><code><span class="doc-parameter-name">theme</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Theme | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-The <a href="../reference/Theme.html#great_tables.Theme" class="gdls-link"><code>Theme</code></a> that the page’s shared CSS was made with (<code>shared_css(theme)</code>), if it was made with one. The table has that theme, unless it has one of its own from <a href="../reference/GT.opt_theme.html#great_tables.GT.opt_theme" class="gdls-link gdls-code">opt_theme()</a>, and leaves the theme’s CSS to the page too. Without <code>theme=</code>, the table is made for shared CSS with the built-in colors.
+The <a href="../reference/Theme.html#great_tables.Theme" class="gdls-link"><code>Theme</code></a> that the page’s shared CSS was made with (<code>shared_css(theme)</code>), if it was made with one. The table has that theme, unless it has one of its own from <a href="../reference/GT.opt_theme.html#great_tables.GT.opt_theme" class="gdls-link gdls-code">opt_theme()</a>, and leaves the theme’s CSS to the page too. Without <code>theme=</code>, the table is made for shared CSS with the built-in colors. A later call replaces the page’s theme.
 </dd>
 </dl>
 </div>
@@ -1692,7 +1692,7 @@ The GT object is returned. This is the same object that the method is called on 
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>A table with no theme and no options set has no CSS of its own, so its HTML has no <code>&lt;style&gt;</code> element:</p>
-<div id="b6ef177d" class="cell" data-execution_count="1">
+<div id="563ab933" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, exibble</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>html <span class="op">=</span> GT(exibble.head(<span class="dv">2</span>)).opt_shared_css().as_raw_html()</span>
