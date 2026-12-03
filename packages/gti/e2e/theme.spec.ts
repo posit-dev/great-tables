@@ -360,6 +360,59 @@ test("Python-set values beat page CSS", async ({ page }) => {
   expect(await cell.evaluate((el) => getComputedStyle(el).paddingTop)).toBe("6px");
 });
 
+// A docs site's link styles, as Bootstrap's are on Quarto and Great Docs pages
+const LINK_STYLES =
+  "<style>a { color: #18BC9C; text-decoration: none; text-underline-offset: 3px; font-weight: 400 }" +
+  " a:hover { color: #13967D; text-decoration: underline wavy }</style>";
+
+const linkStyles = (page: Page) =>
+  page.locator(".gt_table a").evaluateAll((links) =>
+    links.map((a) => {
+      const [own, around] = [getComputedStyle(a), getComputedStyle(a.parentElement!)];
+      return {
+        // (Whether the link has the color and weight of the text around it)
+        inherits: own.color === around.color && own.fontWeight === around.fontWeight,
+        color: own.color,
+        line: `${own.textDecorationLine} ${own.textDecorationStyle} ${own.textUnderlineOffset}`,
+      };
+    }),
+  );
+
+test("a page's link styles don't reach the table's links", async ({ page }, testInfo) => {
+  // (The links: the title's, then each row's `fmt_url()`, `fmt_email()` and `fmt_markdown()` links
+  // (with a color of their own, a button, and in bold, in the second row), then the source note's)
+  const inherits = [true, true, true, true, false, false, true, true];
+  const underlined = inherits.map((_, i) => (i === 5 ? "none solid auto" : "underline solid auto"));
+  const variants: [string, string, Scheme[]][] = [
+    ["auto", "", ["light", "dark"]],
+    ["auto-shared", sharedCss(), ["light", "dark"]],
+    // (The literal CSS is the light table's)
+    ["light-literal", "", ["light"]],
+  ];
+  for (const [variant, css, schemes] of variants) {
+    for (const scheme of schemes) {
+      const label = `${variant} ${scheme}`;
+      const head = FOLLOWS.head + css;
+      const own = await shot(page, `links.${variant}`, { scheme, head });
+      const hosted = await shot(page, `links.${variant}`, { scheme, head: head + LINK_STYLES });
+      await expectSame(hosted, own, testInfo, label);
+
+      const rest = await linkStyles(page);
+      expect(rest.map((link) => link.inherits), label).toEqual(inherits);
+      expect(rest.map((link) => link.line), label).toEqual(underlined);
+      expect(rest[4]!.color, label).toBe("rgb(204, 0, 0)");
+      expect(rest[5]!.color, label).toBe("rgb(255, 255, 255)");
+      // (A hovered link looks as it does at rest)
+      const links = page.locator(".gt_table a");
+      for (let i = 0; i < rest.length; i++) {
+        await links.nth(i).hover();
+        expect((await linkStyles(page))[i], `${label} link ${i}`).toEqual(rest[i]);
+      }
+      await page.mouse.move(0, 0);
+    }
+  }
+});
+
 test("text is readable", async ({ page }) => {
   for (const table of [...TABLES, CELLS]) {
     for (const scheme of ["light", "dark"] as const) {
