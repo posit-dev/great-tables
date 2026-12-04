@@ -406,12 +406,15 @@ test("lines up below the table, in its font", async ({ page }) => {
       table: table.getBoundingClientRect().toJSON(),
       nav: nav.getBoundingClientRect().toJSON(),
       pages: pages.getBoundingClientRect().toJSON(),
+      next: (pages.lastElementChild as HTMLElement).getBoundingClientRect().toJSON(),
       fonts: [getComputedStyle(table).fontFamily, getComputedStyle(nav).fontFamily],
     };
   });
   expect(boxes.nav.left).toBeCloseTo(boxes.table.left, 0);
   expect(boxes.nav.width).toBeCloseTo(boxes.table.width, 0);
+  // (Its buttons inside the table's end by as much as their focus rings reach out of them)
   expect(boxes.pages.right).toBeCloseTo(boxes.table.right, 0);
+  expect(boxes.next.right).toBeCloseTo(boxes.table.right - 3, 0);
   expect(boxes.nav.top).toBeGreaterThanOrEqual(boxes.table.bottom);
   expect(boxes.fonts[1]).toBe(boxes.fonts[0]);
   expect(errors).toEqual([]);

@@ -3,6 +3,10 @@ gt-table {
   display: flow-root;
   /* (For the shadows and the hint over the table) */
   position: relative;
+  /* (How far a focus ring, or the bar's glow, reaches out of what it's around: the controls at the
+     table's edges keep that room, so that what the table's in, scrolling it or cutting it off at
+     its edges (as a notebook's or a docs page's output does), doesn't cut their rings) */
+  --gt-i-ring: 3px;
 }
 
 /*
@@ -1092,6 +1096,8 @@ gt-table .gt-i-toolbar {
   box-sizing: border-box;
   max-width: 100%;
   margin-bottom: 0.5em;
+  /* (At its end, the search's: at its start, the dimensions are text, lined up with the table) */
+  padding-inline-end: var(--gt-i-ring);
 }
 
 gt-table .gt-i-search {
@@ -1158,6 +1164,9 @@ gt-table .gt-i-pages {
   align-items: center;
   gap: 0.25em;
   margin-inline-start: auto;
+  /* (Its buttons are at its ends, which can be the pager's, wrapped: the text before them is lined
+     up with the table) */
+  padding-inline: var(--gt-i-ring);
 }
 
 gt-table .gt-i-page-numbers {
@@ -1275,6 +1284,8 @@ gt-table .gt-i-bar {
   max-width: 100%;
   min-height: var(--gt-i-line);
   margin-top: 0.5em;
+  /* (Its outline, and what's in it, inside its edges by as much as their rings reach) */
+  padding-inline: var(--gt-i-ring);
   white-space: nowrap;
   /* (So the readout doesn't shift as the numbers change) */
   font-variant-numeric: tabular-nums;
@@ -1295,7 +1306,7 @@ gt-table .gt-i-bar [hidden] {
 gt-table .gt-i-bar::before {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  inset-inline: var(--gt-i-ring);
   top: var(--gt-i-controls-top, calc(100% - var(--gt-i-line)));
   bottom: 0;
   box-sizing: border-box;

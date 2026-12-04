@@ -1281,6 +1281,22 @@ def main() -> None:
             '<div style="overflow-x: auto">' + bar_html("c", parts=True) + "</div>\n" + runtime_src,
             head=styles,
         ),
+        # A GTI table, and a published one with a search and pages, in a container narrower than
+        # the table that scrolls sideways (and so cuts off what's outside it), as Quarto's does
+        "rings-bar.html": page(
+            '<div style="width: 400px; overflow-x: auto">'
+            + bar_html("c")
+            + "</div>\n"
+            + runtime_src,
+            head=styles,
+        ),
+        "rings-pager.html": page(
+            '<div style="width: 400px; overflow-x: auto">'
+            + pages_html("p")
+            + "</div>\n"
+            + runtime_src,
+            head=styles,
+        ),
         "bar-late.html": page(bar_html("c") + '\n<p id="after">After the table</p>', head=styles),
         # Pages to drag through: 4 pages (6 rows to a page), in a container 600px wide; 12, right to
         # left; and 4,500
