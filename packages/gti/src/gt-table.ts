@@ -321,9 +321,6 @@ const onOwnControl = (target: Element, tr: HTMLTableRowElement) => {
 // The classes of a data row's cells that the cells of the rows padding a page take
 const FILLER_CLASSES = ["gt_stub", "gt_stub_row_group", "gt-i-select", "gt-i-pinned", "gt-i-pin"];
 
-// The most data columns an "auto" table shows and is still stacked (as Python has it too)
-const STACK_COLUMNS = 6;
-
 // How far a resize handle's arrow keys move it, in px (and with Shift)
 const RESIZE_STEP = 10;
 const RESIZE_STEP_LARGE = 50;
@@ -992,11 +989,14 @@ function clipText(text: string): string {
   return chars.length > CELL_TIP_CHARS ? `${chars.slice(0, CELL_TIP_CHARS).join("").trimEnd()}…` : text;
 }
 
-// How a table fits a narrow container (an "auto" table whose columns have priorities drops them,
-// rather than being stacked)
-function responsiveOf(spec: Spec): Spec["layout"]["responsive"] {
+// How a table fits a narrow container (an "auto" table drops columns if they have priorities, and
+// scrolls if not: it's never stacked, which is asked for with "stack")
+function responsiveOf(spec: Spec): Exclude<ResponsiveMode, "auto"> | null {
   const { responsive } = spec.layout;
-  return responsive === "auto" && spec.columns.some((column) => column.priority != null) ? "collapse" : responsive;
+  if (responsive === "auto") {
+    return spec.columns.some((column) => column.priority != null) ? "collapse" : "scroll";
+  }
+  return responsive;
 }
 
 // A column label's description (its dtype, and its profile's summary), which a screen reader
@@ -2609,7 +2609,7 @@ export class GtTable extends HTMLElement {
     if (height !== null) {
       this.addScroll(table);
     }
-    if (responsive === "stack" || responsive === "auto") {
+    if (responsive === "stack") {
       this.addRoles(table);
       this.orderChips();
       this.syncStack();
@@ -2904,24 +2904,17 @@ export class GtTable extends HTMLElement {
 
   /**
    * Whether the table is stacked now (`data-gti-stacked`): by its CSS, which says so with
-   * `--gt-i-stacked`, while it isn't stacked whatever its width (`data-gti-stack-off`, for an
-   * "auto" table showing more than a few data columns, or one in a container as wide as what's in
-   * it). Whether that changed: once it isn't, the
+   * `--gt-i-stacked`, while it isn't stacked whatever its width (`data-gti-stack-off`, for one in a
+   * container as wide as what's in it). Whether that changed: once it isn't, the
    * cells' borders are read again (for the borders drawn on them).
    */
   private syncStack(): boolean {
     const { table, spec, responsive } = this;
-    if (table === null || spec === null || (responsive !== "stack" && responsive !== "auto")) {
+    if (table === null || spec === null || responsive !== "stack") {
       return false;
     }
-    const shown = spec.columns.filter((column) => column.role === "data").length - this.hiddenIds.length;
-    let off = responsive === "auto" && shown > STACK_COLUMNS;
-    if (!off) {
-      this.removeAttribute("data-gti-stack-off");
-      this.fitted ??= this.fitsContent();
-      off = this.fitted === true;
-    }
-    this.toggleAttribute("data-gti-stack-off", off);
+    this.fitted ??= this.fitsContent();
+    this.toggleAttribute("data-gti-stack-off", this.fitted === true);
     const stacked = getComputedStyle(table).getPropertyValue("--gt-i-stacked").trim() === "1";
     if (stacked === this.stacked) {
       return false;
@@ -5258,10 +5251,6 @@ export class GtTable extends HTMLElement {
     this.removeFillers();
     this.fillers = [];
     this.fillerCells = null;
-    // (An "auto" table showing fewer columns can be stacked, or one showing more not)
-    if (this.syncStack()) {
-      this.drawBorders();
-    }
     this.syncExpanders();
     // The columns fitted to their contents are measured again, but not the reader's widths
     if (this.colgroup !== null && this.startWidths === null) {
@@ -5412,7 +5401,7 @@ export class GtTable extends HTMLElement {
     this.removeFillers();
     this.fillers = [];
     this.fillerCells = null;
-    if (this.responsive === "stack" || this.responsive === "auto") {
+    if (this.responsive === "stack") {
       this.orderChips();
     }
   }
