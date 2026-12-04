@@ -887,7 +887,9 @@ gt-table[data-gti-nowrap] .gt_row::after {
  * the last (in the box `clampCells()` puts it in); not on paper, which has room for all of it (nor
  * in cards, which are as tall as their contents: see stack.css). The height is the content's,
  * also on a page that makes every element border-box (as Bootstrap does), where it would have the
- * padding in it.
+ * padding in it. In that box, a link's underline is drawn where the font puts it, within its line,
+ * rather than under the text's descenders (as GT draws it), below the line, where the box would cut
+ * it off (room below the last line would show the top of the next, which the box cuts).
  */
 @media screen {
   gt-table[data-gti-lines] .gt_table > tbody > tr:not(.gt-i-filler, .gt-i-empty, .gt-i-details, .gt_group_heading_row) > .gt_row:not(.gt_summary_row, .gt_grand_summary_row) {
@@ -900,6 +902,12 @@ gt-table[data-gti-nowrap] .gt_row::after {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--gt-i-lines);
     overflow: hidden;
+  }
+
+  /* (Over the `fmt_url()` link's own style) */
+  gt-table[data-gti-lines] .gt-i-lines a {
+    text-underline-position: auto !important;
+    text-underline-offset: auto !important;
   }
 }
 
