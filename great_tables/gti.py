@@ -620,12 +620,11 @@ class GTI(GT):
         scrolls. Dropped columns are still searched, filtered and exported, and they're dropped by
         the table's script, so without it the table scrolls.
 
-        With `"auto"` (the default), the table drops columns if any have a priority; otherwise
-        it's stacked if it shows no more than six columns (not counting the stub), and scrolls if
-        it shows more. With `"stack"` or `"auto"`, a table in a container as wide as `stack_below`
-        or wider is as with `"scroll"`. So is one in a container that's only as wide as what's in
-        it (a table's cell, or an inline block), once its script runs: before that, such a table
-        has no width.
+        With `"auto"` (the default), the table drops columns if any have a priority, and scrolls
+        otherwise: it's only stacked with `"stack"`. With `"stack"`, a table in a container as wide
+        as `stack_below` or wider is as with `"scroll"`. So is one in a container that's only as
+        wide as what's in it (a table's cell, or an inline block), once its script runs: before
+        that, such a table has no width.
 
         Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the
         control bar folds its search, its filters as text and its "Columns" button into one
@@ -641,8 +640,7 @@ class GTI(GT):
             How the table fits a narrow container: `"scroll"`, `"stack"`, `"collapse"`, or
             `"auto"`.
         stack_below
-            The container width (in pixels) below which the table is stacked, with `"stack"` or
-            `"auto"`.
+            The container width (in pixels) below which the table is stacked, with `"stack"`.
 
         Returns
         -------

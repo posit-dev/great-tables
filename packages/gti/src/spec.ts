@@ -200,7 +200,7 @@ export interface LayoutSpec {
    */
   responsive: ResponsiveMode | null;
   /**
-   * The container width (in px) below which a `"stack"` or `"auto"` table is stacked, its rows
+   * The container width (in px) below which a `"stack"` table is stacked, its rows
    * becoming cards (by the table's own CSS, which has the same width); 420 if left out.
    */
   stack_below?: number;
@@ -210,7 +210,7 @@ export interface LayoutSpec {
  * How the table fits its container: by scrolling sideways (`"scroll"`), or, in a narrow one, as
  * cards (`"stack"`), by dropping columns by their priority (`"collapse"`, each row showing those
  * dropped from it on demand), or (`"auto"`) as `"collapse"` if any column has a priority, else as
- * cards if it shows only a few data columns.
+ * `"scroll"` (a table is only stacked when it's asked to be).
  */
 export type ResponsiveMode = "scroll" | "stack" | "collapse" | "auto";
 

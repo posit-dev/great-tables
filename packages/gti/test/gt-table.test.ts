@@ -7740,12 +7740,13 @@ describe("a table that can be stacked", () => {
     expect((header(el, "y") as HTMLElement).style.order).toBe("1");
   });
 
-  it("is stacked, if it can be, by its columns shown (when it's auto)", async () => {
-    // (Python says an auto table showing many columns isn't stacked; the runtime counts them)
-    const el = await stackable({ layout: { responsive: "auto" } }, { attributes: " data-gti-stack data-gti-stack-off" });
-    expect(el.hasAttribute("data-gti-stack-off")).toBe(false);
-    expect(el.hasAttribute("data-gti-stacked")).toBe(true);
-    // (Nor a stacked one, whatever it says)
+  it("isn't stacked when it's auto, however few columns it shows, but scrolls", async () => {
+    // (A table is only stacked when that's asked for, with "stack")
+    const el = await stackable({ layout: { responsive: "auto" } }, { attributes: "" });
+    expect(el.hasAttribute("data-gti-stacked")).toBe(false);
+    expect(el.hasAttribute("data-gti-wide")).toBe(true);
+    expect(el.table?.getAttribute("role")).toBeNull();
+    // (And a stacked one is stacked, whatever it says)
     const stacks = await stackable({}, { attributes: " data-gti-stack data-gti-stack-off" });
     expect(stacks.hasAttribute("data-gti-stack-off")).toBe(false);
     expect(stacks.hasAttribute("data-gti-stacked")).toBe(true);
@@ -7759,16 +7760,14 @@ describe("a table that can be stacked", () => {
       const sized = this.style.getPropertyValue("contain-intrinsic-inline-size") !== "";
       return sized && this.querySelector(":scope > table") !== null ? 400 : 0;
     });
-    for (const responsive of ["stack", "auto"] as const) {
-      const el = await stackable({ layout: { responsive }, columns: { y: { hideable: true } } });
-      expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
-      expect(el.hasAttribute("data-gti-stacked")).toBe(false);
-      const div = el.querySelector("table")?.parentElement as HTMLElement;
-      expect(div.style.getPropertyValue("contain-intrinsic-inline-size")).toBe("");
-      // (And still not, as it shows fewer columns)
-      el.hiddenColumns = ["y"];
-      expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
-    }
+    const el = await stackable({ columns: { y: { hideable: true } } });
+    expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
+    expect(el.hasAttribute("data-gti-stacked")).toBe(false);
+    const div = el.querySelector("table")?.parentElement as HTMLElement;
+    expect(div.style.getPropertyValue("contain-intrinsic-inline-size")).toBe("");
+    // (And still not, as it shows fewer columns)
+    el.hiddenColumns = ["y"];
+    expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
     // (But stacked in one that isn't)
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => 300);
     expect((await stackable()).hasAttribute("data-gti-stacked")).toBe(true);
