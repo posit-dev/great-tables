@@ -1165,6 +1165,8 @@ export class GtTable extends HTMLElement {
   private tipView: ProfileView | null = null;
   private tipBar = -1;
   private tipTimer: ReturnType<typeof setTimeout> | undefined = undefined;
+  /** The tooltip of the column labels' buttons (see `addTips()`). */
+  private headTip: HTMLElement | null = null;
   /** Hides a cut cell's tooltip (see `addCellTips()`). */
   private hideCellTip = (): void => {};
   private profilePanel: HTMLElement | null = null;
@@ -2065,6 +2067,10 @@ export class GtTable extends HTMLElement {
     }
     if (this.movable && (spec.filters?.length ?? 0) > 0) {
       this.addFilters(table, spec);
+    }
+    if (table.tHead?.querySelector("[data-gti-tip]") != null) {
+      this.headTip = this.addTips(table.tHead, this);
+      this.headTip.style.fontFamily = familyOf(table);
     }
     this.addDtypes(table, spec);
     this.alignLabels(table);
@@ -3928,6 +3934,7 @@ export class GtTable extends HTMLElement {
         continue;
       }
       const button = element(doc, "button", "gt-i-sort", { type: "button", "aria-label": `Sort by ${label}` });
+      button.dataset.gtiTip = "Sort (Shift+click for more columns)";
       // (Both ways' arrows, the one it's sorted by darker)
       const icon = element(doc, "span", "gt-i-sort-icon", { "aria-hidden": "true" });
       const arrows = icon.appendChild(doc.createElementNS(SVG_NS, "svg"));
@@ -5878,15 +5885,16 @@ export class GtTable extends HTMLElement {
   }
 
   /**
-   * The bar's tooltips: what a button (with `data-gti-tip`) does, and its key, over it (or under,
-   * without room above), a moment after the mouse goes onto it (at once, just after another),
-   * or when it's focused from the keyboard; described by it while it's shown
+   * The tooltips of the buttons (with `data-gti-tip`) in `root`, the bar or the column labels: what
+   * one does, and its key, over it (or under, without room above), a moment after the mouse goes
+   * onto it (at once, just after another), or when it's focused from the keyboard; described by it
+   * while it's shown. The tooltip is placed in `host`, in which it's kept.
    */
-  private addTips(root: HTMLElement): void {
+  private addTips(root: HTMLElement, host: HTMLElement = root): HTMLElement {
     const doc = this.ownerDocument;
     const tip = element(doc, "div", "gt-i-tip", { role: "tooltip", id: `gt-i-tip-${++infoCount}` });
     tip.hidden = true;
-    root.append(tip);
+    host.append(tip);
     let shown: HTMLElement | null = null;
     let next: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -5919,12 +5927,14 @@ export class GtTable extends HTMLElement {
       tip.textContent = target.dataset.gtiTip as string;
       tip.hidden = false;
       doc.addEventListener("keydown", escape, true);
-      const bar = this.rect(root);
+      // (Measured at the start, where it has all of the host's width)
+      tip.style.left = "0";
+      const bounds = this.rect(host);
       const box = this.rect(target);
       const { width, height } = this.rect(tip);
       const top = box.top - height - TIP_GAP;
-      tip.style.left = `${Math.max(Math.min(box.left + (box.width - width) / 2, bar.right - width), bar.left) - bar.left}px`;
-      tip.style.top = `${(top < 0 ? box.bottom + TIP_GAP : top) - bar.top}px`;
+      tip.style.left = `${Math.max(Math.min(box.left + (box.width - width) / 2, bounds.right - width), bounds.left) - bounds.left}px`;
+      tip.style.top = `${(top < 0 ? box.bottom + TIP_GAP : top) - bounds.top}px`;
     };
     const target = (event: Event) => (event.target as Element).closest<HTMLElement>("[data-gti-tip]");
     root.addEventListener("pointerover", (event) => {
@@ -5952,10 +5962,13 @@ export class GtTable extends HTMLElement {
         show(el);
       }
     });
-    // (And on a click from the keyboard, which may open a panel over it)
+    // (And on a click from the keyboard, which may open a panel over it, or as the table scrolls
+    // under it)
     for (const type of ["focusout", "pointerdown", "click"]) {
       root.addEventListener(type, hide);
     }
+    host.addEventListener("scroll", hide, true);
+    return tip;
   }
 
   /**
@@ -7522,7 +7535,7 @@ export class GtTable extends HTMLElement {
       const button = doc.createElement("button");
       button.type = "button";
       button.className = "gt-i-filter-button";
-      button.title = "Filter";
+      button.dataset.gtiTip = "Filter";
       button.setAttribute("aria-expanded", "false");
       button.append(icon(doc, "filter"));
       controlsRow(th).append(button);
@@ -11758,6 +11771,8 @@ export class GtTable extends HTMLElement {
     this.closePanel(false);
     this.closeQuery(false);
     this.bar?.root.remove();
+    this.headTip?.remove();
+    this.headTip = null;
     this.sheet?.remove();
     this.sheet = null;
     if (this.slashKey !== null) {
