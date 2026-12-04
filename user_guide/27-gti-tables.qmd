@@ -13,18 +13,6 @@ When readers need more than `~~GT.opt_interactive()` gives them (see
 with the most powerful cars at the top, and readers can download the rows they've filtered as CSV.
 
 ```{python}
-#| include: false
-# (On this page, the tables scroll sideways in a narrow container, as if made with
-# `i_responsive("scroll")`, rather than being stacked as cards on a phone: the cards are shown
-# once, under "Narrow Containers", where they're explained)
-import functools
-
-import great_tables.gti
-
-great_tables.gti.Settings = functools.partial(great_tables.gti.Settings, responsive="scroll")
-```
-
-```{python}
 import polars as pl
 from great_tables import GTI, data
 
@@ -447,9 +435,8 @@ and more as the window narrows. Click the arrow by a car's name to see what it d
 
 The dropped columns are still searched, filtered and exported. They're dropped by the table's
 script, so without it the table scrolls, as it does once only the columns that are never dropped are
-left. By default (`"auto"`), a table drops columns if any have a priority; otherwise it's stacked
-below `stack_below=` if it shows no more than six columns (not counting the stub), and scrolls if
-it shows more.
+left. By default (`"auto"`), a table drops columns if any have a priority, and scrolls otherwise.
+A table is only stacked as cards with `"stack"`.
 
 ## Summary Rows
 
