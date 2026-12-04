@@ -46,12 +46,10 @@
     }
 
     /**
-     * Only pages using the floating-sidebar grid can widen
+     * Floating sidebars and sidebar-free sections use the adjustable grid
      */
     function hasWidenableLayout() {
-        var body = document.body;
-        return body.classList.contains('floating') ||
-            body.classList.contains('gd-section-no-sidebar');
+        return document.body.matches('.floating, .gd-section-no-sidebar:not(.nav-sidebar)');
     }
 
     /**

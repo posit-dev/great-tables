@@ -2296,7 +2296,7 @@ With `"collapse"`, the table drops columns until it fits: first those without a 
 | Wraith | Rolls-Royce | 2016 | Base Coupe | coupe | 624 | 5600 | 590 | 1500 | 13 | 21 | rwd | 8a | United Kingdom | \$304,350 |
 | Source: the gtcars dataset. |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
-The dropped columns are still searched, filtered and exported. They're dropped by the table's script, so without it the table scrolls, as it does once only the columns that are never dropped are left. By default (`"auto"`), a table drops columns if any have a priority; otherwise it's stacked below `stack_below=` if it shows no more than six columns (not counting the stub), and scrolls if it shows more.
+The dropped columns are still searched, filtered and exported. They're dropped by the table's script, so without it the table scrolls, as it does once only the columns that are never dropped are left. By default (`"auto"`), a table drops columns if any have a priority, and scrolls otherwise. A table is only stacked as cards with `"stack"`.
 
 ## Summary Rows
 

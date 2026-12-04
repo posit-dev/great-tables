@@ -4,7 +4,7 @@ Set how the table fits a narrow container.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L601-L686)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L601-L684)
 
 ``` python
 GTI.i_responsive(
@@ -18,7 +18,7 @@ A table wider than its container can scroll sideways, with its stub (and any pin
 
 Or it can drop columns until it fits (`"collapse"`): those without a priority first (from the last), then those with the highest numbers, as [`i_cols_priority()`](../reference/GTI.i_cols_priority.md#great_tables.GTI.i_cols_priority) set them. Each row then has a button by its first cell that shows the columns dropped from it, under it, as labels and values. Columns come back as the container widens. A column is never dropped if it has priority 1, nor the stub (or the row group column); with only those left, the table scrolls. Dropped columns are still searched, filtered and exported, and they're dropped by the table's script, so without it the table scrolls.
 
-With `"auto"` (the default), the table drops columns if any have a priority; otherwise it's stacked if it shows no more than six columns (not counting the stub), and scrolls if it shows more. With `"stack"` or `"auto"`, a table in a container as wide as `stack_below` or wider is as with `"scroll"`. So is one in a container that's only as wide as what's in it (a table's cell, or an inline block), once its script runs: before that, such a table has no width.
+With `"auto"` (the default), the table drops columns if any have a priority, and scrolls otherwise: it's only stacked with `"stack"`. With `"stack"`, a table in a container as wide as `stack_below` or wider is as with `"scroll"`. So is one in a container that's only as wide as what's in it (a table's cell, or an inline block), once its script runs: before that, such a table has no width.
 
 Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the control bar folds its search, its filters as text and its "Columns" button into one "Filter & sort" button, which opens a sheet from the foot of the window with all of them, and the table's sort and filters; on a touch screen, so does a bar that's 30em wide or less. A search stays in the sheet (the button is then in the accent color), and the keyboard shortcuts and the naming of the table's parts are left out. There, a long press on a column's label opens a sheet for that column (to sort it, filter it, or hide it), while a tap still sorts by it.
 
@@ -28,7 +28,7 @@ Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text),
 How the table fits a narrow container: `"scroll"`, `"stack"`, `"collapse"`, or `"auto"`.
 
 `stack_below: float = 420`  
-The container width (in pixels) below which the table is stacked, with `"stack"` or `"auto"`.
+The container width (in pixels) below which the table is stacked, with `"stack"`.
 
 ## Returns
 

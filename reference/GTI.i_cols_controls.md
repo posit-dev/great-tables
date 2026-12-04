@@ -4,7 +4,7 @@ Choose which columns readers can sort by, search, resize, hide, move, and group 
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L991-L1218)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L989-L1216)
 
 ``` python
 GTI.i_cols_controls(

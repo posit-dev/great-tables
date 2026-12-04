@@ -4,7 +4,7 @@ Give columns a priority, for when the table drops columns to fit its container.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1290-L1348)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1288-L1346)
 
 ``` python
 GTI.i_cols_priority(
