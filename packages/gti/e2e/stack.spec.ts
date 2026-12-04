@@ -4,8 +4,9 @@ import { borderLines, dataRows, open, ready, visible } from "./helpers";
 // exibble (8 rows, grp_b then grp_a, each with a summary row, then a grand summary row), with a
 // title, a spanner over num and currency, a stub, a filter on fctr and selectable rows, 5 to a
 // page, stacked below 420px: in a container 360px wide; in one 800px wide; in a page as narrow as
-// a phone's; with light text on a dark background; "auto" tables, of 7 columns and of 3; and, of 3,
-// in containers as wide as what's in them (a table's cell, and inline blocks, one hidden at first).
+// a phone's; with light text on a dark background; "auto" tables (not stacked), of 7 columns and of
+// 3; and, of 3, in containers as wide as what's in them (a table's cell, and inline blocks, one
+// hidden at first).
 
 const el = (page: Page) => page.locator("gt-table");
 const table = (page: Page) => el(page).locator("table");
@@ -235,34 +236,29 @@ test("a stacked table with light text on a dark background keeps its colors", as
   expect(errors).toEqual([]);
 });
 
-test.describe('an "auto" table', () => {
-  test("with many columns scrolls, until enough of them are hidden", async ({ page }) => {
-    const errors = await ready(page, "stack-auto.html");
-    await expect(el(page)).toHaveAttribute("data-gti-stack-off", "");
+test.describe('an "auto" table, which is only stacked when that\'s asked for', () => {
+  // (It scrolls, as a "scroll" table does)
+  const scrolls = async (page: Page) => {
+    await expect(el(page)).not.toHaveAttribute("data-gti-stack");
     await expect(el(page)).not.toHaveAttribute("data-gti-stacked");
     await expect(el(page)).toHaveAttribute("data-gti-wide", "");
+    await expect(card(page, "row_5")).toHaveCSS("display", "table-row");
+  };
 
+  test("with many columns scrolls, and still does with some of them hidden", async ({ page }) => {
+    const errors = await ready(page, "stack-auto.html");
+    await scrolls(page);
     await el(page).evaluate((node) => {
       (node as any).hiddenColumns = ["date", "time", "datetime"];
     });
-    await expect(el(page)).not.toHaveAttribute("data-gti-stack-off");
-    await expect(el(page)).toHaveAttribute("data-gti-stacked", "");
-    await expect(el(page)).not.toHaveAttribute("data-gti-wide");
-    await expect(card(page, "row_5")).toHaveCSS("display", "flex");
-
-    await el(page).evaluate((node) => {
-      (node as any).hiddenColumns = [];
-    });
-    await expect(el(page)).toHaveAttribute("data-gti-stack-off", "");
-    await expect(el(page)).not.toHaveAttribute("data-gti-stacked");
-    await expect(el(page)).toHaveAttribute("data-gti-wide", "");
+    await expect(el(page).locator("thead th#k-date")).toBeHidden();
+    await scrolls(page);
     expect(errors).toEqual([]);
   });
 
-  test("with few columns is stacked", async ({ page }) => {
+  test("with few columns scrolls", async ({ page }) => {
     const errors = await ready(page, "stack-auto-few.html");
-    await expect(el(page)).not.toHaveAttribute("data-gti-stack-off");
-    await expect(el(page)).toHaveAttribute("data-gti-stacked", "");
+    await scrolls(page);
     expect(errors).toEqual([]);
   });
 });

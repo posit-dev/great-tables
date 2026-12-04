@@ -176,7 +176,8 @@ def lines_html(
     # The first 240 films in competition at Cannes, 8 to a page (30 pages): their titles (the
     # second's made longer than any other's), directors and countries, some long enough to wrap to
     # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages;
-    # grouped by a column, if given; the titles as `fmt_url()` links, if `links`.
+    # grouped by a column, if given; the titles as `fmt_url()` links, if `links`; stacked below
+    # 420px.
     from great_tables import data
 
     films = data.films.head(240)
@@ -193,7 +194,12 @@ def lines_html(
     )
     if links:
         films["title"] = [f"[{t}](https://example.com/films/{i})" for i, t in enumerate(titles)]
-    gti = GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination)
+    gti = (
+        GTI(films, id=table_id)
+        .i_display(wrap=wrap)
+        .i_pagination(page_size=8, **pagination)
+        .i_responsive("stack")
+    )
     if links:
         gti = gti.fmt_url(columns="title")
     if group_by is not None:
@@ -1543,9 +1549,8 @@ def main() -> None:
             + runtime_src,
             head=styles,
         ),
-        # Tables that could be stacked, in containers as wide as what's in them (not stacked): an
-        # "auto" one in a table's cell; one that's stacked in an inline block; and an "auto" one in
-        # an inline block, hidden until it's shown
+        # Tables that could be stacked, in containers as wide as what's in them (not stacked): in a
+        # table's cell; in an inline block; and in an inline block, hidden until it's shown
         **{
             f"stack-fit{suffix}.html": page(
                 start
@@ -1555,11 +1560,11 @@ def main() -> None:
                 head=styles,
             )
             for suffix, mode, start, end in [
-                ("", "auto", "<table><tr><td>", "</td></tr></table>\n"),
+                ("", "stack", "<table><tr><td>", "</td></tr></table>\n"),
                 ("-inline", "stack", '<div style="display: inline-block">', "</div>\n"),
                 (
                     "-hidden",
-                    "auto",
+                    "stack",
                     '<div hidden><div style="display: inline-block">',
                     "</div></div>\n",
                 ),
