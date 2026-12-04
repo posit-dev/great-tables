@@ -8,7 +8,7 @@ Great Tables turns DataFrames into display tables: the kind of table you'd find 
 
 `$`` pip install great_tables`
 
-### Build a table, one layer at a time
+## Build a table, one layer at a time
 
 A table is made by chaining methods onto [GT()](./reference/GT.md#great_tables.GT), each adding a part of the table, a format or a style. Step through the layers of this one to see what each adds; the new lines of code are highlighted.
 
@@ -280,7 +280,7 @@ Change [GT](./reference/GT.md#great_tables.GT) to [GTI](./reference/GTI.md#great
 | 1 Midyear estimates. |  |  |  |  |  |
 | Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL). |  |  |  |  |  |
 
-### Format every kind of value
+## Format every kind of value
 
 The `fmt_*()` methods format a table's values as numbers, currencies, percentages, dates and times, durations, units, chemical formulas, flags, icons, images and more, in any of hundreds of locales. The values themselves are kept: formatting only changes how they're shown. Where formats leave off, `sub_*()` methods put text in place of missing, zero, small or large values, and `text_*()` methods transform the text that formatting made.
 
@@ -359,7 +359,7 @@ examples = pd.DataFrame(
 
 [Formatting values →](./user-guide/formatting-values.md) [Nanoplots →](./user-guide/nanoplots.md)
 
-### Let readers explore the data
+## Let readers explore the data
 
 A [GTI](./reference/GTI.md#great_tables.GTI) table is a [GT](./reference/GT.md#great_tables.GT) table that readers work with. Give its columns filters and small plots of their values, and it becomes a way to look through thousands of rows: all of it in the page, with no server. Here are the 1,895 films in competition at the Cannes Film Festival from 1946 to 2026. Pick a view below, or use the table's own controls, and the profiles under the column labels show what's left.
 
@@ -434,45 +434,45 @@ Every view is a query that readers can edit as text (from the `{ }` button), and
 
 [Interactive tables with GTI →](./user-guide/gti-tables.md) [GTI in Python and apps →](./user-guide/gti-in-python-and-apps.md)
 
-### Everything a table needs
+## Everything a table needs
 
-##### Structure
+#### Structure
 
 Headers, footers, a stub of row labels, row groups, column spanners, footnotes and summary rows.
 
 [The parts of a table →](./user-guide/header-footer-stub.md)
 
-##### Style
+#### Style
 
 Style any cell or part of a table, color cells by their values, and choose from premade themes and fonts.
 
 [Styling the table →](./user-guide/styling-the-table-body.md)
 
-##### Nanoplots
+#### Nanoplots
 
 Small line, bar and box plots in the cells of a table, made from each row's values.
 
 [Nanoplots →](./user-guide/nanoplots.md)
 
-##### Any DataFrame
+#### Any DataFrame
 
 Polars, Pandas and PyArrow tables, and for [GTI](./reference/GTI.md#great_tables.GTI) tables, Polars LazyFrames, DuckDB relations and Ibis tables too.
 
 [The datasets →](./user-guide/datasets.md)
 
-##### Notebooks and apps
+#### Notebooks and apps
 
 Tables show themselves in Jupyter, Quarto, marimo and VS Code, and in Shiny, Streamlit, Panel and Solara apps.
 
 [GTI in Python and apps →](./user-guide/gti-in-python-and-apps.md)
 
-##### Export
+#### Export
 
 HTML and LaTeX, images and PDFs, and with gridwell, Word, Excel, PowerPoint, RTF, Typst and SVG.
 
 [Exporting and saving →](./user-guide/exporting-and-saving.md)
 
-### Get started
+## Get started
 
 Install Great Tables from PyPI:
 
