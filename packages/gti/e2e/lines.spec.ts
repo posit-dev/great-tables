@@ -3,7 +3,8 @@ import { ready } from "./helpers";
 
 // GTI tables of 240 films, 8 to a page (30 pages), in a container up to 560px wide, stacked below
 // 420px: their rows as many lines tall as all but the tallest 5% of them need (`wrap="auto"`); two
-// lines tall; wrapped freely; without pages; and grouped by year. Each is followed by a paragraph.
+// lines tall; wrapped freely; without pages; grouped by year; and one line tall, the titles links.
+// Each is followed by a paragraph.
 
 const el = (page: Page) => page.locator("gt-table");
 const tbody = (page: Page) => el(page).locator("tbody");
@@ -98,6 +99,21 @@ test("has its rows as many lines tall as it's given", async ({ page }) => {
   expect(new Set(heights).size).toBe(1);
   expect(cut).toContain(`1: ${LONG}`);
   expect(await linesShown(title(page, LONG))).toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test("one line tall, underlines a link within its line, where the box its text is cut in doesn't hide the underline", async ({ page }) => {
+  // (`fmt_url()` draws the underline under the text's descenders, below the line)
+  const errors = await ready(page, "lines-links.html");
+  expect(await lines(page)).toBe("1");
+  const box = title(page, "The Lovers").first().locator(".gt-i-lines");
+  const link = box.locator("a");
+  await expect(link).toHaveCSS("text-decoration-line", "underline");
+  await expect(link).toHaveCSS("text-underline-position", "auto");
+  // (The underline's to be seen: the link looks different without it)
+  const shown = await link.screenshot();
+  await link.evaluate((a) => a.style.setProperty("text-decoration-line", "none"));
+  expect((await link.screenshot()).equals(shown)).toBe(false);
   expect(errors).toEqual([]);
 });
 

@@ -167,12 +167,16 @@ def scrub_html(table_id: str) -> str:
 
 
 def lines_html(
-    table_id: str, wrap: object = "auto", group_by: str | None = None, **pagination
+    table_id: str,
+    wrap: object = "auto",
+    group_by: str | None = None,
+    links: bool = False,
+    **pagination,
 ) -> str:
     # The first 240 films in competition at Cannes, 8 to a page (30 pages): their titles (the
     # second's made longer than any other's), directors and countries, some long enough to wrap to
     # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages;
-    # grouped by a column, if given.
+    # grouped by a column, if given; the titles as `fmt_url()` links, if `links`.
     from great_tables import data
 
     films = data.films.head(240)
@@ -187,7 +191,11 @@ def lines_html(
             "length": films["run_time"],
         }
     )
+    if links:
+        films["title"] = [f"[{t}](https://example.com/films/{i})" for i, t in enumerate(titles)]
     gti = GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination)
+    if links:
+        gti = gti.fmt_url(columns="title")
     if group_by is not None:
         gti = gti.i_cols_controls(columns=group_by, groupable=True).i_view(group_by=group_by)
     return render_gti_html(gti, runtime="none")
@@ -1279,7 +1287,8 @@ def main() -> None:
         ),
         "scrub-many.html": page(scrub_html("s") + "\n" + runtime_src, head=styles),
         # Rows as many lines tall as the data needs (`wrap="auto"`), in a container up to 560px
-        # wide; two lines tall; wrapped freely; without pages; and grouped by year
+        # wide; two lines tall; wrapped freely; without pages; grouped by year; and one line tall,
+        # the titles links
         **{
             f"lines{suffix}.html": page(
                 '<div style="max-width: 560px">'
@@ -1294,6 +1303,7 @@ def main() -> None:
                 ("-free", {"wrap": True}),
                 ("-unpaged", {"enabled": False}),
                 ("-groups", {"group_by": "year"}),
+                ("-links", {"wrap": 1, "links": True}),
             ]
         },
         # Two lines tall, on a page whose elements are all border-box (as Bootstrap's are)
