@@ -35,7 +35,8 @@ test("is one bar below the table, with no toolbar or pager", async ({ page }) =>
   expect(Math.abs(toggle.top - next.top)).toBeLessThan(1);
   expect(Math.abs(info.top - next.top)).toBeLessThan(1);
   expect(info.left).toBeGreaterThanOrEqual(next.right);
-  expect(info.right).toBeCloseTo((await box(bar(page))).right, 0);
+  // (Inside the bar's end by as much as its focus ring reaches out of it)
+  expect(info.right).toBeCloseTo((await box(bar(page))).right - 3, 0);
   await expect(readout(page)).toHaveText("1/12");
   await expect(readout(page)).toHaveAccessibleName("Page 1 of 12");
   expect(errors).toEqual([]);
@@ -798,8 +799,9 @@ test.describe("the readout, dragged along the bar", () => {
     await expect(shown(page)).toHaveText("2+1");
     const hundred = await middle(mark(page, '.gt-i-scrub-tick[data-gti-pages="100"]'));
     await page.mouse.move(hundred.x, y);
-    // (About 100 pages on, as the mouse is at a whole pixel in some browsers)
-    await expect(shown(page)).toHaveText(/^\d+\+(9[6-9]|10[0-4])$/);
+    // (About 100 pages on, as the mouse is at a whole pixel in some browsers: within a pixel, which
+    // is about 9 pages there)
+    await expect(shown(page)).toHaveText(/^\d+\+(9\d|10\d|110)$/);
     const at = ((await shown(page).locator("b").textContent()) ?? "").replace(",", "");
     await expect(readout(page)).toHaveText(`${at}/4,500`);
     // (To the last page at the bar's end, and past it)
