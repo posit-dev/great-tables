@@ -29,9 +29,11 @@ gt-table .gt-i-head-controls {
   box-sizing: content-box;
   min-height: calc(1em + 4px);
   margin-top: 5px;
-  /* (As far below the line as GT's padding for the cell is under them) */
-  padding-top: 5px;
-  font-size: 0.75em;
+  /* (Its buttons as far below the line as GT's padding for the cell (its column labels' padding,
+     and 1px) is under them, so that they're centered between the line and the cell's bottom) */
+  --gt-i-head-gap: calc(var(--gt-column-labels-padding, 5px) + 1px);
+  padding-top: calc(var(--gt-i-head-gap) + 1px);
+  font-size: 0.875em;
   font-weight: normal;
   line-height: 1;
   white-space: nowrap;
@@ -41,7 +43,7 @@ gt-table .gt-i-head-controls::before {
   content: "";
   position: absolute;
   inset-inline: 0;
-  margin-top: -5px;
+  margin-top: calc(-1px - var(--gt-i-head-gap));
   border-top: 1px solid currentColor;
   opacity: 0.2;
 }
@@ -719,7 +721,8 @@ gt-table .gt-i-dtype {
   border-radius: 3px;
   background-color: color-mix(in srgb, currentColor 9%, transparent);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.95em;
+  /* (Smaller than the row's buttons: 0.71em of the label's text) */
+  font-size: 0.815em;
   opacity: 0.8;
 }
 

@@ -179,8 +179,91 @@ test("stays within a narrow container", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+/**
+ * Each label's sort and filter buttons: how far they are below the line over them and above the
+ * label's bottom border, and their icons' heights, against the label's text
+ */
+const headButtons = (page: Page) =>
+  el(page).evaluate((node) =>
+    Array.from(node.querySelectorAll("thead .gt-i-head-controls > button"), (button) => {
+      const th = button.closest("th") as HTMLElement;
+      const row = (button.parentElement as HTMLElement).getBoundingClientRect();
+      const cell = th.getBoundingClientRect();
+      const { top, bottom } = button.getBoundingClientRect();
+      const icon = (button.querySelector("svg") as SVGElement).getBoundingClientRect().height;
+      // (The border under the labels, the cell's or its row's, half in the cell where the table's
+      // borders collapse)
+      const border = Math.max(
+        ...[th, th.parentElement as HTMLElement].map((node) => Number.parseFloat(getComputedStyle(node).borderBottomWidth)),
+      );
+      const collapse = getComputedStyle(th.closest("table") as HTMLElement).borderCollapse === "collapse";
+      return {
+        // (The line is the row's first pixel)
+        above: top - (row.top + 1),
+        below: cell.bottom - (collapse ? border / 2 : border) - bottom,
+        icon: icon / Number.parseFloat(getComputedStyle(th).fontSize),
+      };
+    }),
+  );
+
+test("centers its labels' sort and filter buttons between the line over them and the labels' bottom", async ({ page }) => {
+  const errors = await ready(page, "filters.html");
+  const buttons = await headButtons(page);
+  // (The sort buttons, and the filter buttons)
+  expect(buttons.length).toBeGreaterThanOrEqual(6);
+  for (const { above, below, icon } of buttons) {
+    expect(Math.abs(above - below)).toBeLessThan(0.5);
+    expect(above).toBeGreaterThan(4);
+    // (Their icons, 7/8 as tall as the label's text)
+    expect(icon).toBeCloseTo(0.875, 2);
+  }
+  // As GT's padding for the labels changes
+  await el(page).evaluate((node) => (node as HTMLElement).style.setProperty("--gt-column-labels-padding", "10px"));
+  for (const { above, below } of await headButtons(page)) {
+    expect(Math.abs(above - below)).toBeLessThan(0.5);
+    expect(above).toBeCloseTo(11, 0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("names its labels' sort and filter buttons with tooltips, a moment after the mouse goes onto them", async ({ page }) => {
+  const errors = await ready(page, "filters.html");
+  const sort = el(page).getByRole("button", { name: "Sort by num", exact: true });
+  expect(await filterButton(page, "num").getAttribute("title")).toBeNull();
+  // (Outside the table, which may cut it off)
+  const tip = page.locator("gt-table > .gt-i-tip");
+  await sort.hover();
+  await expect(tip).toBeVisible();
+  await expect(tip).toHaveText("Sort (Shift+click for more columns)");
+  // (Above it, and centered on it)
+  const [shown, under] = [await box(tip), await box(sort)];
+  expect(shown.bottom).toBeLessThanOrEqual(under.top);
+  expect((shown.left + shown.right) / 2).toBeCloseTo((under.left + under.right) / 2, 0);
+
+  await filterButton(page, "num").hover();
+  await expect(tip).toHaveText("Filter");
+  await filterButton(page, "num").click();
+  await expect(tip).toBeHidden();
+  await page.keyboard.press("Escape");
+  await sort.hover();
+  await expect(tip).toHaveText("Sort (Shift+click for more columns)");
+  await page.keyboard.press("Escape");
+  await expect(tip).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test.describe("on a touch screen", () => {
   test.use({ hasTouch: true, isMobile: true });
+
+  test("shows no tooltips for a tap on a label's button", async ({ page }) => {
+    const errors = await ready(page, "filters.html");
+    const sort = el(page).getByRole("button", { name: "Sort by num", exact: true });
+    await sort.tap();
+    await expect(el(page).locator("th[aria-sort]")).toHaveCount(1);
+    await page.waitForTimeout(800);
+    await expect(page.locator("gt-table > .gt-i-tip")).toBeHidden();
+    expect(errors).toEqual([]);
+  });
 
   test("has controls big enough to tap", async ({ page }) => {
     const errors = await ready(page, "filters.html");
