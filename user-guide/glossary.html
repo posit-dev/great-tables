@@ -456,11 +456,22 @@ ul.task-list li input[type="checkbox"] {
 <p>Terms used throughout the <strong>Great Tables</strong> documentation, listed alphabetically. Where a term has a direct counterpart in the API, the relevant class, method, or module is noted.</p>
 <script src="../assets/tabblen.js" defer=""></script>
 <gt-tabblen float="right" mood="thinking" arms="rest" cells="A–F|G–L|M–S|T–Z/Body|Header|Stub|Title/Footer|Locale|Style|" cell-trick="define" intro="[[&quot;say&quot;, &quot;All the table words, A to Z!&quot;], [&quot;mood&quot;, &quot;happy&quot;]]"></gt-tabblen>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">A</span><span class="gd-hr-line"></span></div>
+<dl>
+<dt>Alignment</dt>
+<dd>
+The horizontal placement of text within its <strong>cells</strong>: left, center, or right. Each column is aligned by its dtype to begin with: numbers, dates, and times to the right (as are strings that look like them), other text to the left, and anything else centered. Set for columns (their <strong>column labels</strong> and <strong>body</strong> cells) with <a href="../reference/GT.cols_align.html#great_tables.GT.cols_align" class="gdls-link gdls-code">cols_align()</a>, or along the decimal mark with <a href="../reference/GT.cols_align_decimal.html#great_tables.GT.cols_align_decimal" class="gdls-link gdls-code">cols_align_decimal()</a>. The <strong>header</strong> is centered unless <a href="../reference/GT.opt_align_table_header.html#great_tables.GT.opt_align_table_header" class="gdls-link gdls-code">opt_align_table_header()</a> says otherwise, and any cell can be aligned with <code>style.text(align=...)</code>.
+</dd>
+</dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">B</span><span class="gd-hr-line"></span></div>
 <dl>
 <dt>Body</dt>
 <dd>
 The main data area of the table, consisting of rows and columns of cells that hold the underlying data values (after any formatting or substitution has been applied). The body excludes the <strong>header</strong>, <strong>column header</strong>, <strong>stub</strong>, <strong>footer</strong>, and any <strong>summary rows</strong>. Targetable with <a href="../reference/loc.body.html#great_tables.loc.body" class="gdls-link gdls-code">loc.body()</a>.
+</dd>
+<dt>brand.yml</dt>
+<dd>
+A <a href="https://posit-dev.github.io/brand-yml/">file format</a> that describes an organization’s colors and fonts (and more), for use across its documents, apps, and reports. <a href="../reference/Theme.html#great_tables.Theme.from_brand" class="gdls-link gdls-code">Theme.from_brand()</a> turns one into a <a href="../reference/Theme.html#great_tables.Theme" class="gdls-link gdls-code">Theme</a>, taking its background, foreground, and primary colors and its base font and font size, and <a href="../reference/GT.opt_theme.html#great_tables.GT.opt_theme" class="gdls-link gdls-code">opt_theme()</a> applies it to a table (see <strong>table theme</strong>). This needs the <code>brand_yml</code> package (<code>pip install great_tables[brand]</code>).
 </dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">C</span><span class="gd-hr-line"></span></div>
@@ -469,9 +480,13 @@ The main data area of the table, consisting of rows and columns of cells that ho
 <dd>
 A single value at the intersection of a row and a column within the <strong>body</strong>, <strong>stub</strong>, or <strong>summary rows</strong>. Cells are the fundamental unit that <strong>formatters</strong>, <strong>styles</strong>, and <strong>footnotes</strong> act upon.
 </dd>
+<dt>CLDR</dt>
+<dd>
+The <a href="https://cldr.unicode.org/">Unicode Common Locale Data Repository</a>, the standard source of how each <strong>locale</strong> writes numbers, currencies, dates, and times. The locale data behind the <strong>formatters</strong> (decimal marks, digit grouping, currency symbols, month and day names, date and time patterns, and the plural forms of durations) comes from CLDR, partly by way of the Babel package. The flexible styles of <a href="../reference/GT.fmt_date.html#great_tables.GT.fmt_date" class="gdls-link gdls-code">fmt_date()</a> and <a href="../reference/GT.fmt_time.html#great_tables.GT.fmt_time" class="gdls-link gdls-code">fmt_time()</a> are named with CLDR skeletons (like <code>"yMMMd"</code>), and <a href="../reference/GT.fmt_datetime.html#great_tables.GT.fmt_datetime" class="gdls-link gdls-code">fmt_datetime()</a> takes a CLDR pattern in <code>format_str=</code>.
+</dd>
 <dt>Column controls</dt>
 <dd>
-In a <strong>GTI table</strong>, the small controls under each <strong>column label</strong>: the column’s dtype (with <a href="../reference/GTI.i_inspect.html#great_tables.GTI.i_inspect" class="gdls-link gdls-code">i_inspect()</a>), its sort arrows (with <a href="../reference/GTI.i_sorting.html#great_tables.GTI.i_sorting" class="gdls-link gdls-code">i_sorting()</a>, on by default), and its <strong>filter</strong> button (with <a href="../reference/GTI.i_cols_filter.html#great_tables.GTI.i_cols_filter" class="gdls-link gdls-code">i_cols_filter()</a>). What readers can do with each column (sort, search, resize, hide, move or group by it) is set with <a href="../reference/GTI.i_cols_controls.html#great_tables.GTI.i_cols_controls" class="gdls-link gdls-code">i_cols_controls()</a>.
+In a <strong>GTI table</strong>, the small controls under each <strong>column label</strong>: the column’s dtype (with <a href="../reference/GTI.i_inspect.html#great_tables.GTI.i_inspect" class="gdls-link gdls-code">i_inspect()</a>), its <strong>sorting control</strong> (with <a href="../reference/GTI.i_sorting.html#great_tables.GTI.i_sorting" class="gdls-link gdls-code">i_sorting()</a>, on by default), and its <strong>filtering control</strong> (with <a href="../reference/GTI.i_cols_filter.html#great_tables.GTI.i_cols_filter" class="gdls-link gdls-code">i_cols_filter()</a>). What readers can do with each column (sort, search, resize, hide, move or group by it) is set with <a href="../reference/GTI.i_cols_controls.html#great_tables.GTI.i_cols_controls" class="gdls-link gdls-code">i_cols_controls()</a>.
 </dd>
 <dt>Column header</dt>
 <dd>
@@ -480,6 +495,10 @@ The region directly above the <strong>body</strong> that contains all <strong>co
 <dt>Column labels</dt>
 <dd>
 The individual text labels that identify each column in the table. By default they are the column names from the input DataFrame, but they can be overridden with <a href="../reference/GT.cols_label.html#great_tables.GT.cols_label" class="gdls-link gdls-code">cols_label()</a> or transformed with <a href="../reference/GT.cols_label_with.html#great_tables.GT.cols_label_with" class="gdls-link gdls-code">cols_label_with()</a>. Targetable with <a href="../reference/loc.column_labels.html#great_tables.loc.column_labels" class="gdls-link gdls-code">loc.column_labels()</a>.
+</dd>
+<dt>Column name</dt>
+<dd>
+The name a column has in the input DataFrame, as distinct from its <strong>column label</strong>, the text shown for it in the table. The name stays the same whatever the label says, so it’s what <strong>column selectors</strong> (e.g., <code>columns="hp"</code>) and <a href="../reference/from_column.html#great_tables.from_column" class="gdls-link gdls-code">from_column()</a> refer to. A column’s name is also its label until <a href="../reference/GT.cols_label.html#great_tables.GT.cols_label" class="gdls-link gdls-code">cols_label()</a> gives it another, and <a href="../reference/GT.tab_spanner_delim.html#great_tables.GT.tab_spanner_delim" class="gdls-link gdls-code">tab_spanner_delim()</a> makes <strong>spanner labels</strong> from parts of the names.
 </dd>
 <dt>Column profile</dt>
 <dd>
@@ -493,12 +512,23 @@ An expression passed to a <code>columns=</code> parameter to identify which colu
 <dd>
 The row of controls just below a <strong>GTI table</strong> that brings together what readers can do with the table as a whole: the <strong>search</strong> and keyboard shortcuts, the <strong>page controls</strong>, the <strong>query</strong> button (<code>{ }</code>), the buttons that open the table’s <strong>panels</strong>, undo and redo (see <strong>view state</strong>), and a Reset button once the <strong>view</strong> has changed. A table made with <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a> has a <strong>pager</strong> instead.
 </dd>
+<dt>CSV</dt>
+<dd>
+Comma-separated values, a plain-text file of a table’s rows, one line to a row. Readers of a <strong>GTI table</strong> can download its rows as a CSV file (or as TSV or JSON, or copy them) from the export <strong>panel</strong>, with <a href="../reference/GTI.i_export.html#great_tables.GTI.i_export" class="gdls-link gdls-code">i_export()</a>. The file has the rows the <strong>search</strong> and <strong>filters</strong> keep, on every page and in the order shown, with each cell’s text as the table shows it and the <strong>column labels</strong> as its first row. A cell a spreadsheet would read as a formula starts with a <code>'</code>, so that it’s read as text.
+</dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">D</span><span class="gd-hr-line"></span></div>
 <dl>
 <dt>Data color</dt>
 <dd>
 A technique for colorizing <strong>cell</strong> backgrounds based on data values, providing a visual encoding of magnitude or category directly in the table. Applied with <a href="../reference/GT.data_color.html#great_tables.GT.data_color" class="gdls-link gdls-code">data_color()</a>, which supports custom palettes, ColorBrewer palettes, domain specification, and automatic contrasting text color.
+</dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">E</span><span class="gd-hr-line"></span></div>
+<dl>
+<dt>Excel table</dt>
+<dd>
+A table saved as an Excel workbook (<code>.xlsx</code>) by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which <strong>gridwell</strong> writes. Each cell holds the number, date, or boolean behind its formatted text, so the values can still be summed and sorted in the spreadsheet.
 </dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">F</span><span class="gd-hr-line"></span></div>
@@ -510,6 +540,14 @@ In an <strong>interactive table</strong>, a control that keeps only the rows mat
 <dt>Filter tokens</dt>
 <dd>
 In a <strong>GTI table</strong>, a token for each <strong>filter</strong> in use, shown below the table, that says which rows the filter keeps. A token’s ✕ removes its filter.
+</dd>
+<dt>Filtering control</dt>
+<dd>
+In a <strong>GTI table</strong>, the funnel button under a <strong>column label</strong> (one of its <strong>column controls</strong>) that opens the column’s <strong>filter</strong>, given to the columns of <a href="../reference/GTI.i_cols_filter.html#great_tables.GTI.i_cols_filter" class="gdls-link gdls-code">i_cols_filter()</a>. Its funnel is filled in while the filter is in use.
+</dd>
+<dt>Font stack</dt>
+<dd>
+A list of fonts in order of preference, of which the browser uses the first it has, so a table looks much the same on every system. <a href="../reference/system_fonts.html#great_tables.system_fonts" class="gdls-link gdls-code">system_fonts()</a> gives one of 15 themed stacks (such as <code>"system-ui"</code>, the default, <code>"humanist"</code>, <code>"monospace-code"</code>, or <code>"didone"</code>), which <a href="../reference/GT.opt_table_font.html#great_tables.GT.opt_table_font" class="gdls-link gdls-code">opt_table_font()</a> uses for the whole table with <code>stack=</code>. Its <code>font=</code> puts fonts (including web fonts from <a href="../reference/google_font.html#great_tables.google_font" class="gdls-link gdls-code">google_font()</a>) before those of the stack.
 </dd>
 <dt>Footer</dt>
 <dd>
@@ -534,6 +572,10 @@ A method that transforms how raw data values are displayed in <strong>cells</str
 <dd>
 Aggregation rows that summarize the entire table’s data, regardless of <strong>row groups</strong>. Created with <a href="../reference/GT.grand_summary_rows.html#great_tables.GT.grand_summary_rows" class="gdls-link gdls-code">grand_summary_rows()</a> and placed at the very bottom of the <strong>body</strong> (above the <strong>footer</strong>). Targetable with <a href="../reference/loc.grand_summary.html#great_tables.loc.grand_summary" class="gdls-link gdls-code">loc.grand_summary()</a>.
 </dd>
+<dt>gridwell</dt>
+<dd>
+A table renderer, with an engine written in Rust, that draws the same table (its structure, formatting, and styles) in many formats from one description of it, the gridwell IR (a JSON document). <a href="../reference/GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a> writes a table’s IR, and with gridwell installed (<code>pip install "great_tables[gridwell]"</code>), <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a> uses it to save an <strong>SVG table</strong>, <strong>Word table</strong>, <strong>Excel table</strong>, <strong>PowerPoint table</strong>, <strong>RTF table</strong>, or <strong>Typst table</strong>, with no browser needed. The <a href="https://github.com/rich-iannone/gridwell">gridwell</a> package itself also writes HTML, LaTeX, terminal text, and the Pandoc and Quarto ASTs.
+</dd>
 <dt>GT object</dt>
 <dd>
 The central object in <strong>Great Tables</strong>, created by passing a Polars, Pandas, or PyArrow table to <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>. All table-building operations are methods on this object and return a modified copy, enabling method chaining. Optional constructor arguments include <code>rowname_col</code> (to create a <strong>stub</strong>), <code>groupname_col</code> (to create <strong>row groups</strong>), <code>locale</code>, and <code>id</code>.
@@ -557,6 +599,14 @@ In a <strong>GTI table</strong> whose body scrolls within a set height (with <a 
 <dd>
 A column that is present in the underlying data but not rendered in the output table. Columns can be hidden with <a href="../reference/GT.cols_hide.html#great_tables.GT.cols_hide" class="gdls-link gdls-code">cols_hide()</a> and restored with <a href="../reference/GT.cols_unhide.html#great_tables.GT.cols_unhide" class="gdls-link gdls-code">cols_unhide()</a>. Hidden columns remain accessible for operations like <strong>merged columns</strong> patterns, <strong>data color</strong> mapping, and <a href="../reference/from_column.html#great_tables.from_column" class="gdls-link gdls-code">from_column()</a> references.
 </dd>
+<dt>HTML</dt>
+<dd>
+The markup language of web pages, and the format a table is made in first (see <strong>HTML table</strong>). Text given to <a href="../reference/html.html#great_tables.html" class="gdls-link gdls-code">html()</a> is used as HTML rather than escaped, so it can have tags such as <code>&lt;b&gt;</code>, <code>&lt;br&gt;</code>, or <code>&lt;span style="..."&gt;</code> wherever a method takes text that may be formatted (a <strong>title</strong>, a <strong>column label</strong>, a <strong>source note</strong>, and so on). See also <strong>Markdown</strong>.
+</dd>
+<dt>HTML table</dt>
+<dd>
+A table as HTML: a <code>&lt;table&gt;</code> element, in a <code>&lt;div&gt;</code> with a <code>&lt;style&gt;</code> block of the table’s CSS (scoped to its ID, so that tables on the same page don’t restyle each other). It’s how a table is shown in a notebook, a Quarto document, or a browser (<a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a>), and what <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a> gives as text (see <strong>raw HTML</strong>). An <strong>interactive table</strong> is an HTML table too, followed by the script that makes it interactive.
+</dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">I</span><span class="gd-hr-line"></span></div>
 <dl>
@@ -567,6 +617,10 @@ A table that readers can sort, search, filter, and page through in the browser, 
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">L</span><span class="gd-hr-line"></span></div>
 <dl>
+<dt>LaTeX table</dt>
+<dd>
+A table as a LaTeX fragment, for a LaTeX document or a PDF made through LaTeX (as Quarto does), given as text by <a href="../reference/GT.as_latex.html#great_tables.GT.as_latex" class="gdls-link gdls-code">as_latex()</a>. It’s a <code>tabular*</code> environment in a <code>table</code> float (placed with <code>tbl_pos=</code>), or a <code>longtable</code> that breaks across pages with <code>use_longtable=True</code>, and it needs the <code>booktabs</code> package. LaTeX output is still experimental, and not every style carries over.
+</dd>
 <dt>Linked tables</dt>
 <dd>
 <strong>GTI tables</strong> on the same page that work together through <a href="../reference/GTI.i_link.html#great_tables.GTI.i_link" class="gdls-link gdls-code">i_link()</a>: the rows a reader selects in one (see <strong>selection</strong>) filter the others to the rows with the same values in a shared column.
@@ -582,6 +636,10 @@ An object from the <code>loc</code> module that identifies a specific region or 
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">M</span><span class="gd-hr-line"></span></div>
 <dl>
+<dt>Markdown</dt>
+<dd>
+A plain-text way of writing formatted text, with marks such as <code>**bold**</code>, <code>*italic*</code>, <code>`code`</code>, and <code>[a link](https://...)</code>. Text given to <a href="../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a> is rendered from Markdown wherever a method takes text that may be formatted (a <strong>title</strong>, a <strong>column label</strong>, a <strong>footnote</strong>, a <strong>source note</strong>, and so on), and <a href="../reference/GT.fmt_markdown.html#great_tables.GT.fmt_markdown" class="gdls-link gdls-code">fmt_markdown()</a> renders the Markdown in <strong>body</strong> cells. See also <strong>HTML</strong>.
+</dd>
 <dt>Merged columns</dt>
 <dd>
 A display technique that combines content from multiple columns into a single column using a pattern string. Created with <a href="../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a>, where the pattern uses <code>{0}</code>, <code>{1}</code>, etc. to reference column values (e.g., <code>"{0} ({1})"</code>). Conditional removal of content when values are missing is supported via <code>&lt;&lt;</code>/<code>&gt;&gt;</code> delimiters in the pattern. Convenience variants include <a href="../reference/GT.cols_merge_uncert.html#great_tables.GT.cols_merge_uncert" class="gdls-link gdls-code">cols_merge_uncert()</a>, <a href="../reference/GT.cols_merge_range.html#great_tables.GT.cols_merge_range" class="gdls-link gdls-code">cols_merge_range()</a>, and <a href="../reference/GT.cols_merge_n_pct.html#great_tables.GT.cols_merge_n_pct" class="gdls-link gdls-code">cols_merge_n_pct()</a>.
@@ -596,6 +654,10 @@ A tiny inline visualization embedded directly in a table <strong>cell</strong> v
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">P</span><span class="gd-hr-line"></span></div>
 <dl>
+<dt>Padding</dt>
+<dd>
+The space between a <strong>cell</strong>’s content and its edges. Each part of the table has its own, vertical and horizontal, set with <a href="../reference/GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link gdls-code">tab_options()</a>: e.g., <code>data_row_padding=</code> (8px by default) and <code>data_row_padding_horizontal=</code> (5px) for the <strong>body</strong>’s rows, and <code>heading_padding=</code>, <code>column_labels_padding=</code>, and <code>source_notes_padding=</code> for other parts. <a href="../reference/GT.opt_vertical_padding.html#great_tables.GT.opt_vertical_padding" class="gdls-link gdls-code">opt_vertical_padding()</a> and <a href="../reference/GT.opt_horizontal_padding.html#great_tables.GT.opt_horizontal_padding" class="gdls-link gdls-code">opt_horizontal_padding()</a> scale all of them at once, for a tighter or roomier table.
+</dd>
 <dt>Page controls</dt>
 <dd>
 In a <strong>GTI table</strong>’s <strong>control bar</strong>, the buttons for the first, previous, next, and last pages, around the page counter (“1 / 2”), which can be clicked to type the page to go to. The page size is set with <a href="../reference/GTI.i_pagination.html#great_tables.GTI.i_pagination" class="gdls-link gdls-code">i_pagination()</a>.
@@ -604,13 +666,37 @@ In a <strong>GTI table</strong>’s <strong>control bar</strong>, the buttons fo
 <dd>
 The page buttons and row count below a table made with <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a>, in place of a <strong>GTI table</strong>’s <strong>control bar</strong>. Its style is set with <code>opt_interactive(pagination_type=...)</code>.
 </dd>
+<dt>Paging</dt>
+<dd>
+Showing an <strong>interactive table</strong>’s rows a page at a time. A <strong>GTI table</strong> is paged by default, ten rows to a page, as set with <a href="../reference/GTI.i_pagination.html#great_tables.GTI.i_pagination" class="gdls-link gdls-code">i_pagination()</a> (<code>i_pagination(False)</code> shows every row). Readers go from page to page with the <strong>page controls</strong> (or the arrow keys, Page Up and Page Down, and Home and End), choose a page size in the info <strong>panel</strong>, or drag the foot of the rows for a row more or fewer on each page. Each page is as tall as a full one, so the controls stay in place. A table made with <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a> is paged with its <strong>pager</strong>. See also <strong>scrolling in place</strong>.
+</dd>
+<dt>Pandas</dt>
+<dd>
+A DataFrame library for Python, one of those whose tables <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a> and <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI()</a> take (along with <strong>Polars</strong> and <strong>PyArrow</strong>). The datasets in <code>great_tables.data</code> are Pandas DataFrames when imported by name (e.g., <code>from great_tables.data import towny</code>), and <code>data.pd</code> has them too. With a Pandas DataFrame, rows are chosen by position, by a boolean mask, or with a function (see <strong>row selector</strong>), as the Polars expressions some methods take need a Polars DataFrame.
+</dd>
 <dt>Panel</dt>
 <dd>
 In a <strong>GTI table</strong>, a box opened from a button in the <strong>control bar</strong>: the Columns panel (to hide and move columns), the grouping panel (to group the rows by a column), the export panel (from <a href="../reference/GTI.i_export.html#great_tables.GTI.i_export" class="gdls-link gdls-code">i_export()</a>), and the info panel, which says how the table is sorted and can go back to the view it was first shown with.
 </dd>
+<dt>PDF</dt>
+<dd>
+A table saved as a PDF file by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a> (with a <code>.pdf</code> file name), which draws the <strong>HTML table</strong> in a headless Chrome or Chromium browser (through the <code>nokap</code> package) and prints it to the page. The PDF is vector, so it stays sharp at any size and the <code>zoom=</code> of images doesn’t apply. For a table in a PDF made through LaTeX, see <strong>LaTeX table</strong>.
+</dd>
 <dt>Pinned columns</dt>
 <dd>
 In a wide <strong>GTI table</strong> that scrolls sideways, columns that stay in view, on the left (after the <strong>stub</strong>, which always stays) or on the right. Set with <a href="../reference/GTI.i_cols_pin.html#great_tables.GTI.i_cols_pin" class="gdls-link gdls-code">i_cols_pin()</a>.
+</dd>
+<dt>PNG</dt>
+<dd>
+A table saved as a PNG image by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a> (with a <code>.png</code> file name, or one with no extension), which takes a screenshot of the <strong>HTML table</strong> in a headless Chrome or Chromium browser (through the <code>nokap</code> package). <code>zoom=</code> sets the image’s resolution (2, for twice the pixels, by default) and <code>expand=</code> the space around the table. JPEG (<code>.jpg</code>) and WebP (<code>.webp</code>) images are saved in the same way.
+</dd>
+<dt>Polars</dt>
+<dd>
+A DataFrame library for Python, one of those whose tables <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a> and <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI()</a> take (along with <strong>Pandas</strong> and <strong>PyArrow</strong>), and the one the User Guide mostly uses. With a Polars DataFrame, <strong>column selectors</strong> can be Polars selectors (e.g., <code>cs.numeric()</code>), <strong>row selectors</strong> can be Polars expressions (e.g., <code>pl.col("hp") &gt; 600</code>), and <strong>summary rows</strong> can be computed with Polars expressions. The datasets in <code>data.pl</code> are Polars DataFrames, and a DataFrame’s <code>.style</code> property makes a <strong>GT object</strong> of it. A <strong>GTI table</strong> also takes a Polars LazyFrame.
+</dd>
+<dt>PowerPoint table</dt>
+<dd>
+A table saved as a PowerPoint presentation (<code>.pptx</code>) by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which <strong>gridwell</strong> writes: a slide with the table on it as a PowerPoint table that can be edited.
 </dd>
 <dt>Preheader</dt>
 <dd>
@@ -619,6 +705,10 @@ Optional content rendered above the table element itself (before the <strong>hea
 <dt>Preset</dt>
 <dd>
 The settings a <strong>GTI table</strong> starts with, chosen with <code>GTI(preset=...)</code>: <code>"report"</code> (the default), for a table to be read, or <code>"explorer"</code>, for looking through data, with every column filtered, profiled, hideable and movable, compact monospaced rows, CSV export, and the <strong>row numbers</strong> and <strong>status line</strong> of <a href="../reference/GTI.i_inspect.html#great_tables.GTI.i_inspect" class="gdls-link gdls-code">i_inspect()</a>. The <code>i_</code> methods change a preset as they would any table.
+</dd>
+<dt>PyArrow</dt>
+<dd>
+The Python library of Apache Arrow, a columnar format for data in memory. A PyArrow Table is one of the tables <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a> and <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI()</a> take (along with <strong>Polars</strong> and <strong>Pandas</strong> DataFrames), with its columns chosen by name or position and its rows by position, by a boolean mask, or with a function (see <strong>column selector</strong> and <strong>row selector</strong>).
 </dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">Q</span><span class="gd-hr-line"></span></div>
@@ -630,6 +720,10 @@ A <strong>GTI table</strong>’s <strong>filters</strong> written as text, such 
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">R</span><span class="gd-hr-line"></span></div>
 <dl>
+<dt>Raw HTML</dt>
+<dd>
+The HTML of a table (see <strong>HTML table</strong>) as text, from <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a>, or written to a file by <a href="../reference/GT.write_raw_html.html#great_tables.GT.write_raw_html" class="gdls-link gdls-code">write_raw_html()</a>, for putting the table in a web page, an app, or an email of one’s own. By default it’s a fragment: the table and its <code>&lt;style&gt;</code> block. <code>inline_css=True</code> puts the CSS on each element instead (as email needs), <code>make_page=True</code> makes a complete HTML page of it, and <code>all_important=True</code> marks each CSS declaration <code>!important</code>, to win over the styles of the page around it.
+</dd>
 <dt>Responsive layout</dt>
 <dd>
 How a <strong>GTI table</strong> fits a container narrower than itself, set with <a href="../reference/GTI.i_responsive.html#great_tables.GTI.i_responsive" class="gdls-link gdls-code">i_responsive()</a>: <code>"scroll"</code> (the table scrolls sideways), <code>"stack"</code> (each row becomes a card, below <code>stack_below=</code> pixels), or <code>"collapse"</code> (columns are dropped by their priority from <a href="../reference/GTI.i_cols_priority.html#great_tables.GTI.i_cols_priority" class="gdls-link gdls-code">i_cols_priority()</a>, and each row gets a button showing what was dropped). The default, <code>"auto"</code>, picks one from the table’s columns.
@@ -650,9 +744,17 @@ In a <strong>GTI table</strong> with <a href="../reference/GTI.i_inspect.html#gr
 <dd>
 An expression passed to a <code>rows=</code> parameter to identify which rows an operation should act on. Accepts an integer index, a list of indices, a list of row names (when a <strong>stub</strong> is present), a Polars expression, or a callable. Row selectors are used in methods like <a href="../reference/GT.fmt_number.html#great_tables.GT.fmt_number" class="gdls-link gdls-code">fmt_number()</a>, <a href="../reference/GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link gdls-code">tab_style()</a>, <a href="../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a>, and others.
 </dd>
+<dt>RTF table</dt>
+<dd>
+A table saved as an RTF (Rich Text Format) document by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a> (with an <code>.rtf</code> file name), which <strong>gridwell</strong> writes. RTF opens in most word processors, and is common in clinical reporting.
+</dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">S</span><span class="gd-hr-line"></span></div>
 <dl>
+<dt>Scrolling in place</dt>
+<dd>
+A <strong>GTI table</strong> whose <strong>body</strong> scrolls within a set height, given to <a href="../reference/GTI.i_scroll.html#great_tables.GTI.i_scroll" class="gdls-link gdls-code">i_scroll()</a> (as pixels or a CSS length such as <code>"60vh"</code>), rather than growing with its rows. The <strong>header</strong> and <strong>column labels</strong> stay in view, each <strong>row group</strong>’s heading sticks below them while its rows go by, and the <strong>grand summary rows</strong> stick to the bottom. Readers make the body taller or shorter with the <strong>height handle</strong>. With <strong>paging</strong> too, each page scrolls within the height.
+</dd>
 <dt>Search</dt>
 <dd>
 In an <strong>interactive table</strong>, a field that keeps the rows with what’s typed in any searchable column’s cells, as the table shows them, ignoring case and accents. In a <strong>GTI table</strong> it’s in the <strong>control bar</strong> (with <a href="../reference/GTI.i_search.html#great_tables.GTI.i_search" class="gdls-link gdls-code">i_search()</a>, on by default) and is opened with <code>/</code>.
@@ -660,6 +762,10 @@ In an <strong>interactive table</strong>, a field that keeps the rows with what�
 <dt>Selection</dt>
 <dd>
 The rows a reader has selected in a <strong>GTI table</strong> with <a href="../reference/GTI.i_selection.html#great_tables.GTI.i_selection" class="gdls-link gdls-code">i_selection()</a>, by clicking the rows or their checkboxes (one row with <code>"single"</code>, any number with <code>"multiple"</code>). The selection links <strong>linked tables</strong>, can be exported, and can be read from Python.
+</dd>
+<dt>Sorting control</dt>
+<dd>
+In a <strong>GTI table</strong>, the arrows button under a <strong>column label</strong> (one of its <strong>column controls</strong>) that sorts the rows by the column: one click for ascending order, another for descending, and a third to go back to the table’s own order (clicking the label does the same). With Shift held, the column is added to the sort, and a number by its arrows gives its place in it. Rows are sorted by the column’s values, not by how they’re formatted, and stay in their <strong>row groups</strong>. Sorting is on by default (see <a href="../reference/GTI.i_sorting.html#great_tables.GTI.i_sorting" class="gdls-link gdls-code">i_sorting()</a>).
 </dd>
 <dt>Source note</dt>
 <dd>
@@ -693,6 +799,10 @@ Secondary descriptive text displayed below the <strong>title</strong> in the <st
 <dd>
 Aggregation rows placed within each <strong>row group</strong> that summarize that group’s data. Created with <a href="../reference/GT.summary_rows.html#great_tables.GT.summary_rows" class="gdls-link gdls-code">summary_rows()</a>, which accepts aggregation functions (Polars expressions or callables) and an optional formatter. Can be placed at the top or bottom of each group with the <code>side=</code> parameter. Targetable with <a href="../reference/loc.summary.html#great_tables.loc.summary" class="gdls-link gdls-code">loc.summary()</a>.
 </dd>
+<dt>SVG table</dt>
+<dd>
+A table saved as an SVG image (<code>.svg</code>) by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which <strong>gridwell</strong> draws: a vector image, sharp at any size, with the table’s text as text. SVG output is still experimental in gridwell, and its styling may change between releases.
+</dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">T</span><span class="gd-hr-line"></span></div>
 <dl>
@@ -704,6 +814,10 @@ A coordinated set of visual options that control the overall appearance of the t
 <dd>
 The main heading text displayed at the top of the <strong>header</strong>. Set via <code>tab_header(title=...)</code>. Supports <a href="../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a> and <a href="../reference/html.html#great_tables.html" class="gdls-link gdls-code">html()</a> formatting. Targetable with <a href="../reference/loc.title.html#great_tables.loc.title" class="gdls-link gdls-code">loc.title()</a>.
 </dd>
+<dt>Typst table</dt>
+<dd>
+A table saved as Typst markup (<code>.typ</code>) by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which <strong>gridwell</strong> writes: a fragment using Typst’s <code>#table()</code> function, to be included in a <a href="https://typst.app/">Typst</a> document (or a Quarto document rendered to PDF with Typst).
+</dd>
 </dl>
 <div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">V</span><span class="gd-hr-line"></span></div>
 <dl>
@@ -714,6 +828,13 @@ How a reader has a <strong>GTI table</strong> set up: its <strong>filters</stron
 <dt>View state</dt>
 <dd>
 A <strong>GTI table</strong>’s <strong>view</strong> as it’s kept with <a href="../reference/GTI.i_view_state.html#great_tables.GTI.i_view_state" class="gdls-link gdls-code">i_view_state()</a>: in the page’s URL, so a reloaded or shared page opens the table as it was, and optionally in the browser’s storage (<code>storage=True</code>). It also gives the <strong>control bar</strong> undo and redo buttons. Keeping the view in the URL needs a table ID.
+</dd>
+</dl>
+<div class="gd-hr gd-hr--with-text"><span class="gd-hr-line"></span><span class="gd-hr-text">W</span><span class="gd-hr-line"></span></div>
+<dl>
+<dt>Word table</dt>
+<dd>
+A table saved as a Word document (<code>.docx</code>) by <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which <strong>gridwell</strong> writes: a Word table that can be edited, with the title, subtitle, and notes in Word paragraph styles of their own, so the document’s look can be changed in Word.
 </dd>
 </dl>
 
