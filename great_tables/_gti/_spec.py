@@ -51,12 +51,12 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   vertically (a CSS length; `null` to grow with its content), and what it does when it's wider
   than its container (`"scroll"`: scroll sideways with the stub pinned; `null`: as GT's table
   does; `"collapse"`: drop columns by their `priority` until it fits, each row with a button that
-  shows those dropped from it, and scroll if it still doesn't), or narrower than `stack_below` px
-  (`"stack"`: its rows become cards; `"auto"`: as `"collapse"` if any column has a priority, else
-  its rows become cards if it shows no more than six data columns, and it scrolls otherwise). The
-  table's own CSS stacks it (so that it's stacked without the runtime), at the width `stack_below`
-  gives, which producers keep the same; producers that leave `stack_below` out have 420. The
-  runtime drops columns (without it, a `"collapse"` table scrolls).
+  shows those dropped from it, and scroll if it still doesn't; `"auto"`: as `"collapse"` if any
+  column has a priority, else as `"scroll"`), or narrower than `stack_below` px (`"stack"`: its
+  rows become cards; a table is only stacked when it's asked to be). The table's own CSS stacks it
+  (so that it's stacked without the runtime), at the width `stack_below` gives, which producers
+  keep the same; producers that leave `stack_below` out have 420. The runtime drops columns
+  (without it, a `"collapse"` table scrolls).
 - `filters`: the columns readers can filter by, in column order, and how: by the text they show
   (`"text"`), a choice of their values (`"facet"`), a range of their numbers (`"range"`), a
   range of their dates, or dates and times (`"date"`; whether they have times is the column's
