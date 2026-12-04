@@ -32,7 +32,7 @@ from great_tables import random_id
 random_id(), random_id(n=5)
 ```
 
-    ('wtnjxmpfwx', 'vrhoq')
+    ('kdcqjknmpg', 'ykquf')
 
 Here, the table gets a random ID, which its CSS is then scoped to.
 
