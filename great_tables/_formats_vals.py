@@ -2118,7 +2118,9 @@ def val_fmt_datetime(
     pattern, runs of letters are fields (e.g., `y` for the year, `MMMM` for the month's name, `d` for
     the day, `EEEE` for the weekday's name, `HH` for the hour, and `mm` for the minute) and literal
     text with letters must be put in single quotes. See
-    [`GT.fmt_datetime()`](`great_tables.GT.fmt_datetime`) for a table of the most common fields.
+    [`GT.fmt_datetime()`](`great_tables.GT.fmt_datetime`) for a table of the most common fields,
+    and the [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns)
+    section of the **User Guide** for all of them.
 
     Returns
     -------
