@@ -1,8 +1,8 @@
 # Exporting and Saving Tables
 
-Once you have built a table, you need to get it into its final destination. That might be a notebook cell, a standalone HTML file, a LaTeX document, or an image file for inclusion in a report or presentation. **Great Tables** provides several export methods to cover these use cases, each with options to control the output format.
+Once you have built a table, you need to get it into its final destination. That might be a notebook cell, a standalone HTML file, a LaTeX document, an image file, or a Word document, Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables** provides several export methods to cover these use cases, each with options to control the output format.
 
-The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be displayed interactively, saved as HTML, rendered as LaTeX, or captured as an image. This means you don't need to maintain separate table-building code for different output formats. Your single chain of formatting, styling, and structural methods produces the canonical table, and the export step simply serializes it for the target medium.
+The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be displayed interactively, saved as HTML, rendered as LaTeX, captured as an image, or saved as a document, a spreadsheet, or a slide. This means you don't need to maintain separate table-building code for different output formats. Your single chain of formatting, styling, and structural methods produces the canonical table, and the export step simply serializes it for the target medium.
 
 Each route out of a table is a method, and the image and document files are both written by [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route):
 
@@ -46,6 +46,141 @@ The `target=` argument controls the display destination. The available options a
 gt_tbl.show(target="browser")
 ```
 
+## Saving as Word, Excel, PowerPoint, Typst, and SVG
+
+The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method saves a table as a Word document, an Excel workbook, a PowerPoint presentation, Typst, RTF, or SVG. These files are written by [gridwell](https://github.com/rich-iannone/gridwell), which draws the same table, with its formatting and styles, in each format's own terms (as far as each format allows), with no browser involved. So each file has a real table of its format in it: a table that can be edited in Word or PowerPoint, cells of numbers in Excel, and a `#table()` in Typst. Install gridwell with the `gridwell` extra:
+
+``` bash
+pip install "great_tables[gridwell]"
+```
+
+Here's a table of the pizza sales of 2015, from the [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset, by type of pizza and quarter. It has a header, a spanner with a footnote, a column colored by its values, a grand summary row, and a source note:
+
+``` python
+from functools import partial
+
+import polars as pl
+from great_tables import loc, md, style, vals
+
+sales = (
+    data.pl.pizzaplace.with_columns(
+        quarter=pl.format("Q{}", pl.col("date").str.to_date().dt.quarter())
+    )
+    .pivot(on="quarter", index="type", values="price", aggregate_function="sum", sort_columns=True)
+    .with_columns(type=pl.col("type").str.to_titlecase(), total=pl.sum_horizontal("^Q.$"))
+    .sort("total", descending=True)
+)
+
+pizza_tbl = (
+    GT(sales, rowname_col="type")
+    .tab_header(title="Pizza sales in 2015", subtitle="Revenue by type of pizza and quarter")
+    .tab_stubhead(label="Type")
+    .tab_spanner(label="Quarter", columns=["Q1", "Q2", "Q3", "Q4"])
+    .cols_label(total="Total")
+    .cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
+    .fmt_currency(decimals=0)
+    .data_color(columns="total", palette=["#FFF5EB", "#FD8D3C"])
+    .grand_summary_rows(
+        fns={"All types": pl.col("Q1", "Q2", "Q3", "Q4", "total").sum()},
+        fmt=partial(vals.fmt_currency, decimals=0),
+    )
+    .tab_style(style=style.text(weight="bold"), locations=loc.column_labels(columns="total"))
+    .tab_footnote("Calendar quarters.", locations=loc.spanner_labels(ids=["Quarter"]))
+    .tab_source_note(md("Source: the pizzaplace dataset of **Great Tables**."))
+)
+
+pizza_tbl
+```
+
+| Pizza sales in 2015 |  |  |  |  |  |
+|----|----|----|----|----|----|
+| Revenue by type of pizza and quarter |  |  |  |  |  |
+| Type | Quarter1 |  |  |  | Total |
+|  | Q1 | Q2 | Q3 | Q4 |  |
+| Classic | \$54,072 | \$56,276 | \$56,308 | \$53,397 | \$220,053 |
+| Supreme | \$51,968 | \$54,056 | \$50,606 | \$51,566 | \$208,197 |
+| Chicken | \$49,282 | \$49,312 | \$49,394 | \$47,932 | \$195,920 |
+| Veggie | \$50,027 | \$48,726 | \$48,709 | \$46,229 | \$193,690 |
+| All types | \$205,350 | \$208,370 | \$205,016 | \$199,124 | \$817,860 |
+| 1 Calendar quarters. |  |  |  |  |  |
+| Source: the pizzaplace dataset of **Great Tables**. |  |  |  |  |  |
+
+The file's extension picks the format:
+
+``` python
+pizza_tbl.gtsave("pizza_sales.docx")  # Word
+pizza_tbl.gtsave("pizza_sales.xlsx")  # Excel
+pizza_tbl.gtsave("pizza_sales.pptx")  # PowerPoint
+pizza_tbl.gtsave("pizza_sales.typ")   # Typst
+pizza_tbl.gtsave("pizza_sales.svg")   # SVG
+pizza_tbl.gtsave("pizza_sales.rtf")   # RTF
+```
+
+Each of those files is shown below as it opens, with a link to download it so that you can open it yourself. (The pictures of the Word, Excel, and PowerPoint files were made with LibreOffice, and the one of the Typst file with the Typst compiler.)
+
+### Word
+
+![](../assets/formats/pizza_sales_word.webp)
+
+The table is a Word table, which can be edited like any other. The title, subtitle, footnotes, and source notes are paragraphs with styles of their own (*Title*, *Subtitle*, *footnote text*, and *Source Note*), so changing one of those styles in Word changes how each of the paragraphs with it looks. When a table runs over more than one page, its column labels are repeated at the top of each page.
+
+[Download `pizza_sales.docx`](../assets/formats/pizza_sales.docx)
+
+### Excel
+
+![](../assets/formats/pizza_sales_excel.webp)
+
+The table is laid out on a sheet, from the title in the first row to the source note in the last, and the sheet's gridlines are turned off. Each cell of the body holds a number, with a number format that shows it the way the table does (the cell showing `$54,072` holds `54072`, with the format `"$"#,##0`), so the values can still be summed, sorted, and charted. Dates and booleans are kept as dates and booleans in the same way. (The picture shows the sheet's row and column headings, as Excel does.)
+
+[Download `pizza_sales.xlsx`](../assets/formats/pizza_sales.xlsx)
+
+### PowerPoint
+
+![](../assets/formats/pizza_sales_powerpoint.webp)
+
+The presentation has a slide with the table on it as a PowerPoint table, which can be edited (or copied onto a slide of your own). The title and subtitle are above the table, and the notes below it.
+
+[Download `pizza_sales.pptx`](../assets/formats/pizza_sales.pptx)
+
+### Typst
+
+![](../assets/formats/pizza_sales_typst.webp)
+
+The `.typ` file is a fragment of [Typst](https://typst.app/) markup, built with Typst's `#table()` function, that's meant to be included in a Typst document:
+
+``` typst
+#set page(width: 21cm, height: auto, margin: 2.5cm)
+#include "pizza_sales.typ"
+```
+
+That's the document the picture was made from. A Quarto document rendered to PDF with Typst (`format: typst`) can include the table the same way, in a raw `{=typst}` block.
+
+[Download `pizza_sales.typ`](../assets/formats/pizza_sales.typ)
+
+### SVG
+
+![](../assets/formats/pizza_sales.svg)
+
+This is the SVG file itself, not a picture of it. An SVG table is a vector image, so it stays sharp at any size, and its text is kept as text. SVG output is experimental in gridwell for now: it is valid and has every cell, but its styling may change between gridwell releases.
+
+[Download `pizza_sales.svg`](../assets/formats/pizza_sales.svg)
+
+### RTF
+
+An RTF (Rich Text Format) file opens in Word and in most other word processors, and RTF is common in clinical reporting. The table in it looks like the one in the Word document.
+
+[Download `pizza_sales.rtf`](../assets/formats/pizza_sales.rtf)
+
+### Fitting the Page
+
+A Word or RTF page has no room to grow, so it helps to give the table's columns widths. A column without a width is 1.5 inches wide in Word and RTF, and a table with many such columns can run off the side of the page (PowerPoint sizes those columns to fit their contents). Percentages in [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) are taken from the width of the text on the page in Word and RTF (6 inches, which fits both Letter and A4 paper) and from the width of the slide in PowerPoint (9 inches), so percentages that add up to 100% make the table fill the page or the slide. (In Typst, they're taken from the width of the text on the page, so the page needs a width, as Typst's pages have unless one is set to `auto`.) That's why the table above has them:
+
+``` python
+pizza_tbl.cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
+```
+
+The image options of [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (`zoom=`, `expand=`, and the rest) don't apply to these formats.
+
 ## Getting HTML as a String
 
 The [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) method returns the table as an HTML string. This is useful for embedding tables in web applications, email templates, or custom HTML documents. Body cells that have not been processed by a `fmt_*()` method are automatically HTML-escaped to prevent cross-site scripting (XSS) when rendering untrusted data. See the [Formatting Values](formatting-values.md) page for details on how to include raw HTML in cells using [html()](../reference/html.md#great_tables.md) and [fmt()](../reference/GT.fmt.md#great_tables.GT.fmt).
@@ -57,9 +192,9 @@ html_str = gt_tbl.as_raw_html()
 print(html_str[:200])
 ```
 
-    <div id="rtaoncvyii" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+    <div id="axrmpljutk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
     <style>
-    #rtaoncvyii table {
+    #axrmpljutk table {
               font
 
 The method accepts several arguments that control the output format.
@@ -154,7 +289,7 @@ LaTeX output is the bridge between **Great Tables** and the world of academic pu
 
 ## Saving as an Image
 
-The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method renders your table as a high-quality image file. It supports PNG, JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome browser for pixel-perfect rendering.
+The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method also renders your table as a high-quality image file. It supports PNG, JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome browser for pixel-perfect rendering.
 
 ``` python
 gt_tbl.gtsave("my_table.png")
@@ -216,27 +351,6 @@ gt_tbl.gtsave("with_delay.png", delay=0.5)
 > **Note**
 >
 > For images and PDF, the [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method requires the `nokap` package and a Chrome or Chromium browser to be installed on your system.
-
-## Saving as SVG, Word, Excel, and More
-
-The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method also saves a table as SVG, a Word document, an Excel workbook, a PowerPoint presentation, RTF, or Typst. These files are written by [gridwell](https://github.com/rich-iannone/gridwell), which draws the same table, with its formatting and styles, in each format's own terms (as far as each format allows), with no browser involved. Install it with the `gridwell` extra:
-
-``` bash
-pip install "great_tables[gridwell]"
-```
-
-Then choose the format by the file extension, just as with images:
-
-``` python
-gt_tbl.gtsave("my_table.svg")   # SVG
-gt_tbl.gtsave("my_table.docx")  # Word
-gt_tbl.gtsave("my_table.xlsx")  # Excel
-gt_tbl.gtsave("my_table.pptx")  # PowerPoint
-gt_tbl.gtsave("my_table.rtf")   # RTF
-gt_tbl.gtsave("my_table.typ")   # Typst
-```
-
-The image options (`zoom=`, `expand=`, and the rest) don't apply to these formats. In an Excel workbook, each cell holds the number, date, or boolean behind its formatted text, so the values can still be summed and sorted. SVG output is experimental in gridwell for now: it is valid and has every cell, but its styling may change between gridwell releases.
 
 ## Choosing the Right Export Method
 

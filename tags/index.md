@@ -2,17 +2,17 @@
 
 Tags provide a way to categorize and cross-reference pages across this documentation site. Select any tag below to discover related pages, or use tags to navigate between topics that share a common theme.
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Accessibility
+Accessibility
 
 [Accessibility](../user-guide/accessibility.md) User Guide
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Apps
+Apps
 
 [GTI in Python and Apps](../user-guide/gti-in-python-and-apps.md) User Guide
 
 [GTI in Apps](../examples/interactive/gti-in-apps/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Colors
+Colors
 
 [Colorizing with Data](../user-guide/colorizing-with-data.md) User Guide
 
@@ -30,7 +30,7 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [Ontario's Most Crowded Places](../examples/social/ontario-municipalities/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Data
+Data
 
 [Column Selection](../user-guide/column-selection.md) User Guide
 
@@ -42,15 +42,15 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [The Datasets That Come With Great Tables](../examples/computing/datasets/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Export
+Export
 
 [Exporting and Saving Tables](../user-guide/exporting-and-saving.md) User Guide
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Extending
+Extending
 
 [Extending Great Tables](../user-guide/extensions.md) User Guide
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Formatting
+Formatting
 
 [Formatting Dates and Times](../user-guide/formatting-dates-and-times.md) User Guide
 
@@ -94,7 +94,7 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [Ontario's Most Crowded Places](../examples/social/ontario-municipalities/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Interactive
+Interactive
 
 [GTI in Python and Apps](../user-guide/gti-in-python-and-apps.md) User Guide
 
@@ -106,7 +106,7 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [GTI in Apps](../examples/interactive/gti-in-apps/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Nanoplots
+Nanoplots
 
 [Nanoplots](../user-guide/nanoplots.md) User Guide
 
@@ -124,7 +124,7 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [The World's Most Populous Countries](../examples/social/most-populous-countries/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Selection
+Selection
 
 [Column Selection](../user-guide/column-selection.md) User Guide
 
@@ -134,7 +134,7 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [Who Is in the Study?](../examples/medicine/cohort-characteristics/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Structure
+Structure
 
 [Column Labels](../user-guide/column-labels.md) User Guide
 
@@ -186,7 +186,7 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [The Populations of Oceania](../examples/social/oceania-populations/index.md) Examples
 
-![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNCIgdmlld2JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJnZC10YWctaWNvbi1zdmciIGFyaWEtaGlkZGVuPSJ0cnVlIj48L3N2Zz4=)Styling
+Styling
 
 [Colorizing with Data](../user-guide/colorizing-with-data.md) User Guide
 

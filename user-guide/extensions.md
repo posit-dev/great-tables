@@ -211,13 +211,13 @@ def hp_bar(value: int) -> str:
 gt_cars.fmt(fns=hp_bar, columns="hp")
 ```
 
-|  | year | hp | trq | mpg_h |
-|----|----|----|----|----|
-| GT | 2017 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjgxIiBoZWlnaHQ9IjEyIiBmaWxsPSJzdGVlbGJsdWUiIC8+PC9zdmc+) 647 | 550 | 18 |
-| 458 Speciale | 2015 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9Ijc1IiBoZWlnaHQ9IjEyIiBmaWxsPSJzdGVlbGJsdWUiIC8+PC9zdmc+) 597 | 398 | 17 |
-| 458 Spider | 2015 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjcwIiBoZWlnaHQ9IjEyIiBmaWxsPSJzdGVlbGJsdWUiIC8+PC9zdmc+) 562 | 398 | 17 |
-| 458 Italia | 2014 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjcwIiBoZWlnaHQ9IjEyIiBmaWxsPSJzdGVlbGJsdWUiIC8+PC9zdmc+) 562 | 398 | 17 |
-| 488 GTB | 2016 | ![](data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEyIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3Qgd2lkdGg9IjgzIiBoZWlnaHQ9IjEyIiBmaWxsPSJzdGVlbGJsdWUiIC8+PC9zdmc+) 661 | 561 | 22 |
+|              | year | hp   | trq | mpg_h |
+|--------------|------|------|-----|-------|
+| GT           | 2017 |  647 | 550 | 18    |
+| 458 Speciale | 2015 |  597 | 398 | 17    |
+| 458 Spider   | 2015 |  562 | 398 | 17    |
+| 458 Italia   | 2014 |  562 | 398 | 17    |
+| 488 GTB      | 2016 |  661 | 561 | 22    |
 
 The bar is hidden from screen readers (`aria-hidden="true"`), since the number beside it says the same thing (see [Accessibility](accessibility.md)).
 
@@ -276,12 +276,12 @@ import gt_extras as gte
 gt_cars.pipe(gte.gt_theme_538).pipe(gte.gt_plt_bar, columns="hp", keep_columns=True)
 ```
 
-|  | year | hp | hp plot | trq | mpg_h |
-|----|----|----|----|----|----|
-| GT | 2017 | 647 | ![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MCIgaGVpZ2h0PSIzMCI+PHJlY3QgeD0iMCIgeT0iNS4wcHgiIHdpZHRoPSI1OC43MjkxOTgxODQ1Njg4NHB4IiBoZWlnaHQ9IjIwcHgiIGZpbGw9InB1cnBsZSIgLz48dGV4dCBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSIxMi4wIiBmaWxsPSJ3aGl0ZSIgeD0iNTcuNTU0NjE0MjIwODc3NDZweCIgeT0iMTUuMHB4Ij48L3RleHQ+PGxpbmUgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzLjBweCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjMwcHgiPjwvbGluZT48L3N2Zz4=) | 550 | 18 |
-| 458 Speciale | 2015 | 597 | ![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MCIgaGVpZ2h0PSIzMCI+PHJlY3QgeD0iMCIgeT0iNS4wcHgiIHdpZHRoPSI1NC4xOTA2MjAyNzIzMTQ2NzVweCIgaGVpZ2h0PSIyMHB4IiBmaWxsPSJwdXJwbGUiIC8+PHRleHQgZG9taW5hbnQtYmFzZWxpbmU9ImNlbnRyYWwiIHRleHQtYW5jaG9yPSJlbmQiIGZvbnQtc2l6ZT0iMTIuMCIgZmlsbD0id2hpdGUiIHg9IjUzLjEwNjgwNzg2Njg2ODM4cHgiIHk9IjE1LjBweCI+PC90ZXh0PjxsaW5lIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMy4wcHgiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIzMHB4Ij48L2xpbmU+PC9zdmc+) | 398 | 17 |
-| 458 Spider | 2015 | 562 | ![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MCIgaGVpZ2h0PSIzMCI+PHJlY3QgeD0iMCIgeT0iNS4wcHgiIHdpZHRoPSI1MS4wMTM2MTU3MzM3MzY3NnB4IiBoZWlnaHQ9IjIwcHgiIGZpbGw9InB1cnBsZSIgLz48dGV4dCBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSIxMi4wIiBmaWxsPSJ3aGl0ZSIgeD0iNDkuOTkzMzQzNDE5MDYyMDNweCIgeT0iMTUuMHB4Ij48L3RleHQ+PGxpbmUgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzLjBweCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjMwcHgiPjwvbGluZT48L3N2Zz4=) | 398 | 17 |
-| 458 Italia | 2014 | 562 | ![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MCIgaGVpZ2h0PSIzMCI+PHJlY3QgeD0iMCIgeT0iNS4wcHgiIHdpZHRoPSI1MS4wMTM2MTU3MzM3MzY3NnB4IiBoZWlnaHQ9IjIwcHgiIGZpbGw9InB1cnBsZSIgLz48dGV4dCBkb21pbmFudC1iYXNlbGluZT0iY2VudHJhbCIgdGV4dC1hbmNob3I9ImVuZCIgZm9udC1zaXplPSIxMi4wIiBmaWxsPSJ3aGl0ZSIgeD0iNDkuOTkzMzQzNDE5MDYyMDNweCIgeT0iMTUuMHB4Ij48L3RleHQ+PGxpbmUgc3Ryb2tlPSJibGFjayIgc3Ryb2tlLXdpZHRoPSIzLjBweCIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjMwcHgiPjwvbGluZT48L3N2Zz4=) | 398 | 17 |
-| 488 GTB | 2016 | 661 | ![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MCIgaGVpZ2h0PSIzMCI+PHJlY3QgeD0iMCIgeT0iNS4wcHgiIHdpZHRoPSI2MC4wcHgiIGhlaWdodD0iMjBweCIgZmlsbD0icHVycGxlIiAvPjx0ZXh0IGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIiB0ZXh0LWFuY2hvcj0iZW5kIiBmb250LXNpemU9IjEyLjAiIGZpbGw9IndoaXRlIiB4PSI1OC44cHgiIHk9IjE1LjBweCI+PC90ZXh0PjxsaW5lIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMy4wcHgiIHgxPSIwIiB5MT0iMCIgeDI9IjAiIHkyPSIzMHB4Ij48L2xpbmU+PC9zdmc+) | 561 | 22 |
+|              | year | hp  | hp plot | trq | mpg_h |
+|--------------|------|-----|---------|-----|-------|
+| GT           | 2017 | 647 |         | 550 | 18    |
+| 458 Speciale | 2015 | 597 |         | 398 | 17    |
+| 458 Spider   | 2015 | 562 |         | 398 | 17    |
+| 458 Italia   | 2014 | 562 |         | 398 | 17    |
+| 488 GTB      | 2016 | 661 |         | 561 | 22    |
 
 Extensions like these keep a table's code short and its look consistent, and the add-on functions you write for your own tables can grow into a package of their own. Next, [Accessibility](accessibility.md) covers how to make tables that every reader can use.

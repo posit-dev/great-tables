@@ -1,5 +1,6 @@
-// The homepage's showcase: the stepper that builds a table one layer at a time, the tour of an
-// interactive table (with the code for the reader's view of it), the copy buttons, and Tabblen
+// The homepage's showcase: the stepper that builds a table one layer at a time (and the one that
+// shows a table in each file format), the tour of an interactive table (with the code for the
+// reader's view of it), the copy buttons, and Tabblen
 (() => {
   "use strict";
 
@@ -125,7 +126,7 @@
     const tabs = document.createElement("div");
     tabs.className = "gth-tabs";
     tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "The layers of the table");
+    tabs.setAttribute("aria-label", stepper.dataset.label || "The layers of the table");
 
     const viewport = document.createElement("div");
     viewport.className = "gth-panels";
@@ -153,6 +154,13 @@
       button.setAttribute("aria-controls", `${id}-panel-${index}`);
       button.innerHTML = `<span class="gth-tab-num">${index + 1}</span><span class="gth-tab-name"></span><span class="gth-tab-progress" aria-hidden="true"></span>`;
       button.querySelector(".gth-tab-name").textContent = name;
+      // (A step with an icon, a Bootstrap icon's class, has it on its tab in place of its number)
+      if (step.dataset.icon) {
+        const icon = document.createElement("i");
+        icon.className = `gth-tab-icon bi ${step.dataset.icon}`;
+        icon.setAttribute("aria-hidden", "true");
+        button.querySelector(".gth-tab-num").replaceWith(icon);
+      }
       tabs.appendChild(button);
 
       step.id = `${id}-panel-${index}`;
