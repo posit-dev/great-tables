@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 from ._tbl_data import Agnostic, _get_cell, _set_cells, is_na
-from ._text import _latex_escape
+from ._text import _latex_escape, process_string
 
 if TYPE_CHECKING:
     from ._gt_data import Body, GTData
@@ -229,6 +229,14 @@ def _resolve_conditional_sections(text: str) -> str:
     return text
 
 
+def _escape_merge_pattern_latex(pattern: str) -> str:
+    """Escape the literal parts of a merge pattern for LaTeX.
+
+    The `{n}` placeholders and the `<<`/`>>` markers of conditional sections are left untouched.
+    """
+    return process_string(pattern, r"(\{\d+\}|<<|>>)", _latex_escape)
+
+
 def merge_pattern(pattern: str, *values: Any) -> str:
     """Merge values into a pattern string.
 
@@ -333,6 +341,11 @@ def _apply_single_col_merge(
 
     if col_merge.type == "merge":
         col_merge.validate_pattern()
+
+        # The literal parts of the pattern are plain text, so special characters in them are
+        # escaped for LaTeX (the `{n}` placeholders and `<<`/`>>` markers are left as is)
+        if context == "latex":
+            col_merge = replace(col_merge, pattern=_escape_merge_pattern_latex(col_merge.pattern))
 
     target_column = col_merge.vars[0]
 
