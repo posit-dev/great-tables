@@ -20,6 +20,7 @@ from ._styles import CellStyle
 from ._tbl_data import (
     PlDataFrame,
     PlExpr,
+    PlSelectExpr,
     eval_select,
     eval_transform,
     get_column_names,
@@ -1388,11 +1389,87 @@ def resolve(loc: Loc, *args: Any, **kwargs: Any) -> Loc | list[CellPos]:
 def _(loc: LocSpannerLabels, spanners: Spanners) -> LocSpannerLabels:
     # unique labels (with order preserved)
     spanner_ids = [span.spanner_id for span in spanners]
+    expr = loc.ids
 
-    resolved_spanners_idx = resolve_vector_i(loc.ids, spanner_ids, item_label="spanner")
-    resolved_spanners = [spanner_ids[idx] for idx in resolved_spanners_idx]
+    if expr is None:
+        return LocSpannerLabels(ids=spanner_ids)
 
-    # Create a list object
+    if isinstance(expr, bool):
+        raise TypeError(f"Unsupported selection expr type: {type(expr)}")
+
+    if isinstance(expr, (str, int)):
+        expr = [expr]
+
+    if isinstance(expr, list):
+        if any(isinstance(x, bool) for x in expr):
+            raise TypeError("Spanner selection list cannot contain booleans.")
+
+        if all(isinstance(x, str) for x in expr):
+            resolved_spanners_idx = resolve_vector_i(expr, spanner_ids, item_label="spanner")
+            resolved_spanners = [spanner_ids[idx] for idx in resolved_spanners_idx]
+        elif any(isinstance(x, (PlSelectExpr, PlExpr)) for x in expr):
+            import polars as pl
+            import polars.selectors as cs
+
+            from ._utils import OrderedSet
+
+            missing = {x for x in expr if isinstance(x, str)} - set(spanner_ids)
+            if missing:
+                raise ValueError(f"Cannot find these entries: {missing}")
+
+            n_spanners = len(spanner_ids)
+            for x in expr:
+                if isinstance(x, int):
+                    pos = x if x >= 0 else n_spanners + x
+                    if not 0 <= pos < n_spanners:
+                        raise IndexError(
+                            f"Spanner index {x} is out of range for {n_spanners} spanners."
+                        )
+
+            all_selectors = [
+                cs.by_name(x) if isinstance(x, str) else cs.by_index(x) if isinstance(x, int) else x
+                for x in expr
+            ]
+            empty_df = pl.DataFrame(schema=spanner_ids)
+            resolved_spanners = OrderedSet(
+                sid
+                for sel in all_selectors
+                for sid in cs.expand_selector(empty_df, sel, strict=False)
+            ).as_list()
+        elif all(isinstance(x, (str, int)) for x in expr):
+            missing = {x for x in expr if isinstance(x, str)} - set(spanner_ids)
+            if missing:
+                raise ValueError(f"Cannot find these entries: {missing}")
+
+            n_spanners = len(spanner_ids)
+            target_indices: set[int] = set()
+            for x in expr:
+                if isinstance(x, str):
+                    target_indices.update(i for i, sid in enumerate(spanner_ids) if sid == x)
+                else:
+                    pos = x if x >= 0 else n_spanners + x
+                    if not 0 <= pos < n_spanners:
+                        raise IndexError(
+                            f"Spanner index {x} is out of range for {n_spanners} spanners."
+                        )
+                    target_indices.add(pos)
+            resolved_spanners = [spanner_ids[i] for i in range(n_spanners) if i in target_indices]
+        else:
+            raise NotImplementedError(
+                "Selecting spanners requires strings, integers, a callable, or Polars selectors."
+            )
+    elif isinstance(expr, (PlSelectExpr, PlExpr)):
+        import polars as pl
+        import polars.selectors as cs
+
+        resolved_spanners = list(
+            cs.expand_selector(pl.DataFrame(schema=spanner_ids), expr, strict=False)
+        )
+    elif callable(expr):
+        resolved_spanners = [sid for sid in spanner_ids if expr(sid)]
+    else:
+        raise NotImplementedError(f"Unsupported selection expr: {expr!r}")
+
     return LocSpannerLabels(ids=resolved_spanners)
 
 
