@@ -27493,7 +27493,7 @@ pip install "great_tables[gridwell]"
 ```
 
 Here's a table of the pizza sales of 2015, from the `pizzaplace` dataset, by type of pizza and
-quarter. It has a header, a spanner with a footnote, a column colored by its values, a grand
+quarter. It has a header, a spanner over the quarters, a column colored by its values, a grand
 summary row, and a source note:
 
 ```{=html}
@@ -27506,7 +27506,7 @@ summary row, and a source note:
 from functools import partial
 
 import polars as pl
-from great_tables import loc, md, style, vals
+from great_tables import loc, style, vals
 
 sales = (
     data.pl.pizzaplace.with_columns(
@@ -27522,7 +27522,7 @@ pizza_tbl = (
     .tab_header(title="Pizza sales in 2015", subtitle="Revenue by type of pizza and quarter")
     .tab_stubhead(label="Type")
     .tab_spanner(label="Quarter", columns=["Q1", "Q2", "Q3", "Q4"])
-    .cols_label(total="Total")
+    .cols_label(Q1="Jan–Mar", Q2="Apr–Jun", Q3="Jul–Sep", Q4="Oct–Dec", total="Total")
     .cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
     .fmt_currency(decimals=0)
     .data_color(columns="total", palette=["#FFF5EB", "#FD8D3C"])
@@ -27531,8 +27531,7 @@ pizza_tbl = (
         fmt=partial(vals.fmt_currency, decimals=0),
     )
     .tab_style(style=style.text(weight="bold"), locations=loc.column_labels(columns="total"))
-    .tab_footnote("Calendar quarters.", locations=loc.spanner_labels(ids=["Quarter"]))
-    .tab_source_note(md("Source: the pizzaplace dataset of **Great Tables**."))
+    .tab_source_note("Source: the pizzaplace dataset of Great Tables.")
 )
 
 pizza_tbl
@@ -27555,7 +27554,7 @@ the one of the Typst file with the Typst compiler.)
 
 ### Word
 
-![](../assets/formats/pizza_sales_word.webp){.border fig-alt="The pizza sales table on a page of a Word document: the title and subtitle above a Word table with a full grid of borders, the colored Total column, the All types row, and the footnote and source note below it."}
+![](../assets/formats/pizza_sales_word.webp){.border fig-alt="The pizza sales table on a page of a Word document: the title and subtitle above a Word table with a full grid of borders, the colored Total column, the All types row, and the source note below it."}
 
 The table is a Word table, which can be edited like any other. The title, subtitle, footnotes, and
 source notes are paragraphs with styles of their own (*Title*, *Subtitle*, *footnote text*, and
@@ -27567,7 +27566,7 @@ page.
 
 ### Excel
 
-![](../assets/formats/pizza_sales_excel.webp){.border fig-alt="The pizza sales table on an Excel sheet, shown with the sheet's row and column headings: the title and subtitle in rows 1 and 2, the spanner and column labels in rows 3 and 4, the four types of pizza in rows 5 to 8, the All types row in row 9, and the footnote and source note below."}
+![](../assets/formats/pizza_sales_excel.webp){.border fig-alt="The pizza sales table on an Excel sheet, shown with the sheet's row and column headings: the title and subtitle in rows 1 and 2, the spanner and column labels in rows 3 and 4, the four types of pizza in rows 5 to 8, the All types row in row 9, and the source note below."}
 
 The table is laid out on a sheet, from the title in the first row to the source note in the last,
 and the sheet's gridlines are turned off. Each cell of the body holds a number, with a number
@@ -27580,7 +27579,7 @@ as Excel does.)
 
 ### PowerPoint
 
-![](../assets/formats/pizza_sales_powerpoint.webp){.border fig-alt="The pizza sales table on a PowerPoint slide: the title and subtitle above a PowerPoint table with the colored Total column and the All types row in bold, and the footnote and source note below it."}
+![](../assets/formats/pizza_sales_powerpoint.webp){.border fig-alt="The pizza sales table on a PowerPoint slide: the title and subtitle above a PowerPoint table with the colored Total column and the All types row in bold, and the source note below it."}
 
 The presentation has a slide with the table on it as a PowerPoint table, which can be edited (or
 copied onto a slide of your own). The title and subtitle are above the table, and the notes below
@@ -27611,7 +27610,9 @@ That's the document the picture was made from. A Quarto document rendered to PDF
 
 This is the SVG file itself, not a picture of it. An SVG table is a vector image, so it stays sharp
 at any size, and its text is kept as text. SVG output is experimental in gridwell for now: it is
-valid and has every cell, but its styling may change between gridwell releases.
+valid and has every cell, but its styling may change between gridwell releases. (For now, Safari
+draws a line of text that mixes styles, like a label with a footnote mark or a note with a word in
+bold, with its letters spread apart.)
 
 [Download `pizza_sales.svg`](../assets/formats/pizza_sales.svg)
 

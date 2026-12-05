@@ -343,7 +343,7 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Each email address becomes a <code>mailto:</code> link, with the address as its text.</p>
-<div id="08e0df92" class="cell" data-execution_count="1">
+<div id="a5b75e99" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_email([<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>])</span></code></pre></div>
@@ -353,7 +353,7 @@ A list of formatted values is returned.
 </div>
 </div>
 <p>A function given to <code>display_name=</code> makes each link’s text from its address (here, the part before the <code>@</code>).</p>
-<div id="a46a5ca2" class="cell" data-execution_count="2">
+<div id="83db1032" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_email(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>],</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    display_name<span class="op">=</span><span class="kw">lambda</span> address: address.split(<span class="st">"@"</span>)[<span class="dv">0</span>].title(),</span>

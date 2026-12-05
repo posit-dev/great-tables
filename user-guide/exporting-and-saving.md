@@ -54,13 +54,13 @@ The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method saves a 
 pip install "great_tables[gridwell]"
 ```
 
-Here's a table of the pizza sales of 2015, from the [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset, by type of pizza and quarter. It has a header, a spanner with a footnote, a column colored by its values, a grand summary row, and a source note:
+Here's a table of the pizza sales of 2015, from the [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset, by type of pizza and quarter. It has a header, a spanner over the quarters, a column colored by its values, a grand summary row, and a source note:
 
 ``` python
 from functools import partial
 
 import polars as pl
-from great_tables import loc, md, style, vals
+from great_tables import loc, style, vals
 
 sales = (
     data.pl.pizzaplace.with_columns(
@@ -76,7 +76,7 @@ pizza_tbl = (
     .tab_header(title="Pizza sales in 2015", subtitle="Revenue by type of pizza and quarter")
     .tab_stubhead(label="Type")
     .tab_spanner(label="Quarter", columns=["Q1", "Q2", "Q3", "Q4"])
-    .cols_label(total="Total")
+    .cols_label(Q1="Jan-Mar", Q2="Apr-Jun", Q3="Jul-Sep", Q4="Oct-Dec", total="Total")
     .cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
     .fmt_currency(decimals=0)
     .data_color(columns="total", palette=["#FFF5EB", "#FD8D3C"])
@@ -85,8 +85,7 @@ pizza_tbl = (
         fmt=partial(vals.fmt_currency, decimals=0),
     )
     .tab_style(style=style.text(weight="bold"), locations=loc.column_labels(columns="total"))
-    .tab_footnote("Calendar quarters.", locations=loc.spanner_labels(ids=["Quarter"]))
-    .tab_source_note(md("Source: the pizzaplace dataset of **Great Tables**."))
+    .tab_source_note("Source: the pizzaplace dataset of Great Tables.")
 )
 
 pizza_tbl
@@ -95,15 +94,14 @@ pizza_tbl
 | Pizza sales in 2015 |  |  |  |  |  |
 |----|----|----|----|----|----|
 | Revenue by type of pizza and quarter |  |  |  |  |  |
-| Type | Quarter1 |  |  |  | Total |
-|  | Q1 | Q2 | Q3 | Q4 |  |
+| Type | Quarter |  |  |  | Total |
+|  | Jan-Mar | Apr-Jun | Jul-Sep | Oct-Dec |  |
 | Classic | \$54,072 | \$56,276 | \$56,308 | \$53,397 | \$220,053 |
 | Supreme | \$51,968 | \$54,056 | \$50,606 | \$51,566 | \$208,197 |
 | Chicken | \$49,282 | \$49,312 | \$49,394 | \$47,932 | \$195,920 |
 | Veggie | \$50,027 | \$48,726 | \$48,709 | \$46,229 | \$193,690 |
 | All types | \$205,350 | \$208,370 | \$205,016 | \$199,124 | \$817,860 |
-| 1 Calendar quarters. |  |  |  |  |  |
-| Source: the pizzaplace dataset of **Great Tables**. |  |  |  |  |  |
+| Source: the pizzaplace dataset of Great Tables. |  |  |  |  |  |
 
 The file's extension picks the format:
 
@@ -161,7 +159,7 @@ That's the document the picture was made from. A Quarto document rendered to PDF
 
 ![](../assets/formats/pizza_sales.svg)
 
-This is the SVG file itself, not a picture of it. An SVG table is a vector image, so it stays sharp at any size, and its text is kept as text. SVG output is experimental in gridwell for now: it is valid and has every cell, but its styling may change between gridwell releases.
+This is the SVG file itself, not a picture of it. An SVG table is a vector image, so it stays sharp at any size, and its text is kept as text. SVG output is experimental in gridwell for now: it is valid and has every cell, but its styling may change between gridwell releases. (For now, Safari draws a line of text that mixes styles, like a label with a footnote mark or a note with a word in bold, with its letters spread apart.)
 
 [Download `pizza_sales.svg`](../assets/formats/pizza_sales.svg)
 
@@ -192,9 +190,9 @@ html_str = gt_tbl.as_raw_html()
 print(html_str[:200])
 ```
 
-    <div id="axrmpljutk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+    <div id="nxoekvsyzt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
     <style>
-    #axrmpljutk table {
+    #nxoekvsyzt table {
               font
 
 The method accepts several arguments that control the output format.

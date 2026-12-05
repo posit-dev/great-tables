@@ -7,13 +7,13 @@
   stroke: none,
   table.header(
     [],
-    table.cell(colspan: 4, align: center)[#text(weight: "bold")[Quarter#super[1]]#place(bottom + center, dy: 5pt, line(length: 100%, stroke: 0.5pt))],
+    table.cell(colspan: 4, align: center)[#text(weight: "bold")[Quarter]#place(bottom + center, dy: 5pt, line(length: 100%, stroke: 0.5pt))],
     [],
     [#text(weight: "bold")[Type]],
-    [#text(weight: "bold")[Q1]],
-    [#text(weight: "bold")[Q2]],
-    [#text(weight: "bold")[Q3]],
-    [#text(weight: "bold")[Q4]],
+    [#text(weight: "bold")[Jan–Mar]],
+    [#text(weight: "bold")[Apr–Jun]],
+    [#text(weight: "bold")[Jul–Sep]],
+    [#text(weight: "bold")[Oct–Dec]],
     [#text(weight: "bold")[Total]],
     table.hline(stroke: 0.5pt),
   ),
@@ -51,6 +51,4 @@
   [\$817\,860],
 )
 
-#text(size: 9pt)[#super[1] Calendar quarters\.]
-
-#text(size: 9pt, fill: luma(100))[Source\: the pizzaplace dataset of #text(weight: "bold")[Great Tables]\.]
+#text(size: 9pt, fill: luma(100))[Source\: the pizzaplace dataset of Great Tables\.]

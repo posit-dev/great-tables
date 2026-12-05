@@ -457,7 +457,7 @@ pizza_tbl = (
     .tab_header(title="Pizza sales in 2015", subtitle="Revenue by type of pizza and quarter")
     .tab_stubhead(label="Type")
     .tab_spanner(label="Quarter", columns=["Q1", "Q2", "Q3", "Q4"])
-    .cols_label(total="Total")
+    .cols_label(Q1="Jan-Mar", Q2="Apr-Jun", Q3="Jul-Sep", Q4="Oct-Dec", total="Total")
     .cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
     .fmt_currency(decimals=0)
     .data_color(columns="total", palette=["#FFF5EB", "#FD8D3C"])
@@ -466,8 +466,7 @@ pizza_tbl = (
         fmt=partial(vals.fmt_currency, decimals=0),
     )
     .tab_style(style=style.text(weight="bold"), locations=loc.column_labels(columns="total"))
-    .tab_footnote("Calendar quarters.", locations=loc.spanner_labels(ids=["Quarter"]))
-    .tab_source_note(md("Source: the pizzaplace dataset of **Great Tables**."))
+    .tab_source_note("Source: the pizzaplace dataset of Great Tables.")
 )
 ```
 
@@ -478,15 +477,14 @@ The table as it shows in a notebook, or on a web page like this one.
 | Pizza sales in 2015 |  |  |  |  |  |
 |----|----|----|----|----|----|
 | Revenue by type of pizza and quarter |  |  |  |  |  |
-| Type | Quarter1 |  |  |  | Total |
-|  | Q1 | Q2 | Q3 | Q4 |  |
+| Type | Quarter |  |  |  | Total |
+|  | Jan-Mar | Apr-Jun | Jul-Sep | Oct-Dec |  |
 | Classic | \$54,072 | \$56,276 | \$56,308 | \$53,397 | \$220,053 |
 | Supreme | \$51,968 | \$54,056 | \$50,606 | \$51,566 | \$208,197 |
 | Chicken | \$49,282 | \$49,312 | \$49,394 | \$47,932 | \$195,920 |
 | Veggie | \$50,027 | \$48,726 | \$48,709 | \$46,229 | \$193,690 |
 | All types | \$205,350 | \$208,370 | \$205,016 | \$199,124 | \$817,860 |
-| 1 Calendar quarters. |  |  |  |  |  |
-| Source: the pizzaplace dataset of **Great Tables**. |  |  |  |  |  |
+| Source: the pizzaplace dataset of Great Tables. |  |  |  |  |  |
 
 `pizza_tbl.write_raw_html("pizza_sales.html")`
 
