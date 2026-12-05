@@ -230,6 +230,15 @@ body.quarto-dark.gd-homepage :is(#quarto-content, main.content, #quarto-document
   color: #fff;
 }
 
+.gth-tab-icon {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.gth-tab[aria-selected="true"] .gth-tab-icon {
+  color: var(--gth-accent);
+}
+
 .gth-tab-progress {
   position: absolute;
   left: 18%;
@@ -368,6 +377,77 @@ body.quarto-dark.gd-homepage :is(#quarto-content, main.content, #quarto-document
 .gth-panel .cell-code pre code > span.gth-fold-mark:focus-visible {
   outline: 2px solid var(--gth-accent);
   outline-offset: -2px;
+}
+
+/* The stepper of file formats: each panel has a picture of the file (or the table itself), all of
+   them as tall, and a bar with the code that saves the file and a link to download it */
+
+.gth-formats .gth-shot,
+.gth-formats .gth-panel .cell {
+  display: flex;
+  height: 27rem;
+  padding: 1rem;
+  border: 1px solid var(--gth-border);
+  border-radius: var(--gth-radius);
+  background: var(--gth-surface);
+}
+
+/* (Centered by its margins, so that a table taller than the panel scrolls from its top; as wide as
+   the panel, for a table with a width in percent, but scrolling sideways on a narrow screen) */
+.gth-formats .gth-panel .cell {
+  overflow: auto;
+  background: var(--gd-bg-primary, #fff);
+}
+
+.gth-formats .gth-panel .cell-output-display {
+  flex: none;
+  width: 100%;
+  min-width: 34rem;
+  margin: auto 0;
+  padding: 0;
+}
+
+.gth-formats .gth-shot > p {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+}
+
+.gth-formats .gth-shot img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--gth-border);
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+.gth-format-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  margin-top: 0.7rem;
+}
+
+.gth-format-bar > p {
+  display: contents;
+}
+
+.gth-format-bar code {
+  overflow-wrap: anywhere;
+}
+
+.gth-format-bar a {
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .gth-new-count {
@@ -681,6 +761,16 @@ html.quarto-dark .gth-card:hover {
 
   .gth-new-count {
     display: none;
+  }
+
+  .gth-formats .gth-shot,
+  .gth-formats .gth-panel .cell {
+    height: 18rem;
+    padding: 0.6rem;
+  }
+
+  .gth-format-bar code {
+    font-size: 0.78rem;
   }
 
   .gth-start {
