@@ -5820,13 +5820,9 @@ def fmt_datetime(
     | second            | `ss`                     | `"07"`                                        |
     | time zone         | `z`, `zzzz`, `xxx`       | `"UTC"`, `"Coordinated Universal Time"`, `"+00:00"` |
 
-    The full list of fields is in the [CLDR date field symbol
-    table](https://unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table). The generic
-    time zone fields (`v` and `vvvv`, e.g., `"ET"` and `"Eastern Time"` for `America/New_York`)
-    and the location ones (`V` and `VVVV`) fall back to the `z` and `zzzz` forms for a zone
-    without a generic name, as with the time styles. The short GMT offset `O` gives forms like
-    `"GMT-5"`, `"GMT+5:30"` and `"GMT"`, and `g` is the modified Julian day (days since
-    1858-11-17). The output of a pattern is localized (e.g., `"EEEE, d MMMM y"` gives
+    Every field, with all of its forms and their output, is described in the
+    [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns) section
+    of the **User Guide**. The output of a pattern is localized (e.g., `"EEEE, d MMMM y"` gives
     `"Dienstag, 29 Februar 2000"` with `locale="de"`), though the pattern itself fixes the order of
     the fields and the punctuation.
 
