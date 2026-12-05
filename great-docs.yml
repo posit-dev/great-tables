@@ -12,10 +12,10 @@ parser: numpy
 # Dynamic Introspection
 dynamic: true
 
-# Logo
-logo:
-  light: assets/GT_logo.light.svg
-  dark: assets/GT_logo.dark.svg
+# Logo (the small 'GT' mark in the navbar, which reads well at small sizes in both light and dark
+# modes; the full wordmark stays in the homepage's hero)
+logo: assets/GT_mark.svg
+favicon: assets/GT_favicon.svg
 
 # Homepage
 homepage: index
