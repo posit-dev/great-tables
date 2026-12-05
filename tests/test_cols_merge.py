@@ -436,6 +436,17 @@ class TestColsMergeIntegration:
 
         assert body_cells(gt) == ["1 (10)", "100", "2", "200", "NA (30)", "300"]
 
+    def test_pattern_latex(self):
+        """Test that special characters in the pattern are escaped in LaTeX output."""
+        from great_tables.gt import _get_column_of_values
+
+        df = pl.DataFrame({"a": [1, 3], "b": [2, None]})
+
+        gt = GT(df).cols_merge(columns=["a", "b"], pattern="{0}<< & {1}%>>")
+
+        assert _get_column_of_values(gt, "a", "latex") == ["1 \\& 2\\%", "3"]
+        assert _get_column_of_values(gt, "a", "html") == ["1 & 2%", "3"]
+
 
 # =============================================================================
 # Tests for cols_merge_uncert
