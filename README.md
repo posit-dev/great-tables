@@ -139,7 +139,7 @@ A table can leave the web page, too. With [gridwell](https://github.com/rich-ian
 - **SVG** gets a vector image of the table that stays sharp at any size, with its text kept as text.
 
 <div align="center">
-<a href="https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html#saving-documents"><img src="https://posit-dev.github.io/great-tables/assets/readme_formats.webp" width="880px" alt="One table of pizza sales by type and quarter, saved by gtsave() in six file formats. It is shown as a Word page, an Excel sheet with its row and column headings, a PowerPoint slide, a Typst page, and an SVG image. Each has the title, the Quarter spanner, the colored Total column, the All types grand summary row, the footnote, and the source note."></a>
+<a href="https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html#saving-documents"><img src="https://posit-dev.github.io/great-tables/assets/readme_formats.webp" width="880px" alt="One table of pizza sales by type and quarter, saved by gtsave() in six file formats. It is shown as a Word page, an Excel sheet with its row and column headings, a PowerPoint slide, a Typst page, and an SVG image. Each has the title, the Quarter spanner, the colored Total column, the All types grand summary row, and the source note."></a>
 </div>
 
 The table's code, and each of these files to download, are in [Exporting and Saving Tables](https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html#saving-documents) in the User Guide.

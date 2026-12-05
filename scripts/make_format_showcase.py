@@ -36,7 +36,7 @@ import nokap
 import polars as pl
 from PIL import Image, ImageChops
 
-from great_tables import GT, data, loc, md, style, vals
+from great_tables import GT, data, loc, style, vals
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "assets" / "formats"
@@ -48,7 +48,12 @@ DPI = 144
 
 
 def sales_table() -> GT:
-    """The table (its code is also on the homepage and in the User Guide, so keep them the same)."""
+    """The table (its code is also on the homepage and in the User Guide, so keep them the same).
+
+    It has no footnotes, and no Markdown in its source note: in gridwell 0.1.0's SVG, a line of
+    text that mixes styles (a footnote mark after a label, a bold word in a note) is drawn with its
+    letters spread apart and overlapping in Safari and macOS's Quick Look.
+    """
     sales = (
         data.pl.pizzaplace.with_columns(
             quarter=pl.format("Q{}", pl.col("date").str.to_date().dt.quarter())
@@ -65,7 +70,7 @@ def sales_table() -> GT:
         .tab_header(title="Pizza sales in 2015", subtitle="Revenue by type of pizza and quarter")
         .tab_stubhead(label="Type")
         .tab_spanner(label="Quarter", columns=["Q1", "Q2", "Q3", "Q4"])
-        .cols_label(total="Total")
+        .cols_label(Q1="Jan–Mar", Q2="Apr–Jun", Q3="Jul–Sep", Q4="Oct–Dec", total="Total")
         .cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
         .fmt_currency(decimals=0)
         .data_color(columns="total", palette=["#FFF5EB", "#FD8D3C"])
@@ -74,8 +79,7 @@ def sales_table() -> GT:
             fmt=partial(vals.fmt_currency, decimals=0),
         )
         .tab_style(style=style.text(weight="bold"), locations=loc.column_labels(columns="total"))
-        .tab_footnote("Calendar quarters.", locations=loc.spanner_labels(ids=["Quarter"]))
-        .tab_source_note(md("Source: the pizzaplace dataset of **Great Tables**."))
+        .tab_source_note("Source: the pizzaplace dataset of Great Tables.")
     )
 
 
