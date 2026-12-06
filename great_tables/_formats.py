@@ -802,23 +802,33 @@ def fmt_scientific(
     """
     Format values to scientific notation.
 
-    With numeric values in a table, we can perform formatting so that the targeted values are
-    rendered in scientific notation, where extremely large or very small numbers can be expressed in
-    a more practical fashion. Here, numbers are written in the form of a mantissa (`m`) and an
-    exponent (`n`) with the construction *m* x 10^*n* or *m*E*n*. The mantissa component is a number
-    between `1` and `10`. For instance, `2.5 x 10^9` can be used to represent the value
-    2,500,000,000 in scientific notation. In a similar way, 0.00000012 can be expressed as
-    `1.2 x 10^-7`. Due to its ability to describe numbers more succinctly and its ease of
-    calculation, scientific notation is widely employed in scientific and technical domains.
+    Very large and very small numbers are hard to read when written out in full, and their
+    magnitudes are hard to compare when a column has many digits and leading zeros. Scientific
+    notation solves this by writing each number as a mantissa (*m*, a number from `1` up to `10`)
+    multiplied by a power of ten (with the exponent *n*), and the
+    [`fmt_scientific()`](`great_tables.GT.fmt_scientific`) method formats values in this way.
 
-    We have fine control over the formatting task, with the following options:
+    By default, the mantissa has two decimal places and the exponent is shown as a superscript, so
+    `2500000000` is displayed as 2.50 × 10⁹ and `0.00000012` as 1.20 × 10⁻⁷. Values with an exponent
+    of zero don't need the power of ten and are shown without it (e.g., `5.5` becomes `"5.50"`).
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in formatting specific to the
-    chosen locale
+    The precision of the mantissa can be set with `decimals=` or with `n_sigfig=` (a number of
+    significant figures), and `drop_trailing_zeros=True` removes any zeros at its end. The notation
+    itself can be changed with `exp_style=`, which takes a letter for E notation (`"E"` gives
+    `"1.20E−07"` and `"e1"`, with a minimum exponent width of one digit, gives `"1.20e−7"`) or
+    `"low-ten"` for a small *10* between the mantissa and the exponent. Plus signs can be added to
+    positive mantissas with `force_sign_m=True` and to positive exponents with `force_sign_n=True`
+    (giving 2.50 × 10⁺⁹), and `scale_by=` multiplies the values before they're formatted.
+
+    The output can also be decorated with text through `pattern=`, and a `locale=` value sets the
+    decimal mark of the mantissa (e.g., 2,50 × 10⁹ with `locale="de"`). Scientific notation is
+    common in the physical and life sciences, in engineering, and anywhere that measurements span
+    many orders of magnitude.
+
+    If the exponents should be multiples of three (to match prefixes like *kilo-* and *milli-*),
+    use [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) instead. The
+    [*Scientific Notation*](../user-guide/formatting-values.qmd#scientific-notation) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -889,16 +899,33 @@ def fmt_scientific(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_scientific()`](`great_tables.GT.fmt_scientific`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"2.5e9"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    a value be provided in `dec_mark` it will be overridden by the locale's preferred values.
+    locale ID here means the decimal mark will be correct for the given locale (e.g., `0.00000012`
+    is shown as 1,20 × 10⁻⁷ with `locale="fr"`). Should a value be provided in `dec_mark` it will
+    be overridden by the locale's preferred value. Since the mantissa is always smaller than `10`,
+    the locale's digit separator never appears.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
