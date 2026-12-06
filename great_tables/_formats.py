@@ -552,19 +552,30 @@ def fmt_integer(
     """
     Format values as integers.
 
-    With numeric values in one or more table columns, we can perform number-based formatting so that
-    the targeted values are always rendered as integer values.
+    Many quantities are counts (people, items, votes, or events) and they read best as whole
+    numbers, without decimal places that suggest a precision the data doesn't have. The
+    [`fmt_integer()`](`great_tables.GT.fmt_integer`) method rounds every targeted value to an
+    integer and groups its digits with separators, so `1234567.891` becomes `"1,234,568"`. The
+    rounding goes to the nearest integer and, for values exactly halfway between two integers, to
+    the even one (`2.5` becomes `"2"` and `3.5` becomes `"4"`).
 
-    We can have fine control over integer formatting with the following options:
+    Large counts can be shortened with `compact=True`, which scales them and adds a suffix
+    (`1234567.891` becomes `"1M"`), and the Indian numbering system can be used with `system="ind"`
+    (`12345678` becomes `"1,23,45,678"`). Negative values are given a true minus sign or, with
+    `accounting=True`, are wrapped in parentheses (`-1234` becomes `"(1,234)"`), and
+    `force_sign=True` adds a plus sign to positive values.
 
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - large-number suffixing: larger figures (thousands, millions, etc.) can be autoscaled and
-    decorated with the appropriate suffixes
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    With `scale_by=`, values are multiplied before they are rounded, and `pattern=` can add text
+    around the result, so a value of `1234567` with `scale_by=0.001` and `pattern="{x}K"` gives
+    `"1,235K"`. The digit separator is set with `sep_mark=`, `use_seps=False` turns digit grouping
+    off, and `min_sep_threshold=` saves the separators for larger numbers. A `locale=` value applies
+    the digit grouping of a language and region (e.g., `1234567` is `"1 234 567"` in French, with a
+    narrow no-break space as the separator).
+
+    This method works like [`fmt_number()`](`great_tables.GT.fmt_number`) with `decimals=0`, and
+    that method can be used when trailing decimal marks or significant figures are needed. More
+    examples are in the [*Integers*](../user-guide/formatting-values.qmd#integers) section of the
+    **User Guide**.
 
     Parameters
     ----------
@@ -622,23 +633,41 @@ def fmt_integer(
         The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
         `use_seps=False`.
 
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_integer()`](`great_tables.GT.fmt_integer`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are (use [`fmt_tf()`](`great_tables.GT.fmt_tf`) for them), as are numbers
+    stored as strings (like `"12"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator marks will be correct for the given locale. Should any value be
-    provided in `sep_mark`, it will be overridden by the locale's preferred value.
+    locale ID here means separator marks will be correct for the given locale (e.g., `1234567` is
+    `"1.234.567"` with `locale="de"`). Should any value be provided in `sep_mark`, it will be
+    overridden by the locale's preferred value. The locale also sets the minimum number of digits
+    needed for digit grouping in place of `min_sep_threshold=` (so `1234` stays as `"1234"` with
+    `locale="es"`), but it doesn't change the numbering system, which is only set by `system=`.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
