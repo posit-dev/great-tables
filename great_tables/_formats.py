@@ -6309,9 +6309,34 @@ def fmt_datetime(
     """
     Format values as datetimes.
 
-    Format input values to datetime values using one of 41 preset date styles and one of 25 preset
-    time styles, or with a format string. Input can be in the form of `datetime` values, or strings
-    in the ISO 8601 forms of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`.
+    Datetimes, such as timestamps of events or of updates to records, are commonly stored in the ISO
+    8601 form `"2026-03-15 14:35:09"`, which is precise but not always the most readable form for a
+    table.
+
+    The [`fmt_datetime()`](`great_tables.GT.fmt_datetime`) method formats both parts of a datetime
+    in one of two ways. The first combines one of the 41 preset date styles of
+    [`fmt_date()`](`great_tables.GT.fmt_date`) (in `date_style=`) with one of the 25 preset time
+    styles of [`fmt_time()`](`great_tables.GT.fmt_time`) (in `time_style=`), joining the formatted
+    date and time with a space, or with the string given to `sep=`. With the defaults, the output is
+    in the ISO 8601 form (`"2026-03-15 14:35:09"`), while `date_style="m_day_year"` and
+    `time_style="h_m_p"` give `"Mar 15, 2026 2:35 PM"`, and adding `sep=" at "` gives
+    `"Mar 15, 2026 at 2:35 PM"`.
+
+    The second way is to give a pattern to `format_str=`, which sets every field and the text
+    between them, so the CLDR pattern `"EEEE, MMMM d 'at' h:mm a"` gives
+    `"Sunday, March 15 at 2:35 PM"` and the pattern `"QQQQ y"` gives `"1st quarter 2026"`. A
+    `strftime()` format string, like `"%Y-%m-%d %H:%M"` (giving `"2026-03-15 14:35"`), can be used
+    in `format_str=` as well.
+
+    The datetimes can be `datetime` values (as found in the datetime columns of Pandas and Polars
+    DataFrames) or strings in an ISO 8601 form, where a string without a time (like `"2026-03-15"`)
+    is taken to be at midnight. The preset styles and the CLDR patterns adapt to a locale, and the
+    result can be decorated with other text through `pattern=`, so `pattern="Updated {x}"` gives
+    `"Updated Mar 15, 2026 2:35 PM"` with the styles above.
+
+    The [*Date-Times*](../user-guide/formatting-dates-and-times.qmd#date-times) and
+    [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns) sections
+    of the **User Guide** show datetimes being formatted with both styles and patterns.
 
     Parameters
     ----------
@@ -6325,7 +6350,8 @@ def fmt_datetime(
         DataFrames) a Polars expression such as `pl.col("x") > 0`.
     date_style
         The date style to use. By default this is the short name `"iso"` which corresponds to
-        ISO 8601 date formatting. There are 41 date styles in total.
+        ISO 8601 date formatting. There are 41 date styles in total, and they are listed in the
+        *Formatting with the `date_style=` and `time_style=` arguments* section.
     time_style
         The time style to use. By default this is the short name `"iso"` which corresponds to how
         times are formatted within ISO 8601 datetime values. There are 25 time styles in total.
@@ -6347,6 +6373,29 @@ def fmt_datetime(
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
         This can't be used with a `strftime()` format string in `format_str=`, since that isn't
         localized (with one, a table locale set in [`GT()`](`great_tables.GT`) is ignored).
+
+    Returns
+    -------
+    GT
+        The GT object is returned. This is the same object that the method is called on so that we
+        can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_datetime()`](`great_tables.GT.fmt_datetime`) is compatible with body cells that hold
+    `datetime` values (as found in the datetime columns of Pandas and Polars DataFrames) or strings.
+    A string needs to be in an ISO 8601 form (`"YYYY-MM-DD HH:MM:SS"`, with either a space or a `T`
+    between the date and the time, or `"YYYY-MM-DD"` for midnight), and any other string raises an
+    error. Any other types of body cells are ignored during formatting. This is to say that cells of
+    incompatible data types may be targeted, but there will be no attempt to format them, so `date`
+    and `time` values (which [`fmt_date()`](`great_tables.GT.fmt_date`) and
+    [`fmt_time()`](`great_tables.GT.fmt_time`) can format) and numbers such as Unix timestamps are
+    left as they are.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Formatting with the `date_style=` and `time_style=` arguments
     -------------------------------------------------------------
@@ -6476,11 +6525,27 @@ def fmt_datetime(
     A `strftime()` format string can be used instead (any value with `%` is treated as one). Its
     output isn't localized, so it can't be used together with `locale=`.
 
-    Returns
-    -------
-    GT
-        The GT object is returned. This is the same object that the method is called on so that we
-        can facilitate method chaining.
+    Adapting output to a specific `locale`
+    --------------------------------------
+    This formatting method can adapt outputs according to a provided `locale` value. Examples
+    include `"en"` for English (United States) and `"fr"` for French (France). The date and time
+    styles are localized just as they are in [`fmt_date()`](`great_tables.GT.fmt_date`) and
+    [`fmt_time()`](`great_tables.GT.fmt_time`), so the flexible styles follow the locale's order of
+    fields and punctuation while the others only have their names translated. As an example,
+    `date_style="yMMMd"` and `time_style="Hm"` give `"15. März 2026 14:35"` with `locale="de"` and
+    `"2026年3月15日 14:35"` with `locale="ja"`, while `date_style="month_day_year"` gives
+    `"März 15, 2026 14:35:09"` with `locale="de"`.
+
+    With a CLDR pattern in `format_str=`, the names of months, weekdays, and periods of the day are
+    translated, though the pattern keeps its order of fields and its punctuation
+    (`"EEEE d MMMM y, HH:mm"` gives `"dimanche 15 mars 2026, 14:35"` with `locale="fr"`). A
+    `strftime()` format string isn't localized at all, and so giving one along with `locale=` raises
+    an error.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
+    [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
