@@ -60,13 +60,13 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 | `pytest-cov` | --                  | 2026-03-21     |      |
 | `shiny`      | --                  | 2026-10-29     |      |
 | `svg.py`     | --                  | 2025-12-28     |      |
-| `syrupy`     | --                  | 2026-11-21     |      |
+| `syrupy`     | --                  | 2026-12-06     |      |
 
 ### `extra`
 
 | Package      | Version Constraint | Last Published | PyPI |
 |--------------|--------------------|----------------|------|
-| `css-inline` | `<0.26,>=0.22.0`   | 2026-11-17     |      |
+| `css-inline` | `<0.26,>=0.22.0`   | 2026-12-06     |      |
 | `selenium`   | `>=4.18.1`         | 2026-11-23     |      |
 | `Pillow`     | `>=10.2.0`         | 2026-10-16     |      |
 

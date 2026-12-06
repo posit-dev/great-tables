@@ -188,7 +188,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
             <ul class="navbar-nav navbar-nav-scroll ms-auto">
   <li class="nav-item">
     <a class="nav-link" href="https://github.com/posit-dev/great-tables"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2930" data-forks="162"></span></span></a>
+<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2931" data-forks="162"></span></span></a>
   </li>  
 </ul>
           </div> <!-- /navcollapse -->
@@ -313,21 +313,21 @@ The CSS, as a string (a <code>str</code> subclass), for a <code>.css</code> file
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>shared_css()</span></code></pre></div>
 <div class="sourceCode" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>GT(exibble).opt_shared_css()</span></code></pre></div>
 <p>On a page you write yourself, put the CSS at the end of the <code>&lt;head&gt;</code> and the tables in the <code>&lt;body&gt;</code>:</p>
-<div id="1fd2fcb0" class="cell" data-execution_count="1">
+<div id="b49740a1" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, exibble, shared_css</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>tables <span class="op">=</span> [GT(exibble.head(n)).opt_shared_css().as_raw_html() <span class="cf">for</span> n <span class="kw">in</span> (<span class="dv">2</span>, <span class="dv">3</span>)]</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>page <span class="op">=</span> <span class="ss">f"&lt;html&gt;&lt;head&gt;&lt;style&gt;</span><span class="sc">{</span>shared_css()<span class="sc">}</span><span class="ss">&lt;/style&gt;&lt;/head&gt;&lt;body&gt;</span><span class="sc">{</span><span class="st">''</span><span class="sc">.</span>join(tables)<span class="sc">}</span><span class="ss">&lt;/body&gt;&lt;/html&gt;"</span></span></code></pre></div>
 </div>
 <p>The two tables together have a small part of the CSS that either would have alone:</p>
-<div id="7667174e" class="cell" data-execution_count="2">
+<div id="39370c22" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">len</span>(<span class="st">""</span>.join(tables)), <span class="bu">len</span>(GT(exibble.head(<span class="dv">2</span>)).as_raw_html())</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
 <pre><code>(5703, 24132)</code></pre>
 </div>
 </div>
 <p>With a theme for the page, the shared CSS has the theme and the tables have none of it:</p>
-<div id="fae9867c" class="cell" data-execution_count="3">
+<div id="05fa7575" class="cell" data-execution_count="3">
 <div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> Theme</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>theme <span class="op">=</span> Theme(border<span class="op">=</span><span class="st">"#CC3333"</span>, data_row_padding<span class="op">=</span><span class="st">"2px"</span>, dark<span class="op">=</span>Theme(background<span class="op">=</span><span class="st">"#101418"</span>))</span>
