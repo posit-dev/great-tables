@@ -5808,6 +5808,46 @@ def test_fmt_url_target_none():
     assert "target=" not in x[0]
 
 
+def test_fmt_url_noopener():
+    df = pd.DataFrame({"x": ["https://example.com"]})
+    blank = _get_column_of_values(GT(df).fmt_url(columns="x"), column_name="x", context="html")
+    same_tab = _get_column_of_values(
+        GT(df).fmt_url(columns="x", target=None), column_name="x", context="html"
+    )
+
+    assert 'target="_blank" rel="noopener noreferrer"' in blank[0]
+    assert "noopener" not in same_tab[0]
+
+
+def test_fmt_url_escapes_href_and_label(frame_constructor: DataFrameConstructor):
+    from great_tables import html as gt_html
+
+    df = frame_constructor({"x": ['https://e.x/?q="a"&b=<1>', "[<b>Site</b>](https://e.x)"]})
+
+    cells = body_cells(GT(df).fmt_url(columns="x"))
+    assert 'href="https://e.x/?q=&quot;a&quot;&amp;b=&lt;1&gt;"' in cells[0]
+    assert '>https://e.x/?q="a"&amp;b=&lt;1&gt;</a>' in cells[0]
+    assert ">&lt;b&gt;Site&lt;/b&gt;</a>" in cells[1]
+
+    assert ">&lt;b&gt;New&lt;/b&gt;</a>" in body_cells(GT(df).fmt_url("x", label="<b>New</b>"))[0]
+
+    # Text given with `html()` is used as is, whether it's the label or a callable's result
+    assert "><b>New</b></a>" in body_cells(GT(df).fmt_url("x", label=gt_html("<b>New</b>")))[0]
+    cells = body_cells(GT(df).fmt_url("x", label=lambda u: gt_html(f"<i>{u[:5]}</i>")))
+    assert "><i>https</i></a>" in cells[0]
+
+
+def test_fmt_url_html_label_latex():
+    from great_tables import html as gt_html
+
+    df = pd.DataFrame({"x": ["https://example.com"]})
+    gt = GT(df).fmt_url(columns="x", label=gt_html("<b>My_Site</b>"))
+
+    assert _get_column_of_values(gt, column_name="x", context="latex") == [
+        "\\href{https://example.com}{My\\_Site}"
+    ]
+
+
 def test_fmt_url_na(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"x": ["https://example.com", None]})
     gt = GT(df).fmt_url(columns="x")
@@ -5967,6 +6007,24 @@ def test_fmt_email_latex():
     x = _get_column_of_values(gt, column_name="x", context="latex")
 
     assert x == ["\\href{mailto:first_last@example.com}{first\\_last}"]
+
+
+def test_fmt_email_escapes_address_and_text(frame_constructor: DataFrameConstructor):
+    from great_tables import html as gt_html
+
+    df = frame_constructor({"x": ['<i>me</i>"@c.com']})
+
+    cell = body_cells(GT(df).fmt_email(columns="x"))[0]
+    assert 'href="mailto:&lt;i&gt;me&lt;/i&gt;&quot;@c.com"' in cell
+    assert '>&lt;i&gt;me&lt;/i&gt;"@c.com</a>' in cell
+
+    assert (
+        ">&lt;b&gt;Me&lt;/b&gt;</a>"
+        in body_cells(GT(df).fmt_email("x", display_name="<b>Me</b>"))[0]
+    )
+    assert (
+        "><b>Me</b></a>" in body_cells(GT(df).fmt_email("x", display_name=gt_html("<b>Me</b>")))[0]
+    )
 
 
 # ==============================================================================
@@ -6290,3 +6348,15 @@ def test_fmt_nanoplot_accessible_name(frame_constructor: DataFrameConstructor):
         "Sales",
         "Line plot of 3 values from 1.00 to 3.00, ending at 3.00",
     ]
+
+
+@pytest.mark.parametrize("alt", [pl.col("d"), 5])
+@pytest.mark.parametrize("method", ["fmt_image", "fmt_nanoplot"])
+def test_fmt_graphics_alt_rejects_other_types(
+    frame_constructor: DataFrameConstructor, method: str, alt: Any
+):
+    # A Polars expression used to be read as a string, giving every image `alt="col("`
+    df = frame_constructor({"x": ["1,2,3"], "d": ["Sales"]})
+
+    with pytest.raises(TypeError, match=rf"`alt=` argument of `{method}\(\)`.*from_column"):
+        getattr(GT(df), method)("x", alt=alt)
