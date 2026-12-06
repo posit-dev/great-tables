@@ -50,7 +50,14 @@ from ._tbl_data import (
     is_series,
     to_list,
 )
-from ._text import _html_escape, _latex_escape, _md_html, _md_latex, escape_pattern_str_latex
+from ._text import (
+    BaseText,
+    _html_escape,
+    _latex_escape,
+    _md_html,
+    _md_latex,
+    escape_pattern_str_latex,
+)
 from ._utils import _str_detect, _str_replace, is_valid_http_schema
 from ._utils_nanoplots import _generate_nanoplot
 
@@ -4096,7 +4103,7 @@ def _normalize_color(color: str) -> str:
 
 def _build_link_html(
     href: str,
-    label: str,
+    label: str | BaseText,
     color: str,
     show_underline: bool,
     as_button: bool,
@@ -4104,7 +4111,6 @@ def _build_link_html(
     button_width: str | None,
     button_outline: str | None,
     target: str | None,
-    extra_attrs: str = "",
 ) -> str:
     styles: list[str] = [f"color:{color}"]
 
@@ -4134,28 +4140,41 @@ def _build_link_html(
 
     style_str = ";".join(styles)
 
-    target_attr = f' target="{target}"' if target else ""
+    target_attr = f' target="{html.escape(target)}"' if target else ""
+
+    # A page opened in a new tab can't reach back to this one through `window.opener`
+    if target == "_blank":
+        target_attr += ' rel="noopener noreferrer"'
+
+    # Text given with `html()` is used as is; any other label is escaped (quotes can stay, as
+    # they're outside of an attribute)
+    if isinstance(label, BaseText):
+        label_html = label.to_html()
+    else:
+        label_html = html.escape(str(label), quote=False)
 
     return (
         f'<span style="white-space:pre;">'
-        f'<a href="{href}"{target_attr}{extra_attrs} style="{style_str}">'
-        f"{label}</a></span>"
+        f'<a href="{html.escape(href)}"{target_attr} style="{style_str}">'
+        f"{label_html}</a></span>"
     )
 
 
-def _build_link_latex(href: str, label: str) -> str:
+def _build_link_latex(href: str, label: str | BaseText) -> str:
     # `%`, `#` and `&` would otherwise start a comment, a macro parameter or a new cell;
     # hyperref drops the backslashes again when writing the link target
     href = re.sub(r"([%#&])", r"\\\1", href)
 
-    return f"\\href{{{href}}}{{{_latex_escape(label)}}}"
+    label_latex = label.to_latex() if isinstance(label, BaseText) else _latex_escape(str(label))
+
+    return f"\\href{{{href}}}{{{label_latex}}}"
 
 
 def fmt_url(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    label: str | Callable[[str], str] | None = None,
+    label: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -4176,8 +4195,10 @@ def fmt_url(
     The text of a link can be changed in three ways: `label=` takes a string that is used for every
     link in the targeted cells (e.g., `label="Website"`), or a function that receives each URL and
     returns its label (such as one that removes the `"https://"` prefix), and a cell holding a
-    Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A URL is
-    used as it is, so it should include its scheme (like `"https://"`) to work as an external link.
+    Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A label
+    is shown as written (so `"<b>New</b>"` isn't read as HTML) unless it's given with
+    [`html()`](`great_tables.html`). A URL is used as it is, so it should include its scheme (like
+    `"https://"`) to work as an external link.
 
     Links take the color of the text around them by default (so that a web page's link color doesn't
     reach into the table), and they are underlined, though `color=` sets a different color and
@@ -4204,7 +4225,8 @@ def fmt_url(
     label
         An optional label to use for the link. If a string is provided, it will be used as the
         visible text for all links. If a callable is provided, it will be called with the URL string
-        and should return the display label.
+        and should return the display label. The label is escaped, so any HTML in it is shown as
+        text, unless it's wrapped in `html()` (which a callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
@@ -4378,7 +4400,7 @@ def fmt_email(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    display_name: str | Callable[[str], str] | None = None,
+    display_name: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -4398,9 +4420,11 @@ def fmt_email(
 
     The address itself is the text of the link by default, and `display_name=` can replace it with a
     string used for every link (e.g., `display_name="Send Email"`) or with a function that receives
-    each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). Links
-    take the color of the text around them by default, and they are underlined, though `color=` sets
-    a different color and `show_underline=False` removes the underline.
+    each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). This text
+    is shown as written (so `"<b>Ann</b>"` isn't read as HTML) unless it's given with
+    [`html()`](`great_tables.html`). Links take the color of the text around them by default, and
+    they are underlined, though `color=` sets a different color and `show_underline=False` removes
+    the underline.
 
     With `as_button=True`, each link is styled as a button, which is steel blue (`"#4682B4"`) with
     white text by default, and its fill color, width, and outline are set with `button_fill=`,
@@ -4426,7 +4450,9 @@ def fmt_email(
     display_name
         An optional display name to use instead of the raw email address. If a string is
         provided, it will be used as the visible text for all links. If a callable is provided, it
-        will be called with the email address and should return the display text.
+        will be called with the email address and should return the display text. The text is
+        escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+        callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
@@ -4588,10 +4614,6 @@ def fmt_email(
         if context == "latex":
             return _build_link_latex(href=f"mailto:{email}", label=display)
 
-        extra_attrs = ""
-        if target == "_blank":
-            extra_attrs = ' rel="noopener noreferrer"'
-
         return _build_link_html(
             href=f"mailto:{email}",
             label=display,
@@ -4602,7 +4624,6 @@ def fmt_email(
             button_width=button_width,
             button_outline=button_outline,
             target=target,
-            extra_attrs=extra_attrs,
         )
 
     return fmt_by_context(self, pf_format=fmt_email_fn, columns=columns, rows=rows, compat=_is_str)
@@ -9094,6 +9115,16 @@ def _validate_datetime_obj(x: Any) -> None:
         raise ValueError(f"Invalid datetime object: '{x}'. The object must be a datetime object.")
 
 
+def _check_alt(alt: object, method: str) -> None:
+    # Anything else, like a Polars expression, would be read as a string (giving `alt="col("`)
+    if alt is not None and not isinstance(alt, (str, FromColumn)):
+        raise TypeError(
+            f"The `alt=` argument of `{method}()` takes a string or `from_column()`, not "
+            f"{type(alt).__name__}. To take each row's text from a column, use "
+            '`alt=from_column("column_name")`.'
+        )
+
+
 def fmt_image(
     self: GTSelf,
     columns: SelectExpr = None,
@@ -9249,6 +9280,8 @@ def fmt_image(
 
     # TODO: most parameter options should allow a polars expression (or from_column) ----
     # can other fmt functions do this kind of thing?
+    _check_alt(alt, "fmt_image")
+
     expr_cols = [height, width, sep, path, file_pattern, encode]
 
     if any(isinstance(x, PlExpr) for x in expr_cols):
@@ -10298,6 +10331,8 @@ def fmt_nanoplot(
             "Currently, fmt_nanoplot() only supports line, bar, or boxplot as plot_type"
             f"\n\n Received: {plot_type}"
         )
+
+    _check_alt(alt, "fmt_nanoplot")
 
     # main ----
     # Get the internal data table
