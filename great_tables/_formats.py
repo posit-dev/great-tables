@@ -2228,30 +2228,33 @@ def fmt_partsper(
     """
     Format values as parts-per quantities.
 
-    With numeric values in a **gt** table, we can format the values so that they are rendered as
-    parts-per quantities (per mille, ppm, ppb, etc.). The following keywords are available for
-    the `to_units` parameter:
+    Very small proportions, like the concentration of a trace gas in air or of a contaminant in
+    water, are awkward to read as percentages, and they are usually given in parts per thousand, per
+    million, or per billion instead. The [`fmt_partsper()`](`great_tables.GT.fmt_partsper`) method
+    takes each value to be a proportion, scales it to the quantity chosen in `to_units=`, and adds
+    the matching symbol or abbreviation. By default, values are given in per mille, so `0.0045`
+    becomes `"4.50‰"`, and with `to_units="ppm"` a value of `0.0000045` becomes `"4.50 ppm"`.
 
-    - `"per-mille"`: Per mille (1 part in 1,000)
-    - `"per-myriad"`: Per myriad (1 part in 10,000)
-    - `"pcm"`: Per cent mille (1 part in 100,000)
-    - `"ppm"`: Parts per million (1 part in 1,000,000)
-    - `"ppb"`: Parts per billion (1 part in 1,000,000,000)
-    - `"ppt"`: Parts per trillion (1 part in 1,000,000,000,000)
-    - `"ppq"`: Parts per quadrillion (1 part in 1,000,000,000,000,000)
+    The other quantities are per myriad (`"per-myriad"`, giving `"‱"`), per cent mille (`"pcm"`),
+    and parts per billion, trillion, and quadrillion (`"ppb"`, `"ppt"`, and `"ppq"`), as listed in
+    the *Parts-per quantities* section below. When the values are already in the chosen quantity,
+    `scale_values=False` leaves them unscaled, so `4.5` with `to_units="ppm"` becomes `"4.50 ppm"`.
+    The symbol can be replaced with `symbol=`, which is helpful for conventions such as volume-based
+    units (`symbol="ppbV"`) or mass ratios (`symbol="μg/g"` gives `"4.50 μg/g"` for the earlier ppm
+    value).
 
-    The function provides a lot of formatting control and we can use the following options:
+    The space between the value and the symbol is set automatically, with none before `‰` and `‱`
+    and one before text abbreviations like `ppm`, and `incl_space=` can turn it on or off for every
+    quantity. The number of decimal places is set with `decimals=` (two by default) and
+    `drop_trailing_zeros=True` removes zeros at the end, while `sep_mark=`, `dec_mark=`,
+    `use_seps=`, `force_sign=`, and `pattern=` work as they do in the other numeric formatters. A
+    `locale=` value applies the number conventions of a language and region (e.g., `0.0045` becomes
+    `"4,50‰"` with `locale="de"`).
 
-    - custom symbol/units: override the automatic symbol or units display with a custom choice
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-      of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-      separator symbol
-    - value scaling toggle: choose to disable automatic value scaling in the situation that values
-      are already scaled coming in (and just require the appropriate symbol or unit display)
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-      the chosen locale
+    For proportions that are better shown as percentages, there is
+    [`fmt_percent()`](`great_tables.GT.fmt_percent`). The
+    [*Parts-Per Formatting*](../user-guide/more-formatting.qmd#parts-per-formatting) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -2323,17 +2326,50 @@ def fmt_partsper(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_partsper()`](`great_tables.GT.fmt_partsper`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"4.5 ppm"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    Parts-per quantities
+    --------------------
+    The following table lists the keywords for `to_units=`, the number of parts that the whole is
+    divided into (a proportion is multiplied by this factor when `scale_values=True`), and an
+    example input with its output (using the default `symbol="auto"` and `incl_space="auto"`).
+
+    | Keyword        | Quantity              | 1 part in | Input     | Output       |
+    |----------------|-----------------------|-----------|-----------|--------------|
+    | `"per-mille"`  | per mille             | 10³       | `0.0045`  | `"4.50‰"`    |
+    | `"per-myriad"` | per myriad            | 10⁴       | `0.00045` | `"4.50‱"`    |
+    | `"pcm"`        | per cent mille        | 10⁵       | `4.5e-05` | `"4.50 pcm"` |
+    | `"ppm"`        | parts per million     | 10⁶       | `4.5e-06` | `"4.50 ppm"` |
+    | `"ppb"`        | parts per billion     | 10⁹       | `4.5e-09` | `"4.50 ppb"` |
+    | `"ppt"`        | parts per trillion    | 10¹²      | `4.5e-12` | `"4.50 ppt"` |
+    | `"ppq"`        | parts per quadrillion | 10¹⁵      | `4.5e-15` | `"4.50 ppq"` |
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `0.0045` is `"4,50‰"` with `locale="de"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values. The locale also sets the
+    minimum number of digits needed for digit grouping, though the symbols and abbreviations of the
+    quantities are the same in every locale.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
