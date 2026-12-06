@@ -3864,13 +3864,29 @@ def fmt_index(
     """
     Format values as index characters.
 
-    With numeric values in a **gt** table, we can transform those to index values, usually based
-    on letters. These characters can be derived from a specified locale and they are intended for
-    ordering (often leaving out characters with diacritical marks). For example, the value `1` would
-    map to `"A"`, `2` to `"B"`, and so on. When the value exceeds the number of characters in the
-    index set, the algorithm set by `index_algo` determines how to proceed: with `"repeat"`,
-    characters are repeated (e.g., 27 becomes `"AA"`, 28 becomes `"BB"`); with `"excel"`,
-    Excel-style column naming is used (e.g., 27 becomes `"AA"`, 28 becomes `"AB"`).
+    Letters are often used in place of numbers to label things that are ordered or enumerated, such
+    as the panels of a figure, the options in a survey, the appendices of a report, or the footnote
+    marks of a table. The [`fmt_index()`](`great_tables.GT.fmt_index`) method transforms numeric
+    values to such index characters, so that `1` becomes `"A"`, `2` becomes `"B"`, and `26` becomes
+    `"Z"`.
+
+    Values beyond the 26 letters of the alphabet are handled by the algorithm chosen in
+    `index_algo=`. The default `"repeat"` algorithm repeats the letter once more for each pass
+    through the alphabet (`27` becomes `"AA"`, `28` becomes `"BB"`, and `53` becomes `"AAA"`), which
+    is the convention for labeling lists in documents. The `"excel"` algorithm uses the column
+    naming of spreadsheets instead, where `27` becomes `"AA"`, `28` becomes `"AB"`, and `53` becomes
+    `"BA"`.
+
+    Values that aren't whole numbers are rounded to the nearest integer (with halves rounded up, so
+    `2.5` gives `"C"`), negative values are taken as their absolute value (`-3` gives `"C"`), and
+    zero gives an empty string. The letters are uppercase by default, and `case="lower"` gives
+    lowercase letters. The `pattern=` argument places other text around the letters, so that `3`
+    with `case="lower"` and `pattern="({x})"` becomes `"(c)"` (the pattern isn't applied to the
+    empty string from a zero). The index characters are always the letters `A` through `Z`, and the
+    `locale=` argument is currently reserved for future use.
+
+    To show the values as Roman numerals instead, use
+    [`fmt_roman()`](`great_tables.GT.fmt_roman`).
 
     Parameters
     ----------
@@ -3901,6 +3917,27 @@ def fmt_index(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_index()`](`great_tables.GT.fmt_index`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are, as are numbers and letters stored as strings (like `"3"` or `"C"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    Adapting output to a specific `locale`
+    --------------------------------------
+    The `locale` argument is accepted (and a locale set in [`GT()`](`great_tables.GT`) is
+    received), but it currently has no effect on the output. The index characters are the English
+    letters `A` through `Z` for every locale, so `3` becomes `"C"` with `locale="el"` or
+    `locale="ru"` just as it does with `locale="en"`. The argument is reserved for future use.
 
     Examples
     --------
