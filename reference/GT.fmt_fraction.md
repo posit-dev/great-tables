@@ -4,7 +4,7 @@ Format values as mixed fractions.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2738-L2935)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3021-L3262)
 
 ``` python
 GT.fmt_fraction(
@@ -20,11 +20,15 @@ GT.fmt_fraction(
 )
 ```
 
-With numeric values in a **gt** table, we can perform mixed-fraction-based formatting. There are several options for setting the accuracy of the fractions. Furthermore, there is an option for choosing a layout (i.e., typesetting style) for the mixed-fraction output.
+Fractions are the natural way to give measurements in fields like cooking, carpentry, and finance (where share prices were once quoted in eighths), and they can be easier to grasp at a glance than decimals. The [`fmt_fraction()`](../reference/GT.fmt_fraction.md#great_tables.GT.fmt_fraction) method formats numeric values as mixed fractions, which have a whole-number part followed by a proper fraction, so `0.75` becomes `"3/4"` and `1.5` becomes `"1 1/2"`.
 
-The `accuracy=` parameter controls the type of fractions generated. It can be one of the keywords `"low"`, `"med"`, or `"high"` (to generate fractions with denominators of up to 1, 2, or 3 digits, respectively) or an integer value greater than zero to obtain fractions with a fixed denominator (`2` yields halves, `3` is for thirds, `4` is quarters, etc.). If choosing to provide a numeric value for `accuracy=`, the option to simplify the fraction (where possible) can be taken with `simplify=True` (the default for this is `True`).
+The fraction is the closest one that can be made with the denominators allowed by `accuracy=`, which can be `"low"` (denominators of one digit, the default), `"med"` (up to two digits), or `"high"` (up to three digits). For example, `3.14159` becomes `"3 1/7"`, `"3 14/99"`, and `"3 71/500"` with these three settings.
 
-For HTML output, the `"inline"` layout (the default) places the numerals of the fraction on the baseline and uses a standard slash character. The `"diagonal"` layout will generate fractions that are typeset with raised and lowered numerals and a virgule (i.e., a fraction slash).
+An integer value for `accuracy=` fixes the denominator instead, so `accuracy=10` gives tenths (`0.3` becomes `"3/10"`), and since such fractions are reduced by default (`0.5` with `accuracy=4` is `"1/2"`), `simplify=False` keeps the fixed denominator for every value (giving `"2/4"`). A value that is closer to a whole number than to any allowed fraction is shown as that whole number (`0.04` gives `"0"` at the `"low"` accuracy but `"1/25"` with `"med"`).
+
+Negative values have a minus sign (`-0.25` becomes `"−1/4"`), and the whole-number part has digit grouping separators (`1234.5` becomes `"1,234 1/2"`), which can be turned off with `use_seps=False` or changed with `sep_mark=`. The `"inline"` layout writes the fraction on the baseline with a slash, and `layout="diagonal"` typesets it in HTML output with a raised numerator, a lowered denominator, and a fraction slash (`⁄`) between them. A `pattern=` can add other text, such as `pattern="{x} cups"` (`2.5` becomes `"2 1/2 cups"`), and a `locale=` value sets the digit grouping separator of a language and region.
+
+For decimal output, there is [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number). The [*Fraction Formatting*](../user-guide/more-formatting.md#fraction-formatting) section of the **User Guide** has more examples.
 
 ## Parameters
 
@@ -38,7 +42,7 @@ In conjunction with `columns=`, we can specify which of their rows should underg
 The accuracy of the fraction. Use `"low"` for denominators up to 1 digit (e.g., halves, thirds, quarters, etc.), `"med"` for up to 2-digit denominators, and `"high"` for up to 3-digit denominators. Alternatively, supply a positive integer to fix the denominator to that value (e.g., `accuracy=8` gives eighths). The default is `"low"`.
 
 `simplify: bool = True`  
-When `accuracy=` is an integer, should the fraction be simplified via GCD reduction? For while `simplify=False` yields `"2/4"`. Has no effect when `accuracy=` is a keyword example, with `accuracy=4` and a value of `0.5`, `simplify=True` yields a `"1/2"` string representation. The default is `True`.
+When `accuracy=` is an integer, should the fraction be simplified via GCD reduction? For example, with `accuracy=4` and a value of `0.5`, `simplify=True` yields `"1/2"` while `simplify=False` yields `"2/4"`. This has no effect when `accuracy=` is a keyword. The default is `True`.
 
 `layout: str = "inline"`  
 The layout of the fraction. `"inline"` renders the fraction on the baseline with a standard slash (e.g., `3/4`). `"diagonal"` renders a diagonal fraction with a raised numerator, lowered denominator, and a fraction slash character (HTML only and falls back to inline in other contexts). The default is `"inline"`.
@@ -59,6 +63,18 @@ An optional locale ID that can be used for applying a locale-specific thousands 
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_fraction()`](../reference/GT.fmt_fraction.md#great_tables.GT.fmt_fraction) is compatible with body cells that hold numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False` are left as they are, as are numbers and fractions stored as strings (like `"0.75"` or `"3/4"`).
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
+## Adapting Output To A Specific `locale`
+
+This formatting method can adapt outputs according to a provided `locale` value. Examples include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid locale ID here means that the digit grouping separator in the whole-number part will be correct for the given locale (e.g., `1234.5` is `"1 234 1/2"` with `locale="fr"`), and any value provided in `sep_mark` will be overridden by the locale's preferred value. Only the separator is taken from the locale, as the fraction itself is always written with Western Arabic digits and a slash.
+
+Note that a `locale` value provided here will override any global locale setting performed in [`GT()`](../reference/GT.md#great_tables.GT)'s own `locale` argument (it is settable there as a value received by all other methods that have a `locale` argument). More on this can be found in the [*Locales*](../user-guide/formatting-values.md#locales) section of the **User Guide**.
 
 ## Examples
 

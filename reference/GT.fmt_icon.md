@@ -4,7 +4,7 @@ Use icons within a table's body cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L8560-L8756)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9408-L9636)
 
 ``` python
 GT.fmt_icon(
@@ -22,9 +22,13 @@ GT.fmt_icon(
 )
 ```
 
-We can draw from a library of thousands of icons and selectively insert them into a table. The [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) method makes this possible by mapping input cell labels to an icon name. We are exclusively using Font Awesome (version 7) icons here so the reference is the short icon name (e.g., `"star"`). Some icons come in both a regular and a solid style, and for these the regular icon is used; a full name like `"fas fa-star"` (or `"far fa-star"`) can be given to choose the style. Earlier names for icons are also accepted (e.g., `"user-large"` gives the `"user"` icon). Multiple icons can be included per cell by separating icon names with commas (e.g., `"hard-drive,clock"`). The `sep=` argument allows for a common separator to be applied between icons.
+Icons are a compact way to show categories, states, or directions in a table, like a city or a house for a type of municipality, a check mark for a passed test, or an arrow for a rising or falling value. The [`fmt_icon()`](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) method replaces the icon names in the targeted cells with the icons themselves, drawing from the thousands of icons of Font Awesome (version 7).
 
-The icon data is included in Great Tables, so icons are generated without any web requests. Font Awesome Free icons are licensed under CC BY 4.0 (<https://fontawesome.com/license/free>).
+A cell holds the short name of an icon, like `"star"` or `"city"`, and a cell can hold several names separated by commas (like `"hard-drive,clock"`), so that its icons are placed side by side with the string in `sep=` (a space by default) between them. Some icons come in both a regular and a solid style, and for these the regular icon is used, though a full name like `"fas fa-star"` (or `"far fa-star"`) can be given to choose the style, and earlier names for icons are accepted as well (so `"user-large"` gives the `"user"` icon).
+
+The icons are 1em tall by default, the height of a line of text, and `height=` can make them larger or smaller (as with `height="2em"`). Their fill color follows the color of the text unless one is set in `fill_color=`, either as a single color for all icons or as a dictionary that maps icon names to colors (like `{"arrow-up": "green", "arrow-down": "red"}`), and they can also be given an outline with `stroke_color=` and `stroke_width=`, transparency with `fill_alpha=` and `stroke_alpha=`, and space around them with `margin_left=` and `margin_right=`. The icons are drawn as inline SVG, and the icon data is included in **Great Tables**, so no web requests are made to get them.
+
+The [*Icons in Cells*](../user-guide/more-formatting.md#icons-in-cells) section of the **User Guide** has more on this method. The icons are hidden from screen readers, so the meaning of an icon should also be given in text, as explained in the [*Images, Icons, Flags, and Nanoplots*](../user-guide/accessibility.md#images-icons-flags-and-nanoplots) section. Font Awesome Free icons are licensed under CC BY 4.0 (<https://fontawesome.com/license/free>).
 
 ## Parameters
 
@@ -44,13 +48,13 @@ In the output of icons within a body cell, `sep=` provides the separator between
 The icon stroke is essentially the outline of the icon. The color of the stroke can be modified by applying a single color here. If not provided then no stroke is drawn.
 
 `stroke_width: str | int | None = None`  
-The `stroke_width=` option allows for setting the color of the icon outline stroke. By default, the stroke width is very small at "1px" so a size adjustment here can sometimes be useful. If an integer value is provided then it is assumed to be in pixels.
+The `stroke_width=` option allows for setting the width of the icon outline stroke. By default, the stroke width is very small at "1px" so a size adjustment here can sometimes be useful. If an integer value is provided then it is assumed to be in pixels.
 
 `stroke_alpha: float | None = None`  
 The level of transparency for the icon stroke can be controlled with a decimal value between `0` and `1`.
 
 `fill_color: str | dict[str, str] | None = None`  
-The fill color of the icon can be set with `fill_color=`; providing a single color here will change the color of the fill but not of the icon's 'stroke' or outline (use `stroke_color=` to modify that). A dictionary comprising the icon names with corresponding fill colors can alternatively be used here (e.g., `{"circle-check" = "green", "circle-xmark" = "red"}`. If nothing is provided then the default value of `"currentColor"` is applied so that the fill matches the color of the parent HTML element's color attribute.
+The fill color of the icon can be set with `fill_color=`; providing a single color here will change the color of the fill but not of the icon's 'stroke' or outline (use `stroke_color=` to modify that). A dictionary comprising the icon names with corresponding fill colors can alternatively be used here (e.g., `{"circle-check": "green", "circle-xmark": "red"}`). If nothing is provided then the default value of `"currentColor"` is applied so that the fill matches the color of the parent HTML element's color attribute.
 
 `fill_alpha: float | None = None`  
 The level of transparency for the icon fill can be controlled with a decimal value between `0` and `1`.
@@ -65,6 +69,12 @@ The length value for the margin right of the icon. By default, `"auto"` is used 
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_icon()`](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) is compatible with body cells that hold strings (as found in the string columns of Pandas and Polars DataFrames), and every string is taken to be one or more icon names. A name that isn't that of a Font Awesome icon raises an error. Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them, so a number like `12` is left as it is.
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing). The icons are only shown in HTML output, since this method isn't implemented for LaTeX output (where it leaves the icon names as they are, with a warning).
 
 ## Examples
 
@@ -137,7 +147,7 @@ towny_mini = (
 | Barrie    |     | 147,829    |
 | Milton    |     | 132,979    |
 
-A fairly common thing to do with icons in tables is to indicate whether a quantity is either higher or lower than another. Up and down arrow symbols can serve as good visual indicators for this purpose. We can make use of the `"up-arrow"` and `"down-arrow"` icons here. As those strings are available in the `dir` column of the table derived from the [sp500](../reference/data.sp500.md#great_tables.data.sp500) dataset, [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) can be used. We set the `fill_color` argument with a dictionary that indicates which color should be used for each icon.
+A fairly common thing to do with icons in tables is to indicate whether a quantity is either higher or lower than another. Up and down arrow symbols can serve as good visual indicators for this purpose. We can make use of the `"arrow-up"` and `"arrow-down"` icons here. As those strings are available in the `dir` column of the table derived from the [sp500](../reference/data.sp500.md#great_tables.data.sp500) dataset, [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) can be used. We set the `fill_color` argument with a dictionary that indicates which color should be used for each icon.
 
 ``` python
 from great_tables import data

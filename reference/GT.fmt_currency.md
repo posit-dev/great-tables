@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2324-L2525)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2539-L2776)
 
 ``` python
 GT.fmt_currency(
@@ -29,15 +29,15 @@ GT.fmt_currency(
 )
 ```
 
-With numeric values in a **gt** table, we can perform currency-based formatting with the [`fmt_currency()`](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) method. This supports both automatic formatting with a three-letter currency code. We have fine control over the conversion from numeric values to currency values, where we could take advantage of the following options:
+Monetary amounts are among the most common values in a table, and they are expected to carry the symbol of their currency and the right number of decimal places for it. The [`fmt_currency()`](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) method formats numbers as currency values, with U.S. dollars being used by default, so `1234.5` becomes `"$1,234.50"`.
 
-- the currency: providing a currency code will procure the correct currency symbol and number of currency subunits
-- currency symbol placement: the currency symbol can be placed before or after the values
-- decimals/subunits: choice of the number of decimal places, and a choice of the decimal symbol, and an option on whether to include or exclude the currency subunits (the decimal portion)
-- digit grouping separators: options to enable/disable digit separators and provide a choice of separator symbol
-- scaling: we can choose to scale targeted values by a multiplier value
-- pattern: option to use a text pattern for decoration of the formatted currency values
-- locale-based formatting: providing a locale ID will result in currency formatting specific to the chosen locale; it will also retrieve the locale's currency if none is explicitly given
+A different currency is chosen with a three-letter currency code (in uppercase) in `currency=`, which supplies both the symbol and the number of subunit digits: `"EUR"` gives `"€1,234.50"`, `"CHF"` gives `"SFr.1,234.50"`, `"JPY"` gives `"¥1,234"` (the yen has no subunits), and `"KWD"` gives `"K.D.1,234.500"` (the Kuwaiti dinar has three subunit digits). The subunits can be dropped with `use_subunits=False` (giving `"£1,234"` for `"GBP"`), or the number of decimal places can be set exactly with `decimals=`.
+
+The symbol is placed before the value, and it can be moved after it with `placement="right"`, where `incl_space=True` adds a space between the two (as in `"1,234.50 €"`). Negative values have a minus sign before the symbol (`"−$1,234.50"`), or are put in parentheses with `accounting=True` (`"($1,234.50)"`), and `force_sign=True` shows a plus sign for positive values (`"+$1,234.50"`).
+
+Large amounts can be shortened with `compact=True`, so `2430000000` becomes `"$2.43B"`, and `scale_by=` multiplies the values before formatting (useful for amounts that are stored in thousands). The `sep_mark=`, `dec_mark=`, `use_seps=`, and `pattern=` arguments work as they do in [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) (e.g., `pattern="{x}/unit"` gives `"€12/unit"` for `12` in euros with `decimals=0`). A `locale=` value applies the number conventions of a language and region, and it also supplies the currency of the locale's territory when `currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`.
+
+The number formatting options are shared with [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number), and more examples are found in the [*Currencies*](../user-guide/formatting-values.md#currencies) section of the **User Guide**.
 
 ## Parameters
 
@@ -100,11 +100,19 @@ An optional locale identifier that can be used for formatting values according t
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
 
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_currency()`](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) is compatible with body cells that hold numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False` are left as they are, as are numbers stored as strings (like `"1234.50"` or `"$1,234.50"`).
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
 ## Adapting Output To A Specific `locale`
 
-This formatting method can adapt outputs according to a provided `locale` value. Examples include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid locale ID here means separator and decimal marks will be correct for the given locale. Should any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's preferred values. In addition to number formatting, providing a `locale` value and not providing a `currency` allows **Great Tables** to obtain the currency code from the locale's territory.
+This formatting method can adapt outputs according to a provided `locale` value. Examples include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid locale ID here means separator and decimal marks will be correct for the given locale. Should any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's preferred values.
 
-Note that a `locale` value provided here will override any global locale setting performed in [`GT()`](../reference/GT.md#great_tables.GT)'s own `locale` argument (it is settable there as a value received by all other methods that have a `locale` argument).
+In addition to number formatting, providing a `locale` value and not providing a `currency` allows **Great Tables** to obtain the currency code from the locale's territory. For example, `1234.5` is `"€1.234,50"` with `locale="de"`, `"£1,234.50"` with `locale="en-GB"`, `"SFr.1'234.50"` with `locale="de-CH"`, and `"₹1,234.50"` with `locale="hi"`. When a currency is given, only the number conventions come from the locale, so `currency="EUR"` with `locale="fr"` gives `"€1 234,50"`. The locale doesn't change the placement of the symbol or add a space after it, and these are set with `placement=` and `incl_space=` (e.g., `placement="right"` and `incl_space=True` give the French-style `"1 234,50 €"`).
+
+Note that a `locale` value provided here will override any global locale setting performed in [`GT()`](../reference/GT.md#great_tables.GT)'s own `locale` argument (it is settable there as a value received by all other methods that have a `locale` argument). More on this can be found in the [*Locales*](../user-guide/formatting-values.md#locales) section of the **User Guide**.
 
 ## Examples
 

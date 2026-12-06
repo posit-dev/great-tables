@@ -4,7 +4,7 @@ Format values as Roman numerals.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2622-L2688)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2873-L2971)
 
 ``` python
 GT.fmt_roman(
@@ -15,7 +15,13 @@ GT.fmt_roman(
 )
 ```
 
-With numeric values in a **gt** table we can transform those to Roman numerals, rounding values as necessary.
+Roman numerals are still used for things like regnal and event numbers, volume and chapter numbers, the front matter pages of books, and copyright years in film credits. The [`fmt_roman()`](../reference/GT.fmt_roman.md#great_tables.GT.fmt_roman) method transforms numeric values to Roman numerals, so `2026` becomes `"MMXXVI"` and `3899` (the largest value that can be written) becomes `"MMMDCCCXCIX"`.
+
+Values that aren't whole numbers are first rounded to the nearest integer, with halves rounded up (`3.7` gives `"IV"` and `2.5` gives `"III"`). Since there are no negative Roman numerals, the sign of a negative value is dropped and its absolute value is used, so `-5` becomes `"V"`. Zero is written as `"N"` (for *nulla*, as used in medieval tables), and values of `3900` or more are shown as `"ex terminis"` since they can't be represented with the standard set of numerals.
+
+The numerals are uppercase by default, and `case="lower"` gives lowercase numerals (`14` becomes `"xiv"`), which are often used for list items and page numbers. Finally, `pattern=` decorates the result with other text, so that `pattern="Chapter {x}"` turns `4` into `"Chapter IV"`.
+
+To label rows with letters instead (as in `"A"`, `"B"`, `"C"`), use [`fmt_index()`](../reference/GT.fmt_index.md#great_tables.GT.fmt_index). The [*Roman Numeral Formatting*](../user-guide/more-formatting.md#roman-numeral-formatting) section of the **User Guide** has more examples.
 
 ## Parameters
 
@@ -35,6 +41,12 @@ A formatting pattern that allows for decoration of the formatted value. The form
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_roman()`](../reference/GT.fmt_roman.md#great_tables.GT.fmt_roman) is compatible with body cells that hold numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False` are left as they are, as are numbers stored as strings (like `"14"`).
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
 
 ## Examples
 

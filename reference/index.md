@@ -127,7 +127,7 @@ Format values as datetimes.
 Format numeric or duration values as styled time duration strings.
 
 [GT.fmt_tf()](GT.fmt_tf.md#great_tables.GT.fmt_tf)  
-Format True and False values
+Format True and False values.
 
 [GT.fmt_markdown()](GT.fmt_markdown.md#great_tables.GT.fmt_markdown)  
 Format Markdown text.

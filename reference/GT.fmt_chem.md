@@ -4,7 +4,7 @@ Format chemical formulas.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3054-L3243)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3381-L3606)
 
 ``` python
 GT.fmt_chem(
@@ -13,7 +13,13 @@ GT.fmt_chem(
 )
 ```
 
-With [`fmt_chem()`](../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem) you can format chemical formulas and reactions in the table body. Often the input text will be in a common form representing single compounds (like `"C2H4O"` for acetaldehyde) but chemical reactions can also be used (e.g., `"2 CH3OH -> CH3OCH3 + H2O"`). So long as the text within the targeted cells conforms to the specialized chemistry notation, the appropriate conversions will occur. Details on chemistry notation can be found in the section entitled *How to use chemistry notation*.
+Chemical formulas are usually stored as plain text, such as `"C2H4O"` for acetaldehyde, since the subscripts and superscripts that they need can't be held in a data column. The [`fmt_chem()`](../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem) method reads text written in a compact chemistry notation and typesets it, so that `"C2H4O"` is displayed as C₂H₄O and a whole reaction like `"2 CH3OH -> CH3OCH3 + H2O"` is displayed as 2 CH₃OH → CH₃OCH₃ + H₂O.
+
+Numbers following an element or a closing bracket become subscripts, while charges are written with a trailing `"+"` or `"-"` (as in `"H+"` or `"[AgCl2]-"`) or after a caret (as in `"CrO4^2-"`), and they become superscripts with a true minus sign (giving CrO₄²⁻). A number placed before a formula is a stoichiometric coefficient, and it is set apart from the formula with a thin space (as in `"2H2O2"` and `"1/2 H2O"`). Isotopes are written with their mass and atomic numbers before the element symbol (`"^{227}_{90}Th"` or `"^227_90Th"`), and these are stacked one over the other.
+
+Reactions can use a range of arrows, including `"->"` for →, `"<=>"` for the equilibrium arrow ⇌, and `"<->"` for ↔, and addition compounds can be joined with a center dot by writing a `"."` or `"*"` with spaces around it (as in `"KCr(SO4)2 . 12 H2O"`). Variables like the *x* in `"NO_x"` are set in italics, Greek letters are written by name between colons (as in `":delta: ^13C"`), and single and double bonds (written as `"-"` and `"="`) are kept as they are. The notation is described in full in the *How to use chemistry notation* section below, and it is typeset in both HTML and LaTeX output.
+
+Chemistry notation can also be used in labels and in units within `"%"` characters (e.g., `"{{%O3%}}"` in [`cols_label()`](../reference/GT.cols_label.md#great_tables.GT.cols_label)), and [`fmt_units()`](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) formats body cells holding units of measurement. The [*Chemical Formulas*](../user-guide/more-formatting.md#chemical-formulas) section of the **User Guide** has more examples.
 
 ## Parameters
 
@@ -28,27 +34,35 @@ In conjunction with `columns=`, we can specify which of their rows should underg
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
 
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_chem()`](../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem) is compatible with body cells that hold strings (as found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them, so a number like `12` is left as it is.
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
 ## How To Use Chemistry Notation
 
-The chemistry notation involves a shorthand for writing chemical formulas and reactions. It should feel familiar in its basic usage and the more advanced typesetting tries to limit the amount of syntax needed. Here are examples of the supported features:
+The chemistry notation involves a shorthand for writing chemical formulas and reactions. It should feel familiar in its basic usage and the more advanced typesetting tries to limit the amount of syntax needed. The following table shows the supported features, with inputs and an approximation of how they are displayed (the subscripts and superscripts are set with HTML elements, rather than with the Unicode characters used here).
 
-- `"CH3O2"` and `"(NH4)2S"` will render with subscripted numerals
+| Feature | Input | Displayed as |
+|----|----|----|
+| Subscripts | `"CH3O2"`, `"(NH4)2S"` | CH₃O₂, (NH₄)₂S |
+| Charges | `"H+"`, `"[AgCl2]-"` | H⁺, \[AgCl₂\]⁻ |
+| Numbered charges | `"CrO4^2-"`, `"Fe^n+"`, `"Y^{99+}"` | CrO₄²⁻, Feⁿ⁺, Y⁹⁹⁺ |
+| Stoichiometry | `"2H2O2"`, `"2 H2O2"`, `"0.5 H2O"` | 2 H₂O₂, 0.5 H₂O |
+| Fractions | `"1/2 H2O"`, `"(1/2) H2O"` | 1/2 H₂O, (1/2) H₂O |
+| Italics | `"NO_x"`, `"x Na(NH4)HPO4"`, `"*n* H2O"` | NOₓ, *x* Na(NH₄)HPO₄, *n* H₂O |
+| Isotopes | `"^{227}_{90}Th"`, `"^227_90Th"` | ²²⁷₉₀Th (stacked) |
+| Nuclides | `"^{0}_{-1}n^{-}"`, `"^0_-1n-"` | ⁰₋₁n⁻ (stacked) |
+| Arrows | `"->"`, `"<-"`, `"<->"`, `"<-->"` | →, ←, ↔, ↔ |
+| Equilibria | `"<=>"`, `"<=>>"`, `"<<=>"` | ⇌, ⇀, ↽ |
+| Center dots | `"CuSO4 . 5 H2O"`, `"CuSO4 * 5 H2O"` | CuSO₄ · 5 H₂O |
+| Bonds | `"C6H5-CHO"`, `"CH3CH=CH2"` | C₆H₅-CHO, CH₃CH=CH₂ |
+| Greek letters | `":delta: ^13C"` | δ¹³C |
 
-- Charges can be expressed with terminating `"+"` or `"-"`, as in `"H+"` and `"[AgCl2]-"`; numbered charges use: `"CrO4^2-"`, `"Fe^n+"`, `"Y^99+"`, or `"Y^{99+}"`
+A stoichiometric value is separated from its formula by a thin space, whether or not there is a space between them in the input. Standalone lowercase letters that are variables (like the *x* in `"NO_x"`) are italicized automatically, and any other text can be italicized by putting it between `"*"` characters. Isotopes and nuclides have their mass number placed above their atomic number, both to the left of the element symbol (with `"^13C"`, only the mass number is given).
 
-- Stoichiometric values can prepend formulas: `"2H2O2"`, `"2 H2O2"`, `"0.5 H2O"`, `"1/2 H2O"`, `"(1/2) H2O"`
-
-- Certain standalone lowercase letters are automatically italicized: `"NO_x"` and `"x Na(NH4)HPO4"` will have italic *x* characters; you can always italicize with `"*"` (as in `"*n* H2O"`)
-
-- Chemical isotopes can be rendered as: `"^{227}_{90}Th"` or `"^227_90Th"`; nuclides are similar: `"^{0}_{-1}n^{-}"`, `"^0_-1n-"`
-
-- Chemical reactions can use `"+"` signs and a variety of reaction arrows: `"->"`, `"<-"`, `"<->"`, `"<-->"`, `"<=>"`, `"<=>>"`, `"<<=>"`
-
-- Center dots (for addition compounds) use a single `"."` or `"*"` surrounded by spaces: `"KCr(SO4)2 . 12 H2O"` or `"KCr(SO4)2 * 12 H2O"`
-
-- Single and double bonds between adjacent characters use `"-"` or `"="`: `"C6H5-CHO"`, `"CH3CH=CH2"`
-
-- Greek letters can be inserted using colon notation: `":delta: ^13C"`
+In a reaction, the `"+"` signs between the reactants or products should have a space on either side, since a `"+"` that ends a formula is read as a charge (as in `"Na+ + Cl-"`, which is displayed as Na⁺ + Cl⁻). The arrows are given a space on either side in the output, whether or not they have them in the input.
 
 ## Examples
 

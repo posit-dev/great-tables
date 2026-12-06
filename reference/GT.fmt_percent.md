@@ -4,7 +4,7 @@ Format values as a percentage.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1762-L1934)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1920-L2113)
 
 ``` python
 GT.fmt_percent(
@@ -27,14 +27,13 @@ GT.fmt_percent(
 )
 ```
 
-With numeric values in a **gt** table, we can perform percentage-based formatting. It is assumed the input numeric values are proportional values and, in this case, the values will be automatically multiplied by `100` before decorating with a percent sign (the other case is accommodated though setting `scale_values` to `False`). For more control over percentage formatting, we can use the following options:
+Shares, rates, and changes are often computed as proportions (where `1` is the whole), but they are usually easier to read as percentages. The [`fmt_percent()`](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent) method takes each value to be a proportion, multiplies it by `100`, and adds a percent sign, so `0.2345` becomes `"23.45%"` and `12.345` becomes `"1,234.50%"`. If the values are already percentages, `scale_values=False` skips the multiplication (`23.45` then becomes `"23.45%"`).
 
-- percent sign placement: the percent sign can be placed after or before the values and a space can be inserted between the symbol and the value.
-- decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice of the decimal symbol
-- digit grouping separators: options to enable/disable digit separators and provide a choice of separator symbol
-- value scaling toggle: choose to disable automatic value scaling in the situation that values are already scaled coming in (and just require the percent symbol)
-- pattern: option to use a text pattern for decoration of the formatted values
-- locale-based formatting: providing a locale ID will result in number formatting specific to the chosen locale
+The number of decimal places is set with `decimals=` (two by default), so `decimals=0` gives `"23%"`, and `drop_trailing_zeros=True` removes any zeros at the end. The percent sign is put after the value by default, though it can be moved in front with `placement="left"` (giving `"%23.45"`) and separated from the value by a space with `incl_space=True` (giving `"23.45 %"`).
+
+Negative values get a true minus sign or, with `accounting=True`, parentheses (`-0.2345` becomes `"(23.45%)"`), and `force_sign=True` adds a plus sign to positive values, which helps with columns of changes (`"+23%"` with `decimals=0`). The digit separator and the decimal mark can be set with `sep_mark=` and `dec_mark=`, `use_seps=False` and `min_sep_threshold=` control digit grouping, and `pattern=` decorates the result with text. A `locale=` value applies the number conventions of a language and region, so `0.2345` becomes `"23,45%"` with `locale="de"`.
+
+For quantities that are better expressed per thousand, per million, and so on, there is [`fmt_partsper()`](../reference/GT.fmt_partsper.md#great_tables.GT.fmt_partsper). More examples are in the [*Percentages*](../user-guide/formatting-values.md#percentages) section of the **User Guide**.
 
 ## Parameters
 
@@ -91,11 +90,17 @@ An optional locale identifier that can be used for formatting values according t
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
 
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_percent()`](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent) is compatible with body cells that hold numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False` are left as they are, as are numbers stored as strings (like `"0.25"` or `"25%"`).
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
 ## Adapting Output To A Specific `locale`
 
-This formatting method can adapt outputs according to a provided `locale` value. Examples include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid locale ID here means separator and decimal marks will be correct for the given locale. Should any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's preferred values.
+This formatting method can adapt outputs according to a provided `locale` value. Examples include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid locale ID here means separator and decimal marks will be correct for the given locale (e.g., `0.2345` is `"23,45%"` with `locale="fr"`). Should any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's preferred values. The locale also sets the minimum number of digits needed for digit grouping in place of `min_sep_threshold=`. It doesn't change the placement of the percent sign or add a space before it, so for the spacing used in French and some other languages, `incl_space=True` is needed as well.
 
-Note that a `locale` value provided here will override any global locale setting performed in [`GT()`](../reference/GT.md#great_tables.GT)'s own `locale` argument (it is settable there as a value received by all other methods that have a `locale` argument).
+Note that a `locale` value provided here will override any global locale setting performed in [`GT()`](../reference/GT.md#great_tables.GT)'s own `locale` argument (it is settable there as a value received by all other methods that have a `locale` argument). More on this can be found in the [*Locales*](../user-guide/formatting-values.md#locales) section of the **User Guide**.
 
 ## Examples
 

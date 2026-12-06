@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9053-L9468)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9958-L10430)
 
 ``` python
 GT.fmt_nanoplot(
@@ -23,7 +23,15 @@ GT.fmt_nanoplot(
 )
 ```
 
-The [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) method is used to format data for nanoplot visualizations. This method allows for the creation of a variety of different plot types, including line, bar, box, and scatter plots.
+A table can show many values per row, like a year of monthly sales or a series of measurements, but a long run of numbers is hard to read, while a small plot shows its shape at a glance. The [`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) method draws a nanoplot (a small plot that fits in a table cell) from the values in each cell of a column.
+
+With `plot_type=`, a nanoplot can be a line plot (`"line"`, the default), a bar plot (`"bar"`), or a box plot that summarizes the distribution of the values (`"boxplot"`). The values in a cell can be a list (as in a list column of a Polars DataFrame) or a string of numbers separated by spaces or commas (like `"20 23 6 7 37"`), and a dictionary of `"x"` and `"y"` lists gives a line plot with paired *x* and *y* values. A column with a single number per cell gives horizontal bars or lines that are all on one scale, so the cells can be compared like the bars of a bar chart.
+
+Each nanoplot can have a reference line or a reference area, set from a number or from a statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`), and with `autoscale=True` every nanoplot in the column shares one scale. Missing values can be shown as gaps (the default), as markers, as zeros, or be removed, as chosen in `missing_vals=`, and the size, colors, and layers of the nanoplots can be changed through the [`nanoplot_options()`](../reference/nanoplot_options.md#great_tables.nanoplot_options) helper function.
+
+In HTML output, hovering over a nanoplot shows its values, which are formatted compactly, and every nanoplot has alternative text for screen readers, which describes its values by default (as in `"Line plot of 10 values from 4.00 to 37.0, ending at 16.0"`) and which can be set with `alt=`.
+
+The [*Nanoplots*](../user-guide/nanoplots.md) page of the **User Guide** goes through all of the plot types and options of this method, and the [*Images, Icons, Flags, and Nanoplots*](../user-guide/accessibility.md#images-icons-flags-and-nanoplots) section covers their alternative text.
 
 > **Warning**
 >
@@ -32,7 +40,7 @@ The [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplo
 ## Parameters
 
 `columns: str | None = None`  
-The columns to target. Can either be a single column name or a series of column names provided in a list.
+The column to target. Currently, this needs to be a single column name.
 
 `rows: RowSelectExpr = None`  
 In conjunction with `columns=`, we can specify which of their rows should undergo formatting. The default is all rows, resulting in all rows in targeted columns being formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
@@ -44,7 +52,7 @@ Nanoplots can either take the form of a line plot (using `"line"`), a bar plot (
 The height of the nanoplots. The default here is a sensible value of `"2em"`.
 
 `missing_vals: MissingVals = "gap"`  
-If missing values are encountered within the input data, there are three strategies available for their handling: (1) `"gap"` will show data gaps at the sites of missing data, where data lines will have discontinuities and bar plots will have missing bars; (2) `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"` will remove any incoming missing values. Box plots leave missing values out, unless `"zero"` is used.
+If missing values are encountered within the input data, there are four strategies available for their handling: (1) `"gap"` will show data gaps at the sites of missing data, where data lines will have discontinuities and bar plots will have missing bars; (2) `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"` will remove any incoming missing values. Box plots leave missing values out, unless `"zero"` is used.
 
 `autoscale: bool = False`  
 Using `autoscale=True` will ensure that the bounds of all nanoplots produced are based on the limits of data combined from all input rows. This will result in a shared scale across all of the nanoplots (for *y*- and *x*-axis data), which is useful in those cases where the nanoplot data should be compared across rows. Box plots always share a scale.
@@ -73,6 +81,18 @@ Alternative text for the nanoplots, which screen readers announce in place of th
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) is compatible with body cells that hold numbers, lists of numbers (as found in the list columns of Pandas and Polars DataFrames), strings of numbers separated by spaces or commas, and dictionaries of `"x"` and `"y"` lists. A string with values that aren't numbers (other than `"NA"` for a missing value) raises an error. Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them, so a boolean value like `True` is left as it is.
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. A missing cell is left unformatted as well, and it can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing), while missing values within a cell are handled as set in `missing_vals=`. Nanoplots are only available in HTML output, and rendering a table with them as LaTeX raises an error.
+
+## Compatibility Of Arguments With The `from_column()` Helper Function
+
+[`from_column()`](../reference/from_column.md#great_tables.from_column) can be used with the `alt=` argument of [`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) to obtain the alternative text of each row from a column in the table, so that every nanoplot can be described in its own way (perhaps to state a trend that the default description doesn't capture). The column needs to hold strings (or values that can be converted to strings), and the `fn=` argument of [`from_column()`](../reference/from_column.md#great_tables.from_column) can transform them first.
+
+A missing value in the column gives that row's nanoplot its default description. The column with the alternative text can be hidden from the final display with [`cols_hide()`](../reference/GT.cols_hide.md#great_tables.GT.cols_hide). The other arguments of this method don't support [`from_column()`](../reference/from_column.md#great_tables.from_column), and Polars expressions (like `pl.col("name")`) can't be used in place of it.
 
 ## Details
 

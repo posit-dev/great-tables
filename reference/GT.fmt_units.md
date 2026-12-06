@@ -4,7 +4,7 @@ Format measurement units.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6389-L6539)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7152-L7335)
 
 ``` python
 GT.fmt_units(
@@ -14,7 +14,13 @@ GT.fmt_units(
 )
 ```
 
-The [fmt_units()](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) method lets you better format measurement units in the table body. These must conform to the **Great Tables** *units notation*; as an example of this, `"J Hz^-1 mol^-1"` can be used to generate units for the *molar Planck constant*. The notation here provides several conveniences for defining units, so as long as the values to be formatted conform to this syntax, you'll obtain nicely-formatted inline units. Details pertaining to *units notation* can be found in the section entitled *How to use units notation*.
+Measurement units are a part of many scientific and technical tables, and they are best shown with proper typography (superscript exponents, subscripts, and symbols like `"µ"` and `"Ω"`), yet a column of units in a DataFrame is usually written in plain text. The [`fmt_units()`](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) method formats text written in the **Great Tables** *units notation*, a shorthand that is quick to type and that reads well before it is formatted.
+
+In the notation, units are separated by spaces, an exponent follows a `"^"`, and a subscript follows a `"_"`, so `"m s^-1"` gives "m s⁻¹" and `"J Hz^-1 mol^-1"` gives the units of the *molar Planck constant*, "J Hz⁻¹ mol⁻¹". A unit that follows a `"/"` with a space before it (as in `"m /s"`) is given a negative exponent as well, while `"m/s"` and `"m / s"` both keep the slash ("m/s").
+
+Some units that are hard to type are converted to their proper symbols, so `"ug"` gives "µg" and `"degC"` gives "°C", and symbols and Greek letters can be named between colons, as in `":ohm:"` for "Ω" and `":beta:"` for "β". A chemical formula can be part of the units when it is put between `"%"` characters, so `"g/L %C6H12O6%"` gives "g/L C₆H₁₂O₆", and any part of the units can be italicized or emboldened with `"*"` and `"**"`. The result can be decorated with other text through `pattern=`, so `pattern="({x})"` puts the units in parentheses, and the units are formatted for LaTeX output as well when the table is rendered with [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex).
+
+The notation is described in full in the *How to use units notation* section, and the [*Scientific Units*](../user-guide/more-formatting.md#scientific-units) section of the **User Guide** has more examples. The same notation can be used in column labels and other parts of the table by enclosing it in `"{{ }}"` (as in `"Speed, {{m s^-1}}"`), and in body cells with Markdown through [`fmt_markdown()`](../reference/GT.fmt_markdown.md#great_tables.GT.fmt_markdown). Chemical formulas on their own can be formatted with [`fmt_chem()`](../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem).
 
 ## Parameters
 
@@ -27,26 +33,36 @@ In conjunction with `columns=`, we can specify which of their rows should underg
 `pattern: str = "{x}"`  
 A formatting pattern that allows for decoration of the formatted value. The formatted value is represented by the `{x}` (which can be used multiple times, if needed) and all other characters will be interpreted as string literals.
 
-## How To Use Units Notation
-
-The **Great Tables** units notation involves a shorthand of writing units that feels familiar and is fine-tuned for the task at hand. Each unit is treated as a separate entity (parentheses and other symbols included) and the addition of subscript text and exponents is flexible and relatively easy to formulate. This is all best shown with examples:
-
-- `"m/s"` and `"m / s"` both render as `"m/s"`
-- `"m s^-1"` will appear with the `"-1"` exponent intact
-- `"m /s"` gives the the same result, as `"/<unit>"` is equivalent to `"<unit>^-1"`
-- `"E_h"` will render an `"E"` with the `"h"` subscript
-- `"t_i^2.5"` provides a `t` with an `"i"` subscript and a `"2.5"` exponent
-- `"m[_0^2]"` will use overstriking to set both scripts vertically
-- `"g/L %C6H12O6%"` uses a chemical formula (enclosed in a pair of `"%"` characters) as a unit partial, and the formula will render correctly with subscripted numbers
-- Common units that are difficult to write using ASCII text may be implicitly converted to the correct characters (e.g., the `"u"` in `"ug"`, `"um"`, `"uL"`, and `"umol"` will be converted to the Greek *mu* symbol; `"degC"` and `"degF"` will render a degree sign before the temperature unit)
-- We can transform shorthand symbol/unit names enclosed in `":"` (e.g., `":angstrom:"`, `":ohm:"`, etc.) into proper symbols
-- Greek letters can added by enclosing the letter name in `":"`; you can use lowercase letters (e.g., `":beta:"`, `":sigma:"`, etc.) and uppercase letters too (e.g., `":Alpha:"`, `":Zeta:"`, etc.)
-- The components of a unit (unit name, subscript, and exponent) can be fully or partially italicized/emboldened by surrounding text with `"*"` or `"**"`
-
 ## Returns
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_units()`](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) is compatible with body cells that hold strings (as found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them, so a number like `12` is left as it is.
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted as well, and they can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
+## How To Use Units Notation
+
+The **Great Tables** units notation involves a shorthand of writing units that feels familiar and is fine-tuned for the task at hand. Each unit is treated as a separate entity (parentheses and other symbols included) and the addition of subscript text and exponents is flexible and relatively easy to formulate. The following table shows the features of the notation.
+
+| Feature | Input | Displayed as |
+|----|----|----|
+| Division | `"m/s"`, `"m / s"` | m/s |
+| Exponents | `"m^2"`, `"m s^-1"`, `"m /s"` | m², m s⁻¹, m s⁻¹ |
+| Subscripts | `"E_h"`, `"t_i^2.5"` | Eₕ, tᵢ with a 2.5 exponent |
+| Stacked scripts | `"m[_0^2]"` | m with ² set above ₀ |
+| Chemical formulas | `"g/L %C6H12O6%"` | g/L C₆H₁₂O₆ |
+| Micro prefix | `"ug"`, `"um"`, `"uL"`, `"umol"` | µg, µm, µL, µmol |
+| Temperatures | `"degC"`, `"degF"` | °C, °F |
+| Named symbols | `":angstrom:"`, `":ohm:"`, `":micro:g"` | Å, Ω, µg |
+| Greek letters | `":beta:"`, `":sigma:"`, `":Alpha:"` | β, σ, Α |
+| Multiplication | `"x10^9 / L"` | ×10⁹/L |
+| Emphasis | `"*m*"`, `"**m**"`, `"m_*e*"` | *m*, **m**, mₑ (italic ₑ) |
+
+A space separates one unit from the next, so it matters where spaces go: `"m /s"` gives a negative exponent to the `"s"` while `"m/s"` and `"m / s"` keep the slash, and the micro prefix is only converted in a unit that stands on its own (`"ug / L"` gives "µg/L", but `"ug/L"` is left as it is). Greek letters are named in lowercase (like `":sigma:"`) for the lowercase letters and with an initial capital (like `":Alpha:"`) for the uppercase ones.
 
 ## Examples
 

@@ -1,10 +1,10 @@
 # GT.fmt_tf()
 
-Format True and False values
+Format True and False values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5968-L6103)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6678-L6839)
 
 ``` python
 GT.fmt_tf(
@@ -19,9 +19,13 @@ GT.fmt_tf(
 )
 ```
 
-There can be times where boolean values are useful in a display table. You might want to express a 'yes' or 'no', a 'true' or 'false', or, perhaps use pairings of complementary symbols that make sense in a table. The [fmt_tf()](../reference/GT.fmt_tf.md#great_tables.GT.fmt_tf) method has a set of `tf_style=` presets that can be used to quickly map `True`/`False` values to strings, or, symbols like up/down or left/right arrows and open/closed shapes.
+Boolean values are useful in a display table, where they can say whether a target was met, whether a feature is supported, or which way a value moved, but the bare `True` and `False` of Python don't read well there. The [`fmt_tf()`](../reference/GT.fmt_tf.md#great_tables.GT.fmt_tf) method maps them to words or to pairs of complementary symbols chosen with one of ten `tf_style=` presets.
 
-While the presets are nice, you can provide your own mappings through the `true_val=` and `false_val=` arguments. For extra customization, you can also apply color to the individual `True`, `False`, and NA mappings. Just supply a list of colors (up to a length of 3) to the `colors=` argument.
+The default `"true-false"` style gives the words `"true"` and `"false"`, and the `"yes-no"` and `"up-down"` styles give `"yes"` and `"no"` and `"up"` and `"down"`. The other styles give symbols, such as a check mark and a cross (`"✔"` and `"✘"` with `"check-mark"`), filled and open shapes (`"●"` and `"⭘"` with `"circles"`), or arrows (`"↑"` and `"↓"` with `"arrows"`), which make a column of booleans quick to scan.
+
+Our own text can replace that of a style through `true_val=` and `false_val=` (either one, or both), so `true_val="Pass"` gives `"Pass"` for `True` while `False` keeps the style's `"false"`. Missing values are left alone by the styles, but they can be given a text of their own with `na_val=`. With `colors=`, the formatted values are colored, where one color applies to every value, two colors apply to the `True` and `False` values in turn, and a third color applies to the `na_val=` text, so `colors=["green", "red"]` with the `"arrows"` style gives green up arrows and red down arrows. The result can be decorated with other text through `pattern=`, so `pattern="({x})"` with the `"yes-no"` style gives `"(yes)"` for `True`.
+
+The [*True/False Formatting*](../user-guide/more-formatting.md#truefalse-formatting) section of the **User Guide** shows the styles in use, and the symbols can be made more prominent by styling them through [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style).
 
 ## Parameters
 
@@ -32,7 +36,7 @@ The columns to target. Can either be a single column name or a series of column 
 In conjunction with `columns=`, we can specify which of their rows should undergo formatting. The default is all rows, resulting in all rows in targeted columns being formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
 `tf_style: str = "true-false"`  
-The `True`/`False` mapping style to use. By default this is the short name `"true-false"` which corresponds to the words `"true"` and `"false"`. Two other `tf_style=` values produce words: `"yes-no"` and `"up-down"`. The remaining options involve pairs of symbols (e.g., `"check-mark"` displays a check mark for `True` and an ✗ symbol for `False`).
+The `True`/`False` mapping style to use. By default this is the short name `"true-false"` which corresponds to the words `"true"` and `"false"`. Two other `tf_style=` values produce words: `"yes-no"` and `"up-down"`. The remaining options involve pairs of symbols (e.g., `"check-mark"` displays a check mark for `True` and an ✘ symbol for `False`).
 
 `pattern: str = "{x}"`  
 A formatting pattern that allows for decoration of the formatted value. The formatted value is represented by the `{x}` (which can be used multiple times, if needed) and all other characters will be interpreted as string literals.
@@ -54,17 +58,28 @@ Providing a list of color values to colors will progressively add color to the f
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
 
+## Compatibility Of Formatting Function With Data Values
+
+[`fmt_tf()`](../reference/GT.fmt_tf.md#great_tables.GT.fmt_tf) is compatible with body cells that hold boolean values (as found in the boolean columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them, so the numbers `1` and `0` and the string `"True"` are left as they are.
+
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. Missing values are left unformatted unless `na_val=` is given, and they can otherwise be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
 ## Formatting With The `tf_style=` Argument
 
 We need to supply a preset `tf_style=` value. The following table provides a listing of all `tf_style=` values and their output `True` and `False` values.
 
-|     | TF Style       | Output                                               |
-|-----|----------------|------------------------------------------------------|
-| 1   | `"true-false"` | `"true" /`"false"`| | 2  |`"yes-no"`|`"yes" / `"no"` |
-| 3   | `"up-down"`    | `"up" /`"down"`| | 4  |`"check-mark"`|`"✓" / `"✗"`   |
-| 5   | `"circles"`    | `"●" /`"○"`| | 6  |`"squares"`|`"■" / `"□"`          |
-| 7   | `"diamonds"`   | `"◆" /`"◇"`| | 8  |`"arrows"`|`"↑" / `"↓"`           |
-| 9   | `"triangles"`  | `"▲" /`"▼"`| | 10 |`"triangles-lr"`|`"▶" / `"◀"`     |
+|     | TF Style         | Output for `True` | Output for `False` |
+|-----|------------------|-------------------|--------------------|
+| 1   | `"true-false"`   | `"true"`          | `"false"`          |
+| 2   | `"yes-no"`       | `"yes"`           | `"no"`             |
+| 3   | `"up-down"`      | `"up"`            | `"down"`           |
+| 4   | `"check-mark"`   | `"✔"`             | `"✘"`              |
+| 5   | `"circles"`      | `"●"`             | `"⭘"`              |
+| 6   | `"squares"`      | `"■"`             | `"□"`              |
+| 7   | `"diamonds"`     | `"◆"`             | `"◇"`              |
+| 8   | `"arrows"`       | `"↑"`             | `"↓"`              |
+| 9   | `"triangles"`    | `"▲"`             | `"▼"`              |
+| 10  | `"triangles-lr"` | `"▶"`             | `"◀"`              |
 
 ## Examples
 
