@@ -4,7 +4,7 @@ Set the alignment of one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L242-L307)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L256-L321)
 
 ``` python
 GT.cols_align(

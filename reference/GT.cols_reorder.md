@@ -4,7 +4,7 @@ Reorder all columns in a specified order.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1889-L1976)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1939-L2061)
 
 ``` python
 GT.cols_reorder(columns)
@@ -12,12 +12,12 @@ GT.cols_reorder(columns)
 
 The [cols_reorder()](../reference/GT.cols_reorder.md#great_tables.GT.cols_reorder) method allows you to completely rearrange the column order of a table. Provide all column names in the exact order you want them to appear. This is useful when you need full control over the column layout and want to express the entire ordering in a single call, rather than using multiple [cols_move()](../reference/GT.cols_move.md#great_tables.GT.cols_move), [cols_move_to_start()](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start), or [cols_move_to_end()](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end) calls.
 
-Every column in the table must appear exactly once in the `columns=` list. If any columns are missing or extra names are provided, a `ValueError` will be raised.
+Every column in the table must appear exactly once in the `columns=` list. If any columns are missing or extra names are provided, a `ValueError` will be raised. The one exception is the stub and row group columns (set with `rowname_col=` and `groupname_col=` in [GT()](../reference/GT.md#great_tables.GT)): they keep their place, so leave them out of the list.
 
 ## Parameters
 
 `columns: SelectExpr`  
-A list of all column names in the desired display order. This can be a list of column name strings or a column selection expression (e.g., Polars selectors). All columns in the table must be included exactly once.
+A list of all column names in the desired display order. This can be a list of column name strings or a column selection expression (e.g., Polars selectors). All columns in the table, apart from any stub and row group columns, must be included exactly once.
 
 ## Returns
 
@@ -27,7 +27,7 @@ The GT object is returned. This is the same object that the method is called on 
 ## Raises
 
 `ValueError`  
-If the provided columns do not match all columns in the table (e.g., missing columns, extra columns, or duplicates).
+If the provided columns do not match all columns in the table (e.g., missing columns, extra columns, or duplicates), or if they include a stub or row group column.
 
 ## Examples
 

@@ -4,7 +4,7 @@ Relabel column spanners using a function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L457-L546)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L458-L547)
 
 ``` python
 GT.tab_spanner_label_with(

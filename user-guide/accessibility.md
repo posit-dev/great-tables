@@ -106,9 +106,9 @@ Some cell contents are graphics, which screen readers can't see, so they need a 
 - images from [fmt_image()](../reference/GT.fmt_image.md#great_tables.GT.fmt_image) are decorative (an empty `alt=""`) unless you give them alternative text with `alt=`, as a string (with `{x}` for each image's reference in the cell) or from a column with [from_column()](../reference/from_column.md#great_tables.from_column)
 - nanoplots from [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) are described by a summary of their values (e.g., "Line plot of 8 values from 12.0 to 47.0, ending at 30.0"); use `alt=` to replace or extend it (`{x}` is the summary)
 - flags from [fmt_flag()](../reference/GT.fmt_flag.md#great_tables.GT.fmt_flag) are named after their country (with the default `use_title=True`)
-- icons from [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) are treated as decoration and hidden from assistive technology
+- icons from [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) are named after their Font Awesome label (`"circle-check"` is announced as "Circle Check"); use `a11y="decorative"` to hide them when the text beside them already says what they mean
 
-Give images alternative text whenever they carry information, and keep a label beside any icon that means something, since the icon itself isn't announced.
+Give images alternative text whenever they carry information. An icon's label names the shape, not what it stands for in your table, so when that isn't clear from the icon alone, keep a text label beside it.
 
 ``` python
 flags_df = pl.DataFrame(
@@ -144,6 +144,6 @@ LaTeX output and images saved with [gtsave()](../reference/GT.gtsave.md#great_ta
 - Use clear column labels and spanners, since they're read aloud with every cell
 - Don't rely on color alone, and keep `autocolor_text=True` with [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color)
 - Give tables an id (`GT(id=)`) when a page has more than one
-- Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
+- Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label when their meaning isn't clear from the icon's name
 
 The next page, [Making Tables Interactive](interactive-tables.md), adds sorting, searching, and paging to a table.

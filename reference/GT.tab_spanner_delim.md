@@ -4,7 +4,7 @@ Insert spanners by splitting column names with a delimiter.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L325-L454)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L326-L455)
 
 ``` python
 GT.tab_spanner_delim(

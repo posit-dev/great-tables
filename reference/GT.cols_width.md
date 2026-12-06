@@ -4,7 +4,7 @@ Set the widths of columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1073-L1272)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1087-L1282)
 
 ``` python
 GT.cols_width(
@@ -17,11 +17,11 @@ Manual specifications of column widths can be performed using the [cols_width()]
 
 ## Parameters
 
-`cases: dict[str, str] | None = None`  
-A dictionary where the keys are column names and the values are the widths. Widths can be specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`). Use the [`stub`](../reference/stub.md#great_tables.stub) sentinel as a key to set the width of the stub column without risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a hierarchical stub (counting from the right).
+`cases: dict[str, str | float] | None = None`  
+A dictionary where the keys are column names and the values are the widths. Widths can be specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`), or as any other CSS length (like `"10em"`). A number, or a string holding only a number, is taken as a number of pixels (so `50` and `"50"` both give `"50px"`). Anything else raises an error. Use the [`stub`](../reference/stub.md#great_tables.stub) sentinel as a key to set the width of the stub column without risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a hierarchical stub (counting from the right).
 
-`**kwargs: str`  
-Keyword arguments to specify column widths. Each keyword corresponds to a column name, with its value indicating the width in pixels or percentages.
+`**kwargs: str | float`  
+Keyword arguments to specify column widths. Each keyword corresponds to a column name, with its value indicating the width (given as in `cases=`).
 
 ## Returns
 

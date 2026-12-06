@@ -4,7 +4,7 @@ Insert a spanner above a selection of column headings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L28-L251)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L29-L252)
 
 ``` python
 GT.tab_spanner(

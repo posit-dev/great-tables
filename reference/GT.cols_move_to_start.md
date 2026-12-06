@@ -4,7 +4,7 @@ Move one or more columns to the start.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L747-L817)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L748-L818)
 
 ``` python
 GT.cols_move_to_start(columns)

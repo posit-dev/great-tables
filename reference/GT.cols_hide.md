@@ -4,7 +4,7 @@ Hide one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L888-L950)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L889-L964)
 
 ``` python
 GT.cols_hide(columns)
@@ -15,7 +15,7 @@ The [cols_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide) method
 ## Parameters
 
 `columns: SelectExpr`  
-The columns to hide in the output display table. Can either be a single column name or a series of column names provided in a list.
+The columns to hide in the output display table. Can either be a single column name or a series of column names provided in a list. Stub columns (set with `rowname_col=`) can be hidden too: hiding one level of a hierarchical stub leaves the others, and hiding every stub column removes the stub. The row group column (`groupname_col=`) can't be hidden.
 
 ## Returns
 

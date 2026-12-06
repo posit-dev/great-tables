@@ -354,7 +354,7 @@ examples = pd.DataFrame(
 | fmt_chem() | 'C6H12O6' | C₆H₁₂O₆ |
 | Symbols |  |  |
 | fmt_flag() | 'JP' | Japan |
-| fmt_icon() | 'star' |  |
+| fmt_icon() | 'star' | Star |
 | fmt_tf(tf_style="check-mark") | True | ✔ |
 
 [Formatting values →](./user-guide/formatting-values.md) [Nanoplots →](./user-guide/nanoplots.md)

@@ -7157,7 +7157,7 @@ countrypops_mini = (
 )
 ```
 
-fmt_icon(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, height: str | None = None, sep: str = ' ', stroke_color: str | None = None, stroke_width: str | int | None = None, stroke_alpha: float | None = None, fill_color: str | dict[str, str] | None = None, fill_alpha: float | None = None, margin_left: str | None = None, margin_right: str | None = None) -> GTSelf
+fmt_icon(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, height: str | None = None, sep: str = ' ', stroke_color: str | None = None, stroke_width: str | int | None = None, stroke_alpha: float | None = None, fill_color: str | dict[str, str] | None = None, fill_alpha: float | None = None, margin_left: str | None = None, margin_right: str | None = None, a11y: Literal['semantic', 'decorative', 'none'] = 'semantic') -> GTSelf
 
 Use icons within a table's body cells.
 
@@ -7185,12 +7185,14 @@ also be given an outline with `stroke_color=` and `stroke_width=`, transparency 
 `margin_right=`. The icons are drawn as inline SVG, and the icon data is included in **Great
 Tables**, so no web requests are made to get them.
 
-The [*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the
-**User Guide** has more on this method. The icons are hidden from screen readers, so the
-meaning of an icon should also be given in text, as explained in the [*Images, Icons, Flags,
+Each icon is named after its Font Awesome label (so `"circle-check"` is announced by screen
+readers as "Circle Check", and the label is shown as a tooltip), while `a11y="decorative"`
+hides the icons from screen readers, for icons whose meaning is already given in text. The
+[*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the **User
+Guide** has more on this method, and the [*Images, Icons, Flags,
 and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
-section. Font Awesome Free icons are licensed under CC BY 4.0
-(<https://fontawesome.com/license/free>).
+section covers the accessibility of the icons. Font Awesome Free icons are licensed under CC BY
+4.0 (<https://fontawesome.com/license/free>).
 :::
 
 ## Parameters {.doc-parameters}
@@ -7257,6 +7259,13 @@ section. Font Awesome Free icons are licensed under CC BY 4.0
 :   The length value for the margin right of the icon. By default, `"auto"` is used but if
     space is needed on the right-hand side then a length of `"0.2em"` is recommended as a
     starting point.
+
+<code>[a11y]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal[[&quot;semantic&quot;]{.st}, [&quot;decorative&quot;]{.st}, [&quot;none&quot;]{.st}]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;semantic&quot;]{.st}]{.doc-parameter-default}</code>
+
+:   The accessibility mode of the icons. With `"semantic"` (the default) each icon is given its
+    Font Awesome label as a name (an `aria-label` and a `<title>`) and `role="img"`, so that
+    screen readers announce it. With `"decorative"` the icons are hidden from screen readers
+    (with `aria-hidden="true"`), and with `"none"` no accessibility attributes are added.
 :::
 
 ## Returns {.doc-returns}
@@ -9516,7 +9525,7 @@ df = pl.DataFrame({"num": [1.2, -33.52, 9023.2, -283.527, None, 0.401, 41.0]})
 )
 ```
 
-cols_width(self: GTSelf, cases: dict[str, str] | None = None, **kwargs: str) -> GTSelf
+cols_width(self: GTSelf, cases: dict[str, str | float] | None = None, **kwargs: str | float) -> GTSelf
 
 Set the widths of columns.
 
@@ -9531,18 +9540,20 @@ corresponding width is the value.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-<code>[cases]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[cases]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [dict[str, str | float] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   A dictionary where the keys are column names and the values are the widths. Widths can be
-    specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`). Use the
+    specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`), or as any other CSS
+    length (like `"10em"`). A number, or a string holding only a number, is taken as a number
+    of pixels (so `50` and `"50"` both give `"50px"`). Anything else raises an error. Use the
     [`stub`](`great_tables.stub`) sentinel as a key to set the width of the stub column without
     risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a
     hierarchical stub (counting from the right).
 
-<code>[**kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}</code>
+<code>[**kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | float]{.doc-parameter-annotation}</code>
 
 :   Keyword arguments to specify column widths. Each keyword corresponds to a column name, with
-    its value indicating the width in pixels or percentages.
+    its value indicating the width (given as in `cases=`).
 :::
 
 ## Returns {.doc-returns}
@@ -9782,7 +9793,7 @@ reactions_mini = (
 )
 ```
 
-cols_label_with(self: GTSelf, columns: SelectExpr = None, fn: Callable[[str], str] | None = None) -> GTSelf
+cols_label_with(self: GTSelf, columns: SelectExpr = None, fn: Callable[[str], str | BaseText] | None = None) -> GTSelf
 
 Relabel one or more columns using a function.
 
@@ -9790,7 +9801,9 @@ Relabel one or more columns using a function.
 
 The `cols_label_with()` function allows for modification of column labels through a supplied
 function. By default, the function will be invoked on all column labels but this can be limited
-to a subset via the `columns` parameter.
+to a subset via the `columns` parameter. The function gets each column's current label, which
+is the column name unless an earlier [`cols_label()`](`great_tables.GT.cols_label`) call
+changed it.
 :::
 
 ## Parameters {.doc-parameters}
@@ -9801,9 +9814,11 @@ to a subset via the `columns` parameter.
 :   The columns to target. Can either be a single column name or a series of column names
     provided in a list.
 
-<code>[fn]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[[str], str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[fn]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Callable[[str], str | BaseText] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
-:   A function that accepts a column name as input and returns a label as output.
+:   A function that accepts a column label as input and returns a new label as output. It can
+    return a string or a label made with the [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) helper functions.
 :::
 
 ## Returns {.doc-returns}
@@ -9819,6 +9834,9 @@ to a subset via the `columns` parameter.
 
 GT always selects columns using their name in the underlying data. This means that a column's
 label is purely for final presentation.
+
+Only plain-text labels are passed to `fn`. Labels made with `md()` or `html()`, or that use
+units notation, are left as they are.
 
 ## Examples {.doc-examples}
 
@@ -10163,7 +10181,9 @@ call, rather than using multiple `cols_move()`, `cols_move_to_start()`, or `cols
 calls.
 
 Every column in the table must appear exactly once in the `columns=` list. If any columns are
-missing or extra names are provided, a `ValueError` will be raised.
+missing or extra names are provided, a `ValueError` will be raised. The one exception is the
+stub and row group columns (set with `rowname_col=` and `groupname_col=` in `GT()`): they keep
+their place, so leave them out of the list.
 :::
 
 ## Parameters {.doc-parameters}
@@ -10172,8 +10192,8 @@ missing or extra names are provided, a `ValueError` will be raised.
 <code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [SelectExpr]{.doc-parameter-annotation}</code>
 
 :   A list of all column names in the desired display order. This can be a list of column name
-    strings or a column selection expression (e.g., Polars selectors). All columns in the table
-    must be included exactly once.
+    strings or a column selection expression (e.g., Polars selectors). All columns in the table,
+    apart from any stub and row group columns, must be included exactly once.
 :::
 
 ## Returns {.doc-returns}
@@ -10191,7 +10211,7 @@ missing or extra names are provided, a `ValueError` will be raised.
 <code> [ValueError]{.doc-parameter-annotation}</code>
 
 :   If the provided columns do not match all columns in the table (e.g., missing columns,
-    extra columns, or duplicates).
+    extra columns, or duplicates), or if they include a stub or row group column.
 :::
 
 ## Examples {.doc-examples}
@@ -10258,7 +10278,9 @@ columns is not necessary.
 <code>[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [SelectExpr]{.doc-parameter-annotation}</code>
 
 :   The columns to hide in the output display table. Can either be a single column name or a
-    series of column names provided in a list.
+    series of column names provided in a list. Stub columns (set with `rowname_col=`) can be
+    hidden too: hiding one level of a hierarchical stub leaves the others, and hiding every stub
+    column removes the stub. The row group column (`groupname_col=`) can't be hidden.
 :::
 
 ## Returns {.doc-returns}
@@ -29513,10 +29535,13 @@ Some cell contents are graphics, which screen readers can't see, so they need a 
   plot of 8 values from 12.0 to 47.0, ending at 30.0"); use `alt=` to replace or extend it (`{x}`
   is the summary)
 - flags from `~~GT.fmt_flag()` are named after their country (with the default `use_title=True`)
-- icons from `~~GT.fmt_icon()` are treated as decoration and hidden from assistive technology
+- icons from `~~GT.fmt_icon()` are named after their Font Awesome label (`"circle-check"` is
+  announced as "Circle Check"); use `a11y="decorative"` to hide them when the text beside them
+  already says what they mean
 
-Give images alternative text whenever they carry information, and keep a label beside any icon
-that means something, since the icon itself isn't announced.
+Give images alternative text whenever they carry information. An icon's label names the shape, not
+what it stands for in your table, so when that isn't clear from the icon alone, keep a text label
+beside it.
 
 ```{python}
 flags_df = pl.DataFrame(
@@ -29554,6 +29579,7 @@ around it.
 - Don't rely on color alone, and keep `autocolor_text=True` with `~~GT.data_color()`
 - Give tables an id (`GT(id=)`) when a page has more than one
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
+  when their meaning isn't clear from the icon's name
 
 The next page, [Making Tables Interactive](./26-interactive-tables.qmd), adds sorting, searching,
 and paging to a table.

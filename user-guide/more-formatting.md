@@ -348,9 +348,9 @@ icon_df = pl.DataFrame({
 
 |         | icon_name | users  |
 |---------|-----------|--------|
-| Web     |           | 45.00K |
-| Mobile  |           | 32.00K |
-| Desktop |           | 12.00K |
+| Web     | Globe     | 45.00K |
+| Mobile  | Mobile    | 32.00K |
+| Desktop | Desktop   | 12.00K |
 
 The `fill_color=` argument accepts a single color (applied to all icons) or a dictionary mapping icon names to specific colors.
 
@@ -366,9 +366,9 @@ The `fill_color=` argument accepts a single color (applied to all icons) or a di
 
 |         | icon_name | users |
 |---------|-----------|-------|
-| Web     |           | 45000 |
-| Mobile  |           | 32000 |
-| Desktop |           | 12000 |
+| Web     | Globe     | 45000 |
+| Mobile  | Mobile    | 32000 |
+| Desktop | Desktop   | 12000 |
 
 Using a dictionary for `fill_color=` lets you assign semantically meaningful colors to each icon, making the visual distinction immediate.
 

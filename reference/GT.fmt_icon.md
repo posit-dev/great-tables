@@ -4,7 +4,7 @@ Use icons within a table's body cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9457-L9685)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9457-L9699)
 
 ``` python
 GT.fmt_icon(
@@ -19,6 +19,7 @@ GT.fmt_icon(
     fill_alpha=None,
     margin_left=None,
     margin_right=None,
+    a11y="semantic",
 )
 ```
 
@@ -28,7 +29,7 @@ A cell holds the short name of an icon, like `"star"` or `"city"`, and a cell ca
 
 The icons are 1em tall by default, the height of a line of text, and `height=` can make them larger or smaller (as with `height="2em"`). Their fill color follows the color of the text unless one is set in `fill_color=`, either as a single color for all icons or as a dictionary that maps icon names to colors (like `{"arrow-up": "green", "arrow-down": "red"}`), and they can also be given an outline with `stroke_color=` and `stroke_width=`, transparency with `fill_alpha=` and `stroke_alpha=`, and space around them with `margin_left=` and `margin_right=`. The icons are drawn as inline SVG, and the icon data is included in **Great Tables**, so no web requests are made to get them.
 
-The [*Icons in Cells*](../user-guide/more-formatting.md#icons-in-cells) section of the **User Guide** has more on this method. The icons are hidden from screen readers, so the meaning of an icon should also be given in text, as explained in the [*Images, Icons, Flags, and Nanoplots*](../user-guide/accessibility.md#images-icons-flags-and-nanoplots) section. Font Awesome Free icons are licensed under CC BY 4.0 (<https://fontawesome.com/license/free>).
+Each icon is named after its Font Awesome label (so `"circle-check"` is announced by screen readers as "Circle Check", and the label is shown as a tooltip), while `a11y="decorative"` hides the icons from screen readers, for icons whose meaning is already given in text. The [*Icons in Cells*](../user-guide/more-formatting.md#icons-in-cells) section of the **User Guide** has more on this method, and the [*Images, Icons, Flags, and Nanoplots*](../user-guide/accessibility.md#images-icons-flags-and-nanoplots) section covers the accessibility of the icons. Font Awesome Free icons are licensed under CC BY 4.0 (<https://fontawesome.com/license/free>).
 
 ## Parameters
 
@@ -64,6 +65,9 @@ The length value for the margin that's to the left of the icon. By default, `"au
 
 `margin_right: str | None = None`  
 The length value for the margin right of the icon. By default, `"auto"` is used but if space is needed on the right-hand side then a length of `"0.2em"` is recommended as a starting point.
+
+`a11y: Literal["semantic", "decorative", "none"] = "semantic"`  
+The accessibility mode of the icons. With `"semantic"` (the default) each icon is given its Font Awesome label as a name (an `aria-label` and a `<title>`) and `role="img"`, so that screen readers announce it. With `"decorative"` the icons are hidden from screen readers (with `aria-hidden="true"`), and with `"none"` no accessibility attributes are added.
 
 ## Returns
 
@@ -104,13 +108,13 @@ animals_foods_df = pd.DataFrame(
 )
 ```
 
-| animals | foods |
-|---------|-------|
-|         |       |
-|         |       |
-|         |       |
-|         |       |
-|         |       |
+| animals               | foods                |
+|-----------------------|----------------------|
+| Hippo                 | Bowl Rice            |
+| Fish Spider           | Egg Pizza Slice      |
+| Mosquito Locust Frog  | Burger Lemon Cheese  |
+| Dog Cat               | Carrot Hotdog        |
+| Kiwi Bird             | Bacon                |
 
 Let's take a few rows from the towny dataset and make it so the `csd_type` column contains *Font Awesome* icon names (we want only the `"city"` and `"house-chimney"` icons here). After using [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) to format the `csd_type` column, we get icons that are representative of the two categories of municipality for this subset of data.
 
@@ -140,12 +144,12 @@ towny_mini = (
 )
 ```
 
-| City/Town |     | Population |
-|-----------|-----|------------|
-| Sarnia    |     | 72,047     |
-| Arnprior  |     | 9,629      |
-| Barrie    |     | 147,829    |
-| Milton    |     | 132,979    |
+| City/Town |                | Population |
+|-----------|----------------|------------|
+| Sarnia    | City           | 72,047     |
+| Arnprior  | House Chimney  | 9,629      |
+| Barrie    | City           | 147,829    |
+| Milton    | House Chimney  | 132,979    |
 
 A fairly common thing to do with icons in tables is to indicate whether a quantity is either higher or lower than another. Up and down arrow symbols can serve as good visual indicators for this purpose. We can make use of the `"arrow-up"` and `"arrow-down"` icons here. As those strings are available in the `dir` column of the table derived from the [sp500](../reference/data.sp500.md#great_tables.data.sp500) dataset, [fmt_icon()](../reference/GT.fmt_icon.md#great_tables.GT.fmt_icon) can be used. We set the `fill_color` argument with a dictionary that indicates which color should be used for each icon.
 
@@ -178,15 +182,15 @@ sp500_mini = (
 )
 ```
 
-|            | Opening Value | Closing Value |     |
-|------------|---------------|---------------|-----|
-| 2025-12-17 | 6802.8799     | 6721.4302     |     |
-| 2025-12-18 | 6778.0601     | 6774.7598     |     |
-| 2025-12-19 | 6792.6201     | 6834.5        |     |
-| 2025-12-22 | 6865.21       | 6878.4902     |     |
-| 2025-12-23 | 6872.4102     | 6909.79       |     |
-| 2025-12-24 | 6904.9102     | 6932.0498     |     |
-| 2025-12-26 | 6936.02       | 6929.9399     |     |
-| 2025-12-29 | 6903.6001     | 6905.7402     |     |
-| 2025-12-30 | 6900.4399     | 6896.2402     |     |
-| 2025-12-31 | 6898.8198     | 6845.5        |     |
+|            | Opening Value | Closing Value |             |
+|------------|---------------|---------------|-------------|
+| 2025-12-17 | 6802.8799     | 6721.4302     | Arrow Down  |
+| 2025-12-18 | 6778.0601     | 6774.7598     | Arrow Down  |
+| 2025-12-19 | 6792.6201     | 6834.5        | Arrow Up    |
+| 2025-12-22 | 6865.21       | 6878.4902     | Arrow Up    |
+| 2025-12-23 | 6872.4102     | 6909.79       | Arrow Up    |
+| 2025-12-24 | 6904.9102     | 6932.0498     | Arrow Up    |
+| 2025-12-26 | 6936.02       | 6929.9399     | Arrow Down  |
+| 2025-12-29 | 6903.6001     | 6905.7402     | Arrow Up    |
+| 2025-12-30 | 6900.4399     | 6896.2402     | Arrow Down  |
+| 2025-12-31 | 6898.8198     | 6845.5        | Arrow Down  |

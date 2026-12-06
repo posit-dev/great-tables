@@ -4,7 +4,7 @@ Rotate the column label for one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L514-L660)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L528-L674)
 
 ``` python
 GT.cols_label_rotate(

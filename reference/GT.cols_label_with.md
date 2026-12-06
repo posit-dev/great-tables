@@ -4,7 +4,7 @@ Relabel one or more columns using a function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L163-L239)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L163-L253)
 
 ``` python
 GT.cols_label_with(
@@ -13,15 +13,15 @@ GT.cols_label_with(
 )
 ```
 
-The [cols_label_with()](../reference/GT.cols_label_with.md#great_tables.GT.cols_label_with) function allows for modification of column labels through a supplied function. By default, the function will be invoked on all column labels but this can be limited to a subset via the `columns` parameter.
+The [cols_label_with()](../reference/GT.cols_label_with.md#great_tables.GT.cols_label_with) function allows for modification of column labels through a supplied function. By default, the function will be invoked on all column labels but this can be limited to a subset via the `columns` parameter. The function gets each column's current label, which is the column name unless an earlier [`cols_label()`](../reference/GT.cols_label.md#great_tables.GT.cols_label) call changed it.
 
 ## Parameters
 
 `columns: SelectExpr = None`  
 The columns to target. Can either be a single column name or a series of column names provided in a list.
 
-`fn: Callable[[str], str] | None = None`  
-A function that accepts a column name as input and returns a label as output.
+`fn: Callable[[str], str | BaseText] | None = None`  
+A function that accepts a column label as input and returns a new label as output. It can return a string or a label made with the [`md()`](../reference/md.md#great_tables.md) or [`html()`](../reference/html.md#great_tables.md) helper functions.
 
 ## Returns
 
@@ -31,6 +31,8 @@ The GT object is returned. This is the same object that the method is called on 
 ## Notes
 
 GT always selects columns using their name in the underlying data. This means that a column's label is purely for final presentation.
+
+Only plain-text labels are passed to `fn`. Labels made with [md()](../reference/md.md#great_tables.md) or [html()](../reference/html.md#great_tables.md), or that use units notation, are left as they are.
 
 ## Examples
 
