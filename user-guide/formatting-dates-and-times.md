@@ -188,7 +188,7 @@ datetime_df = pl.DataFrame({
 
 The style keywords are the same ones used by [fmt_date()](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) and [fmt_time()](../reference/GT.fmt_time.md#great_tables.GT.fmt_time), so a table that mixes date, time, and date-time columns can present them consistently.
 
-When no combination of styles gives the form you want, `format_str=` takes a format string instead. It can be a CLDR pattern, which is localized (`"EEEE, d MMMM y 'at' HH:mm"`), or a `strftime()` string containing `%` (`"%d.%m.%Y %H:%M"`), which isn't.
+When no combination of styles gives the form you want, `format_str=` takes a format string instead. It can be a CLDR pattern, which is localized (`"EEEE, d MMMM y 'at' HH:mm"`), or a `strftime()` string containing `%` (`"%d.%m.%Y %H:%M"`), which isn't. The next section covers the fields of a CLDR pattern.
 
 ``` python
 (
@@ -202,6 +202,226 @@ When no combination of styles gives the form you want, `format_str=` takes a for
 | Doors open | Monday 16 September, 08:30  |
 | Keynote    | Monday 16 September, 09:15  |
 | Reception  | Tuesday 17 September, 18:00 |
+
+## Date-Time Patterns
+
+A CLDR pattern is made of fields and literal text. A field is a run of one letter, such as `y`, `MMMM`, or `HH`, and is replaced by a part of the date-time. The number of letters sets the field's form: `M` is the month as a number (`2`), `MM` is that number padded to two digits (`02`), `MMM` is the month's abbreviated name (`Feb`), and `MMMM` is its full name (`February`). Every ASCII letter is reserved for fields, so literal text with letters goes in single quotes, as in `"h 'o''clock' a"` (where `''` is a single quote). Spaces, digits, and punctuation can be written as they are. A letter that isn't a field, or a field with too many letters (`EEEEEEE`), raises an error.
+
+A pattern fixes which fields appear and in what order. The locale supplies the names of the months, weekdays, and so on, but literal text stays as written. Here are some patterns applied to one moment, 14:35:07 on 2000-02-29 in Vancouver, in English and in French:
+
+``` python
+from zoneinfo import ZoneInfo
+
+vancouver = ZoneInfo("America/Vancouver")
+leap_day = datetime(2000, 2, 29, 14, 35, 7, 123400, tzinfo=vancouver)
+
+patterns = [
+    "d MMM y", "EEEE, MMMM d, y", "E d MMM", "QQQQ y", "HH:mm",
+    "h:mm a", "h:mm B", "EEEE d MMMM y 'at' h:mm a",
+    "y-MM-dd'T'HH:mm:ssXXX", "HH:mm zzzz",
+]
+
+def fmt(p, locale=None):
+    return vals.fmt_datetime(leap_day, format_str=p, locale=locale)[0]
+
+pattern_df = pl.DataFrame({
+    "format_str": patterns,
+    "en": [fmt(p) for p in patterns],
+    "fr": [fmt(p, locale="fr") for p in patterns],
+})
+
+GT(pattern_df, rowname_col="format_str").tab_stubhead(label="format_str=")
+```
+
+| format_str= | en | fr |
+|----|----|----|
+| d MMM y | 29 Feb 2000 | 29 févr. 2000 |
+| EEEE, MMMM d, y | Tuesday, February 29, 2000 | mardi, février 29, 2000 |
+| E d MMM | Tue 29 Feb | mar. 29 févr. |
+| QQQQ y | 1st quarter 2000 | 1er trimestre 2000 |
+| HH:mm | 14:35 | 14:35 |
+| h:mm a | 2:35 PM | 2:35 PM |
+| h:mm B | 2:35 in the afternoon | 2:35 après-midi |
+| EEEE d MMMM y 'at' h:mm a | Tuesday 29 February 2000 at 2:35 PM | mardi 29 février 2000 at 2:35 PM |
+| y-MM-dd'T'HH:mm:ssXXX | 2000-02-29T14:35:07-08:00 | 2000-02-29T14:35:07-08:00 |
+| HH:mm zzzz | 14:35 Pacific Standard Time | 14:35 heure normale du Pacifique nord-américain |
+
+In French, the names are French, but `"EEEE, MMMM d, y"` still puts the month before the day, and `'at'` stays in English. When the order should follow the locale too, a flexible date style is the better choice.
+
+Some fields come in two versions: a *formatting* one (`M`, `Q`, `E`) for use within a date, and a *standalone* one (`L`, `q`, `c`) for use on its own, as in a calendar's heading. They're the same in English, but they can differ in languages where a word's ending changes with its role in a sentence. In Russian, `"d MMMM"` gives `29 февраля` ("29th of February"), while `"LLLL"` gives `февраль`.
+
+The fields are listed below by the part of the date-time they show. Each table gives the output for the moment above, in English.
+
+Era (`G`)
+
+The era of the date. Python's dates run from the year 1 to 9999, so in the Gregorian calendar this is always AD.
+
+| Pattern          | Output          | Form        |
+|------------------|-----------------|-------------|
+| `G`, `GG`, `GGG` | `"AD"`          | abbreviated |
+| `GGGG`           | `"Anno Domini"` | wide        |
+| `GGGGG`          | `"A"`           | narrow      |
+
+Year (`y`, `Y`, `u`)
+
+The calendar year is `y`. The number of letters is the least number of digits to show, with zeros added in front as needed, except for `yy`, which gives the last two digits of the year.
+
+| Pattern       | Output    | Notes                                         |
+|---------------|-----------|-----------------------------------------------|
+| `y`           | `"2000"`  | the calendar year                             |
+| `yy`          | `"00"`    | the last two digits                           |
+| `yyy`, `yyyy` | `"2000"`  |                                               |
+| `yyyyy`       | `"02000"` | padded to five digits                         |
+| `Y`           | `"2000"`  | the year of the week (`YY` to `YYYYY` as `y`) |
+| `u`           | `"2000"`  | the extended year, the same as `y` here       |
+
+`Y` is the year that the week of the year (`w`) belongs to. It's the same as `y` except for a few days around New Year: 2024-12-30 is in the first week of 2025, so `"y Y 'week' w"` gives `2024 2025 week 1` for it.
+
+Quarter (`Q`, `q`)
+
+The quarter of the year, from 1 to 4. `q` is the standalone version.
+
+| Pattern          | Output          | Form                |
+|------------------|-----------------|---------------------|
+| `Q`, `q`         | `"1"`           | numeric             |
+| `QQ`, `qq`       | `"01"`          | numeric, two digits |
+| `QQQ`, `qqq`     | `"Q1"`          | abbreviated         |
+| `QQQQ`, `qqqq`   | `"1st quarter"` | wide                |
+| `QQQQQ`, `qqqqq` | `"1"`           | narrow              |
+
+Month (`M`, `L`)
+
+The month of the year. `L` is the standalone version.
+
+| Pattern          | Output       | Form                |
+|------------------|--------------|---------------------|
+| `M`, `L`         | `"2"`        | numeric             |
+| `MM`, `LL`       | `"02"`       | numeric, two digits |
+| `MMM`, `LLL`     | `"Feb"`      | abbreviated         |
+| `MMMM`, `LLLL`   | `"February"` | wide                |
+| `MMMMM`, `LLLLL` | `"F"`        | narrow              |
+
+The narrow names aren't unique: in English, `J` is January, June, and July.
+
+Week (`w`, `W`)
+
+The week of the year or of the month.
+
+| Pattern | Output | Notes                         |
+|---------|--------|-------------------------------|
+| `w`     | `"10"` | the week of the year, 1 to 53 |
+| `ww`    | `"10"` | two digits                    |
+| `W`     | `"5"`  | the week of the month         |
+
+Which week a day falls in depends on two rules of the locale's region: the day that weeks start on, and how many days of the new year the first week must have. In the United States (the region of the default locale), weeks start on Sunday and week 1 is the week with January 1, so 2000-02-29 is in week 10. With `locale="en-GB"`, weeks follow ISO 8601 (they start on Monday, and week 1 is the one with the year's first Thursday), and it's in week 9. Pair `w` with `Y` rather than `y`, so that a week at the turn of a year has the right year. For ISO 8601 weeks in every locale, use the `"year_week"` date style.
+
+Day (`d`, `D`, `F`, `g`)
+
+The day of the month or of the year, or another count of days.
+
+| Pattern   | Output      | Notes                                           |
+|-----------|-------------|-------------------------------------------------|
+| `d`       | `"29"`      | the day of the month (`"5"` for the 5th)        |
+| `dd`      | `"29"`      | two digits (`"05"` for the 5th)                 |
+| `D`       | `"60"`      | the day of the year, 1 to 366                   |
+| `DD`      | `"60"`      | at least two digits                             |
+| `DDD`     | `"060"`     | three digits                                    |
+| `F`       | `"5"`       | which of the month's Tuesdays it is             |
+| `g`       | `"51603"`   | the modified Julian day (days since 1858-11-17) |
+| `ggggggg` | `"0051603"` | padded to the number of letters                 |
+
+Weekday (`E`, `e`, `c`)
+
+The day of the week, by name or by its number in the week. `c` is the standalone version of `e`.
+
+| Pattern           | Output               | Form                         |
+|-------------------|----------------------|------------------------------|
+| `E`, `EE`, `EEE`  | `"Tue"`              | abbreviated                  |
+| `EEEE`            | `"Tuesday"`          | wide                         |
+| `EEEEE`           | `"T"`                | narrow                       |
+| `EEEEEE`          | `"Tu"`               | short                        |
+| `e`, `c`          | `"3"`                | the day's number in the week |
+| `ee`              | `"03"`               | the number, two digits       |
+| `eee` to `eeeeee` | as `EEE` to `EEEEEE` | names                        |
+| `ccc` to `cccccc` | as `EEE` to `EEEEEE` | standalone names             |
+
+The number counts from the first day of the locale's week: Tuesday is day 3 in the United States, where weeks start on Sunday, and day 2 with `locale="en-GB"`. There is no `cc`.
+
+Period of the day (`a`, `b`, `B`)
+
+Words that place an hour of the 12-hour clock (`h` or `K`) in the day. Here are their outputs at five times of the same day:
+
+| Time  | `a` to `aaaa` | `aaaaa` | `B` to `BBBB`        | `BBBBB`              |
+|-------|---------------|---------|----------------------|----------------------|
+| 00:00 | `"AM"`        | `"a"`   | `"midnight"`         | `"mi"`               |
+| 08:30 | `"AM"`        | `"a"`   | `"in the morning"`   | `"in the morning"`   |
+| 12:00 | `"PM"`        | `"p"`   | `"noon"`             | `"n"`                |
+| 14:35 | `"PM"`        | `"p"`   | `"in the afternoon"` | `"in the afternoon"` |
+| 22:00 | `"PM"`        | `"p"`   | `"at night"`         | `"at night"`         |
+
+`a` marks the hours before and after noon, and `B` names the period of the day, with the periods and their hours set by the locale. `b` gives words for exactly midnight and noon (`"midnight"` and `"noon"`).
+
+Hour (`h`, `H`, `K`, `k`)
+
+The hour, on one of four clocks. Here are their outputs at 14:35 and at 00:35:
+
+| Pattern | 14:35  | 00:35  | Clock   |
+|---------|--------|--------|---------|
+| `h`     | `"2"`  | `"12"` | 1 to 12 |
+| `hh`    | `"02"` | `"12"` | 1 to 12 |
+| `H`     | `"14"` | `"0"`  | 0 to 23 |
+| `HH`    | `"14"` | `"00"` | 0 to 23 |
+| `K`     | `"2"`  | `"0"`  | 0 to 11 |
+| `KK`    | `"02"` | `"00"` | 0 to 11 |
+| `k`     | `"14"` | `"24"` | 1 to 24 |
+| `kk`    | `"14"` | `"24"` | 1 to 24 |
+
+`h` and `H` are the usual hours of the 12-hour and 24-hour clocks. An hour of the 12-hour clock needs `a` or `B` beside it, or the reader can't tell 2:35 AM from 2:35 PM.
+
+Minute and second (`m`, `s`, `S`, `A`)
+
+The minute, the second, and parts of a second. The moment above is 7.1234 seconds past the minute.
+
+| Pattern     | Output        | Notes                                    |
+|-------------|---------------|------------------------------------------|
+| `m`         | `"35"`        | the minute (`"5"` at 14:05)              |
+| `mm`        | `"35"`        | two digits (`"05"` at 14:05)             |
+| `s`         | `"7"`         | the second                               |
+| `ss`        | `"07"`        | two digits                               |
+| `S`         | `"1"`         | the fraction of the second, to one digit |
+| `SSS`       | `"123"`       | to three digits (milliseconds)           |
+| `SSSSSS`    | `"123400"`    | to six digits (microseconds)             |
+| `A`         | `"52507123"`  | milliseconds since midnight              |
+| `AAAAAAAAA` | `"052507123"` | padded to the number of letters          |
+
+The decimal point goes in the pattern: `"HH:mm:ss.SSS"` gives `14:35:07.123`. Python keeps time to the microsecond, so any digits of `S` past the sixth are zeros.
+
+Time zone (`z`, `v`, `V`, `O`, `Z`, `x`, `X`)
+
+The time zone, by name or by its offset from UTC. Vancouver is eight hours behind UTC in February.
+
+| Pattern | Output | Notes |
+|----|----|----|
+| `z`, `zz`, `zzz` | `"PST"` | the short specific name |
+| `zzzz` | `"Pacific Standard Time"` | the long specific name |
+| `v` | `"PT"` | the short generic name |
+| `vvvv` | `"Pacific Time"` | the long generic name |
+| `V` | `"PT"` | the short generic name, as with `v` |
+| `VV` | `"America/Vancouver"` | the zone's ID |
+| `VVV` | `"Vancouver"` | the zone's city |
+| `VVVV` | `"Canada (Vancouver) Time"` | the generic name of the zone's place |
+| `O` | `"GMT-8"` | the short GMT offset |
+| `OOOO`, `ZZZZ` | `"GMT-08:00"` | the long GMT offset |
+| `Z`, `ZZ`, `ZZZ` | `"-0800"` | the ISO 8601 basic offset |
+| `ZZZZZ` | `"-08:00"` | the ISO 8601 extended offset (`"Z"` at UTC) |
+| `x` | `"-08"` | the hours, and any minutes (`"+0530"` in India) |
+| `xx`, `xxxx` | `"-0800"` | the hours and minutes |
+| `xxx`, `xxxxx` | `"-08:00"` | the hours and minutes, with a colon |
+| `X` to `XXXXX` | as `x` to `xxxxx` | but `"Z"` at UTC |
+
+A specific name (`z`) says whether daylight saving time is in effect (`"PST"` in February, `"PDT"` in July), and a generic name (`v`) doesn't, which suits a time that recurs through the year. A naive value (one without a time zone) is taken to be in UTC. For it, and for any other zone without a generic name, `v` and `V` give the specific name (`"UTC"`), and `vvvv` and `VVVV` give the long specific name (`"Coordinated Universal Time"`).
+
+A few CLDR fields aren't available: those for calendars other than the Gregorian (`U`, the cyclic year, and `r`, the related Gregorian year), `l` (which CLDR has deprecated), and `j`, `J`, and `C`, which only appear in skeletons. A pattern with one of them raises an error. The CLDR [date field symbol table](https://unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table) is the full specification of the fields.
 
 ## Durations
 

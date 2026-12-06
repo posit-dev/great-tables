@@ -87,7 +87,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-6fa058c076a5af46dc25ad0805843767.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../site_libs/bootstrap/bootstrap-4662582e0a415e24cad6831e0839e2fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "navbar",
   "copy-button": false,
@@ -269,7 +269,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2061-L2165" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2061-L2167" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_datetime</span>(</span>
@@ -326,7 +326,7 @@ An optional locale identifier that can be used for formatting values according t
 </section>
 <section id="formatting-with-a-pattern-in-format_str" class="level2 doc-formatting-with-a-pattern-in-formatstr">
 <h2 class="doc-formatting-with-a-pattern-in-formatstr anchored" data-anchor-id="formatting-with-a-pattern-in-format_str">Formatting With A Pattern In <code>format_str=</code></h2>
-<p>A CLDR datetime pattern given to <code>format_str=</code> sets the fields to show and their order. In a pattern, runs of letters are fields (e.g., <code>y</code> for the year, <code>MMMM</code> for the month’s name, <code>d</code> for the day, <code>EEEE</code> for the weekday’s name, <code>HH</code> for the hour, and <code>mm</code> for the minute) and literal text with letters must be put in single quotes. See <a href="../reference/GT.fmt_datetime.html#great_tables.GT.fmt_datetime" class="gdls-link"><code>GT.fmt_datetime()</code></a> for a table of the most common fields.</p>
+<p>A CLDR datetime pattern given to <code>format_str=</code> sets the fields to show and their order. In a pattern, runs of letters are fields (e.g., <code>y</code> for the year, <code>MMMM</code> for the month’s name, <code>d</code> for the day, <code>EEEE</code> for the weekday’s name, <code>HH</code> for the hour, and <code>mm</code> for the minute) and literal text with letters must be put in single quotes. See <a href="../reference/GT.fmt_datetime.html#great_tables.GT.fmt_datetime" class="gdls-link"><code>GT.fmt_datetime()</code></a> for a table of the most common fields, and the <a href="../user-guide/formatting-dates-and-times.html#date-time-patterns"><em>Date-Time Patterns</em></a> section of the <strong>User Guide</strong> for all of them.</p>
 </section>
 <section id="returns" class="level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
@@ -341,7 +341,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="d560a67c" class="cell" data-execution_count="1">
+<div id="79c96e6a" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_datetime(</span>
@@ -354,7 +354,7 @@ A list of formatted values is returned.
 </div>
 </div>
 <p>A CLDR pattern in <code>format_str=</code> is localized:</p>
-<div id="1be5beea" class="cell" data-execution_count="2">
+<div id="f32ac6f5" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_datetime(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"2025-01-01 09:30"</span>, <span class="st">"2025-07-14 17:45"</span>],</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    format_str<span class="op">=</span><span class="st">"EEEE d MMMM y, HH:mm"</span>,</span>

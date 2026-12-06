@@ -4,7 +4,7 @@ Format values by passing them through, optionally escaping and decorating.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9615-L9706)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9611-L9702)
 
 ``` python
 GT.fmt_passthrough(

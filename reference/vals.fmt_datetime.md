@@ -4,7 +4,7 @@ Format values as datetimes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2061-L2165)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2061-L2167)
 
 ``` python
 vals.fmt_datetime(
@@ -49,7 +49,7 @@ The date and time parts are formatted separately, with the styles of [`fmt_date(
 
 ## Formatting With A Pattern In `format_str=`
 
-A CLDR datetime pattern given to `format_str=` sets the fields to show and their order. In a pattern, runs of letters are fields (e.g., `y` for the year, `MMMM` for the month's name, `d` for the day, `EEEE` for the weekday's name, `HH` for the hour, and `mm` for the minute) and literal text with letters must be put in single quotes. See [`GT.fmt_datetime()`](../reference/GT.fmt_datetime.md#great_tables.GT.fmt_datetime) for a table of the most common fields.
+A CLDR datetime pattern given to `format_str=` sets the fields to show and their order. In a pattern, runs of letters are fields (e.g., `y` for the year, `MMMM` for the month's name, `d` for the day, `EEEE` for the weekday's name, `HH` for the hour, and `mm` for the minute) and literal text with letters must be put in single quotes. See [`GT.fmt_datetime()`](../reference/GT.fmt_datetime.md#great_tables.GT.fmt_datetime) for a table of the most common fields, and the [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.md#date-time-patterns) section of the **User Guide** for all of them.
 
 ## Returns
 

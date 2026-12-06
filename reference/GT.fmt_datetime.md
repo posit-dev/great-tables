@@ -4,7 +4,7 @@ Format values as datetimes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5651-L5917)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5651-L5913)
 
 ``` python
 GT.fmt_datetime(
@@ -150,7 +150,7 @@ For full control over the output, a CLDR datetime pattern can be given to `forma
 | second | `ss` | `"07"` |
 | time zone | `z`, `zzzz`, `xxx` | `"UTC"`, `"Coordinated Universal Time"`, `"+00:00"` |
 
-The full list of fields is in the [CLDR date field symbol table](https://unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table). The generic time zone fields (`v` and `vvvv`, e.g., `"ET"` and `"Eastern Time"` for `America/New_York`) and the location ones (`V` and `VVVV`) fall back to the `z` and `zzzz` forms for a zone without a generic name, as with the time styles. The short GMT offset `O` gives forms like `"GMT-5"`, `"GMT+5:30"` and `"GMT"`, and `g` is the modified Julian day (days since 1858-11-17). The output of a pattern is localized (e.g., `"EEEE, d MMMM y"` gives `"Dienstag, 29 Februar 2000"` with `locale="de"`), though the pattern itself fixes the order of the fields and the punctuation.
+Every field, with all of its forms and their output, is described in the [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.md#date-time-patterns) section of the **User Guide**. The output of a pattern is localized (e.g., `"EEEE, d MMMM y"` gives `"Dienstag, 29 Februar 2000"` with `locale="de"`), though the pattern itself fixes the order of the fields and the punctuation.
 
 A `strftime()` format string can be used instead (any value with `%` is treated as one). Its output isn't localized, so it can't be used together with `locale=`.
 
