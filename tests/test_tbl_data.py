@@ -498,10 +498,22 @@ def test_get_cell_offset_index(offset_index_df: pd.DataFrame):
     assert _column_cells(offset_index_df, "col2") == ["a", "b", "c"]
 
 
-def test_get_cell_container_dtypes(df_container_dtypes: pl.DataFrame):
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+def test_get_cell_container_dtypes(df_container_dtypes: pl.DataFrame, wrap: Callable[[Any], Any]):
     "Checks that container dtype entries in polars dfs are returned as lists"
-    assert isinstance(_get_cell(df_container_dtypes, 0, "col2"), list)
-    assert _get_cell(df_container_dtypes, 2, "col2") is None
+    df = wrap(df_container_dtypes)
+
+    assert _get_cell(df, 0, "col2") == [1, 2, 3]
+    assert _get_cell(df, 2, "col2") is None
+
+
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
+    # Only list and array cells become lists; a pandas object cell keeps its object
+    cell = pd.Series([1, 2])
+    df = wrap(pd.DataFrame({"x": pd.Series([cell, None], dtype=object)}))
+
+    assert _get_cell(df, 0, "x") is cell
 
 
 def test_set_cell(df: DataFrameLike, frame_constructor: DataFrameConstructor):
@@ -1376,7 +1388,19 @@ def test_validate_frame_singledispatch_fallback_dupe_cols():
         validate_frame.dispatch(object)(df)
 
 
-@pytest.mark.parametrize("generic", [copy_data, get_column_names, n_rows])
+def test_get_cell_singledispatch_fallback(df: DataFrameLike):
+    assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
+
+
+@pytest.mark.parametrize(
+    "generic",
+    [
+        copy_data,
+        get_column_names,
+        n_rows,
+        pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
+    ],
+)
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
     # (The fallbacks re-dispatch on the Narwhals-wrapped input, so this also guards against
     # infinite recursion)

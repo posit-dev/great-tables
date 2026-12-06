@@ -214,10 +214,23 @@ def _(data: NwDataFrame) -> int:
 @singledispatch
 def _get_cell(data: DataFrameLike, row: int, column: str) -> Any:
     """Get the content from a single cell in the input data table"""
+    return _get_cell(_to_nw(data), row, column)
 
-    _raise_not_implemented(data)  # pragma: no cover
+
+@_get_cell.register(NwDataFrame)
+def _(data: NwDataFrame, row: int, column: str) -> Any:
+    import narwhals.stable.v2 as nw
+
+    value = data.item(row, column)
+
+    # `item()` returns a polars list or array cell as a series (Narwhals' own on older versions)
+    if hasattr(value, "to_list") and isinstance(data[column].dtype, (nw.List, nw.Array)):
+        return value.to_list()
+
+    return value
 
 
+# pandas, polars, pyarrow: native, as wrapping each cell in Narwhals made renders 2-5x slower
 @_get_cell.register(PlDataFrame)
 def _(data: Any, row: int, column: str) -> Any:
     import polars as pl
