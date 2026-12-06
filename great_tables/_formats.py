@@ -9108,16 +9108,36 @@ def fmt_image(
 ) -> GTSelf:
     """Format image paths to generate images in cells.
 
-    To more easily insert graphics into body cells, we can use the
-    [`fmt_image()`](`great_tables.GT.fmt_image`) method. This allows for one or more images to be
-    placed in the targeted cells. The cells need to contain some reference to an image file, either:
-    (1) local paths to the files; (2) complete http/https to the files; (3) the file names, where a
-    common path can be provided via `path=`; or (4) a fragment of the file name, where the
-    `file_pattern=` argument helps to compose the entire file name and `path=` provides the path
-    information. This should be expressly used on columns that contain *only* references to image
-    files (i.e., no image references as part of a larger block of text). Multiple images can be
-    included per cell by separating image references by commas. The `sep=` argument allows for a
-    common separator to be applied between images.
+    Images can say more than text in some tables, such as logos beside the names of companies,
+    photos of products, or symbols for the lines that serve a station, and a column of a DataFrame
+    can hold references to those images. The [`fmt_image()`](`great_tables.GT.fmt_image`) method
+    replaces each reference in the targeted cells with the image itself.
+
+    A reference can be a complete HTTP or HTTPS URL to an image, a path to a local image file, or a
+    file name that is joined to a common location given in `path=` (a local directory or a URL), so
+    the reference `"logo.png"` with `path="https://example.com/img"` gives an image from
+    `"https://example.com/img/logo.png"`. The `file_pattern=` argument composes a file name from a
+    fragment in the cell, where `"{}"` stands for the fragment, so the reference `"1"` with
+    `file_pattern="metro_{}.svg"` is taken to be the file `"metro_1.svg"`. A cell can hold several
+    references separated by commas (like `"1, 4, 7"`), and the images are then placed side by side,
+    with the string in `sep=` (a space by default) between them.
+
+    The images are 2em tall by default, which suits the height of a line of text, and they can be
+    sized with `height=` or `width=`, where a number is taken as a length in pixels (`height=30`
+    gives a height of `30px`) and a string can be any CSS length (like `"3em"`). Local images are
+    embedded in the HTML with Base64 encoding, so the table works without the image files once it is
+    saved or shared, and `encode=False` links to the files by their paths instead.
+
+    Since an image can't be read by a screen reader, it can be given alternative text through
+    `alt=`, either as a string where `{x}` stands for the reference (so `alt="Line {x}"` gives
+    `"Line 1"`) or as text taken from another column with
+    [`from_column()`](`great_tables.from_column`).
+
+    The [*Images in Cells*](../user-guide/more-formatting.qmd#images-in-cells) section of the
+    **User Guide** has more on this method, and the [*Images, Icons, Flags,
+    and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
+    section explains when alternative text is needed. For icons and country flags, there are
+    [`fmt_icon()`](`great_tables.GT.fmt_icon`) and [`fmt_flag()`](`great_tables.GT.fmt_flag`).
 
     Parameters
     ----------
@@ -9159,6 +9179,38 @@ def fmt_image(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_image()`](`great_tables.GT.fmt_image`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames), and every string is taken to be
+    one or more references to images. Any other types of body cells are ignored during formatting.
+    This is to say that cells of incompatible data types may be targeted, but there will be no
+    attempt to format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`). A reference to a local file that doesn't exist
+    raises an error when the table is rendered (unless `encode=False`), and the images are only
+    shown in HTML output, since this method isn't implemented for LaTeX output (where it leaves the
+    cells as they are, with a warning).
+
+    Compatibility of arguments with the `from_column()` helper function
+    -------------------------------------------------------------------
+    [`from_column()`](`great_tables.from_column`) can be used with the `alt=` argument of
+    [`fmt_image()`](`great_tables.GT.fmt_image`) to obtain the alternative text of each row from a
+    column in the table, so that every image can be described in its own way. The column needs to
+    hold strings (or values that can be converted to strings), and the `fn=` argument of
+    [`from_column()`](`great_tables.from_column`) can transform them first, so
+    `alt=from_column("name", fn=lambda s: f"Logo of {s}")` gives an alternative text like
+    `"Logo of Posit"`.
+
+    A missing value in the column gives an empty alternative text, which marks that row's images as
+    decorative. The column with the alternative text can be hidden from the final display with
+    [`cols_hide()`](`great_tables.GT.cols_hide`). The other arguments of this method don't support
+    [`from_column()`](`great_tables.from_column`), and Polars expressions (like `pl.col("name")`)
+    can't be used in place of it.
 
     Examples
     --------
