@@ -7018,14 +7018,31 @@ def fmt_markdown(
     """
     Format Markdown text.
 
-    Any Markdown-formatted text in the incoming cells will be transformed during render when using
-    the `fmt_markdown()` method. The text is read as CommonMark (with GitHub-style tables), so cells
-    can have emphasis, links, code, lists and headings, and any HTML in them is kept as it is. Text
-    in *units notation*, inside `{{ }}`, is formatted as units (see
-    [`fmt_units()`](`great_tables.GT.fmt_units`) for that notation). Missing values aren't
-    formatted, so [`sub_missing()`](`great_tables.GT.sub_missing`) can still replace them. When the
-    table is rendered as LaTeX (with [`as_latex()`](`great_tables.GT.as_latex`)), the Markdown is
-    converted to LaTeX.
+    Text in a table often needs a little formatting of its own, like a word in bold, a name in
+    italics, a link to a source, or a bit of code, and Markdown is a compact and readable way of
+    writing that formatting into the cells of a DataFrame. The
+    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) method renders the Markdown text in the
+    targeted cells when the table is rendered. The text is read as CommonMark (with GitHub-style
+    tables), so `"**bold** and *italic*"` gives **bold** and *italic* text, a backtick-quoted
+    `` "`code`" `` gives code in a monospace font, and `"[docs](https://posit.co)"` gives a link
+    with the text "docs".
+
+    The block elements of Markdown are rendered too, so a cell can hold headings, paragraphs,
+    bulleted and numbered lists, and even a small table, which makes the method useful for cells
+    with longer passages of text. Any HTML in the text is kept as it is, and a character with a
+    meaning in Markdown can be kept as a literal character by escaping it with a backslash
+    (`"\\*not emphasized\\*"`).
+
+    Text in *units notation*, inside `{{ }}`, is formatted as units, so `"Speed in {{m s^-1}}"`
+    gives the units with a superscript exponent (see [`fmt_units()`](`great_tables.GT.fmt_units`)
+    for that notation). When the table is rendered as LaTeX (with
+    [`as_latex()`](`great_tables.GT.as_latex`)), the Markdown is converted to LaTeX, so `"**bold**"`
+    gives `\\textbf{bold}` and a link gives an `\\href{}{}` command.
+
+    The [*Markdown in Cells*](../user-guide/more-formatting.qmd#markdown-in-cells) section of the
+    **User Guide** has more on this method. Markdown can also be used in the other parts of a table
+    (like the header, the column labels, and the footnotes) by wrapping their text in the
+    [`md()`](`great_tables.md`) helper function.
 
     Parameters
     ----------
@@ -7043,6 +7060,16 @@ def fmt_markdown(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) is compatible with body cells of any type.
+    Strings (as found in the string columns of Pandas and Polars DataFrames) are read as Markdown,
+    and any other value is converted to a string first, so a number like `3.5` gives `"3.5"` and
+    the boolean `True` gives `"True"`. Missing values are left unformatted, and they can be
+    replaced with [`sub_missing()`](`great_tables.GT.sub_missing`). Since every cell is formatted,
+    this method replaces the output of any formatter applied to the same cells earlier, so it is
+    best used on columns of text.
 
     Examples
     --------
