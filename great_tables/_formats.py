@@ -9002,13 +9002,19 @@ def _validate_time_style(time_style: str) -> None:
         raise ValueError(f"time_style must be one of: {', '.join(time_styles)}")
 
 
+# `fromisoformat()` also reads `"12"` and `"1230"` as times, and `"12.5"` as 12:00:00.5, so a time
+# needs its hours and minutes separated by a colon (after the date, in a datetime)
+_ISO_HH_MM = re.compile(r"(\d{4}-\d{2}-\d{2}[T ])?\d{2}:\d{2}")
+
+
 def _iso_str_to_time(x: str) -> time | datetime:
     """
     Converts a string in ISO format to a time object (or a datetime object).
 
     The string can be a time (`HH:MM:SS`) or a datetime (`YYYY-MM-DD HH:MM:SS`), which is kept as a
     datetime so that a time style showing the weekday can be used. A date without a time
-    (`YYYY-MM-DD`) is rejected rather than read as midnight.
+    (`YYYY-MM-DD`) is rejected rather than read as midnight, and so is a time without its minutes
+    (`HH`).
 
     Args:
         x (str): The string to be converted.
@@ -9016,10 +9022,17 @@ def _iso_str_to_time(x: str) -> time | datetime:
     Returns:
         time | datetime: The converted time (or datetime) object.
     """
-    try:
-        return time.fromisoformat(x)
-    except ValueError as e:
-        time_error = e
+    has_hh_mm = _ISO_HH_MM.match(x) is not None
+
+    if has_hh_mm:
+        try:
+            return time.fromisoformat(x)
+        except ValueError as e:
+            time_error = e
+    else:
+        time_error = ValueError(
+            f"Invalid isoformat string: '{x}'. A time needs its hours and minutes (`HH:MM`)."
+        )
 
     # A date in a time column is more likely a mistake than midnight
     try:
@@ -9031,11 +9044,14 @@ def _iso_str_to_time(x: str) -> time | datetime:
             f"Invalid time string: '{x}' is a date without a time. Use `fmt_date()` to format dates."
         )
 
-    try:
-        return datetime.fromisoformat(x)
-    except ValueError:
-        # The string is neither a time nor a datetime, so report the error for a time string
-        raise time_error from None
+    if has_hh_mm:
+        try:
+            return datetime.fromisoformat(x)
+        except ValueError:
+            pass
+
+    # The string is neither a time nor a datetime, so report the error for a time string
+    raise time_error
 
 
 def _iso_str_to_datetime(x: str) -> datetime:
@@ -10600,9 +10616,20 @@ def _process_number_stream(data_vals: str) -> list[float]:
 
         try:
             result.append(float(val))
+            continue
         except ValueError:
-            cleaned = re.sub(r"[\(\)a-dA-Df-zF-Z]", "", val)
+            pass
+
+        # Parentheses and letters other than `e` (of an exponent) are dropped, as in R gt
+        cleaned = re.sub(r"[\(\)a-dA-Df-zF-Z]", "", val)
+        try:
             result.append(float(cleaned))
+        except ValueError:
+            stream = "" if val == data_vals.strip() else f" (in '{data_vals}')"
+            raise ValueError(
+                "The input data values must be numbers separated by spaces, commas, or semicolons."
+                f"\n\nValue received: '{val}'{stream}"
+            ) from None
 
     return result
 
