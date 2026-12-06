@@ -9713,22 +9713,32 @@ def fmt_flag(
 ) -> GTSelf:
     """Generate flag icons for countries from their country codes.
 
-    While it is fairly straightforward to insert images into body cells (using
-    [`fmt_image()`](`great_tables.GT.fmt_image`) is one way to it), there is often the need to
-    incorporate specialized types of graphics within a table. One such group of graphics involves
-    iconography representing different countries, and the `fmt_flag()` method helps with inserting a
-    flag icon (or multiple) in body cells. To make this work seamlessly, the input cells need to
-    contain some reference to a country, and this can be in the form of a 2- or 3-letter ISO 3166-1
-    country code (e.g., Egypt has the `"EG"` country code). This method will parse the targeted body
-    cells for those codes and insert the appropriate flag graphics.
+    Flags are a familiar way to mark the countries in a table, whether a table of populations, of
+    results in an international competition, or of the offices of a company, and they help readers
+    find a country at a glance. The [`fmt_flag()`](`great_tables.GT.fmt_flag`) method replaces the
+    country codes in the targeted cells with circular flag icons.
 
-    Multiple flags can be included per cell by separating country codes with commas (e.g.,
-    `"GB,TT"`). The `sep=` argument allows for a common separator to be applied between flag icons.
+    The codes are the 2- or 3-letter codes of ISO 3166-1, so Egypt can be given as `"EG"` or `"EGY"`
+    (in uppercase or lowercase), and both give the same flag. A cell can hold several codes
+    separated by commas (like `"GB,TT"`), and the flags are then placed side by side with the string
+    in `sep=` (a space by default) between them. A code that isn't recognized is kept as text in
+    place of a flag, so `"XX"` is left as it is, which means that a column with a mix of valid and
+    invalid codes can still be formatted, and the cells without flags can be found and styled
+    separately.
 
-    Any code that isn't recognized as a 2- or 3-letter country code is left as is (i.e., the text
-    is retained in place of a flag icon). This means that a column with a mix of valid and invalid
-    codes can still be formatted, and the cells without flags can be identified and styled
-    separately (e.g., with `tab_style()`).
+    The flags are 1em tall by default, the height of a line of text, and `height=` can make them
+    larger or smaller, where a number is taken as a length in pixels (`height=20` gives a height of
+    `20px`). Each flag has the country's name as a title, which is shown as a tooltip when the
+    pointer is over it and which screen readers announce (so `"EG"` is announced as "Egypt"), while
+    `use_title=False` drops the title and marks the flags as decorative. The flags are drawn as
+    inline SVG, and their data is included in **Great Tables**, so no web requests are made to get
+    them.
+
+    The [*Country Flags*](../user-guide/more-formatting.qmd#country-flags) section of the **User
+    Guide** has more on this method, and the [*Images, Icons, Flags,
+    and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
+    section covers the accessibility of the flags. Other graphics can be placed in cells with
+    [`fmt_image()`](`great_tables.GT.fmt_image`) and [`fmt_icon()`](`great_tables.GT.fmt_icon`).
 
     Parameters
     ----------
@@ -9755,6 +9765,21 @@ def fmt_flag(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_flag()`](`great_tables.GT.fmt_flag`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames), and every string is taken to be
+    one or more country codes. Any other types of body cells are ignored during formatting. This is
+    to say that cells of incompatible data types may be targeted, but there will be no attempt to
+    format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`). The flags are only shown in HTML output, since
+    this method isn't implemented for LaTeX output (where it leaves the country codes as they are,
+    with a warning).
 
     Examples
     --------
