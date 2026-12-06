@@ -248,20 +248,34 @@ def fmt_number(
     """
     Format numeric values.
 
-    With numeric values within a table's body cells, we can perform number-based formatting so that
-    the targeted values are rendered with a higher consideration for tabular presentation.
-    Furthermore, there is finer control over numeric formatting with the following options:
+    Numbers in a table are easiest to read and compare when they share a consistent presentation,
+    and [`fmt_number()`](`great_tables.GT.fmt_number`) is the general-purpose formatter for that
+    task. It rounds each value to a fixed number of decimal places (two by default) and groups the
+    digits with separators, so `1234567.891` becomes `"1,234,567.89"`, or `"1,234,567.9"` with
+    `decimals=1`.
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - large-number suffixing: larger figures (thousands, millions, etc.) can be autoscaled and
-    decorated with the appropriate suffixes
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    A number of significant figures can be used instead of decimal places through `n_sigfig=`
+    (`0.000123456` with `n_sigfig=3` becomes `"0.000123"`), and `drop_trailing_zeros=True` removes
+    zeros that carry no information (`12.5` with `decimals=3` stays as `"12.5"`). Large figures can
+    be shortened with `compact=True`, which scales them and adds a suffix, so `1234567.891` becomes
+    `"1.23M"` and `2430000000` becomes `"2.43B"`. Negative values are given a true minus sign
+    (rather than a hyphen) or, with `accounting=True`, are wrapped in parentheses (`-1234.5` becomes
+    `"(1,234.50)"`), and `force_sign=True` puts a plus sign on positive values (`"+1,234.50"`).
+
+    Values can be multiplied by a constant with `scale_by=` before they are formatted, which is
+    handy for changing units, and `pattern=` decorates the result with text (`pattern="~{x}"` gives
+    `"~1,234.50"`). The digit separator and the decimal mark can be set with `sep_mark=` and
+    `dec_mark=`, digit grouping can be turned off with `use_seps=False` or saved for larger numbers
+    with `min_sep_threshold=`, and `system="ind"` groups digits in the Indian numbering system
+    (`12345678.9` becomes `"1,23,45,678.90"`). Finally, a `locale=` value applies the conventions of
+    a language and region all at once, so that `1234567.891` is written as `"1.234.567,89"` in
+    German (`"de"`) and as `"1’234’567.89"` in Swiss German (`"de-CH"`).
+
+    For integer-only output there is [`fmt_integer()`](`great_tables.GT.fmt_integer`), and the
+    formatters for percentages, currencies, and other kinds of quantities share most of the options
+    described here. More examples are in the
+    [*Formatting Values*](../user-guide/formatting-values.qmd) section of the **User Guide**, which
+    covers precision, signs, large numbers, and locales.
 
     Parameters
     ----------
@@ -342,24 +356,44 @@ def fmt_number(
         The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
         `use_seps=False`.
 
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_number()`](`great_tables.GT.fmt_number`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are (use [`fmt_tf()`](`great_tables.GT.fmt_tf`) for them), as are numbers
+    stored as strings (like `"12.5"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `1234.5` is `"1.234,50"` with `locale="de"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values.
+
+    The locale also sets the minimum number of digits needed for digit grouping in place of
+    `min_sep_threshold=`, so that `1234.5` is `"1234,50"` with `locale="es"` (while `12345.5` is
+    `"12.345,50"`). Note that the locale doesn't change the numbering system, which is only set by
+    `system=`.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
