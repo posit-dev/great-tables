@@ -23,7 +23,7 @@ from great_tables._spanners import (
     SpannerTransformer,
 )
 from great_tables._utils_render_html import _get_table_defs
-from tests.utils import assert_rendered_columns
+from tests.utils import assert_rendered_columns, body_html
 from typing import Any
 
 
@@ -253,11 +253,38 @@ def test_cols_width_fully_set_pct_2():
     assert gt_tbl._boxhead[2].column_width == "40%"
 
 
-def test_cols_width_non_str_deprecated():
-    df = pd.DataFrame({"a": [1, 2], "b": [3, 4], "c": [5, 6]})
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_cols_width_number_is_px(DF):
+    # As in R gt, a number (or a string holding only a number) is a number of pixels
+    df = DF({"a": [1, 2], "b": [3, 4], "c": [5, 6]})
+    gt_tbl = GT(df).cols_width({"a": 10, "b": "20", "c": 12.5})
 
-    with pytest.warns(DeprecationWarning):
-        gt_tbl = GT(df).cols_width({"a": 10})
+    assert [col.column_width for col in gt_tbl._boxhead] == ["10px", "20px", "12.5px"]
+    assert '<col style="width:10px;"/>' in gt_tbl.as_raw_html()
+
+
+@pytest.mark.parametrize("width", ["10em", "2.5rem", "30%", " 40px ", "auto", "calc(100% - 2em)"])
+def test_cols_width_css_lengths_kept(width: str):
+    gt_tbl = GT(pd.DataFrame({"a": [1]})).cols_width({"a": width})
+
+    assert gt_tbl._boxhead[0].column_width == width.strip()
+
+
+@pytest.mark.parametrize("width", ["wide", "10 px", "10pixels", "-5px", "1e3px", ""])
+def test_cols_width_invalid_string_raises(width: str):
+    with pytest.raises(ValueError, match="must be a CSS length"):
+        GT(pd.DataFrame({"a": [1]})).cols_width({"a": width})
+
+
+@pytest.mark.parametrize("width", [None, True, ["10px"]])
+def test_cols_width_invalid_type_raises(width: Any):
+    with pytest.raises(TypeError, match="must be a string"):
+        GT(pd.DataFrame({"a": [1]})).cols_width({"a": width})
+
+
+def test_cols_width_negative_number_raises():
+    with pytest.raises(ValueError, match="can't be negative"):
+        GT(pd.DataFrame({"a": [1]})).cols_width(a=-10)
 
 
 def test_cols_width_html_colgroup():
@@ -442,6 +469,85 @@ def test_cols_reorder_raises(DF, columns):
         new_gt = cols_reorder(src_gt, columns=columns)
 
     assert "Column reordering must include all columns in the table." in exc_info.value.args[0]
+
+
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_cols_reorder_with_stub_and_group(DF):
+    # The stub and row group columns keep their place, and the other columns are reordered
+    df = DF({"v": [1, 2], "r": ["x", "y"], "w": [3, 4], "g": ["A", "A"], "z": [5, 6]})
+    src_gt = GT(df, rowname_col="r", groupname_col="g")
+    new_gt = cols_reorder(src_gt, columns=["z", "v", "w"])
+
+    assert [col.var for col in new_gt._boxhead] == ["z", "r", "v", "g", "w"]
+    html = new_gt.as_raw_html()
+    assert html.index('id="z"') < html.index('id="v"') < html.index('id="w"')
+
+
+@pytest.mark.parametrize("columns", [["r", "w", "v"], ["g", "w", "v"]])
+def test_cols_reorder_stub_or_group_named_raises(columns: list[str]):
+    df = pd.DataFrame({"r": ["x"], "g": ["A"], "v": [1], "w": [2]})
+
+    with pytest.raises(ValueError, match="can't include stub or row group columns"):
+        GT(df, rowname_col="r", groupname_col="g").cols_reorder(columns)
+
+
+def test_cols_reorder_with_stub_missing_column_raises():
+    df = pd.DataFrame({"r": ["x"], "v": [1], "w": [2]})
+
+    with pytest.raises(ValueError) as exc_info:
+        GT(df, rowname_col="r").cols_reorder(["w"])
+
+    assert exc_info.value.args[0] == (
+        "Column reordering must include all columns in the table (other than stub and row group "
+        "columns). Missing: 'v'."
+    )
+
+
+def test_cols_reorder_hidden_stub_column_kept_in_place():
+    df = pd.DataFrame({"r": ["x"], "v": [1], "w": [2]})
+    new_gt = GT(df, rowname_col="r").cols_hide("r").cols_reorder(["w", "v"])
+
+    assert [col.var for col in new_gt._boxhead] == ["r", "w", "v"]
+
+
+@pytest.mark.parametrize("columns", [["b", "a", "a"], ["a", "b", "b", "a"]])
+def test_cols_reorder_duplicates_raise(columns: list[str]):
+    df = pd.DataFrame({"a": [1], "b": [2]})
+
+    with pytest.raises(ValueError, match="can appear only once"):
+        GT(df).cols_reorder(columns)
+
+
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_cols_hide_every_stub_column_drops_stub(DF):
+    df = DF({"r": ["x", "y"], "v": [1, 2], "w": [3, 4]})
+    plain = GT(df.drop(columns="r") if DF is pd.DataFrame else df.drop("r"))
+    hidden = GT(df, rowname_col="r").tab_stubhead("S").cols_hide("r")
+
+    html = hidden.as_raw_html()
+    assert "gt_stub" not in html.split("<thead", 1)[1]
+    assert ">S<" not in html
+    assert body_html(hidden) == body_html(plain)
+    assert hidden.as_latex() == plain.as_latex()
+
+    # Unhiding the stub column brings the stub back
+    assert "gt_stub" in body_html(hidden.cols_unhide("r"))
+
+
+def test_cols_hide_every_level_of_hierarchical_stub_drops_stub():
+    df = pd.DataFrame({"a": ["p", "q"], "b": ["x", "y"], "v": [1, 2]})
+    gt = GT(df, rowname_col=["a", "b"])
+
+    assert "gt_stub" in body_html(gt.cols_hide("a"))
+    assert "gt_stub" not in body_html(gt.cols_hide(["a", "b"]))
+
+
+@pytest.mark.parametrize("columns", ["g", ["v", "g"]])
+def test_cols_hide_group_column_raises(columns: Any):
+    df = pd.DataFrame({"g": ["A", "B"], "v": [1, 2], "w": [3, 4]})
+
+    with pytest.raises(ValueError, match="The row group column \\('g'\\) can't be hidden"):
+        GT(df, groupname_col="g").cols_hide(columns)
 
 
 @pytest.mark.parametrize("DF, columns", [(pd.DataFrame, "c"), (pl.DataFrame, cs.starts_with("c"))])

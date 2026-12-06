@@ -3063,6 +3063,40 @@ def test_fmt_icon_stroke_width():
     assert column_vals_px == column_vals_num
 
 
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_fmt_icon_semantic_by_default(DF):
+    # As in R gt, each icon is named after its Font Awesome label
+    gt = GT(DF({"x": ["circle-check,circle-xmark"]})).fmt_icon(columns="x")
+
+    val = _get_column_of_values(gt, column_name="x", context="html")[0]
+
+    assert 'aria-label="Circle Check" role="img"' in val
+    assert 'aria-label="Circle Xmark" role="img"' in val
+    assert "<title>Circle Check</title>" in val
+    assert "aria-hidden" not in val
+
+
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_fmt_icon_a11y_decorative_and_none(DF):
+    df = DF({"x": ["circle-check"]})
+
+    deco = _get_column_of_values(
+        GT(df).fmt_icon(columns="x", a11y="decorative"), column_name="x", context="html"
+    )[0]
+    none = _get_column_of_values(
+        GT(df).fmt_icon(columns="x", a11y="none"), column_name="x", context="html"
+    )[0]
+
+    assert 'aria-hidden="true" role="img"' in deco
+    assert "aria-label" not in deco and "<title>" not in deco
+    assert "aria-" not in none and "role=" not in none and "<title>" not in none
+
+
+def test_fmt_icon_a11y_invalid_raises():
+    with pytest.raises(ValueError, match="`a11y=` must be one of"):
+        GT(pd.DataFrame({"x": ["hippo"]})).fmt_icon(columns="x", a11y="sem")
+
+
 def test_fmt_icon_fill_color():
     df = pd.DataFrame({"x": ["hippo", "fish"]})
 

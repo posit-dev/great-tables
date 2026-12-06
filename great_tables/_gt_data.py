@@ -827,7 +827,11 @@ class Stub:
         stub_columns = boxhead._get_stub_columns()
 
         # Determine which stub components are potentially present as columns
-        stub_rownames_is_column = "row_id" in self._get_stub_components() or bool(stub_columns)
+        # (When every stub column has been hidden with `cols_hide()`, there is no stub)
+        all_stub_hidden = not stub_columns and any(col.stub_level is not None for col in boxhead)
+        stub_rownames_is_column = not all_stub_hidden and (
+            "row_id" in self._get_stub_components() or bool(stub_columns)
+        )
         stub_groupnames_is_column = self._stub_group_names_has_column(options=options)
 
         # Get the potential total number of columns in the table stub

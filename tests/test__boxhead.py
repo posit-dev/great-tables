@@ -94,18 +94,37 @@ def test_cols_label_with_does_not_mutate_original():
     assert table._boxhead._get_column_labels() == ["A", "B"]
 
 
-def test_cols_label_with_uses_data_column_names():
-    """fn receives original data column names, not display labels set by cols_label()."""
-    df = pd.DataFrame({"A": [1, 2, 3], "B": [4, 5, 6]})
-    table = gt.GT(df).cols_label(A="Alpha", B="Beta")
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_cols_label_with_uses_current_labels(DF):
+    """fn receives the current labels (as in R gt), so earlier cols_label() labels are kept."""
+    df = DF({"A": [1, 2, 3], "B": [4, 5, 6], "C": [7, 8, 9]})
+    table = gt.GT(df).cols_label(A="Alpha")
     received = []
 
-    def capture(name):
-        received.append(name)
-        return name.lower()
+    def capture(label):
+        received.append(label)
+        return label.upper()
 
-    table.cols_label_with(fn=capture)
-    assert received == ["A", "B"]
+    modified_table = table.cols_label_with(fn=capture)
+    assert received == ["Alpha", "B", "C"]
+    assert modified_table._boxhead._get_column_labels() == ["ALPHA", "B", "C"]
+
+
+def test_cols_label_with_skips_non_plain_labels():
+    # As in `tab_spanner_label_with()`, md(), html() and units labels are left as they are
+    df = pd.DataFrame({"A": [1], "B": [2], "C": [3]})
+    table = gt.GT(df).cols_label(A=gt.md("**a**"), B="b ({{m^2}})")
+    received = []
+
+    def capture(label):
+        received.append(label)
+        return label.upper()
+
+    labels = table.cols_label_with(fn=capture)._boxhead._get_column_labels()
+    assert received == ["C"]
+    assert labels[0].text == "**a**"
+    assert labels[1] is table._boxhead._get_column_labels()[1]
+    assert labels[2] == "C"
 
 
 def test_cols_align_default():

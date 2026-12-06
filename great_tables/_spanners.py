@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import re
 import warnings
 from collections import defaultdict
 from dataclasses import dataclass, replace
@@ -898,7 +899,9 @@ def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
     ----------
     columns
         The columns to hide in the output display table. Can either be a single column name or a
-        series of column names provided in a list.
+        series of column names provided in a list. Stub columns (set with `rowname_col=`) can be
+        hidden too: hiding one level of a hierarchical stub leaves the others, and hiding every stub
+        column removes the stub. The row group column (`groupname_col=`) can't be hidden.
 
     Returns
     -------
@@ -937,6 +940,17 @@ def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
     # If `columns` is a string, convert it to a list
     if isinstance(columns, str):
         columns = [columns]
+
+    # The row group column is never drawn as a column, so it can't be hidden
+    group_cols = self._boxhead.vars_from_type(ColInfoTypeEnum.row_group)
+    if isinstance(columns, list):
+        named_group = [col for col in columns if isinstance(col, str) and col in group_cols]
+        if named_group:
+            raise ValueError(
+                f"The row group column ({', '.join(map(repr, named_group))}) can't be hidden: its "
+                "values are the row group labels. To leave the row groups out, don't set "
+                "`groupname_col=` in `GT()`."
+            )
 
     sel_cols = resolve_cols_c(data=self, expr=columns, excl_stub=False)
 
@@ -1070,7 +1084,9 @@ def empty_spanner_matrix(
     return [{var: var for var in vars}], vars
 
 
-def cols_width(self: GTSelf, cases: dict[str, str] | None = None, **kwargs: str) -> GTSelf:
+def cols_width(
+    self: GTSelf, cases: dict[str, str | float] | None = None, **kwargs: str | float
+) -> GTSelf:
     """Set the widths of columns.
 
     Manual specifications of column widths can be performed using the `cols_width()` method. We
@@ -1082,14 +1098,16 @@ def cols_width(self: GTSelf, cases: dict[str, str] | None = None, **kwargs: str)
     ----------
     cases
         A dictionary where the keys are column names and the values are the widths. Widths can be
-        specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`). Use the
+        specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`), or as any other CSS
+        length (like `"10em"`). A number, or a string holding only a number, is taken as a number
+        of pixels (so `50` and `"50"` both give `"50px"`). Anything else raises an error. Use the
         [`stub`](`great_tables.stub`) sentinel as a key to set the width of the stub column without
         risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a
         hierarchical stub (counting from the right).
 
     **kwargs
         Keyword arguments to specify column widths. Each keyword corresponds to a column name, with
-        its value indicating the width in pixels or percentages.
+        its value indicating the width (given as in `cases=`).
 
     Returns
     -------
@@ -1233,7 +1251,7 @@ def cols_width(self: GTSelf, cases: dict[str, str] | None = None, **kwargs: str)
     stub_keys = [k for k in new_cases if isinstance(k, _StubSentinel)]
     if stub_keys:
         stub_cols = [col.var for col in curr_boxhead._get_stub_columns()]
-        stub_widths: dict[str, str] = {}
+        stub_widths: dict[str, str | float] = {}
 
         for key in sorted(stub_keys, key=lambda k: k._level is not None):
             width = new_cases.pop(key)
@@ -1259,17 +1277,49 @@ def cols_width(self: GTSelf, cases: dict[str, str] | None = None, **kwargs: str)
     _assert_list_is_subset(mod_columns, set_list=column_names)
 
     for col, width in new_cases.items():
-        if not isinstance(width, str):
-            warnings.warn(
-                "Column widths must be a string."
-                f" Column `{col}` specified width using a {type(width)}."
-                " Coercing width to a string, but in the future this will raise an error.",
-                DeprecationWarning,
-            )
-            width = str(width)
-        curr_boxhead = curr_boxhead._set_column_width(col, width)
+        curr_boxhead = curr_boxhead._set_column_width(col, _normalize_col_width(col, width))
 
     return self._replace(_boxhead=curr_boxhead)
+
+
+_CSS_LENGTH = re.compile(r"(\d+\.?\d*|\.\d+)([a-z]+|%)", re.IGNORECASE)
+_BARE_NUMBER = re.compile(r"\d+\.?\d*|\.\d+")
+_CSS_LENGTH_FUNCTIONS = ("calc(", "min(", "max(", "clamp(", "var(")
+
+
+def _normalize_col_width(col: str, width: Any) -> str:
+    """Check a `cols_width()` value, turning a number (or a number in a string) into pixels."""
+
+    from ._fontawesome import CSS_LENGTH_UNITS
+
+    if isinstance(width, (int, float)) and not isinstance(width, bool):
+        if width < 0:
+            raise ValueError(f"The width of column `{col}` can't be negative (got {width}).")
+        return f"{width}px"
+
+    if not isinstance(width, str):
+        raise TypeError(
+            f"The width of column `{col}` must be a string (like `'100px'` or `'20%'`) or a number "
+            f"of pixels, not a `{type(width).__name__}`."
+        )
+
+    value = width.strip()
+
+    if _BARE_NUMBER.fullmatch(value):
+        return f"{value}px"
+
+    m = _CSS_LENGTH.fullmatch(value)
+    if (
+        (m is not None and m.group(2).lower() in CSS_LENGTH_UNITS)
+        or value.lower() == "auto"
+        or value.lower().startswith(_CSS_LENGTH_FUNCTIONS)
+    ):
+        return value
+
+    raise ValueError(
+        f"The width of column `{col}` must be a CSS length (like `'100px'` or `'20%'`) or a number "
+        f"of pixels, but got {width!r}."
+    )
 
 
 def cols_merge(
@@ -1896,14 +1946,16 @@ def cols_reorder(self: GTSelf, columns: SelectExpr) -> GTSelf:
     calls.
 
     Every column in the table must appear exactly once in the `columns=` list. If any columns are
-    missing or extra names are provided, a `ValueError` will be raised.
+    missing or extra names are provided, a `ValueError` will be raised. The one exception is the
+    stub and row group columns (set with `rowname_col=` and `groupname_col=` in `GT()`): they keep
+    their place, so leave them out of the list.
 
     Parameters
     ----------
     columns
         A list of all column names in the desired display order. This can be a list of column name
-        strings or a column selection expression (e.g., Polars selectors). All columns in the table
-        must be included exactly once.
+        strings or a column selection expression (e.g., Polars selectors). All columns in the table,
+        apart from any stub and row group columns, must be included exactly once.
 
     Returns
     -------
@@ -1915,7 +1967,7 @@ def cols_reorder(self: GTSelf, columns: SelectExpr) -> GTSelf:
     ------
     ValueError
         If the provided columns do not match all columns in the table (e.g., missing columns,
-        extra columns, or duplicates).
+        extra columns, or duplicates), or if they include a stub or row group column.
 
     Examples
     --------
@@ -1966,11 +2018,44 @@ def cols_reorder(self: GTSelf, columns: SelectExpr) -> GTSelf:
     if isinstance(columns, str):
         columns = [columns]
 
+    _check_movable(self, columns)
+
     sel_cols = resolve_cols_c(data=self, expr=columns)
 
     col_vars = [col.var for col in self._boxhead]
 
     _validate_sel_cols(columns, sel_cols, col_vars)
 
-    new_boxhead = self._boxhead.reorder(sel_cols)
+    if isinstance(columns, list):
+        named = [col for col in columns if isinstance(col, str)]
+        dupes = list(dict.fromkeys(col for col in named if named.count(col) > 1))
+        if dupes:
+            raise ValueError(
+                f"Each column can appear only once in `columns=` ({', '.join(map(repr, dupes))} "
+                "appeared more than once)."
+            )
+
+    # Stub and row group columns (including hidden stub columns) keep their place; every other
+    # column has to be given
+    fixed = [
+        col.var
+        for col in self._boxhead
+        if col.type in (ColInfoTypeEnum.stub, ColInfoTypeEnum.row_group)
+        or col.stub_level is not None
+    ]
+    sel_cols = [col for col in sel_cols if col not in fixed]
+    movable = [var for var in col_vars if var not in fixed]
+
+    if set(sel_cols) != set(movable):
+        missing = [var for var in movable if var not in sel_cols]
+        scope = " (other than stub and row group columns)" if fixed else ""
+        raise ValueError(
+            f"Column reordering must include all columns in the table{scope}. "
+            f"Missing: {', '.join(map(repr, missing))}."
+        )
+
+    moved = iter(sel_cols)
+    new_order = [var if var in fixed else next(moved) for var in col_vars]
+
+    new_boxhead = self._boxhead.reorder(new_order)
     return self._replace(_boxhead=new_boxhead)

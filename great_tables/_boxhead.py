@@ -161,14 +161,16 @@ def cols_label(
 
 
 def cols_label_with(
-    self: GTSelf, columns: SelectExpr = None, fn: Callable[[str], str] | None = None
+    self: GTSelf, columns: SelectExpr = None, fn: Callable[[str], str | BaseText] | None = None
 ) -> GTSelf:
     """
     Relabel one or more columns using a function.
 
     The `cols_label_with()` function allows for modification of column labels through a supplied
     function. By default, the function will be invoked on all column labels but this can be limited
-    to a subset via the `columns` parameter.
+    to a subset via the `columns` parameter. The function gets each column's current label, which
+    is the column name unless an earlier [`cols_label()`](`great_tables.GT.cols_label`) call
+    changed it.
 
     Parameters
     ----------
@@ -176,7 +178,9 @@ def cols_label_with(
         The columns to target. Can either be a single column name or a series of column names
         provided in a list.
     fn
-        A function that accepts a column name as input and returns a label as output.
+        A function that accepts a column label as input and returns a new label as output. It can
+        return a string or a label made with the [`md()`](`great_tables.md`) or
+        [`html()`](`great_tables.html`) helper functions.
 
     Returns
     -------
@@ -188,6 +192,9 @@ def cols_label_with(
     -----
     GT always selects columns using their name in the underlying data. This means that a column's
     label is purely for final presentation.
+
+    Only plain-text labels are passed to `fn`. Labels made with `md()` or `html()`, or that use
+    units notation, are left as they are.
 
     Examples
     --------
@@ -232,7 +239,14 @@ def cols_label_with(
 
     sel_cols = resolve_cols_c(data=self, expr=columns)
 
-    new_cases = {col: fn(col) for col in sel_cols}
+    # `fn` gets each column's current label (the column name, unless `cols_label()` changed it);
+    # labels made with `md()`, `html()`, or units notation are left as they are
+    labels = {col.var: col.column_label for col in self._boxhead}
+    new_cases: dict[str, str | BaseText] = {}
+    for col in sel_cols:
+        label = labels[col]
+        if isinstance(label, str):
+            new_cases[col] = fn(label)
 
     boxhead = self._boxhead._set_column_labels(new_cases)
 

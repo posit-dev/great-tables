@@ -9467,6 +9467,7 @@ def fmt_icon(
     fill_alpha: float | None = None,
     margin_left: str | None = None,
     margin_right: str | None = None,
+    a11y: Literal["semantic", "decorative", "none"] = "semantic",
 ) -> GTSelf:
     """Use icons within a table's body cells.
 
@@ -9492,12 +9493,14 @@ def fmt_icon(
     `margin_right=`. The icons are drawn as inline SVG, and the icon data is included in **Great
     Tables**, so no web requests are made to get them.
 
-    The [*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the
-    **User Guide** has more on this method. The icons are hidden from screen readers, so the
-    meaning of an icon should also be given in text, as explained in the [*Images, Icons, Flags,
+    Each icon is named after its Font Awesome label (so `"circle-check"` is announced by screen
+    readers as "Circle Check", and the label is shown as a tooltip), while `a11y="decorative"`
+    hides the icons from screen readers, for icons whose meaning is already given in text. The
+    [*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the **User
+    Guide** has more on this method, and the [*Images, Icons, Flags,
     and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
-    section. Font Awesome Free icons are licensed under CC BY 4.0
-    (<https://fontawesome.com/license/free>).
+    section covers the accessibility of the icons. Font Awesome Free icons are licensed under CC BY
+    4.0 (<https://fontawesome.com/license/free>).
 
     Parameters
     ----------
@@ -9541,6 +9544,11 @@ def fmt_icon(
         The length value for the margin right of the icon. By default, `"auto"` is used but if
         space is needed on the right-hand side then a length of `"0.2em"` is recommended as a
         starting point.
+    a11y
+        The accessibility mode of the icons. With `"semantic"` (the default) each icon is given its
+        Font Awesome label as a name (an `aria-label` and a `<title>`) and `role="img"`, so that
+        screen readers announce it. With `"decorative"` the icons are hidden from screen readers
+        (with `aria-hidden="true"`), and with `"none"` no accessibility attributes are added.
 
     Returns
     -------
@@ -9663,6 +9671,11 @@ def fmt_icon(
     ```
     """
 
+    if a11y not in ("semantic", "decorative", "none"):
+        raise ValueError(
+            f"`a11y=` must be one of 'semantic', 'decorative', or 'none' (got {a11y!r})."
+        )
+
     formatter = FmtIcon(
         self._tbl_data,
         height=height,
@@ -9674,6 +9687,7 @@ def fmt_icon(
         fill_alpha=fill_alpha,
         margin_left=margin_left,
         margin_right=margin_right,
+        a11y=a11y,
     )
 
     fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
@@ -9697,8 +9711,15 @@ class FmtIcon:
     fill_alpha: float | None = None
     margin_left: str | None = None
     margin_right: str | None = None
+    a11y: Literal["semantic", "decorative", "none"] = "semantic"
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
+
+    A11Y_MODES: ClassVar[dict[str, Literal["sem", "deco", "none"]]] = {
+        "semantic": "sem",
+        "decorative": "deco",
+        "none": "none",
+    }
 
     def to_html(self, val: Any):
         if is_na(self.dispatch_on, val):
@@ -9733,6 +9754,7 @@ class FmtIcon:
                 fill_opacity=self.fill_alpha,
                 margin_left=self.margin_left,
                 margin_right=self.margin_right,
+                a11y=self.A11Y_MODES[self.a11y],
             )
 
             out.append(icon_svg)
