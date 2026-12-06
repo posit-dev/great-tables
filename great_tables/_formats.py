@@ -5076,11 +5076,38 @@ def fmt_duration(
     """
     Format numeric or duration values as styled time duration strings.
 
-    Format input values to time duration values whether those input values are numbers or of the
-    `timedelta` class. We can specify which time units any numeric input values have (as weeks,
-    days, hours, minutes, or seconds) and the output can be customized with a duration style
-    (corresponding to narrow, wide, colon-separated, and ISO forms) and a choice of output units
-    ranging from weeks to seconds.
+    Elapsed times, like the length of a flight, the run time of a job, or a finishing time in a
+    race, are easiest to read when they are broken down into weeks, days, hours, minutes, and
+    seconds. The [`fmt_duration()`](`great_tables.GT.fmt_duration`) method does this for `timedelta`
+    values (and the duration columns of Pandas and Polars DataFrames), and for numbers when
+    `input_units=` states the unit that they are in (one of `"seconds"`, `"minutes"`, `"hours"`,
+    `"days"`, or `"weeks"`). For example, `3.5` with `input_units="hours"` becomes `"3h 30m"`, and
+    `100000` with `input_units="seconds"` becomes `"1d 3h 46m 40s"`.
+
+    There are four styles to choose from in `duration_style=`: the default `"narrow"` style uses
+    short unit abbreviations, `"wide"` spells out the unit names in the singular or plural
+    (`"3 hours 30 minutes"`), `"colon-sep"` gives a clock-like display (`"03:30:00"`, with any days
+    placed before a slash, as in `"1/03:46:40"`), and `"iso"` gives an ISO 8601 duration
+    (`"PT3H30M"`).
+
+    The units that may be used are set with `output_units=`, where the largest one carries the time
+    of any larger units that aren't included (so `["hours", "minutes"]` turns the 100,000 seconds
+    into `"27h 46m"`), and any time smaller than the smallest unit is dropped. Units with a value of
+    zero are left out by default, and `trim_zero_units=` can keep them all (`False`) or remove only
+    the leading, trailing, or internal ones. Long durations can be shortened with
+    `max_output_units=`, which keeps the largest units only (`max_output_units=2` gives `"1d 3h"`
+    for the 100,000 seconds).
+
+    Negative durations have a minus sign (`"−3h 30m"`), and `force_sign=True` adds a plus sign to
+    positive ones (`"+3h 30m"`), while `use_seps=` and `sep_mark=` control the digit grouping of
+    large values (as in `"1,500w"`) and `pattern=` can add other text (`pattern="{x} left"` gives
+    `"3h 30m left"`). The `locale=` argument translates the unit names and abbreviations of the
+    narrow and wide styles (e.g., `"3 Stunden 30 Minuten"` with `locale="de"` and the wide style).
+
+    The [*Durations*](../user-guide/formatting-dates-and-times.qmd#durations) section of the
+    **User Guide** has more examples. To format points in time rather than spans of time, there are
+    [`fmt_date()`](`great_tables.GT.fmt_date`), [`fmt_time()`](`great_tables.GT.fmt_time`), and
+    [`fmt_datetime()`](`great_tables.GT.fmt_datetime`).
 
     Parameters
     ----------
@@ -5155,6 +5182,21 @@ def fmt_duration(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_duration()`](`great_tables.GT.fmt_duration`) is compatible with body cells that hold
+    `datetime.timedelta` values (as found in the duration columns of Polars DataFrames and the
+    timedelta columns of Pandas DataFrames) or numbers (`int`, `float`, and `Decimal` values, which
+    need `input_units=`). Any other types of body cells are ignored during formatting. This is to
+    say that cells of incompatible data types may be targeted, but there will be no attempt to
+    format them, so durations stored as strings (like `"3h 30m"` or `"PT3H30M"`) are left as they
+    are.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Output units for the colon-separated duration style
     ---------------------------------------------------
     The colon-separated duration style (enabled when `duration_style="colon-sep"`) is essentially a
@@ -5162,23 +5204,38 @@ def fmt_duration(
     will, by default, display duration values in the `(D/)HH:MM:SS` format. Any duration values
     greater than or equal to 24 hours will have the number of days prepended with an adjoining slash
     mark. While this output format is versatile, it can be changed somewhat with the `output_units=`
-    option. The following combinations of output units are permitted:
+    option. The following table lists the permitted combinations of output units, with the output
+    for a duration of 1 day, 8 hours, 24 minutes, and 5 seconds.
 
-    - `["minutes", "seconds"]` -> `MM:SS`
-    - `["hours", "minutes"]` -> `HH:MM`
-    - `["hours", "minutes", "seconds"]` -> `HH:MM:SS`
-    - `["days", "hours", "minutes"]` -> `(D/)HH:MM`
+    | `output_units=`                          | Format        | Output        |
+    |------------------------------------------|---------------|---------------|
+    | `["days", "hours", "minutes", "seconds"]` | `(D/)HH:MM:SS` | `"1/08:24:05"` |
+    | `["days", "hours", "minutes"]`           | `(D/)HH:MM`   | `"1/08:24"`   |
+    | `["hours", "minutes", "seconds"]`        | `HH:MM:SS`    | `"32:24:05"`  |
+    | `["hours", "minutes"]`                   | `HH:MM`       | `"32:24"`     |
+    | `["minutes", "seconds"]`                 | `MM:SS`       | `"1944:05"`   |
 
-    Any other specialized combinations will result in the default set being used, which is
-    `["days", "hours", "minutes", "seconds"]`. The largest unit carries any larger ones that
-    aren't shown, so with `["hours", "minutes", "seconds"]` a duration of 1 day, 8 hours, and 24
-    minutes is displayed as `32:24:00`.
+    Any other combination results in the default set being used, which is the one in the first row.
+    The largest unit carries any larger ones that aren't shown, as the outputs above show. Every
+    field is always written with at least two digits, so `trim_zero_units=` can only remove the
+    hours when they are zero (with `trim_zero_units="leading"`, 125 seconds is `"02:05"` instead of
+    `"00:02:05"`), and `max_output_units=` has no effect with this style.
 
-    Compatibility of formatting function with data values
-    -----------------------------------------------------
-    [`fmt_duration()`](`great_tables.GT.fmt_duration`) is compatible with body cells that are of
-    `int`, `float`, or `datetime.timedelta` types. Any other types of body cells are ignored during
-    formatting.
+    Adapting output to a specific `locale`
+    --------------------------------------
+    This formatting method can adapt outputs according to a provided `locale` value. Examples
+    include `"en"` for English (United States) and `"fr"` for French (France). With the narrow and
+    wide styles, the unit names and abbreviations are taken from the locale, as is their spacing,
+    so 3.5 hours is `"3 Stunden 30 Minuten"` in the wide style with `locale="de"` and
+    `"3 heures 30 minutes"` with `locale="fr"`, while it is `"3h 30 Min."` in the narrow style with
+    `locale="de"`. The locale also supplies the digit grouping separator (overriding any value in
+    `sep_mark`), so 1,500 weeks is `"1.500 W"` with `locale="de"`. The colon-separated and ISO 8601
+    styles are the same in every locale.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
+    [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
