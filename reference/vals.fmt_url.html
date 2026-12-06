@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1526" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1433-L1529" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_url</span>(</span>
@@ -293,9 +293,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>A list of URL strings (or a single URL string) to be formatted.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">label</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Callable[[str], str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">label</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | BaseText | Callable[[str], str | BaseText] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label. By default, the URL itself is the label.</p>
+<p>An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label. By default, the URL itself is the label. The label is escaped, so any HTML in it is shown as text, unless it’s wrapped in <a href="../reference/html.html#great_tables.html" class="gdls-link gdls-code">html()</a> (which a callable can also return).</p>
 </dd>
 <dt><code><span class="doc-parameter-name">as_button</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
 <dd>
@@ -342,7 +342,7 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>By default, each URL is its own label. A string given to <code>label=</code> is the label of every link.</p>
-<div id="3652bea2" class="cell" data-execution_count="1">
+<div id="c8720d8d" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_url(</span>
@@ -350,19 +350,19 @@ A list of formatted values is returned.
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="st">"Visit"</span>,</span>
 <span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="1">
-<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;',
- '&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit.co" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;']</code></pre>
+<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit-dev.github.io/great-tables/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;',
+ '&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit.co" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block"&gt;Visit&lt;/a&gt;&lt;/span&gt;']</code></pre>
 </div>
 </div>
 <p>A function given to <code>label=</code> makes each link’s label from its URL, and <code>as_button=True</code> styles the link as a button.</p>
-<div id="a40e59d6" class="cell" data-execution_count="2">
+<div id="f69d3236" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_url(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="st">"https://posit.co"</span>,</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    label<span class="op">=</span><span class="kw">lambda</span> url: url.removeprefix(<span class="st">"https://"</span>),</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    as_button<span class="op">=</span><span class="va">True</span>,</span>
 <span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 <div class="cell-output cell-output-display" data-execution_count="2">
-<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit.co" target="_blank" style="color:#FFFFFF;text-decoration:none;display:inline-block;background-color:#4682B4;padding:8px 12px;border-radius:4px;outline-style:none"&gt;posit.co&lt;/a&gt;&lt;/span&gt;']</code></pre>
+<pre><code>['&lt;span style="white-space:pre;"&gt;&lt;a href="https://posit.co" target="_blank" rel="noopener noreferrer" style="color:#FFFFFF;text-decoration:none;display:inline-block;background-color:#4682B4;padding:8px 12px;border-radius:4px;outline-style:none"&gt;posit.co&lt;/a&gt;&lt;/span&gt;']</code></pre>
 </div>
 </div>
 

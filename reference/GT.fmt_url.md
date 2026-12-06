@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4154-L4374)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4173-L4396)
 
 ``` python
 GT.fmt_url(
@@ -23,7 +23,7 @@ GT.fmt_url(
 
 Tables often list web addresses, such as the home pages of organizations, the sources of data, or the download pages of software, and a reader expects to be able to click on them. The [`fmt_url()`](../reference/GT.fmt_url.md#great_tables.GT.fmt_url) method turns URL strings in the table body into links, so that `"https://posit.co"` is displayed as an underlined link with that same text.
 
-A link opens in a new browser tab by default, and `target=None` makes it open in the same tab. The text of a link can be changed in three ways: `label=` takes a string that is used for every link in the targeted cells (e.g., `label="Website"`), or a function that receives each URL and returns its label (such as one that removes the `"https://"` prefix), and a cell holding a Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A URL is used as it is, so it should include its scheme (like `"https://"`) to work as an external link.
+A link opens in a new browser tab by default, and `target=None` makes it open in the same tab. The text of a link can be changed in three ways: `label=` takes a string that is used for every link in the targeted cells (e.g., `label="Website"`), or a function that receives each URL and returns its label (such as one that removes the `"https://"` prefix), and a cell holding a Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A label is shown as written (so `"<b>New</b>"` isn't read as HTML) unless it's given with [`html()`](../reference/html.md#great_tables.md). A URL is used as it is, so it should include its scheme (like `"https://"`) to work as an external link.
 
 Links take the color of the text around them by default (so that a web page's link color doesn't reach into the table), and they are underlined, though `color=` sets a different color and `show_underline=False` removes the underline. With `as_button=True`, each link is styled as a button, which is steel blue (`"#4682B4"`) with white text by default. The button's fill color is set with `button_fill=` (where the text color is then chosen for contrast), its width with `button_width=` (e.g., `"150px"`), and its outline with `button_outline=`. In LaTeX output, the links are written with the `href` command (so the **hyperref** package needs to be loaded), and the styling options only apply to HTML output.
 
@@ -37,8 +37,8 @@ The columns to target. Can either be a single column name or a series of column 
 `rows: RowSelectExpr = None`  
 In conjunction with `columns=`, we can specify which of their rows should undergo formatting. The default is all rows, resulting in all rows in targeted columns being formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
-`label: str | Callable[[str], str] | None = None`  
-An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label.
+`label: str | BaseText | Callable[[str], str | BaseText] | None = None`  
+An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label. The label is escaped, so any HTML in it is shown as text, unless it's wrapped in [html()](../reference/html.md#great_tables.md) (which a callable can also return).
 
 `as_button: bool = False`  
 Should the link be styled as a button? By default this is `False`.

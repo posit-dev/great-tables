@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1432-L1526)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1433-L1529)
 
 ``` python
 vals.fmt_url(
@@ -27,8 +27,8 @@ The [vals.fmt_url()](../reference/vals.fmt_url.md#great_tables.vals.fmt_url) fun
 `x: X`  
 A list of URL strings (or a single URL string) to be formatted.
 
-`label: str | Callable[[str], str] | None = None`  
-An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label. By default, the URL itself is the label.
+`label: str | BaseText | Callable[[str], str | BaseText] | None = None`  
+An optional label to use for the link. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the URL string and should return the display label. By default, the URL itself is the label. The label is escaped, so any HTML in it is shown as text, unless it's wrapped in [html()](../reference/html.md#great_tables.md) (which a callable can also return).
 
 `as_button: bool = False`  
 Should the link be styled as a button? By default this is `False`.
@@ -69,8 +69,8 @@ vals.fmt_url(
 )
 ```
 
-    ['<span style="white-space:pre;"><a href="https://posit-dev.github.io/great-tables/" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>',
-     '<span style="white-space:pre;"><a href="https://posit.co" target="_blank" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>']
+    ['<span style="white-space:pre;"><a href="https://posit-dev.github.io/great-tables/" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>',
+     '<span style="white-space:pre;"><a href="https://posit.co" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:underline;text-underline-position:under;display:inline-block">Visit</a></span>']
 
 A function given to `label=` makes each link's label from its URL, and `as_button=True` styles the link as a button.
 
@@ -82,4 +82,4 @@ vals.fmt_url(
 )
 ```
 
-    ['<span style="white-space:pre;"><a href="https://posit.co" target="_blank" style="color:#FFFFFF;text-decoration:none;display:inline-block;background-color:#4682B4;padding:8px 12px;border-radius:4px;outline-style:none">posit.co</a></span>']
+    ['<span style="white-space:pre;"><a href="https://posit.co" target="_blank" rel="noopener noreferrer" style="color:#FFFFFF;text-decoration:none;display:inline-block;background-color:#4682B4;padding:8px 12px;border-radius:4px;outline-style:none">posit.co</a></span>']

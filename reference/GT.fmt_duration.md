@@ -4,7 +4,7 @@ Format numeric or duration values as styled time duration strings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5061-L5472)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5082-L5493)
 
 ``` python
 GT.fmt_duration(

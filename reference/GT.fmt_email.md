@@ -4,7 +4,7 @@ Format values as email links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4377-L4608)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4399-L4629)
 
 ``` python
 GT.fmt_email(
@@ -23,7 +23,7 @@ GT.fmt_email(
 
 A table of contacts, such as a staff directory or a list of the authors of a report, is more useful when its email addresses can be clicked to start writing a message. The [`fmt_email()`](../reference/GT.fmt_email.md#great_tables.GT.fmt_email) method turns email addresses in the table body into `mailto:` links, so that `"ann@example.com"` is displayed as an underlined link that opens the reader's email program with a new message to that address.
 
-The address itself is the text of the link by default, and `display_name=` can replace it with a string used for every link (e.g., `display_name="Send Email"`) or with a function that receives each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). Links take the color of the text around them by default, and they are underlined, though `color=` sets a different color and `show_underline=False` removes the underline.
+The address itself is the text of the link by default, and `display_name=` can replace it with a string used for every link (e.g., `display_name="Send Email"`) or with a function that receives each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). This text is shown as written (so `"<b>Ann</b>"` isn't read as HTML) unless it's given with [`html()`](../reference/html.md#great_tables.md). Links take the color of the text around them by default, and they are underlined, though `color=` sets a different color and `show_underline=False` removes the underline.
 
 With `as_button=True`, each link is styled as a button, which is steel blue (`"#4682B4"`) with white text by default, and its fill color, width, and outline are set with `button_fill=`, `button_width=`, and `button_outline=` (the text color is chosen for contrast with a custom fill). The links have `target="_blank"` by default (so a webmail service opens in a new tab), and `target=None` removes the attribute. In LaTeX output, the links are written with the `href` command (so the **hyperref** package needs to be loaded), and the styling options only apply to HTML output.
 
@@ -37,8 +37,8 @@ The columns to target. Can either be a single column name or a series of column 
 `rows: RowSelectExpr = None`  
 In conjunction with `columns=`, we can specify which of their rows should undergo formatting. The default is all rows, resulting in all rows in targeted columns being formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
-`display_name: str | Callable[[str], str] | None = None`  
-An optional display name to use instead of the raw email address. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the email address and should return the display text.
+`display_name: str | BaseText | Callable[[str], str | BaseText] | None = None`  
+An optional display name to use instead of the raw email address. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the email address and should return the display text. The text is escaped, so any HTML in it is shown as text, unless it's wrapped in [html()](../reference/html.md#great_tables.md) (which a callable can also return).
 
 `as_button: bool = False`  
 Should the link be styled as a button? By default this is `False`.

@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1529-L1619" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1532-L1624" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_email</span>(</span>
@@ -293,9 +293,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <dd>
 <p>A list of email address strings (or a single string) to be formatted.</p>
 </dd>
-<dt><code><span class="doc-parameter-name">display_name</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Callable[[str], str] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dt><code><span class="doc-parameter-name">display_name</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | BaseText | Callable[[str], str | BaseText] | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
 <dd>
-<p>An optional display name to use instead of the raw email address. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the email address and should return the display text.</p>
+<p>An optional display name to use instead of the raw email address. If a string is provided, it will be used as the visible text for all links. If a callable is provided, it will be called with the email address and should return the display text. The text is escaped, so any HTML in it is shown as text, unless it’s wrapped in <a href="../reference/html.html#great_tables.html" class="gdls-link gdls-code">html()</a> (which a callable can also return).</p>
 </dd>
 <dt><code><span class="doc-parameter-name">as_button</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
 <dd>
@@ -342,7 +342,7 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Each email address becomes a <code>mailto:</code> link, with the address as its text.</p>
-<div id="76ec0394" class="cell" data-execution_count="1">
+<div id="85db89b4" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_email([<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>])</span></code></pre></div>
@@ -352,7 +352,7 @@ A list of formatted values is returned.
 </div>
 </div>
 <p>A function given to <code>display_name=</code> makes each link’s text from its address (here, the part before the <code>@</code>).</p>
-<div id="5a5e2895" class="cell" data-execution_count="2">
+<div id="0c4c0fec" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_email(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>],</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    display_name<span class="op">=</span><span class="kw">lambda</span> address: address.split(<span class="st">"@"</span>)[<span class="dv">0</span>].title(),</span>

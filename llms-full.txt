@@ -4827,7 +4827,7 @@ df = pl.DataFrame({
 )
 ```
 
-fmt_url(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, label: str | Callable[[str], str] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> GTSelf
+fmt_url(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, label: str | BaseText | Callable[[str], str | BaseText] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> GTSelf
 
 Format values as URL links.
 
@@ -4842,8 +4842,10 @@ A link opens in a new browser tab by default, and `target=None` makes it open in
 The text of a link can be changed in three ways: `label=` takes a string that is used for every
 link in the targeted cells (e.g., `label="Website"`), or a function that receives each URL and
 returns its label (such as one that removes the `"https://"` prefix), and a cell holding a
-Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A URL is
-used as it is, so it should include its scheme (like `"https://"`) to work as an external link.
+Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A label
+is shown as written (so `"<b>New</b>"` isn't read as HTML) unless it's given with
+[`html()`](`great_tables.html`). A URL is used as it is, so it should include its scheme (like
+`"https://"`) to work as an external link.
 
 Links take the color of the text around them by default (so that a web page's link color doesn't
 reach into the table), and they are underlined, though `color=` sets a different color and
@@ -4873,11 +4875,12 @@ For email addresses, there is [`fmt_email()`](`great_tables.GT.fmt_email`), whic
     formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
     DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
-<code>[label]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Callable[[str], str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[label]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | BaseText | Callable[[str], str | BaseText] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   An optional label to use for the link. If a string is provided, it will be used as the
     visible text for all links. If a callable is provided, it will be called with the URL string
-    and should return the display label.
+    and should return the display label. The label is escaped, so any HTML in it is shown as
+    text, unless it's wrapped in `html()` (which a callable can also return).
 
 <code>[as_button]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -5006,7 +5009,7 @@ Button-styled links can be created with `as_button=True`.
 )
 ```
 
-fmt_email(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, display_name: str | Callable[[str], str] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> GTSelf
+fmt_email(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, display_name: str | BaseText | Callable[[str], str | BaseText] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> GTSelf
 
 Format values as email links.
 
@@ -5020,9 +5023,11 @@ reader's email program with a new message to that address.
 
 The address itself is the text of the link by default, and `display_name=` can replace it with a
 string used for every link (e.g., `display_name="Send Email"`) or with a function that receives
-each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). Links
-take the color of the text around them by default, and they are underlined, though `color=` sets
-a different color and `show_underline=False` removes the underline.
+each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). This text
+is shown as written (so `"<b>Ann</b>"` isn't read as HTML) unless it's given with
+[`html()`](`great_tables.html`). Links take the color of the text around them by default, and
+they are underlined, though `color=` sets a different color and `show_underline=False` removes
+the underline.
 
 With `as_button=True`, each link is styled as a button, which is steel blue (`"#4682B4"`) with
 white text by default, and its fill color, width, and outline are set with `button_fill=`,
@@ -5051,11 +5056,13 @@ styling options.
     formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
     DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
-<code>[display_name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Callable[[str], str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[display_name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | BaseText | Callable[[str], str | BaseText] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   An optional display name to use instead of the raw email address. If a string is
     provided, it will be used as the visible text for all links. If a callable is provided, it
-    will be called with the email address and should return the display text.
+    will be called with the email address and should return the display text. The text is
+    escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+    callable can also return).
 
 <code>[as_button]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -19864,7 +19871,7 @@ from great_tables import vals
 vals.fmt_index([1, 2, 3, 26, 27])
 ```
 
-fmt_url(x: X, label: str | Callable[[str], str] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> list[str]
+fmt_url(x: X, label: str | BaseText | Callable[[str], str | BaseText] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> list[str]
 
 Format values as URL links.
 
@@ -19881,11 +19888,13 @@ standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`).
 
 :   A list of URL strings (or a single URL string) to be formatted.
 
-<code>[label]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Callable[[str], str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[label]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | BaseText | Callable[[str], str | BaseText] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   An optional label to use for the link. If a string is provided, it will be used as the
     visible text for all links. If a callable is provided, it will be called with the URL string
-    and should return the display label. By default, the URL itself is the label.
+    and should return the display label. By default, the URL itself is the label. The label is
+    escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+    callable can also return).
 
 <code>[as_button]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
@@ -19955,7 +19964,7 @@ vals.fmt_url(
 )
 ```
 
-fmt_email(x: X, display_name: str | Callable[[str], str] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> list[str]
+fmt_email(x: X, display_name: str | BaseText | Callable[[str], str | BaseText] | None = None, as_button: bool = False, color: str = 'auto', show_underline: str | bool = 'auto', button_fill: str = 'auto', button_width: str | None = None, button_outline: str | None = None, target: str | None = '_blank') -> list[str]
 
 Format values as email links.
 
@@ -19972,11 +19981,13 @@ This is the standalone version of [`GT.fmt_email()`](`great_tables.GT.fmt_email`
 
 :   A list of email address strings (or a single string) to be formatted.
 
-<code>[display_name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | Callable[[str], str] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
+<code>[display_name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | BaseText | Callable[[str], str | BaseText] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}</code>
 
 :   An optional display name to use instead of the raw email address. If a string is
     provided, it will be used as the visible text for all links. If a callable is provided, it
-    will be called with the email address and should return the display text.
+    will be called with the email address and should return the display text. The text is
+    escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+    callable can also return).
 
 <code>[as_button]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}</code>
 
