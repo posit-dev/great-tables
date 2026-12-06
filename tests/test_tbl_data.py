@@ -567,6 +567,22 @@ def test_set_cells(df: DataFrameLike, values: dict[int, str | None]):
     ]
 
 
+@pytest.mark.parametrize(
+    "frame_constructor",
+    [
+        constructor
+        for constructor in [*frame_constructors, *narwhals_frame_constructors]
+        # (pandas sets strings in place)
+        if not constructor.__name__.startswith("pandas_")
+    ],
+)
+def test_set_cells_returns_a_new_frame(df: DataFrameLike):
+    res = _set_cells(df, "col2", {2: "z", 0: "x"})
+
+    assert _column_cells(res, "col2") == ["x", "b", "z"]
+    assert _column_cells(df, "col2") == ["a", "b", "c"]
+
+
 def test_set_cells_rows_formatted_out_of_order(frame_constructor: DataFrameConstructor):
     # A later formatter covers an earlier row, so the formatted rows come unsorted (Polars before
     # 1.37 can't `scatter()` to unsorted rows)
@@ -1212,10 +1228,10 @@ def test_copy_data_keeps_pyarrow_schema():
 
 
 def test_copy_is_independent(df: DataFrameLike):
-    # GT sets formatted cells on a copy of the body, in place for pandas and polars
+    # GT sets some cells on a copy of the body, in place for pandas and polars
     body = create_empty_frame(df)
 
-    _set_cells(copy_data(body), "col2", {0: "x"})
+    _set_cell(copy_data(body), 0, "col2", "x")
 
     assert all(is_na(body, cell) for cell in _column_cells(body, "col2"))
 
@@ -1419,6 +1435,7 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         n_rows,
         pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
         pytest.param(lambda data: _set_cell(data, 0, "x", "v"), id="_set_cell"),
+        pytest.param(lambda data: _set_cells(data, "x", {0: "v"}), id="_set_cells"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):

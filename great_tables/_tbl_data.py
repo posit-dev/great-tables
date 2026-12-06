@@ -9,7 +9,7 @@ from contextlib import suppress
 from datetime import datetime, time
 from decimal import Decimal
 from functools import singledispatch
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, TypeAlias, cast
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, TypeAlias, TypeGuard, cast
 
 from ._databackend import AbstractBackend
 
@@ -307,10 +307,32 @@ def _(data: PyArrowTable, row: int, column: str, value: Any) -> PyArrowTable:
 @singledispatch
 def _set_cells(data: DataFrameLike, column: str, values: dict[int, Any]) -> DataFrameLike:
     """
-    Set the cells of one column (a dict of row index to value) and return the table, which is
-    modified in place for pandas and polars, and a new table for PyArrow.
+    Set the cells of one column (a dict of row index to value) and return the table. pandas sets
+    them in place, and so does polars for values that aren't strings.
     """
-    _raise_not_implemented(data)  # pragma: no cover
+    if not values:
+        return data
+
+    if not _are_strings(values):
+        return _set_cells_one_by_one(data, column, values)
+
+    return cast("NwDataFrame", _set_cells(_to_nw(data), column, values)).to_native()
+
+
+@_set_cells.register(NwDataFrame)
+def _(data: NwDataFrame, column: str, values: dict[int, Any]) -> NwDataFrame:
+    import narwhals.stable.v2 as nw
+
+    # shortcut: assumes strings (the base sends other values to `_set_cell()`), so Narwhals input
+    # with other values raises on polars and pyarrow; route them here once GT takes Narwhals frames
+
+    # (Polars before 1.37 raises for indices that aren't sorted, as they aren't when a later
+    # formatter covers earlier rows)
+    rows = sorted(values)
+    new_cells = nw.new_series(
+        column, [values[row] for row in rows], nw.String, backend=data.implementation
+    )
+    return data.with_columns(data[column].scatter(rows, new_cells))
 
 
 def _set_cells_one_by_one(data: DataFrameLike, column: str, values: dict[int, Any]):
@@ -322,12 +344,13 @@ def _set_cells_one_by_one(data: DataFrameLike, column: str, values: dict[int, An
     return data
 
 
-def _are_strings(values: dict[int, Any]) -> bool:
+def _are_strings(values: dict[int, Any]) -> TypeGuard[dict[int, str | None]]:
     # Formatters give strings (or None), which are set in one go; other values are set one at a
     # time, as each backend converts them differently (polars casts them to strings, pandas raises)
     return all(value is None or isinstance(value, str) for value in values.values())
 
 
+# pandas: sets strings in place, as a frame copy per column made 300-column renders 6x slower
 @_set_cells.register(PdDataFrame)
 def _(data, column: str, values: dict[int, Any]):
     col_indx = data.columns.get_loc(column)
@@ -344,24 +367,7 @@ def _(data, column: str, values: dict[int, Any]):
     return data
 
 
-@_set_cells.register(PlDataFrame)
-def _(data, column: str, values: dict[int, Any]):
-    import polars as pl
-
-    col_indx = data.columns.index(column)
-
-    if not values or data.dtypes[col_indx] != pl.String or not _are_strings(values):
-        return _set_cells_one_by_one(data, column, values)
-
-    series = data.to_series(col_indx).clone()
-    # (Polars before 1.37 raises for indices that aren't sorted, as they aren't when a later
-    # formatter covers earlier rows)
-    rows = sorted(values)
-    series.scatter(rows, pl.Series([values[row] for row in rows], dtype=pl.String))
-    data.replace_column(col_indx, series)
-    return data
-
-
+# pyarrow: sets non-strings in one rebuild (a NaN as "NaN"); `_set_cell()` rebuilds per value
 @_set_cells.register(PyArrowTable)
 def _(data: PyArrowTable, column: str, values: dict[int, Any]) -> PyArrowTable:
     import pyarrow as pa
