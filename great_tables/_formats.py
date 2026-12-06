@@ -4629,22 +4629,34 @@ def fmt_bytes(
     """
     Format values as bytes.
 
-    With numeric values in a table, we can transform those to values of bytes with human readable
-    units. The [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) method allows for the formatting of byte
-    sizes to either of two common representations: (1) with decimal units (powers of 1000, examples
-    being `"kB"` and `"MB"`), and (2) with binary units (powers of 1024, examples being `"KiB"` and
-    `"MiB"`). It is assumed the input numeric values represent the number of bytes and automatic
-    truncation of values will occur. The numeric values will be scaled to be in the range of 1 to
-    <1000 and then decorated with the correct unit symbol according to the standard chosen. For more
-    control over the formatting of byte sizes, we can use the following options:
+    File sizes, memory usage, storage capacities, and amounts of transferred data are counted in
+    bytes, and these counts quickly become too long to read when written out in full. The
+    [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) method takes each value to be a number of bytes and
+    expresses it with the largest unit that keeps the number at one or more, so `1500` becomes
+    `"1.5 kB"` and `3200000000` becomes `"3.2 GB"`, while values under one kilobyte keep the `"B"`
+    unit (`500` becomes `"500 B"`).
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    Two standards are available: the default `"decimal"` standard uses powers of 1000 with the units
+    `kB`, `MB`, `GB`, and so on up to `YB`, and `standard="binary"` uses powers of 1024 with the
+    units `KiB`, `MiB`, `GiB`, and so on up to `YiB`, the latter being how operating systems
+    commonly report memory (`1500` becomes `"1.5 KiB"`). Byte counts are whole numbers, so any
+    fractional part of a value is dropped before scaling (`1023.9` is taken as `1023` bytes).
+
+    The scaled values have one decimal place by default, with trailing zeros dropped (`2000` becomes
+    `"2 kB"`), and `decimals=` sets the number of decimal places while `drop_trailing_zeros=False`
+    keeps all of them (giving `"2.0 kB"`). Alternatively, `n_sigfig=` gives a fixed number of
+    significant figures, as in `"1.23 MB"` for `1234567` with `n_sigfig=3`. If rounding a value
+    would bring it up to 1000 of a unit, the next unit is used instead (`999999` becomes `"1 MB"`),
+    and values beyond the largest unit are given in that unit (`1.5e30` becomes `"1,500,000 YB"`).
+
+    A space separates the number from the unit, which `incl_space=False` removes (giving `"1.5kB"`),
+    and `pattern=` can add other text (e.g., `pattern="{x}/s"` for a data rate gives `"1.5 kB/s"`).
+    The `sep_mark=`, `dec_mark=`, `use_seps=`, and `force_sign=` arguments work as they do in the
+    other numeric formatters, and a `locale=` value applies the number conventions of a language and
+    region (e.g., `1500` becomes `"1,5 kB"` with `locale="de"`).
+
+    The [*Byte Size Formatting*](../user-guide/more-formatting.qmd#byte-size-formatting) section of
+    the **User Guide** has more examples.
 
     Parameters
     ----------
@@ -4719,17 +4731,33 @@ def fmt_bytes(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are, as are numbers and sizes stored as strings (like `"1500"` or `"1.5 kB"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `1500` is `"1,5 kB"` with `locale="fr"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values. The unit symbols are the
+    same in every locale, as they are international symbols.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
