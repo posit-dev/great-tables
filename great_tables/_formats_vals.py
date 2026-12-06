@@ -22,6 +22,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ._formats import DateStyle, NumberSystem, TimeStyle
+    from ._text import BaseText
 
 
 X: TypeAlias = "Any | list[Any] | SeriesLike | PlExpr"
@@ -1432,7 +1433,7 @@ def val_fmt_index(
 @expressive
 def val_fmt_url(
     x: X,
-    label: str | Callable[[str], str] | None = None,
+    label: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -1454,7 +1455,9 @@ def val_fmt_url(
     label
         An optional label to use for the link. If a string is provided, it will be used as the
         visible text for all links. If a callable is provided, it will be called with the URL string
-        and should return the display label. By default, the URL itself is the label.
+        and should return the display label. By default, the URL itself is the label. The label is
+        escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+        callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
@@ -1529,7 +1532,7 @@ def val_fmt_url(
 @expressive
 def val_fmt_email(
     x: X,
-    display_name: str | Callable[[str], str] | None = None,
+    display_name: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -1551,7 +1554,9 @@ def val_fmt_email(
     display_name
         An optional display name to use instead of the raw email address. If a string is
         provided, it will be used as the visible text for all links. If a callable is provided, it
-        will be called with the email address and should return the display text.
+        will be called with the email address and should return the display text. The text is
+        escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+        callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
@@ -2118,7 +2123,9 @@ def val_fmt_datetime(
     pattern, runs of letters are fields (e.g., `y` for the year, `MMMM` for the month's name, `d` for
     the day, `EEEE` for the weekday's name, `HH` for the hour, and `mm` for the minute) and literal
     text with letters must be put in single quotes. See
-    [`GT.fmt_datetime()`](`great_tables.GT.fmt_datetime`) for a table of the most common fields.
+    [`GT.fmt_datetime()`](`great_tables.GT.fmt_datetime`) for a table of the most common fields,
+    and the [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns)
+    section of the **User Guide** for all of them.
 
     Returns
     -------

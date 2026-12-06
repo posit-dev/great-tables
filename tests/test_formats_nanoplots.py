@@ -70,7 +70,10 @@ def test_generate_data_vals_fails_scalar_date_string():
     with pytest.raises(ValueError) as exc_info:
         _generate_data_vals("2022-01-01")
 
-    assert exc_info.value.args[0] == "could not convert string to float: '2022-01-01'"
+    assert exc_info.value.args[0] == (
+        "The input data values must be numbers separated by spaces, commas, or semicolons."
+        "\n\nValue received: '2022-01-01'"
+    )
 
 
 @pytest.mark.parametrize("nested_el", [[2, 3], (2, 3), "2 3", "abc"])
@@ -116,6 +119,25 @@ def test_process_number_stream(src: str, dst: list[float]):
             assert math.isnan(r)
         else:
             assert r == d
+
+
+@pytest.mark.parametrize(
+    "src,received",
+    [("abc", "'abc'"), ("1,2,x", "'x' (in '1,2,x')"), ("1 2 3-", "'3-' (in '1 2 3-')")],
+)
+def test_process_number_stream_names_the_bad_value(src: str, received: str):
+    with pytest.raises(ValueError) as exc_info:
+        _process_number_stream(data_vals=src)
+
+    assert exc_info.value.args[0] == (
+        "The input data values must be numbers separated by spaces, commas, or semicolons."
+        f"\n\nValue received: {received}"
+    )
+
+
+def test_fmt_nanoplot_value_stream_error():
+    with pytest.raises(ValueError, match="Value received: 'abc'"):
+        GT(pl.DataFrame({"x": ["1 2 3", "abc"]})).fmt_nanoplot("x").as_raw_html()
 
 
 def test_generate_data_vals_date_list_is_x_axis():
