@@ -1989,6 +1989,11 @@ def test_fmt_time_date_string_raises():
         # The error for an invalid time string is kept, not replaced by the datetime parser's
         ("25:00", "hour must be in 0..23"),
         ("garbage", "Invalid isoformat string: 'garbage'"),
+        # `fromisoformat()` would read these as 12:00, 12:30 and 12:00:00.5
+        ("12", "A time needs its hours and minutes"),
+        ("1230", "A time needs its hours and minutes"),
+        ("12.5", "A time needs its hours and minutes"),
+        ("2026-03-15 14", "A time needs its hours and minutes"),
     ],
 )
 def test_fmt_time_invalid_string_error(x_in: str, match: str):
