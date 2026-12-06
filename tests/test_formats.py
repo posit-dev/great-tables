@@ -2601,13 +2601,11 @@ def test_fmt_tf_pandas_bool_dtypes(x_in: list[Any], dtype: str, x_out: list[str]
     assert x == x_out
 
 
-def test_fmt_tf_column_invalid_type(frame_constructor: DataFrameConstructor):
+def test_fmt_tf_leaves_non_boolean_values_unformatted(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"x": [0, 1, 2]})
     gt = GT(df).fmt_tf(columns="x")
 
-    # The message ends with the cell's type: `numpy.int64` on plain and nullable pandas, else `int`
-    with pytest.raises(ValueError, match="Expected boolean value or NA, but got"):
-        _get_column_of_values(gt, column_name="x", context="html")
+    assert body_cells(gt) == ["0", "1", "2"]
 
 
 def test_fmt_tf_invalid_na_val_type():
@@ -4815,22 +4813,126 @@ def test_fmt_units_as_latex_has_no_html():
     assert "\nkg m\\textsuperscript{\\ensuremath{-}3} \\\\" in latex
 
 
-def test_fmt_date_invalid_date_object_raises(frame_constructor: DataFrameConstructor):
-    # ValueError when cell value is not a string or date object
-    with pytest.raises(ValueError, match="Invalid date object"):
-        GT(frame_constructor({"d": [42]})).fmt_date(columns="d").as_raw_html()
+_NOT_NUMBERS = [
+    "abc",
+    True,
+    date(2024, 3, 5),
+    datetime(2024, 3, 5, 14, 30),
+    time(14, 30),
+    timedelta(hours=2),
+]
+_NOT_STRINGS = [
+    12,
+    1234.5,
+    True,
+    date(2024, 3, 5),
+    datetime(2024, 3, 5, 14, 30),
+    time(14, 30),
+    timedelta(hours=2),
+]
 
 
-def test_fmt_time_invalid_time_object_raises(frame_constructor: DataFrameConstructor):
-    # ValueError when cell value is not a string or time object
-    with pytest.raises(ValueError, match="Invalid time object"):
-        GT(frame_constructor({"t": [42]})).fmt_time(columns="t").as_raw_html()
+@pytest.mark.parametrize(
+    "fmt_method, kwargs, values",
+    [
+        *[
+            (fmt_method, {}, _NOT_NUMBERS)
+            for fmt_method in [
+                "fmt_number",
+                "fmt_integer",
+                "fmt_scientific",
+                "fmt_engineering",
+                "fmt_number_si",
+                "fmt_percent",
+                "fmt_partsper",
+                "fmt_currency",
+                "fmt_roman",
+                "fmt_fraction",
+                "fmt_index",
+                "fmt_bytes",
+            ]
+        ],
+        *[
+            (fmt_method, {}, _NOT_STRINGS)
+            for fmt_method in [
+                "fmt_chem",
+                "fmt_url",
+                "fmt_email",
+                "fmt_units",
+                "fmt_image",
+                "fmt_flag",
+                "fmt_icon",
+            ]
+        ],
+        (
+            "fmt_duration",
+            {"input_units": "hours"},
+            ["abc", True, date(2024, 3, 5), datetime(2024, 3, 5, 14, 30), time(14, 30)],
+        ),
+        ("fmt_date", {}, [12, 1234.5, True, time(14, 30), timedelta(hours=2)]),
+        ("fmt_time", {}, [12, 1234.5, True, date(2024, 3, 5), timedelta(hours=2)]),
+        (
+            "fmt_datetime",
+            {},
+            [12, 1234.5, True, date(2024, 3, 5), time(14, 30), timedelta(hours=2)],
+        ),
+        (
+            "fmt_tf",
+            {},
+            [12, 1234.5, "abc", date(2024, 3, 5), time(14, 30), timedelta(hours=2)],
+        ),
+        (
+            "fmt_nanoplot",
+            {},
+            [True, date(2024, 3, 5), datetime(2024, 3, 5, 14, 30), timedelta(hours=2)],
+        ),
+    ],
+)
+def test_fmt_leaves_incompatible_values_unformatted(
+    frame_constructor: DataFrameConstructor, fmt_method: str, kwargs: dict[str, Any], values: list
+):
+    for value in values:
+        df = frame_constructor({"x": [value]})
+        gt = getattr(GT(df), fmt_method)(columns="x", **kwargs)
+
+        assert body_cells(gt) == body_cells(GT(df)), f"{fmt_method}() formatted {value!r}"
 
 
-def test_fmt_datetime_invalid_datetime_object_raises(frame_constructor: DataFrameConstructor):
-    # ValueError when cell value is not a string or datetime object
-    with pytest.raises(ValueError, match="Invalid datetime object"):
-        GT(frame_constructor({"dt": [42]})).fmt_datetime(columns="dt").as_raw_html()
+def test_fmt_number_formats_only_the_numbers_of_a_mixed_column():
+    df = pd.DataFrame({"x": [1234.5, "abc", True, None, Decimal("12.5"), np.int64(3)]})
+    gt = GT(df).fmt_number(columns="x", decimals=1)
+
+    assert body_cells(gt) == ["1,234.5", "abc", "True", "None", "12.5", "3.0"]
+
+
+def test_fmt_date_formats_only_the_dates_of_a_mixed_column():
+    df = pd.DataFrame({"x": [date(2024, 3, 5), "2024-03-06", 42, datetime(2024, 3, 7, 9)]})
+    gt = GT(df).fmt_date(columns="x", date_style="iso")
+
+    assert body_cells(gt) == ["2024-03-05", "2024-03-06", "42", "2024-03-07"]
+
+
+def test_fmt_nanoplot_leaves_incompatible_values_out_of_the_shared_scale():
+    # Box plots share a scale computed from all of the targeted cells
+    df = pd.DataFrame({"x": [[1, 2, 3], date(2024, 3, 5), "4 5 6"]})
+    gt = GT(df).fmt_nanoplot(columns="x", plot_type="boxplot")
+
+    cells = body_cells(gt)
+    assert cells[0].startswith("<div><svg") and cells[2].startswith("<div><svg")
+    assert cells[1] == "2024-03-05"
+
+
+def test_fmt_skips_incompatible_values_but_still_raises_on_invalid_ones():
+    # A string is a compatible value for `fmt_date()`, so one that isn't a date is an error
+    with pytest.raises(ValueError, match="Invalid isoformat string"):
+        GT(pl.DataFrame({"x": ["abc"]})).fmt_date(columns="x").as_raw_html()
+
+
+def test_fmt_skipping_incompatible_values_keeps_an_earlier_format():
+    df = pl.DataFrame({"x": [1.5, 2.25]})
+    gt = GT(df).fmt_number(columns="x", decimals=3).fmt_date(columns="x")
+
+    assert body_cells(gt) == ["1.500", "2.250"]
 
 
 def test_format_number_fixed_decimals_string_value():
