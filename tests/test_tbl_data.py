@@ -498,12 +498,25 @@ def test_get_cell_offset_index(offset_index_df: pd.DataFrame):
     assert _column_cells(offset_index_df, "col2") == ["a", "b", "c"]
 
 
-def test_get_cell_container_dtypes(df_container_dtypes: pl.DataFrame):
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+def test_get_cell_container_dtypes(df_container_dtypes: pl.DataFrame, wrap: Callable[[Any], Any]):
     "Checks that container dtype entries in polars dfs are returned as lists"
-    assert isinstance(_get_cell(df_container_dtypes, 0, "col2"), list)
-    assert _get_cell(df_container_dtypes, 2, "col2") is None
+    df = wrap(df_container_dtypes)
+
+    assert _get_cell(df, 0, "col2") == [1, 2, 3]
+    assert _get_cell(df, 2, "col2") is None
 
 
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
+    # Only list and array cells become lists; a pandas object cell keeps its object
+    cell = pd.Series([1, 2])
+    df = wrap(pd.DataFrame({"x": pd.Series([cell, None], dtype=object)}))
+
+    assert _get_cell(df, 0, "x") is cell
+
+
+@with_narwhals_constructors
 def test_set_cell(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     expected_data = {"col1": [1, 2, 3], "col2": ["a", "x", "c"], "col3": [4.0, 5.0, 6.0]}
     expected = frame_constructor(expected_data)
@@ -513,6 +526,16 @@ def test_set_cell(df: DataFrameLike, frame_constructor: DataFrameConstructor):
         # Some implementations do in-place modifications
         new_df = df
     assert_frame_equal(new_df, expected)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(5, "5"), (1.5, "1.5"), (True, "true"), (math.nan, "NaN")]
+)
+def test_set_cell_polars_casts_to_string(value: Any, expected: str):
+    # e.g. a NaN that a formatter passed through
+    res = _set_cells_with_set_cell(pl.DataFrame({"x": ["a", "b"]}), "x", {1: value})
+
+    assert res["x"].to_list() == ["a", expected]
 
 
 def _set_cells_with_set_cell(df: FrameT, column: str, values: dict[int, Any]) -> FrameT:
@@ -542,6 +565,22 @@ def test_set_cells(df: DataFrameLike, values: dict[int, str | None]):
     assert [None if is_na(res, cell) else cell for cell in cells] == [
         values.get(i) for i in range(3)
     ]
+
+
+@pytest.mark.parametrize(
+    "frame_constructor",
+    [
+        constructor
+        for constructor in [*frame_constructors, *narwhals_frame_constructors]
+        # (pandas sets strings in place)
+        if not constructor.__name__.startswith("pandas_")
+    ],
+)
+def test_set_cells_returns_a_new_frame(df: DataFrameLike):
+    res = _set_cells(df, "col2", {2: "z", 0: "x"})
+
+    assert _column_cells(res, "col2") == ["x", "b", "z"]
+    assert _column_cells(df, "col2") == ["a", "b", "c"]
 
 
 def test_set_cells_rows_formatted_out_of_order(frame_constructor: DataFrameConstructor):
@@ -1189,10 +1228,10 @@ def test_copy_data_keeps_pyarrow_schema():
 
 
 def test_copy_is_independent(df: DataFrameLike):
-    # GT sets formatted cells on a copy of the body, in place for pandas and polars
+    # GT sets some cells on a copy of the body, in place for pandas and polars
     body = create_empty_frame(df)
 
-    _set_cells(copy_data(body), "col2", {0: "x"})
+    _set_cell(copy_data(body), 0, "col2", "x")
 
     assert all(is_na(body, cell) for cell in _column_cells(body, "col2"))
 
@@ -1376,7 +1415,29 @@ def test_validate_frame_singledispatch_fallback_dupe_cols():
         validate_frame.dispatch(object)(df)
 
 
-@pytest.mark.parametrize("generic", [copy_data, get_column_names, n_rows])
+def test_get_cell_singledispatch_fallback(df: DataFrameLike):
+    assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
+
+
+def test_set_cell_singledispatch_fallback(df: DataFrameLike):
+    res = _set_cell.dispatch(object)(df, 1, "col2", "x")
+
+    assert type(res) is type(df)
+    assert _column_cells(res, "col2") == ["a", "x", "c"]
+    assert _column_cells(df, "col2") == ["a", "b", "c"]
+
+
+@pytest.mark.parametrize(
+    "generic",
+    [
+        copy_data,
+        get_column_names,
+        n_rows,
+        pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
+        pytest.param(lambda data: _set_cell(data, 0, "x", "v"), id="_set_cell"),
+        pytest.param(lambda data: _set_cells(data, "x", {0: "v"}), id="_set_cells"),
+    ],
+)
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
     # (The fallbacks re-dispatch on the Narwhals-wrapped input, so this also guards against
     # infinite recursion)
