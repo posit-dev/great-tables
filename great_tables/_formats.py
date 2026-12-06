@@ -1454,24 +1454,31 @@ def fmt_number_si(
     """
     Format values with SI (metric) prefixes.
 
-    Format numeric values with SI (International System of Units) prefixes, automatically selecting
-    the appropriate prefix to keep the mantissa in a readable range. SI prefixes range from quetta
-    (Q, 10^30) to quecto (q, 10^-30) and are commonly used in scientific and engineering contexts
-    to represent very large or very small quantities with units (e.g., `"5.2 kW"`, `"3.8 ng"`,
-    `"1.2 GHz"`, etc.).
+    Measured quantities are usually reported with an SI prefix (the *k* in *kW* or the *n* in *ng*)
+    rather than with long runs of digits or a power of ten, since the prefix keeps the number short
+    while still giving its magnitude. The [`fmt_number_si()`](`great_tables.GT.fmt_number_si`)
+    method chooses the prefix for each value that brings its number into a readable range, and then
+    writes the number, the prefix symbol, and an optional unit given in `unit=`. With `unit="W"`,
+    `5200` becomes `"5.20 kW"`, and with other units `0.0000000038` becomes `"3.80 ng"` (`unit="g"`)
+    and `1200000000` becomes `"1.20 GHz"` (`unit="Hz"`).
 
-    This function provides fine control over SI prefix formatting with the following options:
+    Every prefix from quecto (*q*, 10⁻³⁰) to quetta (*Q*, 10³⁰) is available, and values that need
+    no prefix are written with the unit alone (`12.5` becomes `"12.50 W"`). By default, only the
+    prefixes for powers of 1000 are used, but `prefix_mode="decimal"` adds hecto, deca, deci, and
+    centi, so that `0.05` with `unit="m"` becomes `"5.00 cm"` instead of `"50.00 mm"`.
 
-    - unit specification: define a unit to append after the SI prefix (e.g., `"g"` for grams,
-    `"W"` for watts, `"Hz"` for hertz, `"m"` for meters)
-    - prefix selection: choose between all SI prefixes or only engineering prefixes (powers of
-    1000)
-    - precision control: specify decimal places for consistent formatting
-    - spacing: customize the separator between number, prefix, and unit
-    - scaling: we can choose to scale targeted values by a multiplier value (useful for unit
-    conversions)
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: use locale-specific decimal and thousands separators
+    The precision is set with `decimals=` (two places by default) or with `n_sigfig=`, as in
+    `"5.2 kW"` with `n_sigfig=2`, and `drop_trailing_zeros=True` removes any zeros at the end. A
+    space separates the number from the prefix and unit (as the SI convention recommends) and
+    `incl_space=False` removes it (giving `"5.20kW"`). Values can also be converted to the base unit
+    with `scale_by=` before they're formatted (e.g., kilograms to grams with `scale_by=1000`),
+    `force_sign=True` adds plus signs to positive values, `pattern=` decorates the result with text,
+    and a `locale=` value sets the decimal mark and the digit separator (`"5,20 kW"` with
+    `locale="de"`).
+
+    The *SI prefix modes* section below lists all of the prefixes. When a power of ten is wanted
+    instead of a prefix symbol, [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) gives the
+    same scaling in a numeric form.
 
     Parameters
     ----------
@@ -1514,7 +1521,7 @@ def fmt_number_si(
     prefix_mode
         The type of SI prefixes to use. Use `"engineering"` (the default) for prefixes that
         correspond to powers of 1000 only. Use `"decimal"` to include all SI prefixes (also those
-        for powers of 10 and 100). See the *SI Prefix Modes* section for details.
+        for powers of 10 and 100). See the *SI prefix modes* section for details.
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -1546,35 +1553,72 @@ def fmt_number_si(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    SI Prefix Modes
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_number_si()`](`great_tables.GT.fmt_number_si`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"5200"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    SI prefix modes
     ---------------
-    The `prefix_mode=` argument controls which SI prefixes are used:
+    The `prefix_mode=` argument controls which SI prefixes are used. With `"engineering"` (the
+    default), only the prefixes for powers of 1000 are used, which is the usual convention in
+    science and engineering. With `"decimal"`, the prefixes for 10, 100, 0.1, and 0.01 (*da*, *h*,
+    *d*, and *c*) are used as well, following the complete set of SI prefixes; this is common for
+    lengths and volumes (as in centimeters and deciliters) but rare elsewhere. The following table
+    lists every prefix, along with the output for a value of that size with `unit="g"`.
 
-    - `"engineering"`: Uses only prefixes for powers of 1000. This includes:
+    | Prefix | Symbol | Factor | Output       | Prefix mode                  |
+    |--------|--------|--------|--------------|------------------------------|
+    | quetta | `Q`    | 10³⁰   | `"1.00 Qg"`  | `"engineering"`, `"decimal"` |
+    | ronna  | `R`    | 10²⁷   | `"1.00 Rg"`  | `"engineering"`, `"decimal"` |
+    | yotta  | `Y`    | 10²⁴   | `"1.00 Yg"`  | `"engineering"`, `"decimal"` |
+    | zetta  | `Z`    | 10²¹   | `"1.00 Zg"`  | `"engineering"`, `"decimal"` |
+    | exa    | `E`    | 10¹⁸   | `"1.00 Eg"`  | `"engineering"`, `"decimal"` |
+    | peta   | `P`    | 10¹⁵   | `"1.00 Pg"`  | `"engineering"`, `"decimal"` |
+    | tera   | `T`    | 10¹²   | `"1.00 Tg"`  | `"engineering"`, `"decimal"` |
+    | giga   | `G`    | 10⁹    | `"1.00 Gg"`  | `"engineering"`, `"decimal"` |
+    | mega   | `M`    | 10⁶    | `"1.00 Mg"`  | `"engineering"`, `"decimal"` |
+    | kilo   | `k`    | 10³    | `"1.00 kg"`  | `"engineering"`, `"decimal"` |
+    | hecto  | `h`    | 10²    | `"1.00 hg"`  | `"decimal"`                  |
+    | deca   | `da`   | 10¹    | `"1.00 dag"` | `"decimal"`                  |
+    | deci   | `d`    | 10⁻¹   | `"1.00 dg"`  | `"decimal"`                  |
+    | centi  | `c`    | 10⁻²   | `"1.00 cg"`  | `"decimal"`                  |
+    | milli  | `m`    | 10⁻³   | `"1.00 mg"`  | `"engineering"`, `"decimal"` |
+    | micro  | `µ`    | 10⁻⁶   | `"1.00 µg"`  | `"engineering"`, `"decimal"` |
+    | nano   | `n`    | 10⁻⁹   | `"1.00 ng"`  | `"engineering"`, `"decimal"` |
+    | pico   | `p`    | 10⁻¹²  | `"1.00 pg"`  | `"engineering"`, `"decimal"` |
+    | femto  | `f`    | 10⁻¹⁵  | `"1.00 fg"`  | `"engineering"`, `"decimal"` |
+    | atto   | `a`    | 10⁻¹⁸  | `"1.00 ag"`  | `"engineering"`, `"decimal"` |
+    | zepto  | `z`    | 10⁻²¹  | `"1.00 zg"`  | `"engineering"`, `"decimal"` |
+    | yocto  | `y`    | 10⁻²⁴  | `"1.00 yg"`  | `"engineering"`, `"decimal"` |
+    | ronto  | `r`    | 10⁻²⁷  | `"1.00 rg"`  | `"engineering"`, `"decimal"` |
+    | quecto | `q`    | 10⁻³⁰  | `"1.00 qg"`  | `"engineering"`, `"decimal"` |
 
-      - greater than 1: k (kilo), M (mega), G (giga), T (tera), P (peta), E (exa), Z (zetta),
-        Y (yotta), R (ronna), Q (quetta)
-      - less than 1: m (milli), µ (micro), n (nano), p (pico), f (femto), a (atto), z (zepto),
-        y (yocto), r (ronto), q (quecto)
-      - this is the most common convention in scientific and engineering contexts
-
-    - `"decimal"`: Uses all SI prefixes including those for powers of 10 and 100:
-
-      - additional prefixes for greater-than-1 values: da (deca), h (hecto)
-      - additional prefixes for less-than-1 values: d (deci), c (centi)
-      - this mode is less commonly used but follows the complete SI standard
+    Values beyond the largest prefix keep it and show a larger number (`5e33` becomes
+    `"5,000.00 Qg"`), and the value zero is shown without a prefix (`"0.00 g"`).
 
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `5200` with `unit="W"` is `"5,20 kW"` with `locale="de"`). Should any values be provided in
+    `sep_mark` or `dec_mark`, they will be overridden by the locale's preferred values. The prefix
+    symbols are the same in every locale.
 
     Note that a `locale=` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale=` argument (it is settable there as a value received
-    by all other methods that have a `locale=` argument).
+    by all other methods that have a `locale=` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -1627,8 +1671,8 @@ def fmt_number_si(
     )
     ```
 
-    You can combine [`fmt_number_si()`](`great_tables.GT.fmt_number_si`) with `fmt_units()` and
-    `cols_merge()` to format measurements with SI prefixes on units that need special typesetting.
+    Without a `unit=`, only the SI prefix is written after each number. This is useful when the
+    units differ from row to row and are kept in a column of their own.
 
     ```{python}
     measurements_df = pl.DataFrame(
