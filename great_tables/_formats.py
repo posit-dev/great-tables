@@ -1097,26 +1097,33 @@ def fmt_engineering(
     """
     Format values to engineering notation.
 
-    With numeric values in a table, we can perform formatting so that the targeted values are
-    rendered in engineering notation, where numbers are written in the form of a mantissa (`m`) and
-    an exponent (`n`). When combined the construction is either of the form *m* x 10^*n* or *m*E*n*.
-    The mantissa is a number between `1` and `1000` and the exponent is a multiple of `3`. For
-    example, the number `0.0000345` can be written in engineering notation as `34.50 x 10^-6`. This
-    notation helps to simplify calculations and make it easier to compare numbers that are on very
-    different scales.
+    Engineering notation is a form of scientific notation in which the exponent is always a multiple
+    of three, so that every value lines up with an SI prefix and can be read directly in units like
+    *milli-*, *micro-*, *kilo-*, or *mega-*. The
+    [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) method writes each targeted value as a
+    mantissa (*m*, a number from `1` up to `1000`) multiplied by a power of ten (with the exponent
+    *n*), and the exponent is shown as a superscript.
 
-    Engineering notation is particularly useful as it aligns with SI prefixes (e.g., *milli-*,
-    *micro-*, *kilo-*, *mega-*). For instance, numbers in engineering notation with exponent `-3`
-    correspond to milli-units, while those with exponent `6` correspond to mega-units.
+    As an example, `0.0000345` is displayed as 34.50 × 10⁻⁶ (that's 34.5 micro-units) and `1234567`
+    as 1.23 × 10⁶ (1.23 mega-units), while values that need no power of ten are shown without one
+    (e.g., `12.5` becomes `"12.50"`). This is convenient in electronics, signal processing, and
+    other fields where quantities are spoken of in prefixed units, and it makes values across a wide
+    range easy to compare.
 
-    We have fine control over the formatting task, with the following options:
+    The precision of the mantissa is set with `decimals=` (two places by default) or with
+    `n_sigfig=` (a number of significant figures), and `drop_trailing_zeros=True` removes any zeros
+    at its end. Other notations can be chosen with `exp_style=`, such as E notation with `"E"`
+    (giving `"1.23E06"`) or `"e1"` (giving `"1.23e6"`), or `"low-ten"` for a small *10* between the
+    mantissa and the exponent. Plus signs can be added to positive mantissas and exponents with
+    `force_sign_m=` and `force_sign_n=`, `scale_by=` multiplies the values before they're formatted,
+    `pattern=` decorates the output with text, and a `locale=` value sets the decimal mark (e.g.,
+    34,50 × 10⁻⁶ with `locale="fr"`).
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in formatting specific to the
-    chosen locale
+    To have the SI prefix written out as a symbol instead (as in `"34.50 µg"`), use
+    [`fmt_number_si()`](`great_tables.GT.fmt_number_si`), and for exponents that aren't restricted
+    to multiples of three, use [`fmt_scientific()`](`great_tables.GT.fmt_scientific`). The
+    [*Engineering Notation*](../user-guide/more-formatting.qmd#engineering-notation) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -1183,16 +1190,33 @@ def fmt_engineering(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"3.45e-5"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means decimal marks will be correct for the given locale. Should a value be
-    provided in `dec_mark` it will be overridden by the locale's preferred values.
+    locale ID here means the decimal mark will be correct for the given locale (e.g., `0.0000345`
+    is shown as 34,50 × 10⁻⁶ with `locale="fr"`). Should a value be provided in `dec_mark` it will
+    be overridden by the locale's preferred value. Since the mantissa is always smaller than
+    `1000`, the locale's digit separator never appears.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
