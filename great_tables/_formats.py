@@ -421,7 +421,7 @@ def fmt_number(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_number_context(
@@ -644,7 +644,7 @@ def fmt_integer(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_integer_context(
@@ -873,7 +873,7 @@ def fmt_scientific(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 # Generate a function that will operate on single `x` values in the table body
@@ -1196,7 +1196,7 @@ def fmt_engineering(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 # Generate a function that will operate on single `x` values in the table body
@@ -1572,7 +1572,7 @@ def fmt_number_si(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 # SI prefix definitions
@@ -1931,7 +1931,7 @@ def fmt_percent(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_percent_context(
@@ -2236,7 +2236,7 @@ def fmt_partsper(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_partsper_context(
@@ -2522,7 +2522,7 @@ def fmt_currency(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_currency_context(
@@ -2685,7 +2685,7 @@ def fmt_roman(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_roman_context(
@@ -2932,7 +2932,7 @@ def fmt_fraction(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def _gcd(a: int, b: int) -> int:
@@ -3240,7 +3240,7 @@ def fmt_chem(
 
         return _chem_to_latex(x) if context == "latex" else _chem_to_html(x)
 
-    return fmt_by_context(self, pf_format=fmt_chem_fn, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=fmt_chem_fn, columns=columns, rows=rows, compat=_is_str)
 
 
 # Reaction arrows, longest first so that `<-->` isn't read as `<-` and `->`; the HTML and LaTeX
@@ -3614,7 +3614,7 @@ def fmt_index(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def _index_repeat(x: int, idx_set: list[str]) -> str:
@@ -3943,7 +3943,7 @@ def fmt_url(
             target=target,
         )
 
-    return fmt_by_context(self, pf_format=fmt_url_fn, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=fmt_url_fn, columns=columns, rows=rows, compat=_is_str)
 
 
 def fmt_email(
@@ -4147,7 +4147,7 @@ def fmt_email(
             extra_attrs=extra_attrs,
         )
 
-    return fmt_by_context(self, pf_format=fmt_email_fn, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=fmt_email_fn, columns=columns, rows=rows, compat=_is_str)
 
 
 def fmt_bytes(
@@ -4328,7 +4328,7 @@ def fmt_bytes(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
 def fmt_bytes_context(
@@ -4924,7 +4924,9 @@ def fmt_duration(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(
+        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_duration
+    )
 
 
 def fmt_duration_context(
@@ -5419,7 +5421,7 @@ def fmt_date(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_date)
 
 
 def fmt_date_context(
@@ -5601,7 +5603,7 @@ def fmt_time(
         context=None,  # Ensure the 'context' parameter is explicitly handled
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_time)
 
 
 def fmt_time_context(
@@ -5910,7 +5912,9 @@ def fmt_datetime(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(
+        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_datetime
+    )
 
 
 def fmt_datetime_context(
@@ -6096,7 +6100,7 @@ def fmt_tf(
         colors=colors,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_bool)
 
 
 def fmt_tf_context(
@@ -6532,7 +6536,7 @@ def fmt_units(
 
         return x_formatted
 
-    return fmt_by_context(self, pf_format=fmt_units_fn, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=fmt_units_fn, columns=columns, rows=rows, compat=_is_str)
 
 
 def _apply_value_pattern(x_formatted: str, pattern: str, context: str) -> str:
@@ -8412,11 +8416,10 @@ def fmt_image(
         formatter = FmtImage(
             gt._tbl_data, height, width, sep, path, file_pattern, encode, alt=alt_text
         )
+        fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
         return fmt(
             gt,
-            fns=FormatFns(
-                html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html
-            ),
+            fns=_skip_incompatible(fns, _is_str, gt._tbl_data),
             columns=columns,
             rows=rows,
         )
@@ -8744,9 +8747,10 @@ def fmt_icon(
         margin_right=margin_right,
     )
 
+    fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
     return fmt(
         self,
-        fns=FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html),
+        fns=_skip_incompatible(fns, _is_str, self._tbl_data),
         columns=columns,
         rows=rows,
     )
@@ -8936,9 +8940,10 @@ def fmt_flag(
 
     formatter = FmtFlag(self._tbl_data, height=height, sep=sep, use_title=use_title)
 
+    fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
     return fmt(
         self,
-        fns=FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html),
+        fns=_skip_incompatible(fns, _is_str, self._tbl_data),
         columns=columns,
         rows=rows,
     )
@@ -9337,8 +9342,13 @@ def fmt_nanoplot(
     data_tbl = self._tbl_data
 
     # Values in the targeted rows, which are resolved the same way as in the other fmt_*() methods
+    # (leaving out values that can't be plotted, which are left unformatted)
     col_vals = to_list(data_tbl[columns])
-    target_vals = [col_vals[i] for _, i in resolve_rows_i(self, rows)]
+    target_vals = [
+        val
+        for _, i in resolve_rows_i(self, rows)
+        if is_na(data_tbl, val := col_vals[i]) or _is_nanoplot_data(val)
+    ]
 
     col_class = str(_get_column_dtype(data_tbl, columns)).lower()
 
@@ -9429,7 +9439,13 @@ def fmt_nanoplot(
         )
 
     if not isinstance(alt, FromColumn):
-        return fmt_by_context(self, pf_format=make_fmt_nanoplot_fn(alt), columns=columns, rows=rows)
+        return fmt_by_context(
+            self,
+            pf_format=make_fmt_nanoplot_fn(alt),
+            columns=columns,
+            rows=rows,
+            compat=_is_nanoplot_data,
+        )
 
     # With `from_column()`, each row's alternative text comes from a column: the rows are grouped
     # by their text, and each group is formatted with it (sharing the scale computed above)
@@ -9443,7 +9459,11 @@ def fmt_nanoplot(
     res = self
     for text, alt_rows in rows_by_alt.items():
         res = fmt_by_context(
-            res, pf_format=make_fmt_nanoplot_fn(text or None), columns=columns, rows=alt_rows
+            res,
+            pf_format=make_fmt_nanoplot_fn(text or None),
+            columns=columns,
+            rows=alt_rows,
+            compat=_is_nanoplot_data,
         )
     return res
 
@@ -9729,14 +9749,75 @@ def fmt_by_context(
     pf_format: Callable[[Any], str],
     columns: SelectExpr,
     rows: RowSelectExpr,
+    compat: Callable[[Any], bool] | None = None,
 ) -> GTSelf:
-    return fmt(
-        self,
-        fns=FormatFns(
-            html=partial(pf_format, context="html"),  # type: ignore
-            latex=partial(pf_format, context="latex"),  # type: ignore
-            default=partial(pf_format, context="html"),  # type: ignore
-        ),
-        columns=columns,
-        rows=rows,
+    fns = FormatFns(
+        html=partial(pf_format, context="html"),  # type: ignore
+        latex=partial(pf_format, context="latex"),  # type: ignore
+        default=partial(pf_format, context="html"),  # type: ignore
     )
+
+    if compat is not None:
+        fns = _skip_incompatible(fns, compat, self._tbl_data)
+
+    return fmt(self, fns=fns, columns=columns, rows=rows)  # type: ignore
+
+
+def _skip_incompatible(
+    fns: FormatFns, compat: Callable[[Any], bool], tbl_data: DataFrameLike
+) -> FormatFns:
+    """Make the formatting functions leave values that `compat` doesn't accept unformatted."""
+    return FormatFns(
+        **{
+            context: partial(_format_if_compatible, fn, compat, tbl_data)
+            for context in ("html", "latex", "rtf", "default")
+            if (fn := getattr(fns, context, None)) is not None
+        }
+    )
+
+
+def _format_if_compatible(
+    fn: FormatFn, compat: Callable[[Any], bool], tbl_data: DataFrameLike, x: Any
+) -> str | FormatterSkipElement:
+    # Missing values are given to the formatter, which handles them
+    if not is_na(tbl_data, x) and not compat(x):
+        return FormatterSkipElement()
+
+    return fn(x)
+
+
+# Value types that the formatters can format (the values of other types are left unformatted) ----
+
+
+def _is_number(x: Any) -> bool:
+    # Booleans are numbers in Python, but they aren't values to format as numbers
+    return isinstance(x, (numbers.Real, Decimal)) and not isinstance(x, (bool, NpBool))
+
+
+def _is_duration(x: Any) -> bool:
+    return isinstance(x, timedelta) or _is_number(x)
+
+
+def _is_date(x: Any) -> bool:
+    # A `datetime` is a `date`; a string is taken to be an ISO 8601 date
+    return isinstance(x, (date, str))
+
+
+def _is_time(x: Any) -> bool:
+    return isinstance(x, (time, datetime, str))
+
+
+def _is_datetime(x: Any) -> bool:
+    return isinstance(x, (datetime, str))
+
+
+def _is_bool(x: Any) -> bool:
+    return isinstance(x, (bool, NpBool))
+
+
+def _is_str(x: Any) -> bool:
+    return isinstance(x, str)
+
+
+def _is_nanoplot_data(x: Any) -> bool:
+    return is_series(x) or isinstance(x, (list, dict, str)) or _is_number(x)
