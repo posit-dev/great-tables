@@ -4390,12 +4390,28 @@ def fmt_email(
     """
     Format values as email links.
 
-    The [`fmt_email()`](`great_tables.GT.fmt_email`) method transforms email addresses in the table
-    body into clickable `mailto:` links. Like [`fmt_url()`](`great_tables.GT.fmt_url`), the links
-    can be styled as buttons or as plain underlined text, with customizable colors.
+    A table of contacts, such as a staff directory or a list of the authors of a report, is more
+    useful when its email addresses can be clicked to start writing a message. The
+    [`fmt_email()`](`great_tables.GT.fmt_email`) method turns email addresses in the table body into
+    `mailto:` links, so that `"ann@example.com"` is displayed as an underlined link that opens the
+    reader's email program with a new message to that address.
 
-    In LaTeX output, the links are written with the `href` command (so the **hyperref** package
-    needs to be loaded) and the styling options only apply to HTML output.
+    The address itself is the text of the link by default, and `display_name=` can replace it with a
+    string used for every link (e.g., `display_name="Send Email"`) or with a function that receives
+    each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). Links
+    take the color of the text around them by default, and they are underlined, though `color=` sets
+    a different color and `show_underline=False` removes the underline.
+
+    With `as_button=True`, each link is styled as a button, which is steel blue (`"#4682B4"`) with
+    white text by default, and its fill color, width, and outline are set with `button_fill=`,
+    `button_width=`, and `button_outline=` (the text color is chosen for contrast with a custom
+    fill). The links have `target="_blank"` by default (so a webmail service opens in a new tab),
+    and `target=None` removes the attribute. In LaTeX output, the links are written with the `href`
+    command (so the **hyperref** package needs to be loaded), and the styling options only apply to
+    HTML output.
+
+    For web addresses, there is [`fmt_url()`](`great_tables.GT.fmt_url`), which has the same
+    styling options.
 
     Parameters
     ----------
@@ -4438,6 +4454,20 @@ def fmt_email(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_email()`](`great_tables.GT.fmt_email`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
+    ignored during formatting. This is to say that cells of incompatible data types may be targeted,
+    but there will be no attempt to format them, so a number like `12` is left as it is. The strings
+    aren't checked to be valid email addresses, so every string in the targeted cells becomes a
+    link.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Examples
     --------
