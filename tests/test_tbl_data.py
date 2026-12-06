@@ -516,6 +516,7 @@ def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
     assert _get_cell(df, 0, "x") is cell
 
 
+@with_narwhals_constructors
 def test_set_cell(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     expected_data = {"col1": [1, 2, 3], "col2": ["a", "x", "c"], "col3": [4.0, 5.0, 6.0]}
     expected = frame_constructor(expected_data)
@@ -525,6 +526,16 @@ def test_set_cell(df: DataFrameLike, frame_constructor: DataFrameConstructor):
         # Some implementations do in-place modifications
         new_df = df
     assert_frame_equal(new_df, expected)
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"), [(5, "5"), (1.5, "1.5"), (True, "true"), (math.nan, "NaN")]
+)
+def test_set_cell_polars_casts_to_string(value: Any, expected: str):
+    # e.g. a NaN that a formatter passed through
+    res = _set_cells_with_set_cell(pl.DataFrame({"x": ["a", "b"]}), "x", {1: value})
+
+    assert res["x"].to_list() == ["a", expected]
 
 
 def _set_cells_with_set_cell(df: FrameT, column: str, values: dict[int, Any]) -> FrameT:
@@ -1392,6 +1403,14 @@ def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
 
 
+def test_set_cell_singledispatch_fallback(df: DataFrameLike):
+    res = _set_cell.dispatch(object)(df, 1, "col2", "x")
+
+    assert type(res) is type(df)
+    assert _column_cells(res, "col2") == ["a", "x", "c"]
+    assert _column_cells(df, "col2") == ["a", "b", "c"]
+
+
 @pytest.mark.parametrize(
     "generic",
     [
@@ -1399,6 +1418,7 @@ def test_get_cell_singledispatch_fallback(df: DataFrameLike):
         get_column_names,
         n_rows,
         pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
+        pytest.param(lambda data: _set_cell(data, 0, "x", "v"), id="_set_cell"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):

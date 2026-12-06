@@ -264,9 +264,16 @@ def _(data: PyArrowTable, row: int, column: str) -> Any:
 
 @singledispatch
 def _set_cell(data: DataFrameLike, row: int, column: str, value: Any) -> DataFrameLike | None:
-    _raise_not_implemented(data)  # pragma: no cover
+    """Set one cell, returning a new table (or `None` if the table was modified in place)."""
+    return cast("NwDataFrame", _set_cell(_to_nw(data), row, column, value)).to_native()
 
 
+@_set_cell.register(NwDataFrame)
+def _(data: NwDataFrame, row: int, column: str, value: Any) -> NwDataFrame:
+    return data.with_columns(data[column].scatter(row, value))
+
+
+# pandas: newer Narwhals' scatter raises for a NaN in a "string" column; this sets it missing
 @_set_cell.register(PdDataFrame)
 def _(data, row: int, column: str, value: Any) -> None:
     # TODO: This assumes column names are unique
@@ -275,11 +282,13 @@ def _(data, row: int, column: str, value: Any) -> None:
     data.iloc[row, col_indx] = value
 
 
+# polars: native, as wrapping each cell in Narwhals made renders 2x slower
 @_set_cell.register(PlDataFrame)
 def _(data, row: int, column: str, value: Any) -> None:
     data[row, column] = value
 
 
+# pyarrow: Narwhals' scatter raises for None, which this sets as a null
 @_set_cell.register(PyArrowTable)
 def _(data: PyArrowTable, row: int, column: str, value: Any) -> PyArrowTable:
     import pyarrow as pa
