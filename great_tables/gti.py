@@ -965,6 +965,11 @@ class GTI(GT):
         """
         Let readers filter the table by its columns.
 
+        A search looks for text anywhere in a row; filters let readers narrow the table by what's in
+        a column: a range of numbers or dates, a choice of its values, or text in it alone.
+        Together, they can keep the rows a question is about (the single-tier municipalities of over
+        10,000 people, say).
+
         A filtered column has a filter button in its label, which opens the column's filter. Its
         rows are filtered by the text they show (`"text"`: those with a cell containing what's
         typed, ignoring case and accents, as the search does), by a choice of the column's values
@@ -984,6 +989,9 @@ class GTI(GT):
 
         Each call sets the filters of the columns it's given, so that some columns can be filtered
         one way, and others another; a later call for a column replaces what an earlier one set.
+
+        The [*Filtering the Rows*](../user-guide/gti-tables.qmd#filtering-the-rows) section of the
+        **User Guide** has more examples, and the query that the filters can be written as.
 
         Parameters
         ----------
