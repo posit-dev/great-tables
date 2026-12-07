@@ -74,6 +74,9 @@ def shared_css(theme: Theme | None = None, all_important: bool | None = None) ->
     stylesheets: the page's rules that are as specific as the shared ones (like `#content .gt_row`)
     then don't restyle the tables, as they don't restyle a table that has all of its CSS.
 
+    The User Guide has more on this in [Many Tables on One
+    Page](../user-guide/dark-mode-and-web-pages.qmd#many-tables-on-one-page).
+
     Parameters
     ----------
     theme
