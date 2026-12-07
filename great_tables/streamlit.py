@@ -122,12 +122,16 @@ def _session() -> _Session:
 @dataclass(frozen=True)
 class GTIState:
     """
-    An interactive table's state in a Streamlit app, as [`st_gti()`](`great_tables.streamlit.st_gti`)
-    gives it.
+    An interactive table's state in a Streamlit app, as `st_gti()` gives it.
 
-    The state is a frozen dataclass, made by `st_gti()` rather than by the app. Its `query`,
-    `search` and `sort` properties give those parts of its `view` directly. To change the table's
-    state from the app, use [`update_gti()`](`great_tables.streamlit.update_gti`).
+    The state is a frozen dataclass, made by [`st_gti()`](`great_tables.streamlit.st_gti`) rather
+    than by the app. Its `query`, `search` and `sort` properties give those parts of its `view`
+    directly. To change the table's state from the app, use
+    [`update_gti()`](`great_tables.streamlit.update_gti`).
+
+    The [*Using the Table in a Streamlit
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+    the **User Guide** has an app that charts the rows a reader selects.
 
     Attributes
     ----------
