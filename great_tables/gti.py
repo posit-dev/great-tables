@@ -100,6 +100,11 @@ class GTI(GT):
     the widget's `view()` gives it), are of the frame's backend: a Polars DataFrame, for a
     LazyFrame, and a PyArrow table, for DuckDB and Ibis.
 
+    The [*GTI Tables*](../user-guide/gti-tables.qmd) page of the **User Guide** goes through what
+    readers can do with a `GTI` table, a feature at a time, and [*GTI in Python and
+    Apps*](../user-guide/gti-in-python-and-apps.qmd) shows how Python can read and set what they do,
+    in a notebook and in apps.
+
     :::{.callout-warning}
     `GTI()` is experimental: its methods, and what they do, may change.
     :::
