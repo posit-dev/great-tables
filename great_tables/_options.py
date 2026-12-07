@@ -2202,11 +2202,27 @@ def opt_interactive(
     documents, and in HTML files written with
     [`write_raw_html()`](`great_tables.GT.write_raw_html`).
 
-    The options here are those of R gt's `opt_interactive()`, so that a published table can be
-    made browsable without changing what it is. For a table that's more of an interface (with
-    filters chosen column by column, exports, views that can be saved and shared, pinned and
-    hideable columns, and a control bar that brings these together), use `GTI`, or turn a
-    finished table into one with `GTI.from_gt()`. Both render the table with the same engine.
+    The options here are those of R gt's `opt_interactive()`, so that a published table can be made
+    browsable without changing what it is. For a table that's more of an interface (with filters
+    chosen column by column, exports, views that can be saved and shared, pinned and hideable
+    columns, and a control bar that brings these together), use [`GTI`](`great_tables.GTI`), or turn
+    a finished table into one with [`GTI.from_gt()`](`great_tables.GTI.from_gt`). Both render the
+    table with the same engine.
+
+    Each call sets all of the options, so that a later `opt_interactive()` puts back the defaults of
+    those it isn't given (`opt_interactive(use_search=True)` followed by
+    `opt_interactive(use_filters=True)` has filters, but no search). The table is interactive only
+    as HTML: as LaTeX (with [`as_latex()`](`great_tables.GT.as_latex`)), it's the table it would be
+    without `opt_interactive()`. A `GTI` table has its `i_` methods instead, and raises an error
+    with this one.
+
+    Its tables can be read and set from Python in marimo and in Shiny, Streamlit, Panel and Solara
+    apps, as `GTI` tables can (see [*GTI in Python and
+    Apps*](../user-guide/gti-in-python-and-apps.qmd)). The [*Making Tables
+    Interactive*](../user-guide/interactive-tables.qmd) page of the **User Guide** has more
+    examples, and its [*Which One Do I
+    Want?*](../user-guide/interactive-tables.qmd#which-one-do-i-want) section says when to use `GTI`
+    instead.
 
     Parameters
     ----------
