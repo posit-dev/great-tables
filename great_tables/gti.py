@@ -1425,6 +1425,10 @@ class GTI(GT):
         """
         Give columns a priority, for when the table drops columns to fit its container.
 
+        On a phone, or in a narrow sidebar, a wide table has room for only some of its columns.
+        Priorities say which matter most, so that those stay in the table and the rest give way
+        first, rather than readers having to scroll sideways for them.
+
         A table that drops columns to fit a narrow container (with
         [`i_responsive("collapse")`](`great_tables.GTI.i_responsive`), or `"auto"`, the default,
         once any column has a priority) drops those without a priority first, from the last; then
@@ -1434,6 +1438,9 @@ class GTI(GT):
 
         Each call sets (or unsets) the priority of the columns it's given; a later call for a
         column replaces what an earlier one set.
+
+        The [*Narrow Containers*](../user-guide/gti-tables.qmd#narrow-containers) section of the
+        **User Guide** has more examples.
 
         Parameters
         ----------
