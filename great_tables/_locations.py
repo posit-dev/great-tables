@@ -958,16 +958,28 @@ class LocSummary(Loc):
 class LocGrandSummary(Loc):
     """Target the data cells in grand summary rows.
 
-    With `loc.grand_summary()` we can target the cells containing the grand summary data.
-    This is useful for applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method. That method has a `locations=` argument and this class should be used there to perform
-    the targeting.
+    Grand summary rows, added with [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`),
+    show values computed from all of the table's rows (like a total for each column). The
+    `loc.grand_summary()` location targets the cells with these values, for use in the
+    `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every cell of the grand summary rows is targeted. The `columns=` argument picks
+    columns as in [`loc.body()`](`great_tables.loc.body`), and `rows=` picks rows by label (like
+    `"Total"`) or by position (from `0`), where the rows at the top of the table (`side="top"`)
+    come first, then those at the bottom. A label that doesn't match matches nothing, and on a
+    table without grand summary rows, a style here has no effect.
+
+    The labels of the grand summary rows are targeted with
+    [`loc.grand_summary_stub()`](`great_tables.loc.grand_summary_stub`), and the group summary
+    rows with [`loc.summary()`](`great_tables.loc.summary`). The User Guide has more on this in
+    [Styling the Whole Table](../user-guide/styling-the-whole-table.qmd#grand-summary-rows).
 
     Parameters
     ----------
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        provided in a list. If no columns are specified, all columns are targeted.
     rows
         The rows to target. Can either be a single row name or a series of row names provided in a
         list. Note that if rows are targeted by index, top and bottom grand summary rows are indexed
