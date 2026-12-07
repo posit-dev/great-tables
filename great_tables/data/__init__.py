@@ -851,6 +851,21 @@ localities, however, the street numbers were assigned randomly from a constraine
 these records do not relate to real people, efforts were made to make the data as realistic as
 possible.
 
+The `peeps` dataset has the kinds of values that a table of contacts or study participants holds:
+email addresses (for [`fmt_email()`](`great_tables.GT.fmt_email`)), 3-letter country codes (for
+[`fmt_flag()`](`great_tables.GT.fmt_flag`)), dates of birth (for
+[`fmt_date()`](`great_tables.GT.fmt_date`)), and heights and weights (for
+[`fmt_number()`](`great_tables.GT.fmt_number`)). The given and family names can be put together with
+[`cols_merge()`](`great_tables.GT.cols_merge`), and the 70 missing `state_prov` values shown with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `peeps` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.peeps` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [Who Is in the Study?](../examples/medicine/cohort-characteristics/index.qmd).
+The [*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on
+getting the datasets.
+
 Details
 -------
 This is a dataset with 100 rows and 14 columns.
