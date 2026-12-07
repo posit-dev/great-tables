@@ -535,11 +535,22 @@ class GoogleFont:
 def google_font(name: str) -> GoogleFont:
     """Specify a font from the *Google Fonts* service.
 
-    The `google_font()` helper function can be used wherever a font name might be specified. There
-    are two instances where this helper can be used:
+    The fonts that a table can count on are those of the reader's system, which vary from one
+    system to the next. Google Fonts serves many free fonts over the web, so that a table can have
+    the same distinctive font wherever it's shown. The `google_font()` helper names one of these
+    fonts, as in `google_font("IBM Plex Mono")`, for use where a font is given.
 
-    1. `opt_table_font(font=...)` (for setting a table font)
-    2. `style.text(font=...)` (itself used in [`tab_style()`](`great_tables.GT.tab_style`))
+    There are two such places: `font=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`),
+    for the font of the whole table, and `font=` in [`style.text()`](`great_tables.style.text`)
+    (used with [`tab_style()`](`great_tables.GT.tab_style`)), for the font of some cells. Either
+    way, the table's CSS gets an `@import` rule that loads the font from Google Fonts, so the font
+    is shown only where the reader is online. Give fallback fonts after it (as a list in
+    `opt_table_font()`) for when it isn't. The name must be that of a font on Google Fonts, as it
+    isn't checked.
+
+    Fonts only reach HTML output (and images made from it), so a Google Font has no effect in
+    LaTeX output. For fonts that need no download, see the stacks of
+    [`system_fonts()`](`great_tables.system_fonts`).
 
     Parameters
     ----------
