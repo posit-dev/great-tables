@@ -683,6 +683,10 @@ class GTI(GT):
         """
         Set how the table fits a narrow container.
 
+        A table made for a wide page often has to be read in a narrow one too: on a phone, in a
+        sidebar, or in a notebook's narrow output. This sets how it fits, without its having to be
+        made again for each.
+
         A table wider than its container can scroll sideways, with its stub (and any pinned
         columns) staying in view (`"scroll"`). Or, in a container narrower than `stack_below`
         pixels (on a phone, say), it can be stacked (`"stack"`): each row becomes a card, titled by
@@ -707,13 +711,17 @@ class GTI(GT):
         wide as what's in it (a table's cell, or an inline block), once its script runs: before
         that, such a table has no width.
 
-        Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the
-        control bar folds its search, its filters as text and its "Columns" button into one
-        "Filter & sort" button, which opens a sheet from the foot of the window with all of them,
-        and the table's sort and filters; on a touch screen, so does a bar that's 30em wide or less.
-        A search stays in the sheet (the button is then in the accent color), and the keyboard
-        shortcuts and the naming of the table's parts are left out. There, a long press on a column's label opens a sheet for that column (to sort it, filter
-        it, or hide it), while a tap still sorts by it.
+        Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the control
+        bar folds its search, its filters as text and its "Columns" button into one "Filter & sort"
+        button, which opens a sheet from the foot of the window with all of them, and the table's
+        sort and filters; on a touch screen, so does a bar that's 30em wide or less. A search stays
+        in the sheet (the button is then in the accent color), and the keyboard shortcuts and the
+        naming of the table's parts are left out. There, a long press on a column's label opens a
+        sheet for that column (to sort it, filter it, or hide it), while a tap still sorts by it.
+
+        The [*Wide Tables*](../user-guide/gti-tables.qmd#wide-tables) and [*Narrow
+        Containers*](../user-guide/gti-tables.qmd#narrow-containers) sections of the **User Guide**
+        show each of these.
 
         Parameters
         ----------
