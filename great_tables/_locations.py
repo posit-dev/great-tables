@@ -203,10 +203,16 @@ class LocTitle(Loc):
 class LocSubTitle(Loc):
     """Target the table subtitle.
 
-    With `loc.subtitle()`, we can target the part of table containing the subtitle (within the table
-    header). This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The subtitle is the second line of the table's header, added with the `subtitle=` argument of
+    [`tab_header()`](`great_tables.GT.tab_header`). The `loc.subtitle()` location targets it, for
+    use in the `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) (to put a footnote mark after it).
+
+    A style can be set before the header is added, and it applies once there is one; on a table
+    without a subtitle, it has no effect. The title is targeted with
+    [`loc.title()`](`great_tables.loc.title`), and both together with
+    [`loc.header()`](`great_tables.loc.header`). The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
