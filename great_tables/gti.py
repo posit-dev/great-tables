@@ -628,6 +628,10 @@ class GTI(GT):
         """
         Make the table's body scroll, within a height.
 
+        A long table pushes whatever comes after it down the page. Given a height, it takes up that
+        much room, wherever it is (in a dashboard, or beside other output), and its rows scroll
+        within it.
+
         The table takes up no more than `height`, and its body scrolls within it, with the column
         labels (and the table's header) staying in view. By default, a table grows with its rows.
 
@@ -636,6 +640,12 @@ class GTI(GT):
         all of the rows. Double-clicking it (or pressing Enter) puts `height` back, as resetting
         the view does; the height is kept with the view (see
         [`i_view_state()`](`great_tables.GTI.i_view_state`)).
+
+        Each row group's heading sticks below the column labels while its rows go by, and the grand
+        summary rows stick to the bottom; the footnotes and source notes scroll with the body. With
+        pages (see [`i_pagination()`](`great_tables.GTI.i_pagination`)), each page scrolls within
+        the height. The [*Scrolling in Place*](../user-guide/gti-tables.qmd#scrolling-in-place)
+        section of the **User Guide** has more examples.
 
         Parameters
         ----------
