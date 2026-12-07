@@ -107,13 +107,37 @@ def tab_stub(
 ) -> GTSelf:
     """Add a table stub, to emphasize row and group information.
 
+    Many tables have a column that names each row, like a country, a product, or a date, and the
+    rest of the columns hold values about it. Placing that column in the stub, the area to the left
+    of the table body, sets the row labels apart from the data, with a vertical line between them.
+    Rows can also be gathered into row groups, each under a heading of its own. The `tab_stub()`
+    method sets up both.
+
+    The `rowname_col=` column becomes the stub, and its values become the row labels. A list of
+    columns makes a hierarchical stub: the last column holds the row labels, and the columns
+    before it are outer levels, with repeated values merged across adjacent rows. The
+    `groupname_col=` column splits the rows into groups, with one row group per distinct value,
+    in the order the values first appear (see
+    [`row_group_order()`](`great_tables.GT.row_group_order`) to change it). These are the same
+    settings as the `rowname_col=` and `groupname_col=` arguments of `GT()`, which are the usual
+    place for them; `tab_stub()` is handy when a `GT` object is already made. Each call sets both
+    arguments, so a call that leaves one out removes that part of the stub, and `tab_stub()` with
+    no arguments removes the stub and the row groups altogether.
+
+    The stub can be labeled with [`tab_stubhead()`](`great_tables.GT.tab_stubhead`), its labels
+    indented with [`tab_stub_indent()`](`great_tables.GT.tab_stub_indent`), and styled with
+    [`tab_style()`](`great_tables.GT.tab_style`) and [`loc.stub()`](`great_tables.loc.stub`). The
+    User Guide has more on this in [The Stub: Row
+    Labels](../user-guide/header-footer-stub.qmd#the-stub-row-labels) and [Row
+    Groups](../user-guide/header-footer-stub.qmd#row-groups).
+
     Parameters
     ----------
-    rowname_col:
+    rowname_col
         The column to use for row names. By default, no row names added. A list of columns
         creates a hierarchical stub: the last column holds the row names, and the columns before
         it are outer levels (outermost first), with repeated values merged across adjacent rows.
-    groupname_col:
+    groupname_col
         The column to use for group names. By default no group names added.
 
     Returns
