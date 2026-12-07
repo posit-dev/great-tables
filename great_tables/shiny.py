@@ -239,6 +239,11 @@ def render_gt(
     then `input.<id>_rows()` is found on the server, from the table's view (without linked
     tables' selections).
 
+    The [*Using the Table in a Shiny
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-shiny-app) section of the
+    **User Guide** has an app whose button sorts an interactive table, and which shows how many of
+    its rows are selected.
+
     Parameters
     ----------
     _fn
