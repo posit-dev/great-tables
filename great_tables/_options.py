@@ -882,19 +882,24 @@ def opt_footnote_spec(
     """
     Option to modify the formatting of footnote marks.
 
-    Control how footnote marks are styled in two independent contexts: inline references next to
-    cell content (`spec_ref`) and marks in the footer listing (`spec_ftr`). Each takes a compact
-    DSL string composed of formatting codes.
+    By default, footnote marks are small italic superscripts, both next to the cell content and in
+    front of the notes in the footer. Some style guides want something else: bold marks, marks in
+    parentheses at the size of the text, or a period after the mark in the footer. The
+    `opt_footnote_spec()` method sets the look of the marks in the table (`spec_ref=`) and in the
+    footer (`spec_ftr=`) separately.
 
-    The spec DSL codes are:
+    Each spec is a short string of codes: `^` for superscript, `b` for bold, `i` for italic, `()`
+    or `[]` for parentheses or square brackets around the mark, and `.` for a period after it. An
+    `x` can stand for the mark to make a spec easier to read, so `"(x)"` is the same as `"()"`.
+    The default for both is `"^i"`. With `"(x)"`, the mark `1` shows as `(1)` at the baseline;
+    with `"[x]."`, it shows as `[1].`; and with `"^b"`, as a bold superscript. Without `^`, the
+    mark is at the full size of the text. Any other character raises a `ValueError`, and a spec
+    given as `None` is left as it is.
 
-    - `"^"`: superscript
-    - `"b"`: bold
-    - `"i"`: italic
-    - `"()"` or `"(x)"`: parentheses around the mark
-    - `"[]"` or `"[x]"`: square brackets around the mark
-    - `"."`: trailing period
-    - `"x"`: optional placeholder for readability (ignored in parsing)
+    This method is a shortcut for the `footnotes_spec_ref` and `footnotes_spec_ftr` options of
+    [`tab_options()`](`great_tables.GT.tab_options`). The marks themselves (numbers, letters or
+    symbols) are chosen with [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`), and
+    footnotes are added with [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
     Parameters
     ----------
