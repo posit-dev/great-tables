@@ -734,11 +734,28 @@ def val_fmt_number_si(
     """
     Format values with SI (metric) prefixes.
 
+    A measurement quoted in text reads best with an SI prefix, as `5.2 kW` rather than `5200 W`. The
+    `vals.fmt_number_si()` function formats numbers with the prefix that fits each one (and a unit,
+    if given), and gives them back as strings, so that `vals.fmt_number_si(5200, unit="W")` is
+    `["5.20 kW"]`.
+
     Format numeric values with SI (International System of Units) prefixes, automatically selecting
     the appropriate prefix to keep the mantissa in a readable range. SI prefixes range from quetta
     (Q, 10^30) to quecto (q, 10^-30) and are commonly used in scientific and engineering contexts
     to represent very large or very small quantities with units (e.g., `"5.2 kW"`, `"3.8 ng"`,
     `"1.2 GHz"`, etc.).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_number_si()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_number_si(pl.col("x")))`).
+
+    The [`fmt_number_si()`](`great_tables.GT.fmt_number_si`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_number_si` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
