@@ -784,6 +784,22 @@ class GTI(GT):
         """
         Set how the table's rows look, and whether its parts are named.
 
+        The defaults suit a table that's read: rows with the table's own padding and font, text
+        wrapped to as many lines as the data needs (and, in a table with pages, every page as tall
+        as the others), and the row under the pointer highlighted, which keeps the reader's place
+        across a wide table. A table for looking through data fits more of it in view with compact
+        rows, each one line high, in a monospaced font, as
+        [`GTI(preset="explorer")`](`great_tables.GTI`) has them.
+
+        With `parts=True`, the table is for a page that shows readers what a `GTI` table's parts
+        are, as a tutorial or a docs page does. Like the other `i_` methods (but for the `i_cols_`
+        ones), a call sets all of these, so those not given go back to their defaults:
+        `i_display(compact=True)` also puts back the highlight, if an earlier call took it away.
+
+        The [*How the Rows Look*](../user-guide/gti-tables.qmd#how-the-rows-look) section of the
+        **User Guide** has more examples, and [*The Parts of a `GTI`
+        Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table) names the parts.
+
         Parameters
         ----------
         highlight
