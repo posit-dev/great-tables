@@ -428,6 +428,20 @@ observer's latitude. For example, at a latitude of 50 degrees N at the start of 
 noontime SZA is 73.0 but a different observer at 20 degrees N would measure the noontime SZA to be
 43.0 degrees.
 
+The angles come in a long form, with one row for each latitude, month and time, so `sza` is a good
+dataset for pivoting: with the times as columns, the angles make a grid in which
+[`data_color()`](`great_tables.GT.data_color`) shows the sun climbing through the day and the year.
+The `latitude`, `month` and `tst` columns are strings (as `"20"`, `"jan"` and `"0400"`), and the
+missing angles (before sunrise) can be shown as dashes with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `sza` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.sza` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [How High the Sun Climbs at
+40°N](../examples/physics/solar-zenith-angles/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 816 rows and 4 columns.
