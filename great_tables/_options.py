@@ -1076,9 +1076,21 @@ def opt_row_striping(self: GTSelf, row_striping: bool = True) -> GTSelf:
     """
     Option to add or remove row striping.
 
-    By default, a table does not have row striping enabled. However, this method allows us to easily
-    enable or disable striped rows in the table body. It's a convenient shortcut for
-    `tab_options(row_striping_include_table_body=<True|False>)`.
+    In a wide table with many rows, the eye can slip from one row to the next while following a
+    row across. Striping, a light background on every second row, makes each row easier to
+    follow. The `opt_row_striping()` method turns striping on (or off, with `row_striping=False`).
+
+    Tables aren't striped by default. With striping on, the second, fourth and every other
+    even-numbered body row get the stripe color, `#F4F4F4` unless the
+    `row_striping_background_color=` option of [`tab_options()`](`great_tables.GT.tab_options`)
+    changes it. The rows are counted through the whole table, so with row groups the striping
+    carries on from one group to the next rather than restarting. The row labels in the stub
+    aren't striped unless the `row_striping_include_stub=True` option is set too.
+
+    This method is a shortcut for `tab_options(row_striping_include_table_body=)`. To color
+    particular rows instead, use [`tab_style()`](`great_tables.GT.tab_style`) with
+    [`loc.body()`](`great_tables.loc.body`). The User Guide has more on this in [Stripe the
+    Rows](../user-guide/table-options.qmd#stripe-the-rows).
 
     Parameters
     ----------
