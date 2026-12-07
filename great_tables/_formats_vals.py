@@ -1354,7 +1354,20 @@ def val_fmt_roman(
     """
     Format values as Roman numerals.
 
+    Roman numerals still number things like volumes, acts and events, and text about them may need
+    the same numerals as the table. The `vals.fmt_roman()` function formats numbers as Roman
+    numerals and gives them back as strings, so that `vals.fmt_roman(2026)` is `["MMXXVI"]`.
+
     With numeric values we can transform those to Roman numerals, rounding values as necessary.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_roman()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_roman(pl.col("x")))`).
+
+    The [`fmt_roman()`](`great_tables.GT.fmt_roman`) method formats the cells of a table's columns
+    in the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
