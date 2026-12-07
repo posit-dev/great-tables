@@ -27,8 +27,23 @@ if TYPE_CHECKING:
 def row_group_order(self: GTSelf, groups: RowGroups) -> GTSelf:
     """Set the order of the row groups.
 
-    Row groups appear in the order their first rows have in the data. With `row_group_order()`, you
-    can put them in any order you like, without sorting the data itself.
+    When a table has row groups (set with `groupname_col=` in `GT()` or with
+    [`tab_stub()`](`great_tables.GT.tab_stub`)), the groups appear in the order their first rows
+    have in the data. That order is often an accident of how the data was put together, while the
+    table may need a meaningful one: the most important group first, or regions in their usual
+    order. With `row_group_order()`, you can put the groups in any order you like, without sorting
+    the data itself.
+
+    The `groups=` list gives the row group IDs, which are the values of the `groupname_col=` column,
+    in the order the groups should appear. The list doesn't need to name every group: with the
+    groups `"a"`, `"b"` and `"c"`, `row_group_order(["c", "a"])` gives the order `"c"`, `"a"`,
+    `"b"`, since groups that aren't in the list follow the listed ones in the order they had before.
+    The rows within each group keep their order. Every name in the list must be an existing group
+    ID, and the table must have row groups to begin with.
+
+    Row group labels can be styled with [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`loc.row_groups()`](`great_tables.loc.row_groups`). The User Guide has more on this in
+    [Ordering Row Groups](../user-guide/header-footer-stub.qmd#ordering-row-groups).
 
     Parameters
     ----------
@@ -92,13 +107,37 @@ def tab_stub(
 ) -> GTSelf:
     """Add a table stub, to emphasize row and group information.
 
+    Many tables have a column that names each row, like a country, a product, or a date, and the
+    rest of the columns hold values about it. Placing that column in the stub, the area to the left
+    of the table body, sets the row labels apart from the data, with a vertical line between them.
+    Rows can also be gathered into row groups, each under a heading of its own. The `tab_stub()`
+    method sets up both.
+
+    The `rowname_col=` column becomes the stub, and its values become the row labels. A list of
+    columns makes a hierarchical stub: the last column holds the row labels, and the columns
+    before it are outer levels, with repeated values merged across adjacent rows. The
+    `groupname_col=` column splits the rows into groups, with one row group per distinct value,
+    in the order the values first appear (see
+    [`row_group_order()`](`great_tables.GT.row_group_order`) to change it). These are the same
+    settings as the `rowname_col=` and `groupname_col=` arguments of `GT()`, which are the usual
+    place for them; `tab_stub()` is handy when a `GT` object is already made. Each call sets both
+    arguments, so a call that leaves one out removes that part of the stub, and `tab_stub()` with
+    no arguments removes the stub and the row groups altogether.
+
+    The stub can be labeled with [`tab_stubhead()`](`great_tables.GT.tab_stubhead`), its labels
+    indented with [`tab_stub_indent()`](`great_tables.GT.tab_stub_indent`), and styled with
+    [`tab_style()`](`great_tables.GT.tab_style`) and [`loc.stub()`](`great_tables.loc.stub`). The
+    User Guide has more on this in [The Stub: Row
+    Labels](../user-guide/header-footer-stub.qmd#the-stub-row-labels) and [Row
+    Groups](../user-guide/header-footer-stub.qmd#row-groups).
+
     Parameters
     ----------
-    rowname_col:
+    rowname_col
         The column to use for row names. By default, no row names added. A list of columns
         creates a hierarchical stub: the last column holds the row names, and the columns before
         it are outer levels (outermost first), with repeated values merged across adjacent rows.
-    groupname_col:
+    groupname_col
         The column to use for group names. By default no group names added.
 
     Returns
@@ -167,12 +206,23 @@ def tab_stub(
 def with_locale(self: GTSelf, locale: str | None = None) -> GTSelf:
     """Set the default locale of the table.
 
-    Setting a default locale affects formatters like [`fmt_number()`](`great_tables.GT.fmt_number`),
-    and [`fmt_date()`](`great_tables.GT.fmt_date`), by having them default to locale-specific
-    features (e.g. representing one thousand as 1.000,00). It sets the same thing as the `locale=`
-    argument of `GT()`, and a formatter's own `locale=` takes precedence over it. A formatter uses
-    the locale the table has when the formatter is called, so call `with_locale()` before the
-    formatters it should affect.
+    Numbers, currencies, and dates are written differently from one place to another: one thousand
+    and a half is `1,000.50` in English but `1.000,50` in German, and month names change with the
+    language. Most formatting methods take a `locale=` argument for this, but when a whole table is
+    meant for one audience, repeating it in every call is tedious and easy to miss. The
+    `with_locale()` method sets a default locale for the table instead.
+
+    Formatting methods like [`fmt_number()`](`great_tables.GT.fmt_number`),
+    [`fmt_currency()`](`great_tables.GT.fmt_currency`) and
+    [`fmt_date()`](`great_tables.GT.fmt_date`) then use that locale, so with `with_locale("de")`,
+    `fmt_number(decimals=2)` turns `1000.5` into `"1.000,50"`. A formatter's own `locale=` takes
+    precedence over the table's locale. A formatter uses the locale the table has when the
+    formatter is called, so call `with_locale()` before the formatters it should affect: the same
+    `fmt_number()` call placed before `with_locale("de")` still gives `"1,000.50"`.
+
+    This sets the same thing as the `locale=` argument of `GT()`, and `with_locale()` with no
+    argument returns to the default (no locale, which formats as in English). The examples below
+    end with a table of all the supported locales.
 
     Parameters
     ----------
@@ -224,7 +274,20 @@ def with_locale(self: GTSelf, locale: str | None = None) -> GTSelf:
 def with_id(self: GTSelf, id: str | None = None) -> GTSelf:
     """Set the id for this table.
 
-    Note that this is a shortcut for the `table_id=` argument in `GT.tab_options()`.
+    In HTML output, every table is wrapped in an element with an ID, and the table's CSS is scoped
+    to that ID so that the styles of one table don't leak into others on the same page. By
+    default, the ID is a random string that changes each time the table is rendered. A fixed ID is
+    useful when you need to refer to the table yourself: from your own CSS or JavaScript, in a link
+    to the table, or in tests that compare HTML output.
+
+    With `with_id("my-table")`, the table is wrapped in `<div id="my-table">` and its CSS rules
+    start with `#my-table`. Each table on a page should have its own ID. Calling `with_id()` with no
+    argument returns to a random ID.
+
+    This is a shortcut for the `table_id=` option of
+    [`tab_options()`](`great_tables.GT.tab_options`), and the same as the `id=` argument of
+    `GT()`. To write your own CSS for the table, see [`opt_css()`](`great_tables.GT.opt_css`),
+    and for a random ID of your own, [`random_id()`](`great_tables.random_id`).
 
     Parameters
     ----------
@@ -263,36 +326,64 @@ def summary_rows(
 ) -> GTSelf:
     """Add group-wise summary rows to the table.
 
-    Add summary rows by using the table data and any suitable aggregation functions. With
-    `summary_rows()`, the data within each row group is aggregated separately and summary rows are
-    placed adjacent to each group. Multiple summary rows can be added via expressions given to
-    `fns=`. You can selectively format the values in the resulting summary cells by use of
-    formatting expressions from the `vals.fmt_*` class of functions.
+    When a table's rows are split into groups, readers often want each group's totals or averages
+    so they can compare the groups without adding up the rows themselves. The `summary_rows()`
+    method computes those values from each group's data and shows them as labeled rows within the
+    group, set apart from the data rows by their styling.
 
-    Note that currently all arguments are keyword-only, since the final positions may change.
+    The `fns=` argument is a dictionary of row labels and aggregations: each entry gives every
+    group one summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation
+    is a Polars expression that reduces the group to a single row, like
+    `pl.col("hp", "trq").max()`. For a Pandas DataFrame, it's a function that takes the group's
+    DataFrame and returns a Series, like `lambda df: df.max(numeric_only=True)`, and for a PyArrow
+    table, a function that returns a one-row table. Columns the aggregation doesn't produce show
+    `missing_text=` (`"---"` by default; use `""` to leave them blank). The values are computed
+    from the table data, so formatting applied to the body doesn't carry over: `fmt=` takes a
+    formatter like `vals.fmt_integer` or `vals.fmt_currency`, which formats every computed value
+    in the rows of that call. A later call with new labels adds its rows after the ones already
+    there, so each call can format its rows differently.
+
+    Summary rows need row groups (set with `groupname_col=` in `GT()` or
+    [`tab_stub()`](`great_tables.GT.tab_stub`)); without them, the method raises a `ValueError`.
+    The `groups=` argument limits the summaries to some groups, and `side="top"` places them above
+    the group's data rows, just below its heading. The labels go in the stub, and a table without
+    one gets a column for them at the left. Summaries of hidden columns aren't shown, and LaTeX
+    output from [`as_latex()`](`great_tables.GT.as_latex`) includes the summary rows. The
+    `columns=` argument isn't supported yet, so choose the columns inside each aggregation
+    instead. All arguments are keyword-only, since their positions may still change.
+
+    For summaries computed over the whole table, use
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`). Summary rows can be styled with
+    [`tab_style()`](`great_tables.GT.tab_style`) and the
+    [`loc.summary()`](`great_tables.loc.summary`) and
+    [`loc.summary_stub()`](`great_tables.loc.summary_stub`) locations, or with the `summary_row_*`
+    options of [`tab_options()`](`great_tables.GT.tab_options`). The User Guide has more on this
+    in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary-rows).
 
     Parameters
     ----------
     fns
-        A dictionary mapping row labels to aggregation expressions. Can be either Polars expressions
-        or callable functions that take a DataFrame subset and return aggregated results. Each key
-        becomes the label for a summary row within each group.
+        A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation
+        is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function
+        that takes the group's DataFrame and returns a Series, and for a PyArrow table, a function
+        that takes the group's table and returns a one-row table. Each key becomes the label of a
+        summary row within each group.
     fmt
         A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
         `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
         applied.
     columns
-        Currently, this function does not support selection by columns. If you would like to choose
-        which columns to summarize, you can select columns within the functions given to `fns=`.
-        See examples below for more explicit cases.
+        Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose
+        which columns to summarize, select them within the aggregations given to `fns=`, as in the
+        examples below.
     groups
-        The groups to target for summary row insertion. Can be a list of group IDs as strings. By
-        default (`None`), summary rows are generated for all groups.
+        The groups to target for summary row insertion, as a list of group IDs. By default
+        (`None`), summary rows are generated for all groups.
     side
         Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
         group?
     missing_text
-        The text to be used in summary cells with no data outputs.
+        The text to be used in the summary cells of columns that the aggregation doesn't produce.
 
     Returns
     -------
@@ -578,33 +669,58 @@ def grand_summary_rows(
 ) -> GTSelf:
     """Add grand summary rows to the table.
 
-    Add grand summary rows by using the table data and any suitable aggregation functions. With
-    grand summary rows, all of the available data in the gt table is incorporated (regardless of
-    whether some of the data are part of row groups). Multiple grand summary rows can be added via
-    expressions given to fns. You can selectively format the values in the resulting grand summary
-    cells by use of formatting expressions from the `vals.fmt_*` class of functions.
+    Totals, averages and ranges over all of the rows are often what a reader looks for first, and
+    they're easiest to find at the very end (or the very start) of the table. The
+    `grand_summary_rows()` method computes those values from the whole table and shows them as
+    labeled rows, set apart from the data rows by their styling.
 
-    Note that currently all arguments are keyword-only, since the final positions may change.
+    The `fns=` argument is a dictionary of row labels and aggregations, and each entry gives one
+    grand summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation is
+    a Polars expression that reduces the table to a single row, like `pl.col("open").max()` or
+    `cs.numeric().mean()`. For a Pandas DataFrame, it's a function that takes the DataFrame and
+    returns a Series, like `lambda df: df.median(numeric_only=True)`, and for a PyArrow table, a
+    function that returns a one-row table. Columns the aggregation doesn't produce show
+    `missing_text=` (`"---"` by default). Formatting applied to the body doesn't carry over, so
+    use `fmt=` with a formatter like `vals.fmt_currency`, which formats every computed value in
+    the rows of that call. A later call with new labels adds more rows, with their own `fmt=` and
+    `side=`.
+
+    Unlike [`summary_rows()`](`great_tables.GT.summary_rows`), grand summary rows don't need row
+    groups: the aggregations always use every row of the table, whatever group it's in. The rows
+    go after the last group, or before the first with `side="top"`. The labels go in the stub,
+    and a table without one gets a column for them at the left. LaTeX output from
+    [`as_latex()`](`great_tables.GT.as_latex`) includes the grand summary rows. The `columns=`
+    argument isn't supported yet, so choose the columns inside each aggregation instead. All
+    arguments are keyword-only, since their positions may still change.
+
+    Grand summary rows can be styled with [`tab_style()`](`great_tables.GT.tab_style`) and the
+    [`loc.grand_summary()`](`great_tables.loc.grand_summary`) and
+    [`loc.grand_summary_stub()`](`great_tables.loc.grand_summary_stub`) locations, or with the
+    `grand_summary_row_*` options of [`tab_options()`](`great_tables.GT.tab_options`). The User
+    Guide has more on this in [Grand Summary
+    Rows](../user-guide/summary-rows.qmd#grand-summary-rows).
 
     Parameters
     ----------
     fns
-        A dictionary mapping row labels to aggregation expressions. Can be either Polars
-        expressions or callable functions that take the entire DataFrame and return aggregated
-        results. Each key becomes the label for a grand summary row.
+        A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation
+        is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function
+        that takes the DataFrame and returns a Series, and for a PyArrow table, a function that
+        takes the table and returns a one-row table. Each key becomes the label of a grand summary
+        row.
     fmt
         A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
         `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting
         is applied.
     columns
-        Currently, this function does not support selection by columns. If you would like to choose
-        which columns to summarize, you can select columns within the functions given to `fns=`.
-        See examples below for more explicit cases.
+        Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose
+        which columns to summarize, select them within the aggregations given to `fns=`, as in the
+        examples below.
     side
         Should the grand summary rows be placed at the `"bottom"` (the default) or the `"top"` of
         the table?
     missing_text
-        The text to be used in summary cells with no data outputs.
+        The text to be used in the summary cells of columns that the aggregation doesn't produce.
 
     Returns
     -------

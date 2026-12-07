@@ -39,16 +39,32 @@ def tab_spanner(
     """
     Insert a spanner above a selection of column headings.
 
-    This part of the table contains, at a minimum, column labels and, optionally, an unlimited
-    number of levels for spanners. A spanner will occupy space over any number of contiguous column
-    labels and it will have an associated label and ID value. This method allows for mapping to be
-    defined by column names, existing spanner ID values, or a mixture of both.
+    Tables with many columns are easier to read when related columns are grouped under a shared
+    heading, like `"Performance"` over horsepower and torque or `"2024"` over the four quarters of
+    that year. Such a heading is called a spanner, since it spans the column labels below it. The
+    `tab_spanner()` method adds one, and spanners can be stacked in levels to show groups within
+    groups.
 
-    The spanners are placed in the order of calling `tab_spanner()` so if a later call uses the same
-    columns in its definition (or even a subset) as the first invocation, the second spanner will be
-    overlaid atop the first. Options exist for forcibly inserting a spanner underneath others (with
-    `level` as space permits) and with `replace`, which allows for full or partial spanner
-    replacement.
+    The spanner covers the columns given in `columns=`, the spanners given (by ID) in `spanners=`,
+    or both. Its label can be plain text, Markdown or HTML (through [`md()`](`great_tables.md`) and
+    [`html()`](`great_tables.html`)), or units notation (`"Area ({{m^2}})"` gives "Area (m²)"). The
+    spanner's ID is the label, unless one is given with `id=`, and every ID must be unique. Columns
+    under a spanner need to be next to each other, so with `gather=True` (the default), the given
+    columns are moved together, after the first of them, in the order given (this applies to a
+    spanner on the lowest level that's made from `columns=` alone). With `gather=False`,
+    the columns stay where they are, and a spanner over columns that aren't adjacent is drawn in
+    pieces. Stub columns can't be under a spanner and are left out.
+
+    Each call places its spanner on the lowest level where it fits, so a spanner over columns that
+    already have one goes above it. A spanner that covers other spanners (with `spanners=`) is
+    placed above them. To choose the level yourself, use `level=`, where `0` is the level right
+    above the column labels. For spanners made from the column names, see
+    [`tab_spanner_delim()`](`great_tables.GT.tab_spanner_delim`), and to change spanner labels
+    after the fact, see [`tab_spanner_label_with()`](`great_tables.GT.tab_spanner_label_with`).
+    Spanners can be styled with [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`), and removed with
+    [`rm_spanners()`](`great_tables.GT.rm_spanners`). The User Guide has more on this in [Adding
+    Column Spanners](../user-guide/column-labels.qmd#adding-column-spanners).
 
     Parameters
     ----------
@@ -58,8 +74,8 @@ def tab_spanner(
         retain HTML elements in the text. Alternatively, units notation can be used (see
         [`define_units()`](`great_tables.define_units`) for details).
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to target. Can either be a single column name, a list of column names, or a
+        column selector.
     spanners
         The spanners that should be spanned over, should they already be defined. One or more
         spanner ID values (in quotes) can be supplied here. This argument works in tandem with the
@@ -83,8 +99,9 @@ def tab_spanner(
         is set to `True`.
     replace
         Should new spanners be allowed to partially or fully replace existing spanners? (This is a
-        possibility if setting spanners at an already populated `level`.) By default, this is set to
-        `False` and an error will occur if some replacement is attempted.
+        possibility if setting spanners at an already populated `level`.) This option isn't used
+        yet: whatever its value, a spanner given a `level=` that's already in use takes over the
+        columns it shares with the spanners already there. By default, this is set to `False`.
 
     Returns
     -------
@@ -333,12 +350,29 @@ def tab_spanner_delim(
 ) -> GTSelf:
     """Insert spanners by splitting column names with a delimiter.
 
-    This generates one or more spanners (and sets column labels), by splitting the column name by
-    the specified delimiter text (delim) and placing the fragments from top to bottom (i.e.,
-    higher-level spanners to the column labels) or vice versa.
+    Wide data often comes with column names that already describe a hierarchy, like
+    `population_2016` and `population_2021`, or `sales.north.q1` and `sales.north.q2`. Rather than
+    setting up every spanner and column label by hand, `tab_spanner_delim()` reads that structure
+    from the names: it splits each column name at a delimiter, uses the last piece as the column
+    label, and turns the pieces before it into spanners, from the most specific level up.
 
-    For example, the three side-by-side column names rating_1, rating_2, and rating_3 will
-    by default produce a spanner labeled "rating" above columns labeled "1", "2", and "3".
+    With the default `delim="."`, the columns `rating.1` and `rating.2` get the column labels `"1"`
+    and `"2"` under a spanner labeled `"rating"`, and a column named `a.b.c` gets the label `"c"`
+    under a spanner `"b"`, which sits under a spanner `"a"`. Names without the delimiter are left
+    as they are, as are columns not chosen in `columns=`. The `limit=` argument caps the number of
+    splits, `split=` says whether they're taken from the end of the name (the default, `"last"`) or
+    from the start (`"first"`), and `reverse=True` flips the order of the pieces, so that the first
+    piece becomes the column label. With `limit=1` and `split="first"`, for example, `a.b.c` is
+    split once, into a spanner `"a"` above the column label `"b.c"`.
+
+    Columns aren't moved here, so a group of columns is best kept side by side beforehand (a
+    spanner over columns that aren't adjacent is drawn in pieces). Each spanner gets its label as
+    its ID, with a numeric suffix (`"sales-1"`) when that ID is already taken, so it can be targeted
+    later with [`tab_spanner_label_with()`](`great_tables.GT.tab_spanner_label_with`) or
+    [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`). To make spanners one at a time,
+    use [`tab_spanner()`](`great_tables.GT.tab_spanner`). The User Guide has more on this in
+    [Making Spanners from Column
+    Names](../user-guide/column-labels.qmd#making-spanners-from-column-names).
 
     Parameters
     ----------
@@ -346,8 +380,8 @@ def tab_spanner_delim(
         Delimiter for splitting, default to `"."`.
 
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to target. Can either be a single column name, a list of column names, or a
+        column selector. By default, all columns are used.
 
     split
         Should the delimiter splitting occur from the "last" instance of the delim character or
@@ -464,12 +498,25 @@ def tab_spanner_label_with(
     """
     Relabel column spanners using a function.
 
-    The `tab_spanner_label_with()` method allows for modification of spanner labels through a
-    supplied function. This is useful for spanners made by
-    [`tab_spanner_delim()`](`great_tables.GT.tab_spanner_delim`), whose labels are pieces of the
-    column names. By default, the function is applied to the labels of all spanners but this can be
-    limited by spanner ID (with `spanners=`), by spanner level (with `levels=`), or both. Spanner IDs
-    aren't changed, so methods that target spanners by ID still work after relabeling.
+    Spanner labels sometimes need the same small fix across the board. This is especially so with
+    spanners made by [`tab_spanner_delim()`](`great_tables.GT.tab_spanner_delim`), whose labels are
+    pieces of the column names, like `"population"` or `"north_east"`. Rather than relabeling each
+    spanner by hand, `tab_spanner_label_with()` passes every label through a function that you
+    provide.
+
+    The function gets the current label and returns the new one: `fn=str.title` turns
+    `"population"` into `"Population"`, and `fn=lambda x: x.replace("_", " ")` turns `"north_east"`
+    into `"north east"`. It can also return a label made with [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`), or a string with units notation. By default, every spanner is
+    relabeled, but this can be limited by spanner ID (with `spanners=`), by spanner level (with
+    `levels=`), or both. Only plain-text labels are passed to the function: labels made with `md()`
+    or `html()`, or that use units notation, are left as they are.
+
+    Spanner IDs aren't changed, so methods that target spanners by ID, like
+    [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`), still work after relabeling. The
+    same approach for column labels is available in
+    [`cols_label_with()`](`great_tables.GT.cols_label_with`). The User Guide has more on spanners
+    in [Adding Column Spanners](../user-guide/column-labels.qmd#adding-column-spanners).
 
     Parameters
     ----------
@@ -492,11 +539,6 @@ def tab_spanner_label_with(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
-    Notes
-    -----
-    Only plain-text labels are passed to `fn`. Labels made with `md()` or `html()`, or that use units
-    notation, are left as they are.
 
     Examples
     --------
@@ -658,27 +700,41 @@ def _check_movable(data: GTSelf, columns: SelectExpr, arg: str = "columns") -> N
 def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
     """Move one or more columns.
 
-    On those occasions where you need to move columns this way or that way, we can make use of the
-    `cols_move()` method. While it's true that the movement of columns can be done upstream of
-    **Great Tables**, it is much easier and less error prone to use the method provided here. The
-    movement procedure here takes one or more specified columns (in the `columns` argument) and
-    places them to the right of a different column (the `after` argument). The ordering of the
-    `columns` to be moved is preserved, as is the ordering of all other columns in the table.
+    The order of columns in the input DataFrame is often set by how the data was produced, not by
+    how a reader should take it in. A name column might end up after the measurements, or two
+    columns that belong side by side might be far apart. You could reorder the DataFrame before
+    making the table, but `cols_move()` lets you do it as one more step in the table-building chain.
+    It works on the table's column series only and leaves the underlying data as it is.
 
-    The columns supplied in `columns` must all exist in the table and none of them can be in the
-    `after` argument. The `after` column must also exist and only one column should be provided
-    here. If you need to place one more or columns at the beginning of the column series, the
-    `cols_move_to_start()` method should be used. Similarly, if those columns to move should be
-    placed at the end of the column series then use `cols_move_to_end()`.
+    The method takes the columns given in `columns=` and places them directly after the column named
+    in `after=`. All other columns keep their order. When `columns=` is a list of names, the moved
+    columns appear in the order of that list: in a table with columns `a`, `b`, `c`, `d` and `e`,
+    `cols_move(["d", "b"], after="a")` gives the order `a`, `d`, `b`, `c`, `e`. When `columns=` is
+    a selector (like `cs.numeric()` from Polars), the selected columns are moved in their table
+    order. If the `after=` column is itself among `columns=`, that column stays where it is and the
+    others are moved after it.
+
+    Every column named in `columns=` and `after=` must exist in the table, otherwise a `ValueError`
+    is raised. The same goes for a selector that matches no columns. Columns used as the stub or as
+    row groups (set with `rowname_col=` and `groupname_col=` in `GT()`) can't be moved, since their
+    placement is fixed by the table structure. Hidden columns can be moved, and they keep their
+    hidden state.
+
+    To move columns to the very beginning or end of the column series, use
+    [`cols_move_to_start()`](`great_tables.GT.cols_move_to_start`) or
+    [`cols_move_to_end()`](`great_tables.GT.cols_move_to_end`). To set the complete order in one
+    step, use [`cols_reorder()`](`great_tables.GT.cols_reorder`). The User Guide has more on this in
+    [Moving and Relabeling
+    Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 
     Parameters
     ----------
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to move. Can either be a single column name, a list of column names, or a
+        column selector.
     after
-        The column after which the `columns` should be placed. This can be any column name that
-        exists in the table.
+        The name of the column after which the `columns` should be placed. Only a single column
+        name can be given here.
 
     Returns
     -------
@@ -748,22 +804,34 @@ def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
 def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Move one or more columns to the start.
 
-    We can easily move set of columns to the beginning of the column series and we only need to
-    specify which `columns`. It's possible to do this upstream of **Great Tables**, however, it is
-    easier with this method and it presents less possibility for error. The ordering of the
-    `columns` that are moved to the start is preserved (same with the ordering of all other columns
-    in the table).
+    The leftmost columns of a table are the ones a reader sees first, so they usually hold whatever
+    identifies a row: a name, a date, or a code. When those columns aren't at the front of the
+    input DataFrame, `cols_move_to_start()` brings them there without having to spell out the order
+    of every other column.
 
-    The columns supplied in `columns` must all exist in the table. If you need to place one or
-    columns at the end of the column series, the `cols_move_to_end()` method should be used. More
-    control is offered with the `cols_move()` method, where columns could be placed after a specific
-    column.
+    The columns given in `columns=` are placed at the start of the column series and all other
+    columns follow in their existing order. A list of names sets the order of the moved columns:
+    in a table with columns `a`, `b`, `c`, `d` and `e`, `cols_move_to_start(["d", "b"])` gives the
+    order `d`, `b`, `a`, `c`, `e`. A selector moves the matching columns in their table order
+    instead.
+
+    Every named column must exist in the table, otherwise a `ValueError` is raised. The same goes
+    for a selector that matches no columns. Stub and row group columns (set with `rowname_col=` and
+    `groupname_col=` in `GT()`) can't be moved, but there's no need to: the stub is always drawn at
+    the left of the table, before the first column.
+
+    The counterpart for the other side of the table is
+    [`cols_move_to_end()`](`great_tables.GT.cols_move_to_end`). To place columns after a specific
+    column, use [`cols_move()`](`great_tables.GT.cols_move`), and to set the complete order in one
+    step, use [`cols_reorder()`](`great_tables.GT.cols_reorder`). The User Guide has more on this in
+    [Moving and Relabeling
+    Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 
     Parameters
     ----------
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to move to the start. Can either be a single column name, a list of column
+        names, or a column selector.
 
     Returns
     -------
@@ -821,17 +889,34 @@ def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
 def cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Move one or more columns to the end.
 
-    We can easily move set of columns to the beginning of the column series and we only need to
-    specify which `columns`. It's possible to do this upstream of **Great Tables**, however, it is
-    easier with this method and it presents less possibility for error. The ordering of the
-    `columns` that are moved to the end is preserved (same with the ordering of all other columns in
-    the table).
+    Some columns are best read last: totals, notes, or supporting values that only make sense once
+    the main figures have been seen. When such columns sit early in the input DataFrame,
+    `cols_move_to_end()` sends them to the right side of the table without having to spell out the
+    order of every other column.
+
+    The columns given in `columns=` are placed at the end of the column series, after all other
+    columns, which keep their existing order. A list of names sets the order of the moved columns:
+    in a table with columns `a`, `b`, `c`, `d` and `e`, `cols_move_to_end(["b", "a"])` gives the
+    order `c`, `d`, `e`, `b`, `a`. A selector moves the matching columns in their table order
+    instead.
+
+    Every named column must exist in the table, otherwise a `ValueError` is raised. The same goes
+    for a selector that matches no columns. Stub and row group columns (set with `rowname_col=` and
+    `groupname_col=` in `GT()`) can't be moved, since their placement is fixed by the table
+    structure.
+
+    The counterpart for the other side of the table is
+    [`cols_move_to_start()`](`great_tables.GT.cols_move_to_start`). To place columns after a
+    specific column, use [`cols_move()`](`great_tables.GT.cols_move`), and to set the complete order
+    in one step, use [`cols_reorder()`](`great_tables.GT.cols_reorder`). The User Guide has more on
+    this in [Moving and Relabeling
+    Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 
     Parameters
     ----------
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to move to the end. Can either be a single column name, a list of column names,
+        or a column selector.
 
     Returns
     -------
@@ -889,26 +974,41 @@ def cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf:
 def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Hide one or more columns.
 
-    The `cols_hide()` method allows us to hide one or more columns from appearing in the final
-    output table. While it's possible and often desirable to omit columns from the input table data
-    before introduction to the `GT()` class, there can be cases where the data in certain columns is
-    useful (as a column reference during formatting of other columns) but the final display of those
-    columns is not necessary.
+    A DataFrame often carries columns that a table needs but a reader doesn't: an ID used for
+    lookups, a flag that drives conditional styling, or a raw value that's merged into another
+    column. Dropping such columns before calling `GT()` would make them unavailable to the table,
+    so `cols_hide()` keeps them in the data and leaves them out of the rendered output instead.
+
+    Hiding is a rendering directive. A hidden column doesn't appear in the HTML, LaTeX, or any other
+    output, but it's still part of the table and can be used everywhere else: in a `rows=`
+    expression (like `rows=pl.col("flag") == 1` in a formatting method, with `flag` hidden), in
+    [`tab_style()`](`great_tables.GT.tab_style`) with
+    [`from_column()`](`great_tables.from_column`), or in a
+    [`cols_merge()`](`great_tables.GT.cols_merge`) pattern. Hidden columns can also be moved and
+    formatted, and those settings take effect if the column is shown again. A spanner whose
+    columns are all hidden isn't shown either. The call can go anywhere in a method chain, and
+    hiding a column that's already hidden does nothing.
+
+    Stub columns (set with `rowname_col=` in `GT()`) can be hidden as well. With a hierarchical
+    stub, hiding one level leaves the others, and hiding every stub column removes the stub. The row
+    group column (`groupname_col=`) can't be hidden, since its values are the row group labels;
+    trying to hide it raises a `ValueError`.
+
+    To show hidden columns again, use [`cols_unhide()`](`great_tables.GT.cols_unhide`). The User
+    Guide has more on this in [Hiding Columns](../user-guide/column-labels.qmd#hiding-columns).
 
     Parameters
     ----------
     columns
-        The columns to hide in the output display table. Can either be a single column name or a
-        series of column names provided in a list. Stub columns (set with `rowname_col=`) can be
-        hidden too: hiding one level of a hierarchical stub leaves the others, and hiding every stub
-        column removes the stub. The row group column (`groupname_col=`) can't be hidden.
+        The columns to hide in the output display table. Can either be a single column name, a list
+        of column names, or a column selector. Stub columns can be hidden too, but the row group
+        column can't.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
 
     Examples
     --------
@@ -925,16 +1025,6 @@ def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
 
     GT(countrypops_mini).cols_hide(columns="year")
     ```
-
-    Details
-    -------
-    The hiding of columns is internally a rendering directive, so, all columns that are 'hidden' are
-    still accessible and useful in any expression provided to a `rows` argument. Furthermore, the
-    `cols_hide()` method (as with many of the methods available in **Great Tables**) can be placed
-    anywhere in a chain of calls (acting as a promise to hide columns when the timing is right).
-    However there's perhaps greater readability when placing this call closer to the end of such a
-    chain. The `cols_hide()` method quietly changes the visible state of a column and doesn't yield
-    warnings when changing the state of already-invisible columns.
     """
 
     # If `columns` is a string, convert it to a list
@@ -967,22 +1057,31 @@ def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
 def cols_unhide(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Unhide one or more columns.
 
-    The `cols_unhide()` method allows us to unhide one or more columns from appearing in the final
-    output table. This may be important in cases where the user obtains a `GT` instance with hidden
-    columns and there is motivation to reveal one or more of those.
+    Tables are sometimes built in stages: a shared function may set up a `GT` object with some
+    columns hidden, and a particular report may need one of those columns after all. Since hiding
+    only affects rendering, the column is still there, and `cols_unhide()` makes it visible again.
+
+    The columns given in `columns=` are shown in the output again, in their current position in the
+    column series. Anything set on them while they were hidden, like a format from
+    [`fmt_number()`](`great_tables.GT.fmt_number`) or a move with
+    [`cols_move()`](`great_tables.GT.cols_move`), takes effect once they're shown. Unhiding a column
+    that isn't hidden does nothing. Stub columns hidden with
+    [`cols_hide()`](`great_tables.GT.cols_hide`) can be unhidden too.
+
+    The User Guide has more on this in [Hiding
+    Columns](../user-guide/column-labels.qmd#hiding-columns).
 
     Parameters
     ----------
     columns
-        The columns to unhide in the output display table. Can either be a single column name or a
-        series of column names provided in a list.
+        The columns to unhide in the output display table. Can either be a single column name, a
+        list of column names, or a column selector.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
 
     Examples
     --------
@@ -1089,10 +1188,31 @@ def cols_width(
 ) -> GTSelf:
     """Set the widths of columns.
 
-    Manual specifications of column widths can be performed using the `cols_width()` method. We
-    choose which columns get specific widths. This can be in units of pixels or as percentages.
-    Width assignments are supplied inside of a dictionary where columns are the keys and the
-    corresponding width is the value.
+    By default, each column of a table is as wide as its content needs. That works well most of the
+    time, but there are cases where you'll want more control: a column of long text that should
+    wrap at a readable width, a set of numeric columns that should all be equally wide, or a table
+    whose layout should stay the same as its data changes. The `cols_width()` method sets the width
+    of any column you choose.
+
+    Widths are given as keyword arguments (`cols_width(num="150px")`) or as a dictionary in
+    `cases=`, with column names as keys. A width can be in pixels (`"150px"`), a percentage
+    (`"20%"`), or any other CSS length (`"10em"`), and a plain number is taken as pixels (`150`
+    gives `"150px"`). Each call adds to the widths set before, and setting a column's width again
+    replaces its earlier value. To set the width of the stub, use the
+    [`stub`](`great_tables.stub`) sentinel as a key (see the parameter description below).
+
+    How strictly the widths are kept depends on whether every column has one. When every column has
+    a width in pixels, the table is as wide as their sum and the widths are fixed: content that's
+    too wide for its column wraps, or overflows if it can't. When every column has a width as a
+    percentage, the table fills the width of its container, and the percentages are shares of it.
+    When only some columns have a width (or the units are mixed), the widths act as a guide, and a
+    column can still grow to fit content that can't wrap. Column widths are used in HTML output
+    only: [`as_latex()`](`great_tables.GT.as_latex`) leaves them out.
+
+    To set the width of the whole table instead, use the `table_width=` option of
+    [`tab_options()`](`great_tables.GT.tab_options`). Column alignment is set with
+    [`cols_align()`](`great_tables.GT.cols_align`). The User Guide has more on both in [Column
+    Widths and Alignment](../user-guide/column-labels.qmd#column-widths-and-alignment).
 
     Parameters
     ----------
@@ -1331,11 +1451,36 @@ def cols_merge(
 ) -> GTSelf:
     """Merge data from two or more columns into a single column.
 
-    This method takes input from two or more columns and allows the contents to be merged into a
-    single column by using a pattern that specifies the arrangement. The first column in the
-    `columns=` parameter operates as the target column (i.e., the column that will undergo mutation)
-    whereas all following columns will be untouched. There is the option to hide the non-target
-    columns. The formatting of values in different columns will be preserved upon merging.
+    Values that belong together are often stored in separate columns: the low and high of a range,
+    a measurement and its unit, or a first and last name. Showing them side by side in one column
+    reads better than spreading them across several, and it saves width too. The `cols_merge()`
+    method combines the values of two or more columns into one, following a pattern that you
+    provide.
+
+    The first column in `columns=` is the target, the one whose cells get the merged text, and the
+    others supply values to it. In `pattern=`, `{0}` stands for the value of the first column,
+    `{1}` for the second, and so on, in the order of `columns=`. So with the columns `["v", "lo",
+    "hi"]`, the pattern `"{0} ({1}-{2})"` turns the values `38.2`, `3` and `8` into
+    `"38.2 (3-8)"`. Without a pattern, the values are joined with spaces (`"38.2 3 8"`). Merging
+    happens after formatting, so each value appears as its own column's formatting made it (with
+    [`fmt_number()`](`great_tables.GT.fmt_number`) and `decimals=2` on `v`, the result starts with
+    `"38.20"`). Since the order of columns matters, a list of names is preferred over a selector
+    here.
+
+    By default, every column other than the target is hidden once its values are merged in; use
+    `hide_columns=` to hide only some of them, or `False` to keep all of them in view. The `rows=`
+    argument limits the merge to some rows, and the target cells of the other rows keep their own
+    value. A missing value appears as `NA` in the merged text, so the pattern can wrap any part
+    that should disappear with a missing value in `<<` and `>>`, as described in the section on
+    patterns below. The pattern's own text is used as is in every output, so an HTML entity like
+    `&mdash;` only works in HTML; typing the character itself (`—`) works everywhere.
+
+    For common pairings, there are methods that take care of the pattern and of missing values for
+    you: [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`) for a value and its
+    uncertainty, [`cols_merge_range()`](`great_tables.GT.cols_merge_range`) for a range, and
+    [`cols_merge_n_pct()`](`great_tables.GT.cols_merge_n_pct`) for a count and a percentage. The
+    User Guide has more on all of them in [Merging
+    Columns](../user-guide/merging-columns.qmd#merging-with-a-pattern).
 
     Parameters
     ----------
@@ -1344,27 +1489,27 @@ def cols_merge(
         resolved will be the target column (i.e., undergo mutation) and the other columns will serve
         to provide input. Can be a list of column names or a selection expression, though a list is
         preferred here to ensure the order of columns is exactly as intended (since order matters
-        for the `pattern=` parameter).
+        for the `pattern=` parameter). At least two columns are needed.
     hide_columns
-        Any column names provided here will have their state changed to hidden (via internal use
-        of `.cols_hide()`) if they aren't already hidden. This is convenient if the shared purpose
-        of these specified columns is only to provide string input to the target column. To
-        suppress any hiding of columns, `False` can be used here. By default, all columns other
-        than the first one specified in `columns=` will be hidden.
+        The columns to hide once the merge is set up (through
+        [`cols_hide()`](`great_tables.GT.cols_hide`)). This is convenient if the only purpose of
+        these columns is to provide values to the target column. Only columns that are part of
+        `columns=` are hidden here (others raise a warning, and need a separate `cols_hide()`
+        call). To suppress any hiding of columns, `False` can be used here. By default, all columns
+        other than the first one specified in `columns=` will be hidden.
     rows
         In conjunction with `columns=`, we can specify which of their rows should participate in the
-        merging process. The default is all rows, resulting in all rows in `columns=` being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        merging process. The default is all rows. Alternatively, we can supply a row index, a list
+        of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
     pattern
         A formatting pattern that specifies the arrangement of the column values and any string
         literals. The pattern uses numbers (within `{}`) that correspond to the indices of columns
-        provided in `columns=`. If two columns are provided in `columns=` and we would like to
-        combine the cell data onto the first column, `"{0} {1}"` could be used. If a pattern isn't
-        provided then a space-separated pattern that includes all columns will be generated
-        automatically. The pattern can also use `<<`/`>>` to surround spans of text that will be
-        removed if any of the contained `{}` yields a missing value. Further details are provided in
-        the *How the pattern works* section.
+        provided in `columns=`, counting from `0`. If two columns are provided in `columns=` and we
+        would like to combine the cell data onto the first column, `"{0} {1}"` could be used. If a
+        pattern isn't provided then a space-separated pattern that includes all columns will be
+        generated automatically. The pattern can also use `<<`/`>>` to surround spans of text that
+        will be removed if any of the contained `{}` yields a missing value. Further details are
+        provided in the *How the pattern works* section.
 
     Returns
     -------
@@ -1372,10 +1517,8 @@ def cols_merge(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### How the pattern works
-
+    How the pattern works
+    ---------------------
     There are two types of templating for the `pattern` string:
 
     - `{` `}` for arranging single column values in a row-wise fashion
@@ -1389,16 +1532,16 @@ def cols_merge(
     this might result as the merged string `"38.2 (3-8)"`.
 
     Because some values involved in merging may be missing, it is likely that something like
-    `"38.2 (3-None)"` would be undesirable. For such cases, placing sections of text in `<<>>`
-    results in the entire span being eliminated if there were to be an `None` value (arising from
+    `"38.2 (3-NA)"` would be undesirable. For such cases, placing sections of text in `<<>>`
+    results in the entire span being eliminated if there were to be a missing value (arising from
     `{}` values). We could instead opt for a pattern like `"{0}<< ({1}-{2})>>"`, which results in
-    `"38.2"` if either columns `{1}` or `{2}` have a `None` value. We can even use a more complex
+    `"38.2"` if either columns `{1}` or `{2}` have a missing value. We can even use a more complex
     nesting pattern like `"{0}<< ({1}-<<{2}>>)>>"` to retain a lower limit in parentheses (where
-    `{2}` is `None`) but remove the range altogether if `{1}` is `None`.
+    `{2}` is missing) but remove the range altogether if `{1}` is missing.
 
-    One more thing to note here is that if `.sub_missing()` is used on values in a column, those
-    specific values affected won't be considered truly missing by `.cols_merge()` (since they have
-    been explicitly handled with substitute text).
+    One more thing to note here is that if [`sub_missing()`](`great_tables.GT.sub_missing`) is used
+    on values in a column, those specific values affected won't be considered truly missing by
+    `cols_merge()` (since they have been explicitly handled with substitute text).
 
     Examples
     --------
@@ -1422,8 +1565,8 @@ def cols_merge(
             decimals=2,
             use_seps=False
         )
-        .cols_merge(columns=["open", "close"], pattern="{0}&mdash;{1}")
-        .cols_merge(columns=["low", "high"], pattern="{0}&mdash;{1}")
+        .cols_merge(columns=["open", "close"], pattern="{0}—{1}")
+        .cols_merge(columns=["low", "high"], pattern="{0}—{1}")
         .cols_label(open="open/close", low="low/high")
     )
     ```
@@ -1515,12 +1658,28 @@ def cols_merge_uncert(
 ) -> GTSelf:
     """Merge columns to a value-with-uncertainty column.
 
-    `cols_merge_uncert()` is a specialized variant of `cols_merge()`. It takes as input a base
-    value column (`col_val`) and either: (1) a single uncertainty column, or (2) two columns
-    representing lower and upper uncertainty bounds. These columns will be essentially merged into a
-    single column (that of `col_val`). What results is a column with values and associated
-    uncertainties, and any columns specified in `col_uncert` are hidden from appearing in the output
-    table.
+    Measurements are often reported along with their uncertainty, like a standard error or a
+    margin of error, and readers expect to see the two together as `12.0 ± 0.2`. When the values and
+    the uncertainties are in separate columns, `cols_merge_uncert()` puts them into a single column
+    in that form, so you don't need to write a pattern for
+    [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its missing values yourself.
+
+    The merged text goes into the `col_val=` column. With a single column in `col_uncert=`, each
+    value is followed by the separator and its uncertainty (`"12.0 ± 0.2"`). The default `sep=` of
+    `" +/- "` gives a plus-minus sign (`±`) with a space on each side, and any other text is used
+    as is (so `sep=" ~ "` gives `"12.0 ~ 0.2"`). When the uncertainty isn't symmetric, give two
+    columns as a list, with the lower uncertainty first: the values `12.0`, `0.2` and `0.1` then
+    become `"12.0 (+0.1/−0.2)"`, and `sep=` isn't used. Formatting is kept, so use
+    [`fmt_number()`](`great_tables.GT.fmt_number`) or another formatting method on the columns
+    first to control their decimals.
+
+    Missing values are handled for you: a missing uncertainty leaves just the value, and a missing
+    value leaves the cell empty (see the section on missing values below). The uncertainty columns
+    are hidden once merged, unless `autohide=False` is set. For a range of values or a count with a
+    percentage, see [`cols_merge_range()`](`great_tables.GT.cols_merge_range`) and
+    [`cols_merge_n_pct()`](`great_tables.GT.cols_merge_n_pct`). The User Guide has more on this in
+    [Merging Value and
+    Uncertainty](../user-guide/merging-columns.qmd#merging-value-and-uncertainty).
 
     Parameters
     ----------
@@ -1553,12 +1712,9 @@ def cols_merge_uncert(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### Specialized NA handling
-
-    This function employs specialized semantics for missing value handling that differ from the
-    generic `cols_merge()`:
+    How missing values are handled
+    ------------------------------
+    This method handles missing values differently from the generic `cols_merge()`:
 
     1. Missing values in `col_val` result in missing values for the merged column (e.g.,
        `NA` + `0.1` = `NA`)
@@ -1566,6 +1722,9 @@ def cols_merge_uncert(
        merged column (e.g., `12.0` + `NA` = `12.0`)
     3. Missing values in both `col_val` and `col_uncert` result in missing values for the merged
        column (e.g., `NA` + `NA` = `NA`)
+
+    With two uncertainty columns, a missing lower or upper value leaves out that side only, so
+    `5.0` with a missing lower and an upper of `0.2` gives `"5.0 (+0.2)"`.
 
     Examples
     --------
@@ -1660,10 +1819,23 @@ def cols_merge_range(
 ) -> GTSelf:
     """Merge two columns to a value range column.
 
-    `cols_merge_range()` is a specialized variant of `cols_merge()`. It operates by taking two
-    columns that constitute a range of values (`col_begin` and `col_end`) and merges them into a
-    single column. What results is a column containing both values separated by an en dash (or a
-    custom separator). The column specified in `col_end` is dropped from the output table.
+    A range is often stored as two columns, like the low and high temperatures of a day or the city
+    and highway fuel economy of a car, but it reads best as a single value such as `28–35`. The
+    `cols_merge_range()` method merges the two columns into one, so you don't need to write a
+    pattern for [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its missing values
+    yourself.
+
+    The merged text goes into the `col_begin=` column, with the `col_end=` value after it and an
+    en dash (`–`) between them, so `28` and `35` become `"28–35"`. Use `sep="---"` for an em dash
+    (`"28—35"`), or any other text, like `sep=" to "` (`"28 to 35"`). Formatting is kept, so format
+    both columns first to control how the values look. When one side of the range is missing, the
+    other value is shown on its own, without a separator; when both are missing, the cell is empty.
+
+    The `col_end=` column is hidden once merged, unless `autohide=False` is set. For a value with
+    its uncertainty or a count with a percentage, see
+    [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`) and
+    [`cols_merge_n_pct()`](`great_tables.GT.cols_merge_n_pct`). The User Guide has more on this in
+    [Merging a Range](../user-guide/merging-columns.qmd#merging-a-range).
 
     Parameters
     ----------
@@ -1696,12 +1868,9 @@ def cols_merge_range(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### Specialized NA handling
-
-    This function employs specialized semantics for missing value handling that differ from the
-    generic `cols_merge()`:
+    How missing values are handled
+    ------------------------------
+    This method handles missing values differently from the generic `cols_merge()`:
 
     1. Missing values in `col_begin` (but not `col_end`) result in a display of only the
        `col_end` value
@@ -1805,11 +1974,24 @@ def cols_merge_n_pct(
 ) -> GTSelf:
     """Merge two columns to combine counts and percentages.
 
-    `cols_merge_n_pct()` is a specialized variant of `cols_merge()`. It operates by taking two
-    columns that constitute both a count (`col_n`) and a fraction of the total population
-    (`col_pct`) and merges them into a single column. What results is a column containing both
-    counts and their associated percentages (e.g., `12 (23.2%)`). The column specified in
-    `col_pct` is dropped from the output table.
+    Summary tables often report a count together with the share of the total that it represents,
+    as in `15 (37.5%)`. When the counts and the fractions are in separate columns,
+    `cols_merge_n_pct()` merges them into one in that form, so you don't need to write a pattern for
+    [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its special cases yourself.
+
+    The merged text goes into the `col_n=` column, with the `col_pct=` value after it in
+    parentheses. This method doesn't format the percentages itself: format `col_pct=` with
+    [`fmt_percent()`](`great_tables.GT.fmt_percent`) first, which turns a fraction of `0.375` into
+    `"37.5%"` (without it, the result is `"15 (0.375)"`). A count of zero is shown as `"0"`, without
+    a percentage, a missing percentage leaves just the count, and a missing count leaves the cell
+    empty. The values themselves aren't checked, so it's up to you that they agree.
+
+    The `col_pct=` column is hidden once merged, unless `autohide=False` is set. For a value with
+    its uncertainty or a range of values, see
+    [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`) and
+    [`cols_merge_range()`](`great_tables.GT.cols_merge_range`). The User Guide has more on this in
+    [Merging Count and
+    Percentage](../user-guide/merging-columns.qmd#merging-count-and-percentage).
 
     Parameters
     ----------
@@ -1837,11 +2019,9 @@ def cols_merge_n_pct(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### Specialized NA and zero-value handling
-
-    This function employs specialized semantics for missing value and zero-value handling:
+    How missing values and zeros are handled
+    ----------------------------------------
+    This method handles missing values and zero counts in a special way:
 
     1. Missing values in `col_n` result in missing values for the merged column (e.g.,
        `NA` + `10.2%` = `NA`)
@@ -1939,16 +2119,25 @@ def cols_merge_n_pct(
 def cols_reorder(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Reorder all columns in a specified order.
 
-    The `cols_reorder()` method allows you to completely rearrange the column order of a table.
-    Provide all column names in the exact order you want them to appear. This is useful when you
-    need full control over the column layout and want to express the entire ordering in a single
-    call, rather than using multiple `cols_move()`, `cols_move_to_start()`, or `cols_move_to_end()`
-    calls.
+    Moving columns one or two at a time works well for small changes, but when a table's columns
+    need a whole new arrangement, a chain of moves gets hard to follow. The `cols_reorder()` method
+    takes the complete column order in a single call, so the code reads like the table it
+    produces.
 
-    Every column in the table must appear exactly once in the `columns=` list. If any columns are
-    missing or extra names are provided, a `ValueError` will be raised. The one exception is the
-    stub and row group columns (set with `rowname_col=` and `groupname_col=` in `GT()`): they keep
-    their place, so leave them out of the list.
+    The `columns=` list gives every column in the order it should appear, so
+    `cols_reorder(["e", "d", "c", "b", "a"])` reverses a table with columns `a` to `e`. Every
+    column must appear exactly once, hidden columns included: a missing, unknown, or repeated name
+    raises a `ValueError` that names the problem (like "Missing: 'c'."). The one exception is the
+    stub and row group columns (set with `rowname_col=` and `groupname_col=` in `GT()`), which keep
+    their place and must be left out of the list.
+
+    Since the whole order has to be spelled out, iterable unpacking is a handy way to build the list
+    for a wide table, as the last example below shows. To change the position of just a few
+    columns, use [`cols_move()`](`great_tables.GT.cols_move`),
+    [`cols_move_to_start()`](`great_tables.GT.cols_move_to_start`), or
+    [`cols_move_to_end()`](`great_tables.GT.cols_move_to_end`). The User Guide has more on this in
+    [Moving and Relabeling
+    Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 
     Parameters
     ----------

@@ -22,14 +22,32 @@ def cols_label(
     """
     Relabel one or more columns.
 
-    There are three important pieces to labeling:
+    Column names in data are often short, lowercase, or full of underscores (like `pop_2021` or
+    `gdp_usd`), which suits code but not a table meant for readers. The
+    [`cols_label()`](`great_tables.GT.cols_label`) method gives columns new labels, which are
+    shown in the column labels row instead of the column names. Each label is given as a keyword
+    argument of the form `column_name="New Label"` (so `cols_label(pop_2021="Population")`), or as
+    a dictionary in `cases=` for column names that aren't valid Python identifiers. If a column is
+    given a label both ways, the keyword argument's label is used.
 
-    * Each argument has the form: {name in data} = {new label}.
-    * Multiple columns may be given the same label.
-    * Labels may use curly braces to apply special formatting, called unit notation.
-      For example, "area ({{ft^2}})" would appear as "area (ft²)".
+    A label can be a plain string, which is shown as text (so `"a<b"` shows the `<` rather than
+    being taken as HTML), or text made with [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) for formatted labels. Plain strings can also use units
+    notation inside double curly braces, so `"Area ({{ft^2}})"` shows as "Area (ft²)" (see
+    [`define_units()`](`great_tables.define_units`) for the syntax). Several columns may share the
+    same label, and calling `cols_label()` again on a column replaces its label.
 
-    See [`define_units()`](`great_tables.define_units`) for details on unit notation.
+    Relabeling a column doesn't rename it: every other method still refers to the column by its
+    name in the data. Naming a column that isn't in the table raises an error. The label of the
+    stub column (set with `rowname_col=` in [`GT()`](`great_tables.GT`)) isn't shown, since the
+    stub has a stubhead instead, which is labeled with
+    [`tab_stubhead()`](`great_tables.GT.tab_stubhead`).
+
+    To relabel many columns with a function (for example, to make them all uppercase), use
+    [`cols_label_with()`](`great_tables.GT.cols_label_with`), and to group labels under a shared
+    heading, use [`tab_spanner()`](`great_tables.GT.tab_spanner`). The [*Moving and Relabeling
+    Columns*](../user-guide/column-labels.qmd#moving-and-relabeling-columns) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -46,11 +64,6 @@ def cols_label(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
-    Notes
-    -----
-    GT always selects columns using their name in the underlying data. This means that a column's
-    label is purely for final presentation.
 
     Examples
     --------
@@ -166,11 +179,26 @@ def cols_label_with(
     """
     Relabel one or more columns using a function.
 
-    The `cols_label_with()` function allows for modification of column labels through a supplied
-    function. By default, the function will be invoked on all column labels but this can be limited
-    to a subset via the `columns` parameter. The function gets each column's current label, which
-    is the column name unless an earlier [`cols_label()`](`great_tables.GT.cols_label`) call
-    changed it.
+    When the column labels should all be changed in the same way (made uppercase, stripped of a
+    prefix, or have their underscores replaced with spaces), writing them out one by one with
+    [`cols_label()`](`great_tables.GT.cols_label`) is tedious. The
+    [`cols_label_with()`](`great_tables.GT.cols_label_with`) method relabels columns with a
+    function instead: the function is called with each column's label and returns its new label.
+    With `fn=str.upper`, the label `"adj_close"` becomes `"ADJ_CLOSE"`, and with
+    `fn=lambda x: x.replace("_", " ").title()`, it becomes `"Adj Close"`.
+
+    By default, every column is relabeled, and `columns=` limits the change to some of them. The
+    function receives each column's current label, which is the column name unless an earlier
+    [`cols_label()`](`great_tables.GT.cols_label`) call changed it, so the two methods can be
+    combined. It can return a plain string or a label made with [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) (as in `fn=lambda x: md(f"**{x}**")` for bold labels). Only
+    plain-text labels are passed to the function: a label that was already made with `md()` or
+    `html()`, or that uses units notation, is left as it is.
+
+    As with [`cols_label()`](`great_tables.GT.cols_label`), relabeling a column doesn't rename it,
+    so other methods still refer to the column by its name in the data. The [*Moving and
+    Relabeling Columns*](../user-guide/column-labels.qmd#moving-and-relabeling-columns) section
+    of the **User Guide** has more examples.
 
     Parameters
     ----------
@@ -187,14 +215,6 @@ def cols_label_with(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
-    Notes
-    -----
-    GT always selects columns using their name in the underlying data. This means that a column's
-    label is purely for final presentation.
-
-    Only plain-text labels are passed to `fn`. Labels made with `md()` or `html()`, or that use
-    units notation, are left as they are.
 
     Examples
     --------
@@ -257,15 +277,34 @@ def cols_align(self: GTSelf, align: str = "left", columns: SelectExpr = None) ->
     """
     Set the alignment of one or more columns.
 
-    The `cols_align()` method sets the alignment of one or more columns. The `align` argument
-    can be set to one of `"left"`, `"center"`, or `"right"` and the `columns` argument can be
-    used to specify which columns to apply the alignment to. If `columns` is not specified, the
-    alignment is applied to all columns.
+    Alignment helps readers scan a column: numbers are easiest to compare when they're
+    right-aligned, so their digits line up, while text reads best from the left. Great Tables
+    already aligns each column by its type when the table is made (with `GT(auto_align=True)`, the
+    default): numbers, dates, and times are right-aligned, booleans are centered, and text is
+    left-aligned, unless every value is a number stored as text (like `"12"`), in which case the
+    column is right-aligned too. The [`cols_align()`](`great_tables.GT.cols_align`) method
+    changes that for the columns we choose, so `cols_align(align="center", columns="grade")`
+    centers a column of letter grades.
+
+    The alignment applies to both the column's label and its body cells. The `align=` argument
+    takes `"left"` (the default), `"center"`, or `"right"`, and any other value raises an error.
+    Without `columns=`, every column is aligned, so `cols_align()` with no arguments left-aligns
+    the whole table. The stub (the row labels set with `rowname_col=` in
+    [`GT()`](`great_tables.GT`)) is always left-aligned for now. Calling `cols_align()` again on a
+    column replaces its alignment.
+
+    To line up the numbers of a column on their decimal marks, use
+    [`cols_align_decimal()`](`great_tables.GT.cols_align_decimal`). The alignment of single cells
+    can be set with [`style.text()`](`great_tables.style.text`)'s `align=` in
+    [`tab_style()`](`great_tables.GT.tab_style`). The [*Column Widths and
+    Alignment*](../user-guide/column-labels.qmd#column-widths-and-alignment) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
     align
-        The alignment to apply. Must be one of `"left"`, `"center"`, or `"right"`.
+        The alignment to apply. Must be one of `"left"`, `"center"`, or `"right"`. By default,
+        this is `"left"`.
     columns
         The columns to target. Can either be a single column name or a series of column names
         provided in a list. If `None`, the alignment is applied to all columns.
@@ -330,13 +369,29 @@ def cols_align_decimal(
     """
     Align all numeric values in a column along the decimal mark.
 
-    For numeric columns that contain values with more than one decimal place, it can be helpful to
-    align them on the decimal mark so they are easier to scan and compare. The
-    `cols_align_decimal()` method does this by padding the formatted values with figure spaces
-    (which are as wide as a digit) so that the decimal marks line up, and right-aligning the
-    columns. This happens after formatting, so it works with values formatted by the `fmt_*()`
-    methods, including ones with a `%` or other suffix. Only numeric columns are aligned, any
-    other columns that are targeted are left unchanged.
+    When the values of a column have different numbers of decimal places (as with
+    `drop_trailing_zeros=True`, or with numbers that have a different precision), right-aligning
+    them doesn't line up their digits: `1.2` and `-33.52` end at the same place, so their decimal
+    marks don't. The [`cols_align_decimal()`](`great_tables.GT.cols_align_decimal`) method lines
+    the values up on their decimal marks, which makes them much easier to scan and compare.
+
+    It does this by padding the formatted values with figure spaces (spaces as wide as a digit)
+    on both sides of the decimal mark, and by right-aligning the columns. A value without a
+    decimal mark gets a space in its place, and suffixes like `%` or a closing parenthesis are
+    taken into account. The padding is added after all formatting, so the method works with
+    values formatted by any of the `fmt_*()` methods, and in LaTeX output the padding is written
+    with `\\hphantom{}`. Only columns that are numeric in the data are aligned (by default, all of
+    them), and any other targeted columns are left as they are. Missing values aren't padded.
+
+    The decimal mark is `"."` by default, and `dec_mark=` sets another one, such as `","` for
+    values formatted with `dec_mark=","`. A `locale=` (or the table's locale, set in
+    [`GT()`](`great_tables.GT`)) takes precedence and supplies the locale's decimal mark, so the
+    alignment matches values formatted for that locale. Since figure spaces are only as wide as
+    the digits of fonts with tabular (fixed-width) numbers, the alignment is exact with those
+    fonts. To set a column's alignment to left, center, or right instead, use
+    [`cols_align()`](`great_tables.GT.cols_align`). The [*Column Widths and
+    Alignment*](../user-guide/column-labels.qmd#column-widths-and-alignment) section of the
+    **User Guide** covers column alignment more generally.
 
     Parameters
     ----------
@@ -535,19 +590,34 @@ def cols_label_rotate(
     """
     Rotate the column label for one or more columns.
 
-    The `cols_label_rotate()` method sets the orientation of the column label text to make it flow
-    vertically. The `dir` argument can be set to one of `"sideways-lr"`, `"sideways-rl"`, or
-    `"vertical-lr"`, and the `columns` argument can be used to specify which columns to apply the
-    alignment to. If `columns` is not specified, the alignment is applied to all columns.
+    A table with many narrow columns (like a grid of yes/no answers, or counts by year) often has
+    labels much wider than the values below them, so the labels set the widths of the columns.
+    The [`cols_label_rotate()`](`great_tables.GT.cols_label_rotate`) method turns the text of the
+    column labels so that it runs vertically, and the columns can then be as narrow as their
+    values. Without `columns=`, every column label is rotated.
 
-    A rotated label is kept on one line and centered across its column. Line breaks in a label made
-    with `html()` aren't supported, since Safari shows only the first line.
+    The `dir=` argument sets the direction of the text: with the default `"sideways-lr"`, it reads
+    from bottom to top, and with `"sideways-rl"` or `"vertical-lr"`, from top to bottom (the two
+    differ only for CJK characters, which `"vertical-lr"` keeps upright; see the note below). A
+    rotated label is kept on one line and centered across its column, so a long label makes the
+    column labels row taller. The `align=` argument places a shorter label along that height:
+    `"left"` puts it where its text starts (the bottom for `"sideways-lr"`, the top otherwise),
+    `"right"` where it ends, and `"center"` in the middle, and by default the label sits at the
+    bottom. The `padding=` argument sets the padding above and below the labels, in pixels.
+
+    The rotation is done with CSS, so it applies to HTML output only: LaTeX output shows the
+    labels unrotated. Line breaks in a label made with [`html()`](`great_tables.html`) aren't
+    supported, since Safari shows only the first line. To relabel the columns first, use
+    [`cols_label()`](`great_tables.GT.cols_label`), and to set the columns' widths, use
+    [`cols_width()`](`great_tables.GT.cols_width`). The [*Rotating Column
+    Labels*](../user-guide/column-labels.qmd#rotating-column-labels) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list. If `None`, the alignment is applied to all columns.
+        provided in a list. If `None`, the labels of all columns are rotated.
     dir
         A string that gives the direction of the text. Options: `"sideways-lr"`, `"sideways-rl"`,
         `"vertical-lr"`. See note for information on text layout.
@@ -557,7 +627,7 @@ def cols_label_rotate(
         bottom for `"sideways-lr"`, the top otherwise), `"right"` where it ends, and `"center"` in
         the middle. With `None`, the label is placed at the bottom.
     padding
-        The vertical padding to apply to the column labels.
+        The vertical padding to apply to the column labels, in pixels. By default, this is `8`.
 
     Returns
     -------

@@ -11,11 +11,26 @@ def tab_source_note(self: GTSelf, source_note: str | Text) -> GTSelf:
     """
     Add a source note citation.
 
-    Add a source note to the footer part of the table. A source note is useful for citing the data
-    included in the table. Several can be added to the footer, simply use the `tab_source_note()`
-    method multiple times and they will be inserted in the order provided. We can use Markdown
-    formatting for the note, or, if the table is intended for HTML output, we can include HTML
-    formatting.
+    A table that presents data should say where the data came from, and the footer below the table
+    body is the conventional place for it. The `tab_source_note()` method adds a source note
+    there: a citation, a link to the original data, or any other text that applies to the table as
+    a whole rather than to a particular cell.
+
+    Each call adds one note, and the notes appear in the order they were added. Plain strings are
+    shown as they are, with markup characters escaped (`"One & two"` shows as "One & two"), and
+    [`md()`](`great_tables.md`) or [`html()`](`great_tables.html`) allow Markdown or HTML, as in
+    `md("Data from [Edmunds](https://www.edmunds.com)")`. By default, each note goes on a line of
+    its own. With the `source_notes_multiline=False` option of
+    [`tab_options()`](`great_tables.GT.tab_options`), the notes run together on one line, joined
+    by `source_notes_sep=` (a space by default). Source notes appear in LaTeX output as well, below
+    the table.
+
+    For a note attached to a specific cell, with a mark in the table, use
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) instead. Source notes can be styled with
+    [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`loc.source_notes()`](`great_tables.loc.source_notes`), and removed with
+    [`rm_source_notes()`](`great_tables.GT.rm_source_notes`). The User Guide has more on this in
+    [Adding Source Notes](../user-guide/header-footer-stub.qmd#adding-source-notes).
 
     Parameters
     ----------
