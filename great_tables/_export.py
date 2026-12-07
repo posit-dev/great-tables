@@ -180,7 +180,8 @@ def as_raw_html(
 
     By default, the method returns an HTML fragment containing just the table and its associated
     CSS styles in a `<style>` block. However, the method provides several parameters for customizing
-    the output format--like `inline_css=`, `make_page=`, and `all_important=`.
+    the output format: `inline_css=` for email, `make_page=` for a page of its own, and
+    `all_important=` for a page whose CSS would otherwise restyle the table.
 
     Body cells that have not been processed by a `fmt_*()` method are automatically HTML-escaped to
     prevent cross-site scripting (XSS). Cells that have been formatted (e.g., with
@@ -189,6 +190,10 @@ def as_raw_html(
     raw HTML in unformatted cells, use the `html()` helper (e.g., `html("<b>bold</b>")`) via a
     `fmt_*()` method or `text_transform()`.
 
+    To save the HTML as a file, use [`write_raw_html()`](`great_tables.GT.write_raw_html`), and for
+    a page with many tables, see [`opt_shared_css()`](`great_tables.GT.opt_shared_css`), which
+    leaves the CSS that every table has to the page.
+
     Parameters
     ----------
     inline_css
@@ -196,8 +201,9 @@ def as_raw_html(
         literal values for the table's mode (`"auto"` gives the light table). Use it for email and
         for older renderers: the default `<style>` block is written with CSS custom properties,
         which email clients such as Gmail and Outlook and old engines such as wkhtmltopdf don't
-        support, so they draw the table unstyled. It doesn't apply to an interactive table (one made with
-        [`opt_interactive()`](`great_tables.GT.opt_interactive`)), which needs its `<style>` block
+        support, so they draw the table unstyled. It doesn't apply to an interactive table (one
+        made with [`opt_interactive()`](`great_tables.GT.opt_interactive`)), which needs its
+        `<style>` block
         and its script: it's ignored, with a warning (for a table in an email, use
         `opt_interactive(active=False)`).
     make_page
