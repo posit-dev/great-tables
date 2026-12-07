@@ -170,15 +170,28 @@ class CellStyle:
 class CellStyleCss(CellStyle):
     """A style specification for custom CSS rules.
 
-    The `style.css()` class is to be used with the `tab_style()` method, which itself allows for
-    the setting of custom styles to one or more cells. With `style.css()`, you can specify any CSS
-    rule that you would like to apply to the targeted cells.
+    The other style classes cover the common CSS properties, but CSS has many more: letter
+    spacing, small capitals, text shadows, padding, and so on. The `style.css()` class applies CSS
+    declarations of your own to targeted cells, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
+
+    The `rule=` argument takes one or more CSS declarations, written as they would be in a `style`
+    attribute, like `"letter-spacing: 0.05em; font-variant: small-caps;"`. It's added to the cells
+    as it is, without being checked, so end each declaration with a semicolon (including the last,
+    if other styles go with it in a list).
+
+    For the properties they cover, [`style.text()`](`great_tables.style.text`),
+    [`style.fill()`](`great_tables.style.fill`) and
+    [`style.borders()`](`great_tables.style.borders`) are simpler, and can take their values from
+    a column. To add CSS rules for the whole table (with selectors, hover effects and so on), use
+    [`opt_css()`](`great_tables.GT.opt_css`). The User Guide has more on this in [Styling the
+    Table Body](../user-guide/styling-the-table-body.qmd).
 
     Parameters
     ----------
     rule
-        The CSS rule to apply to the targeted cells. This can be any valid CSS rule, such as
-        `background-color: red;` or `font-size: 14px;`.
+        The CSS declarations to apply to the targeted cells, such as `"background-color: red;"` or
+        `"font-size: 14px;"`. Each declaration should end with a semicolon.
 
     Returns
     -------
