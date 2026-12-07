@@ -465,11 +465,28 @@ def opt_theme(
     """
     Apply a theme to the table and choose its color mode.
 
-    The `opt_theme()` method stores a `Theme` and a color mode on the table. The theme gives the
-    table its colors, fonts and other options, and can hold a separate set of colors for dark mode
-    through its `dark=` argument. The mode picks which colors are used: `"light"` always uses the
-    light colors, `"dark"` always uses the dark colors, and `"auto"` (the default) follows the
-    color scheme of the page the table is shown in.
+    Tables that appear together (in a report, on a site, or across a team's work) look best when
+    they share colors and fonts, and a table shown on a dark page should turn dark with it. The
+    `opt_theme()` method applies a [`Theme`](`great_tables.Theme`), a reusable set of colors,
+    fonts and other options, and sets the table's color mode.
+
+    A theme gives the table its colors, fonts and options, and can hold a separate set of colors
+    for dark mode through its own `dark=` argument. Applying a theme replaces the one already on
+    the table, rather than merging with it, and `theme=False` removes it. The `mode=` argument
+    picks which colors are used: `"light"` always uses the light colors, `"dark"` always uses the
+    dark colors, and `"auto"` (the default for every table, even without a theme) is light unless
+    the page the table is shown in is dark. Either argument can be given on its own, leaving the
+    other as it is.
+
+    A theme is stored apart from the table's options, so an option set with
+    [`tab_options()`](`great_tables.GT.tab_options`) or an `opt_*()` method takes precedence over
+    the theme's value for it, whichever is called first. Outputs that have one mode only (LaTeX,
+    and those made through [`as_gridwell()`](`great_tables.GT.as_gridwell`), like SVG images and
+    Word documents) are always light but use the theme values they can show. A theme can also be
+    built from a brand.yml file with [`Theme.from_brand()`](`great_tables.Theme.from_brand`), and
+    the premade styles of [`opt_stylize()`](`great_tables.GT.opt_stylize`) are another way to give
+    a table a full look. The User Guide has more on this in [Themes](../user-guide/themes.qmd) and
+    [Dark Mode and Web Pages](../user-guide/dark-mode-and-web-pages.qmd).
 
     Parameters
     ----------
