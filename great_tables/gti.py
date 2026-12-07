@@ -2122,6 +2122,10 @@ class GTI(GT):
         """
         Link the table to others on the page, so that the rows selected in one filter the others.
 
+        A summary table and a detailed one (makes and their cars, regions and their towns) are often
+        shown together. Linked, the summary becomes a way into the details: selecting a row of one
+        shows the rows of the other that belong to it.
+
         Tables with the same `group=` are linked by their `on=` column, which each of them has in
         its data (it can be a hidden one). When a reader selects rows in one of them (which
         [`i_selection()`](`great_tables.GTI.i_selection`) lets them do), each of the others
@@ -2139,6 +2143,9 @@ class GTI(GT):
         of the table's own search and filters, and isn't part of its view: it isn't kept with the
         view (see [`i_view_state()`](`great_tables.GTI.i_view_state`)), undone, or in the code
         an export copies.
+
+        The [*Linked Tables*](../user-guide/gti-tables.qmd#linked-tables) section of the **User
+        Guide** has more examples.
 
         Parameters
         ----------
