@@ -179,11 +179,26 @@ def cols_label_with(
     """
     Relabel one or more columns using a function.
 
-    The `cols_label_with()` function allows for modification of column labels through a supplied
-    function. By default, the function will be invoked on all column labels but this can be limited
-    to a subset via the `columns` parameter. The function gets each column's current label, which
-    is the column name unless an earlier [`cols_label()`](`great_tables.GT.cols_label`) call
-    changed it.
+    When the column labels should all be changed in the same way (made uppercase, stripped of a
+    prefix, or have their underscores replaced with spaces), writing them out one by one with
+    [`cols_label()`](`great_tables.GT.cols_label`) is tedious. The
+    [`cols_label_with()`](`great_tables.GT.cols_label_with`) method relabels columns with a
+    function instead: the function is called with each column's label and returns its new label.
+    With `fn=str.upper`, the label `"adj_close"` becomes `"ADJ_CLOSE"`, and with
+    `fn=lambda x: x.replace("_", " ").title()`, it becomes `"Adj Close"`.
+
+    By default, every column is relabeled, and `columns=` limits the change to some of them. The
+    function receives each column's current label, which is the column name unless an earlier
+    [`cols_label()`](`great_tables.GT.cols_label`) call changed it, so the two methods can be
+    combined. It can return a plain string or a label made with [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) (as in `fn=lambda x: md(f"**{x}**")` for bold labels). Only
+    plain-text labels are passed to the function: a label that was already made with `md()` or
+    `html()`, or that uses units notation, is left as it is.
+
+    As with [`cols_label()`](`great_tables.GT.cols_label`), relabeling a column doesn't rename it,
+    so other methods still refer to the column by its name in the data. The [*Moving and
+    Relabeling Columns*](../user-guide/column-labels.qmd#moving-and-relabeling-columns) section
+    of the **User Guide** has more examples.
 
     Parameters
     ----------
@@ -200,14 +215,6 @@ def cols_label_with(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
-    Notes
-    -----
-    GT always selects columns using their name in the underlying data. This means that a column's
-    label is purely for final presentation.
-
-    Only plain-text labels are passed to `fn`. Labels made with `md()` or `html()`, or that use
-    units notation, are left as they are.
 
     Examples
     --------
