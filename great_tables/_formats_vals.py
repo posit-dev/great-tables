@@ -1506,10 +1506,24 @@ def val_fmt_chem(
     """
     Format chemical formulas.
 
+    A chemical formula in text needs its numbers as subscripts and its charges as superscripts,
+    which a plain string can't have. The `vals.fmt_chem()` function typesets formulas and gives them
+    back as strings, so that `vals.fmt_chem("CO2")` is CO₂.
+
     With string values in a list, we can transform chemical formula notation into properly typeset
     HTML with subscripted numbers, superscripted charges, reaction arrows, and more. The input text
     should conform to the chemistry notation described in
     [`fmt_chem()`](`great_tables.GT.fmt_chem`).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_chem()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_chem(pl.col("x")))`). The strings are HTML (for the subscripts and
+    superscripts), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_chem()`](`great_tables.GT.fmt_chem`) method formats the cells of a table's columns in
+    the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
