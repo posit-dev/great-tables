@@ -1615,6 +1615,11 @@ class GTI(GT):
         """
         Show the table filtered and sorted, as readers first see it.
 
+        A table is often best first seen from one angle (the latest year, the largest values first,
+        one category) while readers can still see the rest. Filtering and sorting the data before
+        making the table would leave readers only those rows, in that order; with `i_view()`, the
+        table starts there, and the rest is a click away.
+
         The table is first shown with the rows that `filter=` keeps, in the order `sort=` gives
         them, without the columns `hidden=` hides, and with the rows grouped by the column
         `group_by=` names, which readers can then change (with the column filters, sort buttons,
@@ -1622,6 +1627,15 @@ class GTI(GT):
         their row groups, as they do when readers sort the table, and a table whose stub has cells
         merged across rows is shown as it is. Without arguments, the table is shown with all its
         rows and columns, in order (the default).
+
+        The view is checked against the table when it's rendered, so `i_view()` can come before or
+        after the methods it depends on (as [`i_cols_filter()`](`great_tables.GTI.i_cols_filter`));
+        a clause on a column without a filter of its type, or a sort by a column the table can't be
+        sorted by, is then an error. The [*Filtering the
+        Rows*](../user-guide/gti-tables.qmd#filtering-the-rows) section of the **User Guide** has
+        more on the query, and [*Sorting by Several Columns, and the
+        Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard) on the
+        sort.
 
         Parameters
         ----------
@@ -1666,8 +1680,9 @@ class GTI(GT):
             values in parentheses, `>=`, `<=`, `>` or `<` and a number (or a date in double
             quotes), `top` or `bottom` and a whole number, or `is null` (e.g.,
             `'status in ("single-tier") and population_2021 >= 10000'`, `"name matches /^st\\./i"`,
-            `"population_2021 top 10"`, or `"population_2016 is null"`; `is not null` is `not` and `is null`, and so are
-            `not in`, `not contains` and `not matches`, as in `'status not in ("city")'`). Strings
+            `"population_2021 top 10"`, or `"population_2016 is null"`; `is not null` is `not`
+            and `is null`, and so are `not in`, `not contains` and `not matches`, as in
+            `'status not in ("city")'`). Strings
             are in double quotes, and values are written as in JSON (`null` for a missing value,
             `true` and `false`). A pattern's flag `i` is its `(?i)`, and a `/` in it is escaped
             (`\\/`) but in a class. A column name that isn't letters, digits and underscores goes in
