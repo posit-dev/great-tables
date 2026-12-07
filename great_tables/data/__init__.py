@@ -1097,6 +1097,20 @@ Council (CODATA). These updated values became available on May 20, 2019. They ar
 http://physics.nist.gov/constants, a website of the Fundamental Constants Data Center of the
 National Institute of Standards and Technology (NIST), Gaithersburg, Maryland, USA.
 
+The values in `constants` span over a hundred orders of magnitude, so this is a dataset for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`), with each uncertainty set beside its value
+through [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`). The units are written in the
+notation that [`fmt_units()`](`great_tables.GT.fmt_units`) typesets (as `"kg mol^-1"`), and the
+`sf_value` and `sf_uncert` columns give the number of significant figures to show for each value and
+uncertainty.
+
+Imported from `great_tables.data`, `constants` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.constants` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [The Constants Behind the SI](../examples/physics/si-constants/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
+
 Details
 -------
 This is a dataset with 354 rows and 6 columns.
