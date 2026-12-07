@@ -2540,8 +2540,11 @@ def val_fmt_image(
 ) -> list[str]:
     """Format image paths to generate images in cells.
 
-    The `vals.fmt_image()` function makes the HTML for images from references to image files. This
-    is the standalone version of [`GT.fmt_image()`](`great_tables.GT.fmt_image`), which inserts
+    An image in a table's title or notes, like a logo, has to be written as HTML. The
+    `vals.fmt_image()` function makes `<img>` elements from references to image files, sized and
+    aligned as the images of a table's cells, and gives them back as strings.
+
+    It's the standalone version of [`GT.fmt_image()`](`great_tables.GT.fmt_image`), which inserts
     graphics into body cells. Each value can make one or more images. The values need to contain
     some reference to an image file, either:
     (1) complete http/https or local paths to the files; (2) the file names, where a common path can
@@ -2551,6 +2554,15 @@ def val_fmt_image(
     as part of a larger block of text). Multiple images can be made from one value by separating
     image references by commas. The `sep=` argument allows for a common separator to be applied
     between images.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_image()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_image(pl.col("x")))`). The strings are HTML (for the `<img>`
+    elements), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
