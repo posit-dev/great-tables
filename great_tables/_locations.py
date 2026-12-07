@@ -107,10 +107,17 @@ class Loc:
 class LocHeader(Loc):
     """Target the table header (title and subtitle).
 
-    With `loc.header()`, we can target the table header which contains the title and the subtitle.
-    This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The header, added with [`tab_header()`](`great_tables.GT.tab_header`), holds the table's title
+    and subtitle. The `loc.header()` location targets both of them at once, for use in the
+    `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`): a fill or a font set
+    this way applies to the title and the subtitle alike.
+
+    To style only one of the two, use [`loc.title()`](`great_tables.loc.title`) or
+    [`loc.subtitle()`](`great_tables.loc.subtitle`). A style can be set before the header is
+    added, and it applies once there is one. Since a footnote mark needs a particular piece of
+    text to go on, [`tab_footnote()`](`great_tables.GT.tab_footnote`) takes `loc.title()` or
+    `loc.subtitle()` rather than `loc.header()`. The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
