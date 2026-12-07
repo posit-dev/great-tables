@@ -1860,6 +1860,10 @@ def val_fmt_bytes(
     """
     Format values as bytes.
 
+    File and memory sizes are hard to read as counts of bytes, and a note that quotes one reads
+    better as `1.5 MB`. The `vals.fmt_bytes()` function formats byte counts with units and gives
+    them back as strings, so that `vals.fmt_bytes(1500000)` is `["1.5 MB"]`.
+
     With numeric values in a list, we can transform those to values of bytes with human readable
     units. The `vals.fmt_bytes()` function allows for the formatting of byte sizes to either of two
     common representations: (1) with decimal units (powers of 1000, examples being `"kB"` and
@@ -1876,6 +1880,18 @@ def val_fmt_bytes(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in number formatting specific to
     the chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_bytes()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_bytes(pl.col("x")))`).
+
+    The [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) method formats the cells of a table's columns
+    in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_bytes` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
