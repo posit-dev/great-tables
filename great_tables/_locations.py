@@ -723,10 +723,22 @@ class LocSummaryStub(Loc):
 class LocGrandSummaryStub(Loc):
     """Target the grand summary stub.
 
-    With `loc.grand_summary_stub()` we can target the cells containing the grand summary row labels,
-    which reside in the table stub. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    Grand summary rows, added with [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`),
+    summarize the whole table, and each has a label in the stub (like `"Total"`). The
+    `loc.grand_summary_stub()` location targets these labels, for use in the `locations=` argument
+    of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every grand summary row's label is targeted, and `rows=` picks some of them by
+    label or by position (from `0`). Positions count the rows at the top of the table
+    (`side="top"`) first, then those at the bottom. A label that doesn't match matches nothing,
+    and on a table without grand summary rows, a style here has no effect.
+
+    The values in the grand summary rows are targeted with
+    [`loc.grand_summary()`](`great_tables.loc.grand_summary`), and the labels of the group summary
+    rows with [`loc.summary_stub()`](`great_tables.loc.summary_stub`). The User Guide has more on
+    this in [Styling the Whole
+    Table](../user-guide/styling-the-whole-table.qmd#grand-summary-rows).
 
     Parameters
     ----------
