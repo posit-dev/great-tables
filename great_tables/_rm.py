@@ -67,8 +67,18 @@ def rm_stubhead(self: GTSelf) -> GTSelf:
     """
     Remove the stubhead label.
 
-    We can remove the stubhead label (i.e., the label positioned above the table stub) with the
-    `rm_stubhead()` method. This is useful when a stubhead label is present but no longer wanted.
+    The stubhead label sits above the stub, naming the row labels below it. When a table comes
+    with one you don't want (say, because the row labels speak for themselves, or because the
+    column labels already say what they are), the `rm_stubhead()` method removes it.
+
+    The stubhead cell stays in the table, empty, since the stub is still there; a table without
+    a stubhead label is left unchanged. With a hierarchical stub, every stub column's label is
+    removed. To change the label instead, call
+    [`tab_stubhead()`](`great_tables.GT.tab_stubhead`) again, which replaces it. The other parts
+    of a table can be removed with [`rm_header()`](`great_tables.GT.rm_header`),
+    [`rm_spanners()`](`great_tables.GT.rm_spanners`),
+    [`rm_footnotes()`](`great_tables.GT.rm_footnotes`) and
+    [`rm_source_notes()`](`great_tables.GT.rm_source_notes`).
 
     Returns
     -------
