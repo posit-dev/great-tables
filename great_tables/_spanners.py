@@ -1658,12 +1658,28 @@ def cols_merge_uncert(
 ) -> GTSelf:
     """Merge columns to a value-with-uncertainty column.
 
-    `cols_merge_uncert()` is a specialized variant of `cols_merge()`. It takes as input a base
-    value column (`col_val`) and either: (1) a single uncertainty column, or (2) two columns
-    representing lower and upper uncertainty bounds. These columns will be essentially merged into a
-    single column (that of `col_val`). What results is a column with values and associated
-    uncertainties, and any columns specified in `col_uncert` are hidden from appearing in the output
-    table.
+    Measurements are often reported along with their uncertainty, like a standard error or a
+    margin of error, and readers expect to see the two together as `12.0 ± 0.2`. When the values and
+    the uncertainties are in separate columns, `cols_merge_uncert()` puts them into a single column
+    in that form, so you don't need to write a pattern for
+    [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its missing values yourself.
+
+    The merged text goes into the `col_val=` column. With a single column in `col_uncert=`, each
+    value is followed by the separator and its uncertainty (`"12.0 ± 0.2"`). The default `sep=` of
+    `" +/- "` gives a plus-minus sign (`±`) with a space on each side, and any other text is used
+    as is (so `sep=" ~ "` gives `"12.0 ~ 0.2"`). When the uncertainty isn't symmetric, give two
+    columns as a list, with the lower uncertainty first: the values `12.0`, `0.2` and `0.1` then
+    become `"12.0 (+0.1/−0.2)"`, and `sep=` isn't used. Formatting is kept, so use
+    [`fmt_number()`](`great_tables.GT.fmt_number`) or another formatting method on the columns
+    first to control their decimals.
+
+    Missing values are handled for you: a missing uncertainty leaves just the value, and a missing
+    value leaves the cell empty (see the section on missing values below). The uncertainty columns
+    are hidden once merged, unless `autohide=False` is set. For a range of values or a count with a
+    percentage, see [`cols_merge_range()`](`great_tables.GT.cols_merge_range`) and
+    [`cols_merge_n_pct()`](`great_tables.GT.cols_merge_n_pct`). The User Guide has more on this in
+    [Merging Value and
+    Uncertainty](../user-guide/merging-columns.qmd#merging-value-and-uncertainty).
 
     Parameters
     ----------
@@ -1696,12 +1712,9 @@ def cols_merge_uncert(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### Specialized NA handling
-
-    This function employs specialized semantics for missing value handling that differ from the
-    generic `cols_merge()`:
+    How missing values are handled
+    ------------------------------
+    This method handles missing values differently from the generic `cols_merge()`:
 
     1. Missing values in `col_val` result in missing values for the merged column (e.g.,
        `NA` + `0.1` = `NA`)
@@ -1709,6 +1722,9 @@ def cols_merge_uncert(
        merged column (e.g., `12.0` + `NA` = `12.0`)
     3. Missing values in both `col_val` and `col_uncert` result in missing values for the merged
        column (e.g., `NA` + `NA` = `NA`)
+
+    With two uncertainty columns, a missing lower or upper value leaves out that side only, so
+    `5.0` with a missing lower and an upper of `0.2` gives `"5.0 (+0.2)"`.
 
     Examples
     --------
