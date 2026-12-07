@@ -212,6 +212,11 @@ def st_gti(
     table is best made once, with `st.cache_resource`: a table the app makes again on each run is
     rendered again each time (which, with many rows in a DataFrame, takes a while).
 
+    The [*Using the Table in a Streamlit
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+    the **User Guide** has an app that charts the rows a reader selects, which can be run there, in
+    the browser.
+
     Parameters
     ----------
     table
