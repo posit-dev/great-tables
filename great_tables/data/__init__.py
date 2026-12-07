@@ -1042,13 +1042,28 @@ The `gibraltar` dataset has meteorological data for the Gibraltar Airport Statio
 Iberian Peninsula, on the Bay of Gibraltar. This weather station is located at the airport (GIB),
 where it's at an elevation of 5 meters above mean sea level (AMSL).
 
+With 42 to 55 observations a day, `gibraltar` is a dense table, and tables made from it usually sum
+it up by day: the low and high temperatures (put together with
+[`cols_merge_range()`](`great_tables.GT.cols_merge_range`)), the humidity (as a percentage, with
+[`fmt_percent()`](`great_tables.GT.fmt_percent`)), and a day's readings as a
+[`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`). The `date` and `time` strings can be formatted
+with [`fmt_date()`](`great_tables.GT.fmt_date`) and [`fmt_time()`](`great_tables.GT.fmt_time`), and
+the `wind_dir` column holds a compass direction or `"CALM"`.
+
+Imported from `great_tables.data`, `gibraltar` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.gibraltar` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [A Stormy Week at Gibraltar](../examples/earth/gibraltar-week/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
+
 Details
 -------
 This is a dataset with 1,431 rows and 10 columns.
 
 - `date`, `time`: The date and time of the observation.
 - `temp`, `dew_point`: The air temperature and dew point values, both in degrees Celsius.
-- `humidity`: The relative humidity as a value between `0` and `1`
+- `humidity`: The relative humidity as a value between `0` and `1`.
 - `wind_dir`, `wind_speed`, `wind_gust`: Observations related to wind. The wind direction is given
 as the typical 'blowing from' value, simplified to one of 16 compass directions. The wind speed is
 provided in units of meters per second. If there was a measurable wind gust, the maximum gust speed
