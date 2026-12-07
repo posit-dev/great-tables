@@ -356,9 +356,20 @@ def pct(x: float) -> str:
 def md(text: str) -> Md:
     """Interpret input text as Markdown-formatted text.
 
-    Markdown can be used in certain places (e.g., source notes, table title/subtitle, etc.) and we
-    can expect it to render to HTML. There is also the [`html()`](`great_tables.html`) helper
-    function that allows you to use raw HTML text.
+    Text in a table often needs a little formatting: a word in bold in the title, a link in a
+    source note, a column label in italics. Text given as a plain string is shown as it is, with
+    any `*` or `<` in it shown as such. Wrapping it in `md()` marks it as Markdown, so that
+    `md("A **small** table")` has "small" in bold.
+
+    Markdown text can be given wherever a method takes text for the table's parts: the title and
+    subtitle ([`tab_header()`](`great_tables.GT.tab_header`)), column labels
+    ([`cols_label()`](`great_tables.GT.cols_label`)), spanners, the stubhead, footnotes and source
+    notes. In HTML output it becomes HTML (with any HTML in it kept), and in LaTeX output it becomes
+    the matching LaTeX, so that bold text is `\\textbf{}` and code is `\\texttt{}`.
+
+    For text with HTML of your own, use [`html()`](`great_tables.html`) instead. For Markdown in
+    the cells of the table body, use [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) on the
+    columns that have it.
 
     Parameters
     ----------
