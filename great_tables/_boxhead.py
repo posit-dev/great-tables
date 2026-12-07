@@ -277,15 +277,34 @@ def cols_align(self: GTSelf, align: str = "left", columns: SelectExpr = None) ->
     """
     Set the alignment of one or more columns.
 
-    The `cols_align()` method sets the alignment of one or more columns. The `align` argument
-    can be set to one of `"left"`, `"center"`, or `"right"` and the `columns` argument can be
-    used to specify which columns to apply the alignment to. If `columns` is not specified, the
-    alignment is applied to all columns.
+    Alignment helps readers scan a column: numbers are easiest to compare when they're
+    right-aligned, so their digits line up, while text reads best from the left. Great Tables
+    already aligns each column by its type when the table is made (with `GT(auto_align=True)`, the
+    default): numbers, dates, and times are right-aligned, booleans are centered, and text is
+    left-aligned, unless every value is a number stored as text (like `"12"`), in which case the
+    column is right-aligned too. The [`cols_align()`](`great_tables.GT.cols_align`) method
+    changes that for the columns we choose, so `cols_align(align="center", columns="grade")`
+    centers a column of letter grades.
+
+    The alignment applies to both the column's label and its body cells. The `align=` argument
+    takes `"left"` (the default), `"center"`, or `"right"`, and any other value raises an error.
+    Without `columns=`, every column is aligned, so `cols_align()` with no arguments left-aligns
+    the whole table. The stub (the row labels set with `rowname_col=` in
+    [`GT()`](`great_tables.GT`)) is always left-aligned for now. Calling `cols_align()` again on a
+    column replaces its alignment.
+
+    To line up the numbers of a column on their decimal marks, use
+    [`cols_align_decimal()`](`great_tables.GT.cols_align_decimal`). The alignment of single cells
+    can be set with [`style.text()`](`great_tables.style.text`)'s `align=` in
+    [`tab_style()`](`great_tables.GT.tab_style`). The [*Column Widths and
+    Alignment*](../user-guide/column-labels.qmd#column-widths-and-alignment) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
     align
-        The alignment to apply. Must be one of `"left"`, `"center"`, or `"right"`.
+        The alignment to apply. Must be one of `"left"`, `"center"`, or `"right"`. By default,
+        this is `"left"`.
     columns
         The columns to target. Can either be a single column name or a series of column names
         provided in a list. If `None`, the alignment is applied to all columns.
