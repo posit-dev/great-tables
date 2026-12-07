@@ -419,18 +419,46 @@ def tab_style_body(
 def text_transform(self: GTSelf, locations: Loc | list[Loc], fn: Callable[[str], str]) -> GTSelf:
     """Apply a custom text transformation to cells at specified locations.
 
-    With the `text_transform()` method we can target specific cells and apply a text
-    transformation function to their already-formatted content. This is useful for modifying the
-    rendered text of cells after all formatting (via `fmt_*()` methods) has been applied.
+    Formatters turn data values into text, but sometimes the finished text needs one more change:
+    wrapping it in parentheses, changing its case, adding a marker, or rewriting it entirely. The
+    [`text_transform()`](`great_tables.GT.text_transform`) method applies a function of our own to
+    the text of the targeted cells, after all formatting has been done. With
+    `fn=lambda x: f"({x})"` on a column formatted by
+    [`fmt_number()`](`great_tables.GT.fmt_number`), a cell showing `"1,234.50"` becomes
+    `"(1,234.50)"`.
+
+    The function is called once for each targeted cell with the cell's text as a string, and it
+    must return a string. That text is the output of any formatter or substitution applied to the
+    cell (like `"$1,234.50"` from [`fmt_currency()`](`great_tables.GT.fmt_currency`)), not the
+    data value, so a number arrives as text and has to be converted with `float()` (or similar)
+    before doing arithmetic with it. Cells that hold missing values are skipped, unless a
+    [`sub_missing()`](`great_tables.GT.sub_missing`) substitution has given them text.
+
+    The `locations=` argument targets body cells with [`loc.body()`](`great_tables.loc.body`),
+    and it can also target the row labels with [`loc.stub()`](`great_tables.loc.stub`), the row
+    group labels with [`loc.row_groups()`](`great_tables.loc.row_groups`), and the column labels
+    with [`loc.column_labels()`](`great_tables.loc.column_labels`). A list of locations applies the
+    same function to each of them. The transformations are applied when the table is rendered, in
+    the order that they were called, so a second `text_transform()` call receives the text returned
+    by the first.
+
+    The related methods [`text_replace()`](`great_tables.GT.text_replace`),
+    [`text_case_match()`](`great_tables.GT.text_case_match`), and
+    [`text_case_when()`](`great_tables.GT.text_case_when`) cover common kinds of transformations
+    without needing a function of our own. To replace values based on the data rather than the
+    text, use [`sub_values()`](`great_tables.GT.sub_values`), and to format values with a function,
+    use [`fmt()`](`great_tables.GT.fmt`). The [*Custom Text
+    Transformations*](../user-guide/text-transforms.qmd#custom-text-transformations) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
     locations
         The cell or set of cells to be associated with the text transformation. Supported
-        locations include `loc.body()`, `loc.stub()`, `loc.row_groups()`, and
-        `loc.column_labels()`.
+        locations are `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`,
+        or a list of them.
     fn
-        A function that takes a cell's text content as a string and returns the transformed
+        A function that takes a cell's text as a string and returns the transformed text as a
         string.
 
     Returns
@@ -438,6 +466,21 @@ def text_transform(self: GTSelf, locations: Loc | list[Loc], fn: Callable[[str],
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Text that the transformation receives
+    -------------------------------------
+    The function receives the text that will be placed in the table's output, so it has already
+    been escaped for that output. In HTML output, a body cell holding `"AT&T"` arrives as
+    `"AT&amp;T"` and one holding `"a<b"` arrives as `"a&lt;b"`; in LaTeX output, the same cells
+    arrive as `"AT\\&T"` and `"a\\textless{}b"`. Row labels and row group labels are escaped in
+    the same way. The text returned by the function is placed in the output as it is, without being
+    escaped, so a body cell can be given HTML like `"<em>text</em>"` (and any `&`, `<`, or `>`
+    characters that should show as text need to be escaped by the function).
+
+    Column labels are handled differently: the function receives the label text before it is
+    escaped, and the text it returns is escaped afterward, so HTML returned for a column label
+    shows as text. Other locations, such as the header, the footer, and the spanner labels, aren't
+    supported yet, and a transformation that targets them has no effect.
 
     Examples
     --------
@@ -505,27 +548,58 @@ def text_replace(
 ) -> GTSelf:
     """Perform targeted text replacement with a regex pattern.
 
-    With `text_replace()` we can target cells in specific locations and replace text fragments
-    matching a regular expression pattern. This operates on the already-formatted cell content
-    (i.e., after `fmt_*()` methods have been applied).
+    Small, regular changes to the text of a table (swapping a separator, trimming a prefix, or
+    marking up part of a label) are often easiest to express as a regular expression. The
+    [`text_replace()`](`great_tables.GT.text_replace`) method replaces every part of the targeted
+    cells' text that matches `pattern=` with `replacement=`, after all formatting has been done.
+    With `pattern=r"_0*"` and `replacement="-"`, the cells `"NY_001"` and `"CA_042"` become
+    `"NY-1"` and `"CA-42"`.
+
+    The replacement is made with Python's `re.sub()`, so the pattern uses the syntax of the `re`
+    module and the replacement can refer to the pattern's capture groups (`r"\\1"` for the first
+    group, or `r"\\g<name>"` for a named group). Because of that, a backslash that should appear in
+    the replacement text needs to be doubled. Cells where the pattern doesn't match are left as
+    they are. Without `locations=`, the replacement is made in all body cells, including those of
+    numeric columns, and the stub, row group labels, and column labels can also be targeted.
+
+    This method is a shortcut for [`text_transform()`](`great_tables.GT.text_transform`) with a
+    function that calls `re.sub()`, so it works on the same text and follows the same rules. To
+    replace whole cells by matching their text, use
+    [`text_case_match()`](`great_tables.GT.text_case_match`), and to replace values by matching the
+    data rather than the text, use [`sub_values()`](`great_tables.GT.sub_values`). The [*Text
+    Replacement with Regex*](../user-guide/text-transforms.qmd#text-replacement-with-regex) section
+    of the **User Guide** has more examples.
 
     Parameters
     ----------
     pattern
-        A regex pattern used to target text fragments in the resolved cells.
+        A regular expression pattern used to find text fragments in the targeted cells.
     replacement
         The replacement text for any matched text fragments. Backreferences (e.g., `"\\\\1"`)
         can be used to refer to capture groups in the pattern.
     locations
         The cell or set of cells to be associated with the text replacement. Supported locations
-        include `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`. If
-        `None`, defaults to `loc.body()`.
+        are `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`, or a list
+        of them. If `None`, defaults to `loc.body()`.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that
         we can facilitate method chaining.
+
+    Text that the replacement works on
+    ----------------------------------
+    The pattern is matched against the text that will be placed in the table's output, which is
+    the output of any formatter or substitution, already escaped for that output. In HTML output,
+    a body cell holding `"AT&T"` arrives as `"AT&amp;T"`, so a pattern like `r"amp"` matches part
+    of the entity (and replacing it would break the entity). The replaced text is
+    placed in the output without being escaped (except for column labels, which are escaped
+    afterward), so HTML tags in the replacement show as markup in body cells. Cells that hold
+    missing values are skipped, unless a [`sub_missing()`](`great_tables.GT.sub_missing`)
+    substitution has given them text. See
+    [`text_transform()`](`great_tables.GT.text_transform`) for more on how each location is
+    handled.
 
     Examples
     --------
@@ -535,7 +609,7 @@ def text_replace(
     import pandas as pd
     from great_tables import GT, loc
 
-    df = pd.DataFrame({"item": ["Column A (details)", "Colum B (info)"], "value": [1, 2]})
+    df = pd.DataFrame({"item": ["Column A (details)", "Column B (info)"], "value": [1, 2]})
 
     (
         GT(df)
@@ -578,11 +652,32 @@ def text_case_match(
 ) -> GTSelf:
     """Perform text replacements with a switch-like approach.
 
-    With `text_case_match()` we can supply a sequence of matching cases in the form of
-    `(old_text, new_text)` tuples. Each tuple's first element specifies text to match (either a
-    single string or a list of strings) and the second element provides the replacement. By
-    default, the matching is performed on the entire cell text (`replace="all"`); use
-    `replace="partial"` for substring matching and replacement.
+    Codes and abbreviations in data often read better as words in a table, as when `"y"` and `"n"`
+    should be shown as `"Yes"` and `"No"`. The
+    [`text_case_match()`](`great_tables.GT.text_case_match`) method replaces the text of the
+    targeted cells by looking it up in a series of `(old_text, new_text)` cases, after all
+    formatting has been done. With the cases `("y", "Yes")` and `("n", "No")` and
+    `default="Unknown"`, the cells `"y"`, `"n"`, and `"?"` become `"Yes"`, `"No"`, and `"Unknown"`.
+
+    The first element of each case is the text to match, either a single string or a list of
+    strings that all get the same replacement (as in `(["no", "nope"], "No")`). With the default
+    `replace="all"`, a cell is replaced only when its whole text is equal to one of those strings,
+    and the first matching case is used. With `replace="partial"`, every occurrence of each string
+    within the text is replaced, with the cases applied one after another (so a later case also
+    sees the replacements made by the earlier ones). Matching is exact and case-sensitive, with
+    no regular expressions. A `default=` replaces every targeted cell that isn't matched by any case
+    (with `replace="partial"`, every cell whose text wasn't changed), and without it those cells
+    are left as they are.
+
+    Without `locations=`, the cases are matched against all body cells, including those of numeric
+    columns, so a `default=` would also replace every number in the table. It's usually best to
+    target the columns that hold the codes, as in `locations=loc.body(columns="status")`. This
+    method is a shortcut for [`text_transform()`](`great_tables.GT.text_transform`), so it works on
+    the same text and follows the same rules. To match text with conditions rather than fixed
+    strings, use [`text_case_when()`](`great_tables.GT.text_case_when`), and to match with a
+    regular expression, use [`text_replace()`](`great_tables.GT.text_replace`). The [*Case
+    Matching*](../user-guide/text-transforms.qmd#case-matching) section of the **User Guide** has
+    more examples.
 
     Parameters
     ----------
@@ -597,14 +692,27 @@ def text_case_match(
         entire cell text, or `"partial"` to match and replace substrings within the cell text.
     locations
         The cell or set of cells to be associated with the text replacement. Supported locations
-        include `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`. If
-        `None`, defaults to `loc.body()`.
+        are `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`, or a list
+        of them. If `None`, defaults to `loc.body()`.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that
         we can facilitate method chaining.
+
+    Text that the cases are matched against
+    ---------------------------------------
+    The cases are matched against the text that will be placed in the table's output, which is
+    the output of any formatter or substitution, already escaped for that output. A number
+    formatted by [`fmt_percent()`](`great_tables.GT.fmt_percent`) is matched as text like
+    `"50%"`, and in HTML output a body cell holding `"AT&T"` arrives as `"AT&amp;T"`, so the case
+    `("AT&T", "AT and T")` doesn't match it. For the same reason, `replace="partial"` can match
+    part of an escaped entity (the case `("amp", "and")` turns `"AT&amp;T"` into the broken
+    `"AT&and;T"`), so it's best to match strings that don't contain characters like `&`, `<`, or
+    `>`. The new text is placed in the output without being escaped (except for column labels,
+    which are escaped afterward). Cells that hold missing values are skipped, unless a
+    [`sub_missing()`](`great_tables.GT.sub_missing`) substitution has given them text.
 
     Examples
     --------
@@ -681,10 +789,32 @@ def text_case_when(
 ) -> GTSelf:
     """Perform text replacements using a case-when approach.
 
-    With `text_case_when()` we supply a sequence of cases as `(predicate, replacement)` tuples.
-    Each predicate is a function that takes the cell text (as a string) and returns `True` or
-    `False`. The first predicate that returns `True` determines the replacement text. This is
-    analogous to a series of if/elif statements applied to each cell.
+    Some replacements depend on a condition rather than on fixed text, as when scores should be
+    shown as letter grades or long entries should be replaced by a note. The
+    [`text_case_when()`](`great_tables.GT.text_case_when`) method replaces the text of the
+    targeted cells using a series of `(predicate, new_text)` cases, after all formatting has been
+    done. Each predicate is a function that takes the cell's text and returns `True` or `False`,
+    and the first case whose predicate returns `True` gives the new text, much like a chain of
+    `if`/`elif` statements. With the cases `(lambda x: int(x) >= 90, "A")` and
+    `(lambda x: int(x) >= 80, "B")` and `default="C"`, the cells `"95"`, `"88"`, and `"61"` become
+    `"A"`, `"B"`, and `"C"`.
+
+    A `default=` replaces every targeted cell for which no predicate returns `True`, and without it
+    those cells are left as they are. Because the predicates receive text, a number has to be
+    converted (with `int()`, `float()`, or similar) before it's compared, and the text is the
+    formatted output: a value formatted as `"1,250"` or `"$12.50"` needs the separators or symbols
+    removed first. An error raised by a predicate isn't caught, so it stops the table from
+    rendering (as when `int()` is given a cell of text). Without `locations=`, the cases are
+    applied to all body cells, including those of other columns, so it's usually best to target
+    the columns of interest, as in `locations=loc.body(columns="score")`.
+
+    This method is a shortcut for [`text_transform()`](`great_tables.GT.text_transform`), so it
+    works on the same text and follows the same rules. To match fixed strings, use
+    [`text_case_match()`](`great_tables.GT.text_case_match`), and to replace values based on the
+    data rather than the text (with a function that receives the data values), use
+    [`sub_values()`](`great_tables.GT.sub_values`). The [*Conditional Text
+    Replacement*](../user-guide/text-transforms.qmd#conditional-text-replacement) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -697,14 +827,24 @@ def text_case_when(
         unmatched cells are left unchanged.
     locations
         The cell or set of cells to be associated with the text replacement. Supported locations
-        include `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`. If
-        `None`, defaults to `loc.body()`.
+        are `loc.body()`, `loc.stub()`, `loc.row_groups()`, and `loc.column_labels()`, or a list
+        of them. If `None`, defaults to `loc.body()`.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that
         we can facilitate method chaining.
+
+    Text that the predicates receive
+    --------------------------------
+    The predicates receive the text that will be placed in the table's output, which is the output
+    of any formatter or substitution, already escaped for that output. In HTML output, a body cell
+    holding `"AT&T"` arrives as `"AT&amp;T"`, so a predicate like `lambda x: x == "AT&T"` returns
+    `False` for it. The new text is placed in the output without being escaped (except for column
+    labels, which are escaped afterward), so HTML tags in it show as markup in body cells. Cells
+    that hold missing values are skipped, unless a [`sub_missing()`](`great_tables.GT.sub_missing`)
+    substitution has given them text.
 
     Examples
     --------
