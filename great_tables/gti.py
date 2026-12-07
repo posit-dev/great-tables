@@ -374,6 +374,12 @@ class GTI(GT):
         """
         Let readers sort the table by its columns.
 
+        Sorting lets readers find the largest or smallest values, or the earliest or latest, in
+        whichever column they're curious about, without the table having to be made in that order.
+        Leaving it off suits a table whose order is its point, such as a ranking or a timeline. To
+        show the table sorted from the start, use [`i_view()`](`great_tables.GTI.i_view`) with
+        `sort=` (which sorts it even without this).
+
         A column is sorted with the arrows under its label (or by clicking the label itself): once
         for ascending order, again for descending, and a third time to go back to the table's own
         order. With Shift held, a column is added to the sort (and is sorted within the columns
@@ -382,6 +388,10 @@ class GTI(GT):
         table is sorted, and can put it back in its own order. Sorting is on by default; some
         columns can be left unsortable with
         [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+        The [*Sorting by Several Columns, and the
+        Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard) section
+        of the **User Guide** has more examples.
 
         Parameters
         ----------
