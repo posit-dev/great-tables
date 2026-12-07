@@ -1912,6 +1912,10 @@ class GTI(GT):
         """
         Let readers export the table's rows.
 
+        Readers who've found the rows they want often want to take them elsewhere: into a
+        spreadsheet, a document, a message, or code of their own. Exports give them those rows, as
+        they see them, rather than all of the data.
+
         An export button in the control bar below the table opens a panel that copies the rows
         (`"clipboard"`) or downloads them as a CSV, TSV or JSON file (`"csv"`, `"tsv"`, `"json"`).
         It exports the rows readers see: every row the search and filters keep (on every page, not
@@ -1936,6 +1940,9 @@ class GTI(GT):
         a `contains` or `matches` match is of a column's values as text (not of the text the
         table shows; and `contains` ignores case, but not accents); it doesn't keep rows within
         their row groups.
+
+        The [*Exporting the Rows*](../user-guide/gti-tables.qmd#exporting-the-rows) section of the
+        **User Guide** has more examples.
 
         Parameters
         ----------
