@@ -669,6 +669,21 @@ Tomatoes, Feta Cheese, Plum Tomatoes, Red Onions)
 - `"ital_veggie"`: The Italian Vegetables Pizza (Eggplant, Artichokes, Tomatoes, Zucchini, Red
 Peppers, Garlic, Pesto Sauce)
 
+With a row for each pizza sold (in 21,350 orders over 2015), `pizzaplace` is mostly a dataset to sum
+up: sales by pizza, size or type, by month, or by hour of the day. The sums and counts that come
+from it suit [`fmt_currency()`](`great_tables.GT.fmt_currency`) and
+[`fmt_integer()`](`great_tables.GT.fmt_integer`), the shares
+[`fmt_percent()`](`great_tables.GT.fmt_percent`), and the date and time strings can be formatted
+with [`fmt_date()`](`great_tables.GT.fmt_date`) and [`fmt_time()`](`great_tables.GT.fmt_time`). Over
+the year, the sales come to 817,860.05 USD.
+
+Imported from `great_tables.data`, `pizzaplace` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.pizzaplace` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Pizza Place's Best Sellers](../examples/business/pizza-sizes/index.qmd) and
+[When a Pizza Place Is Busiest](../examples/business/pizza-week/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 49,574 rows and 7 columns.
