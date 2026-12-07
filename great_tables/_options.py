@@ -1436,17 +1436,32 @@ def opt_all_caps(
     """
     Option to use all caps in select table locations.
 
-    Sometimes an all-capitalized look is suitable for a table. By using `opt_all_caps()`, we can
-    transform characters in the column labels, the stub, and in all row groups in this way (and
-    there's control over which of these locations are transformed). This method serves as a
-    convenient shortcut for `tab_options(<location>_text_transform="uppercase",
-    <location>_font_size="80%", <location>_font_weight="bolder")` (for all `locations` selected).
+    Small capital letters are a common way to set the labels of a table apart from its data: the
+    column labels, row labels and group labels read as headings, while the values stay as they
+    are. The `opt_all_caps()` method gives the labels this look without changing their text.
+
+    The labels are shown in uppercase, at 80% of the font size and with a bolder weight; the text
+    itself isn't changed, so the column names used to select columns stay the same. By default
+    this applies to the column labels, the stub and the row group labels, and `locations=` picks
+    some of them, given as the classes [`loc.column_labels`](`great_tables.loc.column_labels`),
+    [`loc.stub`](`great_tables.loc.stub`) and [`loc.row_groups`](`great_tables.loc.row_groups`)
+    (not called, so `loc.stub` rather than `loc.stub()`). With `all_caps=False`, the three
+    locations go back to their regular look, whatever `locations=` says. The location names as
+    strings (like `"stub"`) still work but are deprecated.
+
+    This method is a shortcut for setting the `*_text_transform=`, `*_font_size=` and
+    `*_font_weight=` options of [`tab_options()`](`great_tables.GT.tab_options`) for the chosen
+    locations. To change the case or the font of other parts of the table, use
+    [`tab_style()`](`great_tables.GT.tab_style`) with `style.text(transform="uppercase")`. The
+    User Guide has more on this in [Make Text ALL
+    CAPS](../user-guide/table-options.qmd#make-text-all-caps).
 
     Parameters
     ----------
     all_caps
         Indicates whether the text transformation to all caps should be performed (`True`, the
-        default) or reset to default values (`False`) for the `locations` targeted.
+        default) or reset to default values (`False`). The reset applies to all three locations,
+        whatever is given in `locations=`.
 
     locations
         Which locations should undergo this text transformation? By default it includes all of
