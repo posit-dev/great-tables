@@ -2008,9 +2008,23 @@ def val_fmt_duration(
     """
     Format values as time duration strings.
 
+    A length of time is easier to read as `1h 30m` than as 90 minutes or 5400 seconds, in text as in
+    a table. The `vals.fmt_duration()` function formats numbers as durations and gives them back as
+    strings, so that `vals.fmt_duration(90, input_units="minutes")` is `["1h 30m"]`.
+
     With numeric values in a list, we can transform those to values of time duration with various
     human readable styles. The `vals.fmt_duration()` function allows for formatting of duration
     values to narrow, wide, colon-separated, and ISO 8601 forms.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_duration()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_duration(pl.col("x")))`).
+
+    The [`fmt_duration()`](`great_tables.GT.fmt_duration`) method formats the cells of a table's
+    columns in the same way, and says more about the options. The User Guide has more on this in
+    [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
