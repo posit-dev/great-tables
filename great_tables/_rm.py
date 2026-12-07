@@ -43,7 +43,7 @@ def rm_header(self: GTSelf) -> GTSelf:
 
     See Also
     --------
-    [`tab_header()`](`great_tables.GT.tab_header`) to add a header to a table.
+    [`tab_header()`](`great_tables.GT.tab_header`) : Add a header to a table.
     """
 
     return self._replace(_heading=Heading())
@@ -82,7 +82,7 @@ def rm_stubhead(self: GTSelf) -> GTSelf:
 
     See Also
     --------
-    [`tab_stubhead()`](`great_tables.GT.tab_stubhead`) to add a stubhead label to a table.
+    [`tab_stubhead()`](`great_tables.GT.tab_stubhead`) : Add a stubhead label to a table.
     """
 
     return self._replace(_stubhead=None)
@@ -131,7 +131,7 @@ def rm_source_notes(self: GTSelf, source_notes: int | list[int] | None = None) -
 
     See Also
     --------
-    [`tab_source_note()`](`great_tables.GT.tab_source_note`) to add a source note to a table.
+    [`tab_source_note()`](`great_tables.GT.tab_source_note`) : Add a source note to a table.
     """
 
     idx_to_remove = _resolve_footer_idx(source_notes, len(self._source_notes), "source_notes")
@@ -186,7 +186,7 @@ def rm_footnotes(self: GTSelf, footnotes: int | list[int] | None = None) -> GTSe
 
     See Also
     --------
-    [`tab_footnote()`](`great_tables.GT.tab_footnote`) to add a footnote to a table.
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) : Add a footnote to a table.
     """
 
     idx_to_remove = _resolve_footer_idx(footnotes, len(self._footnotes), "footnotes")
@@ -248,7 +248,7 @@ def rm_spanners(
 
     See Also
     --------
-    [`tab_spanner()`](`great_tables.GT.tab_spanner`) to add a spanner to a table.
+    [`tab_spanner()`](`great_tables.GT.tab_spanner`) : Add a spanner to a table.
     """
 
     crnt_spanners = self._spanners

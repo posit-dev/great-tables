@@ -534,7 +534,7 @@ def tab_spanner_label_with(
 
     See Also
     --------
-    [`cols_label_with()`](`great_tables.GT.cols_label_with`) to relabel columns using a function.
+    [`cols_label_with()`](`great_tables.GT.cols_label_with`) : Relabel columns using a function.
     """
     sel_ids = _resolve_spanner_ids(self._spanners, spanners=spanners, levels=levels)
 
