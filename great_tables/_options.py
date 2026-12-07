@@ -1203,10 +1203,26 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     """
     Option to scale the vertical padding of the table.
 
-    This method allows us to scale the vertical padding of the table by a factor of `scale`. The
-    default value is `1.0` and this method serves as a convenient shortcut for
-    `tab_options(heading_padding=<new_val>, column_labels_padding=<new_val>,
-    data_row_padding=<new_val>, row_group_padding=<new_val>, source_notes_padding=<new_val>)`.
+    The space above and below the text in a table's rows sets how dense the table looks. A table
+    with many rows fits better on a page or slide with less of it, and a short table can look more
+    relaxed with more. The `opt_vertical_padding()` method changes this space throughout the table
+    at once, by scaling it with a single factor.
+
+    The `scale=` factor multiplies the current top and bottom padding of the heading, the column
+    labels, the body rows, the row group labels and the source notes. With `scale=0.5`, the body
+    rows' default of `8px` becomes `4px` and the heading's `4px` becomes `2px`. Since the factor
+    applies to the current values, calls add up: calling `opt_vertical_padding(scale=0.5)` twice
+    leaves the body rows at `2px`. The factor must be between `0` and `3`, and the padding values
+    being scaled must be in pixels (a value set in other units with
+    [`tab_options()`](`great_tables.GT.tab_options`) raises a `ValueError`).
+
+    This method is a shortcut for setting the `heading_padding=`, `column_labels_padding=`,
+    `data_row_padding=`, `row_group_padding=` and `source_notes_padding=` options of
+    [`tab_options()`](`great_tables.GT.tab_options`), which can also set any of them on its own.
+    The space to the left and right of the text is scaled with
+    [`opt_horizontal_padding()`](`great_tables.GT.opt_horizontal_padding`). The User Guide has
+    more on this in [Reduce or Expand
+    Padding](../user-guide/table-options.qmd#reduce-or-expand-padding).
 
     Parameters
     ----------
