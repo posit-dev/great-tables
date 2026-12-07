@@ -15,11 +15,21 @@ def pipe(self: GT, func: Callable[Concatenate[GT, P], GT], *args: P.args, **kwar
     """
     Provide a structured way to chain a function for a GT object.
 
-    This function accepts a function that receives a GT object along with optional positional and
-    keyword arguments, returning a GT object. This allows users to easily integrate a function
-    into the chained API offered by **Great Tables**. `gt_tbl.pipe(func, *args, **kwargs)` is the
-    same as `func(gt_tbl, *args, **kwargs)`, but it can be written as one more step of a chain of
-    methods, and the same function can be reused for many tables.
+    A table is usually built as a chain of methods, one step after another. Some steps, though,
+    are your own: a house style that every table gets, or a loop that styles several columns in
+    turn. Written as a function that takes a table and returns one, such a step would have to wrap
+    the whole chain, as `func(GT(df).fmt_number(...), ...)`, which reads inside out.
+
+    The `pipe()` method puts a function in the chain. `gt_tbl.pipe(func, *args, **kwargs)` is the
+    same as `func(gt_tbl, *args, **kwargs)`, so the function gets the table as its first argument,
+    along with any other arguments given to `pipe()`, and the table that it returns goes on to the
+    next step. The same function can then be reused for many tables, as a step of each one's
+    chain.
+
+    The function should return a GT object, since that's what the next step of the chain works
+    on. Building it from the methods of the table it gets (which each return a new table) leaves
+    that table as it was. The User Guide has more on writing such functions in [Writing an Add-on
+    Function](../user-guide/extensions.qmd#writing-an-add-on-function).
 
     Parameters
     ----------
