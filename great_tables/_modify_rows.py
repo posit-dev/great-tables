@@ -326,36 +326,64 @@ def summary_rows(
 ) -> GTSelf:
     """Add group-wise summary rows to the table.
 
-    Add summary rows by using the table data and any suitable aggregation functions. With
-    `summary_rows()`, the data within each row group is aggregated separately and summary rows are
-    placed adjacent to each group. Multiple summary rows can be added via expressions given to
-    `fns=`. You can selectively format the values in the resulting summary cells by use of
-    formatting expressions from the `vals.fmt_*` class of functions.
+    When a table's rows are split into groups, readers often want each group's totals or averages
+    so they can compare the groups without adding up the rows themselves. The `summary_rows()`
+    method computes those values from each group's data and shows them as labeled rows within the
+    group, set apart from the data rows by their styling.
 
-    Note that currently all arguments are keyword-only, since the final positions may change.
+    The `fns=` argument is a dictionary of row labels and aggregations: each entry gives every
+    group one summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation
+    is a Polars expression that reduces the group to a single row, like
+    `pl.col("hp", "trq").max()`. For a Pandas DataFrame, it's a function that takes the group's
+    DataFrame and returns a Series, like `lambda df: df.max(numeric_only=True)`, and for a PyArrow
+    table, a function that returns a one-row table. Columns the aggregation doesn't produce show
+    `missing_text=` (`"---"` by default; use `""` to leave them blank). The values are computed
+    from the table data, so formatting applied to the body doesn't carry over: `fmt=` takes a
+    formatter like `vals.fmt_integer` or `vals.fmt_currency`, which formats every computed value
+    in the rows of that call. A later call with new labels adds its rows after the ones already
+    there, so each call can format its rows differently.
+
+    Summary rows need row groups (set with `groupname_col=` in `GT()` or
+    [`tab_stub()`](`great_tables.GT.tab_stub`)); without them, the method raises a `ValueError`.
+    The `groups=` argument limits the summaries to some groups, and `side="top"` places them above
+    the group's data rows, just below its heading. The labels go in the stub, and a table without
+    one gets a column for them at the left. Summaries of hidden columns aren't shown, and LaTeX
+    output from [`as_latex()`](`great_tables.GT.as_latex`) includes the summary rows. The
+    `columns=` argument isn't supported yet, so choose the columns inside each aggregation
+    instead. All arguments are keyword-only, since their positions may still change.
+
+    For summaries computed over the whole table, use
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`). Summary rows can be styled with
+    [`tab_style()`](`great_tables.GT.tab_style`) and the
+    [`loc.summary()`](`great_tables.loc.summary`) and
+    [`loc.summary_stub()`](`great_tables.loc.summary_stub`) locations, or with the `summary_row_*`
+    options of [`tab_options()`](`great_tables.GT.tab_options`). The User Guide has more on this
+    in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary-rows).
 
     Parameters
     ----------
     fns
-        A dictionary mapping row labels to aggregation expressions. Can be either Polars expressions
-        or callable functions that take a DataFrame subset and return aggregated results. Each key
-        becomes the label for a summary row within each group.
+        A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation
+        is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function
+        that takes the group's DataFrame and returns a Series, and for a PyArrow table, a function
+        that takes the group's table and returns a one-row table. Each key becomes the label of a
+        summary row within each group.
     fmt
         A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
         `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
         applied.
     columns
-        Currently, this function does not support selection by columns. If you would like to choose
-        which columns to summarize, you can select columns within the functions given to `fns=`.
-        See examples below for more explicit cases.
+        Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose
+        which columns to summarize, select them within the aggregations given to `fns=`, as in the
+        examples below.
     groups
-        The groups to target for summary row insertion. Can be a list of group IDs as strings. By
-        default (`None`), summary rows are generated for all groups.
+        The groups to target for summary row insertion, as a list of group IDs. By default
+        (`None`), summary rows are generated for all groups.
     side
         Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
         group?
     missing_text
-        The text to be used in summary cells with no data outputs.
+        The text to be used in the summary cells of columns that the aggregation doesn't produce.
 
     Returns
     -------
