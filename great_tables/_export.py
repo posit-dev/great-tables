@@ -844,16 +844,29 @@ def gtsave(
     """
     Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 
-    The `gtsave()` method renders the table to an image or PDF using a headless Chrome browser via
-    the `nokap` package. This provides a reliable way to produce high-resolution image files of
-    tables without requiring Selenium or Playwright. Chrome or Chromium must be installed on the
-    system for these formats.
+    A table is made in Python but is often needed elsewhere: as an image in a slide deck or a
+    social media post, as a PDF to print, or as a table in a Word document or an Excel workbook
+    that others edit. The `gtsave()` method saves the table as a file in any of these formats,
+    chosen by the file's extension, so that `gtsave("table.png")` makes an image and
+    `gtsave("table.docx")` a Word document.
+
+    For images and PDF, the method renders the table to an image or PDF using a headless Chrome
+    browser via the `nokap` package. This provides a reliable way to produce high-resolution image
+    files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
+    on the system for these formats. The image is of the table as its HTML draws it, with all of
+    its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
+    arguments set what's captured and how.
 
     The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
     [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
     [`as_gridwell()`](`great_tables.GT.as_gridwell`)), with no browser needed. Install gridwell with
     `pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its
     styling may change between gridwell releases.
+
+    For an HTML file, use [`write_raw_html()`](`great_tables.GT.write_raw_html`), and for LaTeX,
+    [`as_latex()`](`great_tables.GT.as_latex`). The User Guide has more on this in [Saving as an
+    Image](../user-guide/exporting-and-saving.qmd#saving-as-an-image) and [Saving as Word, Excel,
+    PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.qmd#saving-documents).
 
     Parameters
     ----------
