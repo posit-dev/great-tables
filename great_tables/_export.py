@@ -716,9 +716,19 @@ def write_raw_html(
     """
     Write the table to an HTML file.
 
-    This helper function saves the output of [`as_raw_html()`](`great_tables.GT.as_raw_html`) to an
-    HTML file specified by the user. Its `inline_css=`, `make_page=`, `all_important=` and
-    `runtime=` arguments are those of `as_raw_html()`, which describes them in more detail.
+    A table often has to leave Python as a file: a page to open in a browser or send to someone, a
+    fragment for a static site to include, or the body of an email. The `write_raw_html()` method
+    writes the table's HTML, as [`as_raw_html()`](`great_tables.GT.as_raw_html`) gives it, to a
+    file, so that `write_raw_html("table.html", make_page=True)` makes a page that opens on its own.
+
+    Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of
+    `as_raw_html()`, which describes them in more detail. By default the file is a fragment (the
+    table and its `<style>` block), written as UTF-8 with the system's line endings; `encoding=`
+    and `newline=` change those. A file that's already there is replaced.
+
+    For an image, a PDF or a document (Word, Excel and others) instead, use
+    [`gtsave()`](`great_tables.GT.gtsave`). The User Guide has more on this in [Writing HTML to a
+    File](../user-guide/exporting-and-saving.qmd#writing-html-to-a-file).
 
     Parameters
     ----------
