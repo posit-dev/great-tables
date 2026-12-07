@@ -436,6 +436,11 @@ def val_fmt_scientific(
     """
     Format values to scientific notation.
 
+    Very large and very small numbers are hard to read in full, and a note or a label that quotes
+    one is easier to take in with the number in scientific notation. The `vals.fmt_scientific()`
+    function formats numbers that way and gives them back as strings, so that
+    `vals.fmt_scientific(2500000000)` is 2.50 × 10⁹.
+
     With numeric values in a list, we can perform formatting so that the input values are rendered
     in scientific notation, where extremely large or very small numbers can be expressed in a more
     practical fashion. Here, numbers are written in the form of a mantissa (`m`) and an exponent
@@ -453,6 +458,20 @@ def val_fmt_scientific(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in formatting specific to the
     chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_scientific()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_scientific(pl.col("x")))`). The strings are HTML (for the superscript
+    exponent, and the nonbreaking spaces around the `×`), so they go into a table's title or notes
+    as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_scientific()`](`great_tables.GT.fmt_scientific`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_scientific` formats
+    the values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
