@@ -305,13 +305,16 @@ def pct(x: float) -> str:
     """
     Helper for providing a CSS length value as a percentage.
 
-    A percentage value acts as a length value that is relative to an initial state. For instance an
-    80% value for something will size the target to 80% the size of its 'previous' value. This type
-    of sizing is useful for sizing up or down a length value with an intuitive measure. This helper
-    function can be used for the setting of font sizes (e.g., in
-    [`style.text()`](`great_tables.style.text`)) and for widths (e.g., `table_width=` in
-    [`tab_options()`](`great_tables.GT.tab_options`)). Should a more exact definition of size be
-    required, the analogous helper function [`px()`](`great_tables.px`) will be more useful.
+    Some sizes are best given relative to something else: a table as wide as 60% of the page, or
+    text at 80% of the size it would otherwise have. The `pct()` helper writes a number as a CSS
+    percentage, so that `pct(80)` is `"80%"` and `pct(12.5)` is `"12.5%"`, for arguments that take
+    a CSS length as a string.
+
+    What a percentage is relative to depends on the property: for a font size (as in
+    [`style.text()`](`great_tables.style.text`)) it's the size of the surrounding text, and for a
+    width (as in `table_width=` of [`tab_options()`](`great_tables.GT.tab_options`)) it's the
+    width of the container. For a fixed size, use the analogous [`px()`](`great_tables.px`)
+    helper.
 
     Parameters
     ----------
