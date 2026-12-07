@@ -423,14 +423,24 @@ class LocColumnLabels(Loc):
 class LocSpannerLabels(Loc):
     """Target spanner labels.
 
-    With `loc.spanner_labels()`, we can target the cells containing the spanner labels. This is
-    useful for applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`) method.
-    That method has a `locations=` argument and this class should be used there to perform the
-    targeting.
+    Spanner labels sit above the column labels, each spanning the group of columns it names (made
+    with [`tab_spanner()`](`great_tables.GT.tab_spanner`) or
+    [`tab_spanner_delim()`](`great_tables.GT.tab_spanner_delim`)). The `loc.spanner_labels()`
+    location targets some of them by their IDs, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    The `ids=` argument takes a list of spanner IDs, where a spanner's ID is its label unless
+    another was given with `id=` in `tab_spanner()`. For now, the list is required: a single
+    string, or no `ids=` at all, raises a `NotImplementedError`, and an ID that isn't in the table
+    raises a `ValueError`. To style every spanner along with the column labels, use
+    [`loc.column_header()`](`great_tables.loc.column_header`), and to target column labels, use
+    [`loc.column_labels()`](`great_tables.loc.column_labels`). The User Guide has more on this in
+    [Location Selection](../user-guide/location-selection.qmd#column-labels).
 
     Parameters
     ----------
-    ids:
+    ids
         The ID values for the spanner labels to target. A list of one or more ID values is required.
 
     Returns
@@ -443,8 +453,8 @@ class LocSpannerLabels(Loc):
     --------
     Let's use a subset of the `gtcars` dataset in a new table. We create two spanner labels through
     two separate calls of the [`tab_spanner()`](`great_tables.GT.tab_spanner`) method. In each of
-    those, the text supplied to `label=` argument is used as the ID value (though they have to be
-    explicitly set via the `id=` argument). We will style only the spanner label having the text
+    those, the text supplied to `label=` argument is used as the ID value (since no `id=` is
+    given). We will style only the spanner label having the text
     `"performance"` by using `locations=loc.spanner_labels(ids=["performance"])` within
     [`tab_style()`](`great_tables.GT.tab_style`).
 
