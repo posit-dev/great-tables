@@ -18,17 +18,32 @@ def tab_stub_indent(
     """
     Control indentation of row labels in the stub.
 
-    Indentation of row labels is an effective way to establish visual hierarchy in a table stub.
-    `tab_stub_indent()` allows for fine-grained control over row label indentation in the stub.
-    You can use an explicit integer indentation level (between `0` and `5`), or use a keyword
-    directive: `"increase"` (the default) or `"decrease"`.
+    Some tables have rows that belong under other rows: the parts of a total, the subcategories of
+    a category, or the variants of an item. Indenting the labels of those rows in the stub shows the
+    hierarchy at a glance, without adding a column or a row group for it. The `tab_stub_indent()`
+    method sets the indentation of the row labels you choose.
+
+    The `indent=` argument takes a level from `0` (no indentation) to `5`, or a step: `"increase"`
+    (the default) adds one level and `"decrease"` removes one, so calling the method twice on the
+    same rows indents them by two levels. Levels outside the range are clamped (`indent=9` gives
+    level `5`). Each level is `5px` in HTML output, which the `stub_indent_length=` option of
+    [`tab_options()`](`great_tables.GT.tab_options`) changes, and LaTeX output indents the labels
+    too. The rows can be chosen by index, by row label, or (for Polars DataFrames) with an
+    expression like `pl.col("name").str.starts_with("...")`, and `rows=True` targets every row.
+
+    Only row labels can be indented, so the table needs a stub (set with `rowname_col=` in `GT()`);
+    without one, the method has no effect. To group rows under labeled headings instead, use
+    `groupname_col=` in `GT()` or [`tab_stub()`](`great_tables.GT.tab_stub`). The User Guide has
+    more on this in [Indenting Row
+    Labels](../user-guide/header-footer-stub.qmd#indenting-row-labels).
 
     Parameters
     ----------
     rows
         The rows to target for the indentation change. We can supply a list of row indices, a
-        single row index integer, or a callable that takes the table data and returns a boolean
-        Series. When targeting rows by name, provide a list of row label strings.
+        single row index integer, `True` for all rows, a callable that takes the table data and
+        returns a boolean Series, or (for Polars DataFrames) an expression such as
+        `pl.col("x") > 0`. When targeting rows by name, provide a list of row label strings.
     indent
         An indentation directive or explicit integer level. The keyword `"increase"` (the default)
         increments the indentation level by `1`; `"decrease"` decrements it by `1`. The minimum
