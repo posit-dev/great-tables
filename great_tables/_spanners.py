@@ -889,17 +889,34 @@ def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
 def cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Move one or more columns to the end.
 
-    We can easily move set of columns to the beginning of the column series and we only need to
-    specify which `columns`. It's possible to do this upstream of **Great Tables**, however, it is
-    easier with this method and it presents less possibility for error. The ordering of the
-    `columns` that are moved to the end is preserved (same with the ordering of all other columns in
-    the table).
+    Some columns are best read last: totals, notes, or supporting values that only make sense once
+    the main figures have been seen. When such columns sit early in the input DataFrame,
+    `cols_move_to_end()` sends them to the right side of the table without having to spell out the
+    order of every other column.
+
+    The columns given in `columns=` are placed at the end of the column series, after all other
+    columns, which keep their existing order. A list of names sets the order of the moved columns:
+    in a table with columns `a`, `b`, `c`, `d` and `e`, `cols_move_to_end(["b", "a"])` gives the
+    order `c`, `d`, `e`, `b`, `a`. A selector moves the matching columns in their table order
+    instead.
+
+    Every named column must exist in the table, otherwise a `ValueError` is raised. The same goes
+    for a selector that matches no columns. Stub and row group columns (set with `rowname_col=` and
+    `groupname_col=` in `GT()`) can't be moved, since their placement is fixed by the table
+    structure.
+
+    The counterpart for the other side of the table is
+    [`cols_move_to_start()`](`great_tables.GT.cols_move_to_start`). To place columns after a
+    specific column, use [`cols_move()`](`great_tables.GT.cols_move`), and to set the complete order
+    in one step, use [`cols_reorder()`](`great_tables.GT.cols_reorder`). The User Guide has more on
+    this in [Moving and Relabeling
+    Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 
     Parameters
     ----------
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to move to the end. Can either be a single column name, a list of column names,
+        or a column selector.
 
     Returns
     -------
