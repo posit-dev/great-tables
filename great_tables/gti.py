@@ -2347,6 +2347,12 @@ class GTI(GT):
         The widget needs the `anywidget` package (`pip install anywidget`, or
         `pip install great_tables[widget]`).
 
+        The [*Using the Table from
+        Python*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-from-python) section of
+        the **User Guide** has a notebook with a widget that can be run there, in the browser, and
+        the sections after it show the table in marimo and in Shiny, Streamlit, Panel and Solara
+        apps.
+
         Returns
         -------
         GTIWidget
