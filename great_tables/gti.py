@@ -464,10 +464,20 @@ class GTI(GT):
         """
         Let readers resize the table's columns.
 
+        Columns are as wide as the table's layout makes them (or as
+        [`cols_width()`](`great_tables.GT.cols_width`) sets them), which can leave a column of long
+        text wrapped over several lines, or cut short on one. Resizing lets readers widen the column
+        they're reading, or narrow the ones they aren't.
+
         A column is resized by dragging the handle at the end of its label (or, with the handle
         focused, with the arrow keys); double-clicking the handle sets the column back to its own
         width. Resizing is on by default; some columns can be kept at their width with
         [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+        Leaving resizing off keeps every column at the width the table gives it. The [*Choosing What
+        Readers Can Do with Each
+        Column*](../user-guide/gti-tables.qmd#choosing-what-readers-can-do-with-each-column) section
+        of the **User Guide** has more on setting this column by column.
 
         Parameters
         ----------
