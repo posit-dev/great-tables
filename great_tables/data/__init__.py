@@ -485,6 +485,22 @@ comfort that is more expected from a fine limousine (e.g., a Rolls-Royce Phantom
 that, with these cars, comfort is emphasized over all-out performance. Nevertheless, the driving
 experience should also mean motoring at speed, doing so in style and safety.
 
+With 47 rows and a mix of text and numbers, `gtcars` is a good size for a complete table: the
+manufacturers can make the row groups (with `groupname_col=`), the models the stub, and the
+specifications can sit under spanners made with [`tab_spanner()`](`great_tables.GT.tab_spanner`).
+The prices suit [`fmt_currency()`](`great_tables.GT.fmt_currency`) and the horsepower and RPM values
+[`fmt_integer()`](`great_tables.GT.fmt_integer`). The Tesla Model S has no torque RPM or MPG
+ratings, and those missing values can be shown with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `gtcars` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.gtcars` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Most Powerful Cars From Each
+Country](../examples/engineering/supercar-specs/index.qmd) and [What Goes with What in a
+Supercar?](../examples/engineering/spec-correlations/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 47 rows and 15 columns.
