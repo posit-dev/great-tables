@@ -159,6 +159,9 @@ def opt_shared_css(self: GTSelf, shared_css: bool = True, theme: Theme | None = 
     a browser), inlined CSS (`as_raw_html(inline_css=True)`), images (`gtsave()`), and a table in a
     shadow root that Great Tables makes (a `GTI` row's details, Panel's `GTIPane`).
 
+    The User Guide has more on this in [Many Tables on One
+    Page](../user-guide/dark-mode-and-web-pages.qmd#many-tables-on-one-page).
+
     Parameters
     ----------
     shared_css
