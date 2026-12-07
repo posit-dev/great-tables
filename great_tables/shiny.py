@@ -109,6 +109,11 @@ def output_gt(id: str, placeholder: bool | None = None) -> Tag:
     (In Shiny Express, a function decorated with `render_gt()` is shown where it's defined, so
     `output_gt()` isn't needed.)
 
+    An interactive table's inputs (see `render_gt()`) are named after the same id, as
+    `input.<id>_view()` is. The [*Using the Table in a Shiny
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-shiny-app) section of the
+    **User Guide** has an app with an interactive table.
+
     Parameters
     ----------
     id
