@@ -1827,14 +1827,19 @@ class GTI(GT):
         Keep the reader's view of the table, for when the page is opened again, and let them undo
         their changes to it.
 
+        A reader who has filtered and sorted a table to find something loses it when the page is
+        reloaded, unless the view is kept; and one who wants to show someone else what they found
+        needs a link that opens the table as they see it.
+
         The view is the table's filters, sort, search, page, page size, hidden columns, and the
-        column its rows are grouped by, and the height of a body that scrolls (see [`i_scroll()`](`great_tables.GTI.i_scroll`)) as the
-        reader drags it (not the rows selected, or the columns' widths). As the reader changes it, it can be kept in
-        the page's URL (`url=`), so that reloading the page, or sharing its link, opens the table
-        as it was; and in the browser's storage (`storage=`), so that the reader finds it as they
-        left it when they come back to the page. The table's info panel then has a button that
-        goes back to the view the table is first shown with (see
-        [`i_view()`](`great_tables.GTI.i_view`)), which is also what's kept as no view at all.
+        column its rows are grouped by, and the height of a body that scrolls (see
+        [`i_scroll()`](`great_tables.GTI.i_scroll`)) as the reader drags it (not the rows selected,
+        or the columns' widths). As the reader changes it, it can be kept in the page's URL
+        (`url=`), so that reloading the page, or sharing its link, opens the table as it was; and in
+        the browser's storage (`storage=`), so that the reader finds it as they left it when they
+        come back to the page. The table's info panel then has a button that goes back to the view
+        the table is first shown with (see [`i_view()`](`great_tables.GTI.i_view`)), which is also
+        what's kept as no view at all.
 
         In the URL, the view is in the query string, with each part of it named after the table's
         ID (e.g., `?towny.filter=population_2021+%3E%3D+10000&towny.sort=-population_2021`, the
@@ -1853,6 +1858,9 @@ class GTI(GT):
         The view is kept by the table's ID, so the table needs one: set it with `GTI(id=)` (or
         [`with_id()`](`great_tables.GT.with_id`)). Undo alone (`url=False, storage=False`)
         doesn't need one.
+
+        The [*Keeping the View*](../user-guide/gti-tables.qmd#keeping-the-view) section of the
+        **User Guide** has more examples.
 
         Parameters
         ----------
