@@ -4,7 +4,7 @@ Target data cells in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L680-L745)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L792-L877)
 
 ``` python
 loc.body(
@@ -14,7 +14,11 @@ loc.body(
 )
 ```
 
-With [loc.body()](../reference/loc.body.md#great_tables.loc.body), we can target the data cells in the table body. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+The body holds the table's data cells, the values of each row and column. The [loc.body()](../reference/loc.body.md#great_tables.loc.body) location targets them, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) (to highlight a column, the rows that meet a condition, or particular cells) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) (to explain a particular value).
+
+By default, every body cell is targeted. The `columns=` argument picks columns by name, by position, or with a Polars selector, and a name that isn't a column raises a `ValueError`. The `rows=` argument picks rows by index (from `0`, in the order of the data, with `-1` for the last row), by stub label, with a Polars expression (like `pl.col("n") > 3`), or with a function that takes the Pandas DataFrame and returns a boolean Series; a label that doesn't match matches nothing. The cells targeted are those in both the chosen columns and the chosen rows. With a Polars table, `mask=` targets cells by a condition on each cell instead (like `mask=cs.numeric() > 25`, for every numeric cell over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a `ValueError`).
+
+Styles on hidden columns aren't shown, and to style cells by their values without writing the condition as a location, use [`tab_style_body()`](../reference/GT.tab_style_body.md#great_tables.GT.tab_style_body). The row labels are targeted with [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub), and the summary rows with [`loc.summary()`](../reference/loc.summary.md#great_tables.loc.summary) and [`loc.grand_summary()`](../reference/loc.grand_summary.md#great_tables.loc.grand_summary). The User Guide has more on this in [Styling the Table Body](../user-guide/styling-the-table-body.md).
 
 > **Warning**
 >
@@ -26,7 +30,7 @@ With [loc.body()](../reference/loc.body.md#great_tables.loc.body), we can target
 The columns to target. Can either be a single column name or a series of column names provided in a list. The stub and row group columns aren't part of the body: naming one raises an error (use [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub) or [`loc.row_groups()`](../reference/loc.row_groups.md#great_tables.loc.row_groups) instead), and column selectors skip them.
 
 `rows: RowSelectExpr = None`  
-The rows to target. Can either be a single row name or a series of row names provided in a list.
+The rows to target. Can either be a single row name or a series of row names provided in a list, as well as row indices, a Polars expression, or a function that takes the Pandas DataFrame and returns a boolean Series. If no rows are specified, all rows are targeted.
 
 `mask: PlExpr | None = None`  
 The cells to target. If the underlying wrapped DataFrame is a Polars DataFrame, you can pass a Polars expression for cell-based selection. This argument must be used exclusively and cannot be combined with the `columns=` or `rows=` arguments.

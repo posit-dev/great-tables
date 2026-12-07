@@ -4,7 +4,7 @@ Format image paths to generate images in cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2231-L2324)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2531-L2636)
 
 ``` python
 vals.fmt_image(
@@ -18,7 +18,13 @@ vals.fmt_image(
 )
 ```
 
-The [vals.fmt_image()](../reference/vals.fmt_image.md#great_tables.vals.fmt_image) function makes the HTML for images from references to image files. This is the standalone version of [`GT.fmt_image()`](../reference/GT.fmt_image.md#great_tables.GT.fmt_image), which inserts graphics into body cells. Each value can make one or more images. The values need to contain some reference to an image file, either: (1) complete http/https or local paths to the files; (2) the file names, where a common path can be provided via `path=`; or (3) a fragment of the file name, where the `file_pattern=` argument helps to compose the entire file name and `path=` provides the path information. This should be expressly used on values that are *only* references to image files (i.e., no image references as part of a larger block of text). Multiple images can be made from one value by separating image references by commas. The `sep=` argument allows for a common separator to be applied between images.
+An image in a table's title or notes, like a logo, has to be written as HTML. The [vals.fmt_image()](../reference/vals.fmt_image.md#great_tables.vals.fmt_image) function makes `<img>` elements from references to image files, sized and aligned as the images of a table's cells, and gives them back as strings.
+
+It's the standalone version of [`GT.fmt_image()`](../reference/GT.fmt_image.md#great_tables.GT.fmt_image), which inserts graphics into body cells. Each value can make one or more images. The values need to contain some reference to an image file, either: (1) complete http/https or local paths to the files; (2) the file names, where a common path can be provided via `path=`; or (3) a fragment of the file name, where the `file_pattern=` argument helps to compose the entire file name and `path=` provides the path information. This should be expressly used on values that are *only* references to image files (i.e., no image references as part of a larger block of text). Multiple images can be made from one value by separating image references by commas. The `sep=` argument allows for a common separator to be applied between images.
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_image()](../reference/vals.fmt_image.md#great_tables.vals.fmt_image) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_image(pl.col("x")))`). The strings are HTML (for the `<img>` elements), so they go into a table's title or notes as [`html()`](../reference/html.md#great_tables.md) text.
+
+The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

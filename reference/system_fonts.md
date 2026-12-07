@@ -4,13 +4,17 @@ Get a themed font stack that works well across systems.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L581-L800)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L622-L850)
 
 ``` python
 system_fonts(name="system-ui")
 ```
 
-A font stack can be obtained from [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) using one of various keywords such as `"system-ui"`, `"old-style"`, and `"humanist"` (there are 15 in total) representing a themed set of fonts. These sets comprise a font family that has been tested to work across a wide range of computer systems. To see every stack drawn with the fonts on your own device, along with an example table in each one, see the [*Themed Font Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
+A font named in CSS is used only if the reader's system has it, so a table's font is given as a stack: a list of fonts, of which the first one the system has is used. Choosing fonts that look alike across Windows, macOS, Linux, Android and iOS takes some research, which [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) has done. It gives a stack by name, as a list of font names, so that `system_fonts("old-style")` starts with `'Iowan Old Style'` and `'Palatino Linotype'`.
+
+There are 15 stacks, each with a theme (described below): `"system-ui"` (the default), `"transitional"`, `"old-style"` and so on. Each ends with a generic family (like `serif` or `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that systems come with, with nothing to download. Any other name raises a `ValueError`.
+
+The stack is for `stack=` in [`opt_table_font()`](../reference/GT.opt_table_font.md#great_tables.GT.opt_table_font), where it becomes the table's fonts (and `font=` there can put another font in front of it). To see every stack drawn with the fonts on your own device, along with an example table in each one, see the [*Themed Font Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
 
 ## Parameters
 

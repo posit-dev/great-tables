@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1058-L1205)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1180-L1345)
 
 ``` python
 vals.fmt_currency(
@@ -28,6 +28,8 @@ vals.fmt_currency(
 )
 ```
 
+An amount of money quoted in text, like a total in a title, needs its currency's symbol and its number of decimal places. The [vals.fmt_currency()](../reference/vals.fmt_currency.md#great_tables.vals.fmt_currency) function formats numbers as amounts of a currency and gives them back as strings, so that `vals.fmt_currency(12.5)` is `["$12.50"]`.
+
 With numeric values, we can perform currency-based formatting with the [vals.fmt_currency()](../reference/vals.fmt_currency.md#great_tables.vals.fmt_currency) function. This supports both automatic formatting with a three-letter currency code. We have fine control over the conversion from numeric values to currency values, where we could take advantage of the following options:
 
 - the currency: providing a currency code or common currency name will procure the correct currency symbol and number of currency subunits
@@ -37,6 +39,10 @@ With numeric values, we can perform currency-based formatting with the [vals.fmt
 - scaling: we can choose to scale targeted values by a multiplier value
 - pattern: option to use a text pattern for decoration of the formatted currency values
 - locale-based formatting: providing a locale ID will result in currency formatting specific to the chosen locale; it will also retrieve the locale's currency if none is explicitly given
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_currency()](../reference/vals.fmt_currency.md#great_tables.vals.fmt_currency) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_currency(pl.col("x")))`). The strings are HTML (for symbols other than `$`, written as character references (as `"&#8364;"` for `€`)), so they go into a table's title or notes as [`html()`](../reference/html.md#great_tables.md) text.
+
+The [`fmt_currency()`](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) method formats the cells of a table's columns in the same way, and says more about the options. Given as `fmt=` to [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) or [`grand_summary_rows()`](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows), [vals.fmt_currency](../reference/vals.fmt_currency.md#great_tables.vals.fmt_currency) formats the values of summary rows. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

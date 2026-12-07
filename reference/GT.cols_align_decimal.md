@@ -4,7 +4,7 @@ Align all numeric values in a column along the decimal mark.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L324-L404)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L363-L459)
 
 ``` python
 GT.cols_align_decimal(
@@ -14,7 +14,11 @@ GT.cols_align_decimal(
 )
 ```
 
-For numeric columns that contain values with more than one decimal place, it can be helpful to align them on the decimal mark so they are easier to scan and compare. The [cols_align_decimal()](../reference/GT.cols_align_decimal.md#great_tables.GT.cols_align_decimal) method does this by padding the formatted values with figure spaces (which are as wide as a digit) so that the decimal marks line up, and right-aligning the columns. This happens after formatting, so it works with values formatted by the `fmt_*()` methods, including ones with a `%` or other suffix. Only numeric columns are aligned, any other columns that are targeted are left unchanged.
+When the values of a column have different numbers of decimal places (as with `drop_trailing_zeros=True`, or with numbers that have a different precision), right-aligning them doesn't line up their digits: `1.2` and `-33.52` end at the same place, so their decimal marks don't. The [`cols_align_decimal()`](../reference/GT.cols_align_decimal.md#great_tables.GT.cols_align_decimal) method lines the values up on their decimal marks, which makes them much easier to scan and compare.
+
+It does this by padding the formatted values with figure spaces (spaces as wide as a digit) on both sides of the decimal mark, and by right-aligning the columns. A value without a decimal mark gets a space in its place, and suffixes like `%` or a closing parenthesis are taken into account. The padding is added after all formatting, so the method works with values formatted by any of the `fmt_*()` methods, and in LaTeX output the padding is written with `\hphantom{}`. Only columns that are numeric in the data are aligned (by default, all of them), and any other targeted columns are left as they are. Missing values aren't padded.
+
+The decimal mark is `"."` by default, and `dec_mark=` sets another one, such as `","` for values formatted with `dec_mark=","`. A `locale=` (or the table's locale, set in [`GT()`](../reference/GT.md#great_tables.GT)) takes precedence and supplies the locale's decimal mark, so the alignment matches values formatted for that locale. Since figure spaces are only as wide as the digits of fonts with tabular (fixed-width) numbers, the alignment is exact with those fonts. To set a column's alignment to left, center, or right instead, use [`cols_align()`](../reference/GT.cols_align.md#great_tables.GT.cols_align). The [*Column Widths and Alignment*](../user-guide/column-labels.md#column-widths-and-alignment) section of the **User Guide** covers column alignment more generally.
 
 ## Parameters
 

@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L386-L514" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L420-L567" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_scientific</span>(</span>
@@ -287,6 +287,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>Very large and very small numbers are hard to read in full, and a note or a label that quotes one is easier to take in with the number in scientific notation. The <a href="../reference/vals.fmt_scientific.html#great_tables.vals.fmt_scientific" class="gdls-link gdls-code">vals.fmt_scientific()</a> function formats numbers that way and gives them back as strings, so that <code>vals.fmt_scientific(2500000000)</code> is 2.50 × 10⁹.</p>
 <p>With numeric values in a list, we can perform formatting so that the input values are rendered in scientific notation, where extremely large or very small numbers can be expressed in a more practical fashion. Here, numbers are written in the form of a mantissa (<code>m</code>) and an exponent (<code>n</code>) with the construction <em>m</em> x 10^<em>n</em> or <em>m</em>E<em>n</em>. The mantissa component is a number between <code>1</code> and <code>10</code>. For instance, <code>2.5 x 10^9</code> can be used to represent the value 2,500,000,000 in scientific notation. In a similar way, 0.00000012 can be expressed as <code>1.2 x 10^-7</code>. Due to its ability to describe numbers more succinctly and its ease of calculation, scientific notation is widely employed in scientific and technical domains.</p>
 <p>We have fine control over the formatting task, with the following options:</p>
 <ul>
@@ -295,6 +296,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>pattern: option to use a text pattern for decoration of the formatted values</li>
 <li>locale-based formatting: providing a locale ID will result in formatting specific to the chosen locale</li>
 </ul>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_scientific.html#great_tables.vals.fmt_scientific" class="gdls-link gdls-code">vals.fmt_scientific()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_scientific(pl.col("x")))</code>). The strings are HTML (for the superscript exponent, and the nonbreaking spaces around the <code>×</code>), so they go into a table’s title or notes as <a href="../reference/html.html#great_tables.html" class="gdls-link"><code>html()</code></a> text.</p>
+<p>The <a href="../reference/GT.fmt_scientific.html#great_tables.GT.fmt_scientific" class="gdls-link"><code>fmt_scientific()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. Given as <code>fmt=</code> to <a href="../reference/GT.summary_rows.html#great_tables.GT.summary_rows" class="gdls-link"><code>summary_rows()</code></a> or <a href="../reference/GT.grand_summary_rows.html#great_tables.GT.grand_summary_rows" class="gdls-link"><code>grand_summary_rows()</code></a>, <a href="../reference/vals.fmt_scientific.html#great_tables.vals.fmt_scientific" class="gdls-link gdls-code">vals.fmt_scientific</a> formats the values of summary rows. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -368,7 +371,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="59a839c1" class="cell" data-execution_count="1">
+<div id="19869227" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_scientific([<span class="dv">123456</span>, <span class="fl">0.425639</span>], decimals<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>

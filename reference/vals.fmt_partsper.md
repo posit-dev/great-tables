@@ -4,7 +4,7 @@ Format values as parts-per quantities.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L925-L1055)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1030-L1177)
 
 ``` python
 vals.fmt_partsper(
@@ -25,6 +25,8 @@ vals.fmt_partsper(
 )
 ```
 
+Concentrations and other tiny proportions are usually given in parts per thousand, million or billion, and a note that quotes one should use the same units as the table. The [vals.fmt_partsper()](../reference/vals.fmt_partsper.md#great_tables.vals.fmt_partsper) function formats proportions in those units and gives them back as strings, so that `vals.fmt_partsper(0.000012, to_units="ppm")` is `["12.00 ppm"]`.
+
 With numeric values in a list, we can format the values so that they are rendered as parts-per quantities (per mille, ppm, ppb, etc.). The following keywords are available for the `to_units` parameter:
 
 - `"per-mille"`: Per mille (1 part in 1,000)
@@ -34,6 +36,10 @@ With numeric values in a list, we can format the values so that they are rendere
 - `"ppb"`: Parts per billion (1 part in 1,000,000,000)
 - `"ppt"`: Parts per trillion (1 part in 1,000,000,000,000)
 - `"ppq"`: Parts per quadrillion (1 part in 1,000,000,000,000,000)
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_partsper()](../reference/vals.fmt_partsper.md#great_tables.vals.fmt_partsper) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_partsper(pl.col("x")))`).
+
+The [`fmt_partsper()`](../reference/GT.fmt_partsper.md#great_tables.GT.fmt_partsper) method formats the cells of a table's columns in the same way, and says more about the options. Given as `fmt=` to [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) or [`grand_summary_rows()`](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows), [vals.fmt_partsper](../reference/vals.fmt_partsper.md#great_tables.vals.fmt_partsper) formats the values of summary rows. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

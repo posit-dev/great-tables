@@ -4,13 +4,15 @@ Helper for providing a CSS length value in pixels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L249-L296)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L249-L301)
 
 ``` python
 px(x)
 ```
 
-For certain parameters, a length value is required. Examples include the setting of font sizes (e.g., in [`style.text()`](../reference/style.text.md#great_tables.style.text)) and thicknesses of lines (e.g., in [`style.borders()`](../reference/style.borders.md#great_tables.style.borders)). Setting a length in pixels with [px()](../reference/px.md#great_tables.px) allows for an absolute definition of size as opposed to the analogous helper function [`pct()`](../reference/pct.md#great_tables.pct).
+Many arguments take a CSS length as a string, like font sizes (in [`style.text()`](../reference/style.text.md#great_tables.style.text)), line widths (in [`style.borders()`](../reference/style.borders.md#great_tables.style.borders)), or the many sizes of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options). The [px()](../reference/px.md#great_tables.px) helper writes a number as a length in pixels, so that `px(12)` is `"12px"` and `px(1.5)` is `"1.5px"`, which reads better than the string when the number is worked out in code.
+
+A length in pixels is a fixed size, whatever the size around it. For a size relative to something else (like a width relative to the table's container), use the analogous [`pct()`](../reference/pct.md#great_tables.pct) helper.
 
 ## Parameters
 

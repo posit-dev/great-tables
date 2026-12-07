@@ -4,13 +4,17 @@ Format Markdown text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2175-L2228)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2464-L2528)
 
 ``` python
 vals.fmt_markdown(x)
 ```
 
-Any Markdown-formatted text can be transformed to HTML when using the [vals.fmt_markdown()](../reference/vals.fmt_markdown.md#great_tables.vals.fmt_markdown) function. This is the standalone version of [`GT.fmt_markdown()`](../reference/GT.fmt_markdown.md#great_tables.GT.fmt_markdown), which describes the Markdown it reads.
+Text in Markdown has to become HTML before a page can show it. The [vals.fmt_markdown()](../reference/vals.fmt_markdown.md#great_tables.vals.fmt_markdown) function turns Markdown into HTML, as a table's cells are turned, and gives it back as strings, so that `vals.fmt_markdown("*a*")` is `["<em>a</em>"]`. It's the standalone version of [`GT.fmt_markdown()`](../reference/GT.fmt_markdown.md#great_tables.GT.fmt_markdown), which describes the Markdown it reads.
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_markdown()](../reference/vals.fmt_markdown.md#great_tables.vals.fmt_markdown) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_markdown(pl.col("x")))`). The strings are HTML (for the elements that the Markdown becomes), so they go into a table's title or notes as [`html()`](../reference/html.md#great_tables.md) text.
+
+The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

@@ -4,7 +4,7 @@ Relabel column spanners using a function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L458-L547)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L492-L589)
 
 ``` python
 GT.tab_spanner_label_with(
@@ -14,7 +14,11 @@ GT.tab_spanner_label_with(
 )
 ```
 
-The [tab_spanner_label_with()](../reference/GT.tab_spanner_label_with.md#great_tables.GT.tab_spanner_label_with) method allows for modification of spanner labels through a supplied function. This is useful for spanners made by [`tab_spanner_delim()`](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim), whose labels are pieces of the column names. By default, the function is applied to the labels of all spanners but this can be limited by spanner ID (with `spanners=`), by spanner level (with `levels=`), or both. Spanner IDs aren't changed, so methods that target spanners by ID still work after relabeling.
+Spanner labels sometimes need the same small fix across the board. This is especially so with spanners made by [`tab_spanner_delim()`](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim), whose labels are pieces of the column names, like `"population"` or `"north_east"`. Rather than relabeling each spanner by hand, [tab_spanner_label_with()](../reference/GT.tab_spanner_label_with.md#great_tables.GT.tab_spanner_label_with) passes every label through a function that you provide.
+
+The function gets the current label and returns the new one: `fn=str.title` turns `"population"` into `"Population"`, and `fn=lambda x: x.replace("_", " ")` turns `"north_east"` into `"north east"`. It can also return a label made with [`md()`](../reference/md.md#great_tables.md) or [`html()`](../reference/html.md#great_tables.md), or a string with units notation. By default, every spanner is relabeled, but this can be limited by spanner ID (with `spanners=`), by spanner level (with `levels=`), or both. Only plain-text labels are passed to the function: labels made with [md()](../reference/md.md#great_tables.md) or [html()](../reference/html.md#great_tables.md), or that use units notation, are left as they are.
+
+Spanner IDs aren't changed, so methods that target spanners by ID, like [`loc.spanner_labels()`](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels), still work after relabeling. The same approach for column labels is available in [`cols_label_with()`](../reference/GT.cols_label_with.md#great_tables.GT.cols_label_with). The User Guide has more on spanners in [Adding Column Spanners](../user-guide/column-labels.md#adding-column-spanners).
 
 ## Parameters
 
@@ -31,10 +35,6 @@ The spanner levels to relabel, supplied as a single level or a list of levels. S
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
-
-## Notes
-
-Only plain-text labels are passed to `fn`. Labels made with [md()](../reference/md.md#great_tables.md) or [html()](../reference/html.md#great_tables.md), or that use units notation, are left as they are.
 
 ## Examples
 

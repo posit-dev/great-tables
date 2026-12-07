@@ -4,13 +4,15 @@ Target the stubhead.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L229-L270)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L249-L298)
 
 ``` python
 loc.stubhead()
 ```
 
-With [loc.stubhead()](../reference/loc.stubhead.md#great_tables.loc.stubhead), we can target the part of table that resides both at the top of the stub and also beside the column header. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+The stubhead is the cell above the stub, beside the column labels, where a label for the row labels can go (set with [`tab_stubhead()`](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead)). The [loc.stubhead()](../reference/loc.stubhead.md#great_tables.loc.stubhead) location targets it, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote).
+
+The stubhead exists only in a table with a stub (made with `rowname_col=` in [GT()](../reference/GT.md#great_tables.GT) or with [`tab_stub()`](../reference/GT.tab_stub.md#great_tables.GT.tab_stub)), so on a table without one, a style here has no effect. The row labels below it are targeted with [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub), and the column labels beside it with [`loc.column_labels()`](../reference/loc.column_labels.md#great_tables.loc.column_labels). The User Guide has more on this in [Location Selection](../user-guide/location-selection.md).
 
 ## Returns
 

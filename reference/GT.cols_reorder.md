@@ -4,15 +4,17 @@ Reorder all columns in a specified order.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1939-L2061)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L2119-L2250)
 
 ``` python
 GT.cols_reorder(columns)
 ```
 
-The [cols_reorder()](../reference/GT.cols_reorder.md#great_tables.GT.cols_reorder) method allows you to completely rearrange the column order of a table. Provide all column names in the exact order you want them to appear. This is useful when you need full control over the column layout and want to express the entire ordering in a single call, rather than using multiple [cols_move()](../reference/GT.cols_move.md#great_tables.GT.cols_move), [cols_move_to_start()](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start), or [cols_move_to_end()](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end) calls.
+Moving columns one or two at a time works well for small changes, but when a table's columns need a whole new arrangement, a chain of moves gets hard to follow. The [cols_reorder()](../reference/GT.cols_reorder.md#great_tables.GT.cols_reorder) method takes the complete column order in a single call, so the code reads like the table it produces.
 
-Every column in the table must appear exactly once in the `columns=` list. If any columns are missing or extra names are provided, a `ValueError` will be raised. The one exception is the stub and row group columns (set with `rowname_col=` and `groupname_col=` in [GT()](../reference/GT.md#great_tables.GT)): they keep their place, so leave them out of the list.
+The `columns=` list gives every column in the order it should appear, so `cols_reorder(["e", "d", "c", "b", "a"])` reverses a table with columns `a` to `e`. Every column must appear exactly once, hidden columns included: a missing, unknown, or repeated name raises a `ValueError` that names the problem (like "Missing: 'c'."). The one exception is the stub and row group columns (set with `rowname_col=` and `groupname_col=` in [GT()](../reference/GT.md#great_tables.GT)), which keep their place and must be left out of the list.
+
+Since the whole order has to be spelled out, iterable unpacking is a handy way to build the list for a wide table, as the last example below shows. To change the position of just a few columns, use [`cols_move()`](../reference/GT.cols_move.md#great_tables.GT.cols_move), [`cols_move_to_start()`](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start), or [`cols_move_to_end()`](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end). The User Guide has more on this in [Moving and Relabeling Columns](../user-guide/column-labels.md#moving-and-relabeling-columns).
 
 ## Parameters
 

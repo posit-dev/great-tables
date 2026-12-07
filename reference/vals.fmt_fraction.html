@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1258-L1332" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1411-L1499" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_fraction</span>(</span>
@@ -282,7 +282,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>Some quantities, like recipe amounts and measurements in inches, are read as fractions rather than decimals. The <a href="../reference/vals.fmt_fraction.html#great_tables.vals.fmt_fraction" class="gdls-link gdls-code">vals.fmt_fraction()</a> function formats numbers as mixed fractions and gives them back as strings, so that <code>vals.fmt_fraction(1.25)</code> is <code>["1 1/4"]</code>.</p>
 <p>With numeric values we can perform mixed-fraction-based formatting. The <code>accuracy</code> parameter controls the type of fractions generated: use a keyword (<code>"low"</code>, <code>"med"</code>, <code>"high"</code>) to get denominators of up to 1, 2, or 3 digits, or supply a positive integer to fix the denominator (e.g., <code>2</code> for halves, <code>4</code> for quarters).</p>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_fraction.html#great_tables.vals.fmt_fraction" class="gdls-link gdls-code">vals.fmt_fraction()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_fraction(pl.col("x")))</code>).</p>
+<p>The <a href="../reference/GT.fmt_fraction.html#great_tables.GT.fmt_fraction" class="gdls-link"><code>fmt_fraction()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -336,7 +339,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="28a01a39" class="cell" data-execution_count="1">
+<div id="bc0bfc70" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_fraction([<span class="fl">1.5</span>, <span class="fl">0.25</span>, <span class="fl">3.75</span>])</span></code></pre></div>

@@ -4,13 +4,17 @@ Option to align the table header.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1087-L1137)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1137-L1199)
 
 ``` python
 GT.opt_align_table_header(align="center")
 ```
 
-By default, an added table header will have center alignment for both the title and the subtitle elements. This method allows us to easily set the horizontal alignment of the title and subtitle to the left, right, or center by using the `"align"` argument. This method serves as a convenient shortcut for `tab_options(heading_align=<align>)`.
+A table header, added with [`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header), is centered over the table by default. A left-aligned title often reads better, though: it lines up with the first column and with left-aligned text around the table, as in many reports and publications. The [opt_align_table_header()](../reference/GT.opt_align_table_header.md#great_tables.GT.opt_align_table_header) method sets the alignment of the title and the subtitle together.
+
+The `align=` argument takes `"left"`, `"center"` (the default) or `"right"`, and any other value raises a `ValueError`. The alignment is stored with the table's options, so it can be set before or after the header is added, and it applies to HTML output (in LaTeX output, the header becomes the table's caption).
+
+This method is a shortcut for `tab_options(heading_align=)`. To align only the title or only the subtitle, use [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) with `style.text(align="left")` and [`loc.title()`](../reference/loc.title.md#great_tables.loc.title) or [`loc.subtitle()`](../reference/loc.subtitle.md#great_tables.loc.subtitle). The User Guide has more on this in [Align the Table Header](../user-guide/table-options.md#align-the-table-header).
 
 ## Parameters
 

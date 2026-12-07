@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1375-L1430" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1556-L1624" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_index</span>(</span>
@@ -279,7 +279,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>Items are often labeled with letters rather than numbers, as A, B, C, and text that refers to them needs the same labels. The <a href="../reference/vals.fmt_index.html#great_tables.vals.fmt_index" class="gdls-link gdls-code">vals.fmt_index()</a> function turns numbers into letters and gives them back as strings, so that <code>vals.fmt_index(3)</code> is <code>["C"]</code>.</p>
 <p>With numeric values in a list, we can transform those to index values based on letters. The value <code>1</code> maps to <code>"A"</code>, <code>2</code> to <code>"B"</code>, and so on through the alphabet. When values exceed 26, the <code>index_algo</code> parameter controls how additional characters are generated.</p>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_index.html#great_tables.vals.fmt_index" class="gdls-link gdls-code">vals.fmt_index()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_index(pl.col("x")))</code>).</p>
+<p>The <a href="../reference/GT.fmt_index.html#great_tables.GT.fmt_index" class="gdls-link"><code>fmt_index()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -321,7 +324,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="1acd41e1" class="cell" data-execution_count="1">
+<div id="75a6eb07" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_index([<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">26</span>, <span class="dv">27</span>])</span></code></pre></div>

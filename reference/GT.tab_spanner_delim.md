@@ -4,7 +4,7 @@ Insert spanners by splitting column names with a delimiter.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L326-L455)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L343-L489)
 
 ``` python
 GT.tab_spanner_delim(
@@ -16,9 +16,11 @@ GT.tab_spanner_delim(
 )
 ```
 
-This generates one or more spanners (and sets column labels), by splitting the column name by the specified delimiter text (delim) and placing the fragments from top to bottom (i.e., higher-level spanners to the column labels) or vice versa.
+Wide data often comes with column names that already describe a hierarchy, like `population_2016` and `population_2021`, or `sales.north.q1` and `sales.north.q2`. Rather than setting up every spanner and column label by hand, [tab_spanner_delim()](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim) reads that structure from the names: it splits each column name at a delimiter, uses the last piece as the column label, and turns the pieces before it into spanners, from the most specific level up.
 
-For example, the three side-by-side column names rating_1, rating_2, and rating_3 will by default produce a spanner labeled "rating" above columns labeled "1", "2", and "3".
+With the default `delim="."`, the columns `rating.1` and `rating.2` get the column labels `"1"` and `"2"` under a spanner labeled `"rating"`, and a column named `a.b.c` gets the label `"c"` under a spanner `"b"`, which sits under a spanner `"a"`. Names without the delimiter are left as they are, as are columns not chosen in `columns=`. The `limit=` argument caps the number of splits, `split=` says whether they're taken from the end of the name (the default, `"last"`) or from the start (`"first"`), and `reverse=True` flips the order of the pieces, so that the first piece becomes the column label. With `limit=1` and `split="first"`, for example, `a.b.c` is split once, into a spanner `"a"` above the column label `"b.c"`.
+
+Columns aren't moved here, so a group of columns is best kept side by side beforehand (a spanner over columns that aren't adjacent is drawn in pieces). Each spanner gets its label as its ID, with a numeric suffix (`"sales-1"`) when that ID is already taken, so it can be targeted later with [`tab_spanner_label_with()`](../reference/GT.tab_spanner_label_with.md#great_tables.GT.tab_spanner_label_with) or [`loc.spanner_labels()`](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels). To make spanners one at a time, use [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner). The User Guide has more on this in [Making Spanners from Column Names](../user-guide/column-labels.md#making-spanners-from-column-names).
 
 ## Parameters
 
@@ -26,7 +28,7 @@ For example, the three side-by-side column names rating_1, rating_2, and rating_
 Delimiter for splitting, default to `"."`.
 
 `columns: SelectExpr = None`  
-The columns to target. Can either be a single column name or a series of column names provided in a list.
+The columns to target. Can either be a single column name, a list of column names, or a column selector. By default, all columns are used.
 
 `split: Literal["first", "last"] = "last"`  
 Should the delimiter splitting occur from the "last" instance of the delim character or from the "first"? The default here uses the "last" keyword, and splitting begins at the last instance of the delimiter in the column name. This option only has some consequence when there is a limit value applied that is lesser than the number of delimiter characters for a given column name (i.e., number of splits is not the maximum possible number).

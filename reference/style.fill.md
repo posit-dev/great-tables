@@ -4,13 +4,17 @@ A style specification for the background fill of targeted cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L352-L420)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L399-L481)
 
 ``` python
 style.fill(color)
 ```
 
-The [style.fill()](../reference/style.fill.md#great_tables.style.fill) class is to be used with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method, which itself allows for the setting of custom styles to one or more cells. Specifically, the call to [style.fill()](../reference/style.fill.md#great_tables.style.fill) should be bound to the `style=` argument of [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style).
+A background color draws the eye: it can mark the rows that matter, set a column apart, or show what a value means (red for a loss, say). The [style.fill()](../reference/style.fill.md#great_tables.style.fill) class gives targeted cells a background color, for use in the `style=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style), with the cells chosen by its `locations=`.
+
+The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or an `rgb()` value), or the colors in a column of the data, with [`from_column()`](../reference/from_column.md#great_tables.from_column) or a Polars expression, so that each cell gets the color in its row. Unless a text color is also set for the cells (with [`style.text()`](../reference/style.text.md#great_tables.style.text)), the text is given a light or a dark color to stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
+
+A fill can be combined with other styles by giving [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) a list, as in `[style.fill("lightyellow"), style.text(weight="bold")]`. To color cells along a scale by their values, use [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color) instead, and to color whole parts of the table (like the column labels), use the background options of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options). The User Guide has more on this in [Styling the Table Body](../user-guide/styling-the-table-body.md).
 
 ## Parameters
 

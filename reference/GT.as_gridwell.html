@@ -266,13 +266,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_gridwell.py#L59-L105" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_gridwell.py#L59-L117" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GT</span><span class="op">.</span><span class="fu">as_gridwell</span>()</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The <a href="../reference/GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a> method outputs a GT object as the IR of <a href="https://github.com/rich-iannone/gridwell">gridwell</a>, a JSON document that gridwell renders to HTML, LaTeX, Typst, RTF, SVG, Word, Excel, PowerPoint and other formats. The IR is IR 1.0, and the same table always gives the same JSON. Great Tables doesn’t need gridwell to write it.</p>
+<p>Each output format has its own way of describing a table, and a table made for one of them (like HTML) can’t simply be turned into another (like a Word document). Instead, a table can be described once, as its parts, their text and their styles, in a form that each format’s renderer reads. The <a href="../reference/GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a> method outputs a GT object as such a description: the IR of <a href="https://github.com/rich-iannone/gridwell">gridwell</a>, a JSON document that gridwell renders to HTML, LaTeX, Typst, RTF, SVG, Word, Excel, PowerPoint and other formats.</p>
+<p>The IR is IR 1.0, and the same table always gives the same JSON, so it can be stored, compared or sent elsewhere to be rendered. It has the table as Great Tables builds it for HTML (with the cells formatted and the columns merged), along with the styles from <a href="../reference/GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link"><code>tab_style()</code></a> and the table’s options. Great Tables doesn’t need gridwell to write it.</p>
+<p>Most of the time, <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link"><code>gtsave()</code></a> is simpler: it writes the IR and has gridwell render it to a file, in one step. The User Guide has more on this in <a href="../user-guide/exporting-and-saving.html#saving-documents">Saving as Word, Excel, PowerPoint, Typst, and SVG</a>.</p>
 <div class="callout callout-style-default callout-warning callout-titled">
 <div class="callout-header d-flex align-content-center">
 <div class="callout-icon-container">
@@ -301,7 +303,7 @@ The table’s gridwell IR, as a JSON string.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>The IR is a JSON string. Here it’s read back with <code>json.loads()</code>, to see the parts of the table it describes, and the header’s title.</p>
-<div id="39130eb1" class="cell" data-execution_count="1">
+<div id="33bbd8d0" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> json</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, exibble</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>

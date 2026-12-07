@@ -4,13 +4,17 @@ Option to modify the ordering of footnotes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L969-L1034)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L993-L1072)
 
 ``` python
 GT.opt_footnote_order(order="marks_last")
 ```
 
-Control the arrangement of marked footnotes (those attached to cells) relative to unmarked footnotes (general notes added with [tab_footnote()](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) without `locations=`) in the footer.
+A table's footer can hold two kinds of footnotes: marked ones, linked by their mark to a cell or label, and unmarked ones, general notes added with [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) without `locations=`. The [opt_footnote_order()](../reference/GT.opt_footnote_order.md#great_tables.GT.opt_footnote_order) method sets how the two kinds are arranged in the footer.
+
+With `"marks_last"` (the default), the unmarked notes come first, so general remarks introduce the specific ones. With `"marks_first"`, the marked notes come first. In both, the marked notes are listed in mark order, and marks are given in reading order (title first, then the column labels, then the body from top to bottom). With `"preserve_order"`, every note is listed in the order the [tab_footnote()](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) calls were made, and the marks are given in that order too, so a note added first gets mark `1` wherever its cell is.
+
+This method is a shortcut for `tab_options(footnotes_order=)`, and an order that isn't one of the three raises a `ValueError`. The marks are chosen with [`opt_footnote_marks()`](../reference/GT.opt_footnote_marks.md#great_tables.GT.opt_footnote_marks) and their look with [`opt_footnote_spec()`](../reference/GT.opt_footnote_spec.md#great_tables.GT.opt_footnote_spec).
 
 ## Parameters
 

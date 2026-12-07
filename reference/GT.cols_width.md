@@ -4,7 +4,7 @@ Set the widths of columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1087-L1282)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1186-L1402)
 
 ``` python
 GT.cols_width(
@@ -13,7 +13,13 @@ GT.cols_width(
 )
 ```
 
-Manual specifications of column widths can be performed using the [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) method. We choose which columns get specific widths. This can be in units of pixels or as percentages. Width assignments are supplied inside of a dictionary where columns are the keys and the corresponding width is the value.
+By default, each column of a table is as wide as its content needs. That works well most of the time, but there are cases where you'll want more control: a column of long text that should wrap at a readable width, a set of numeric columns that should all be equally wide, or a table whose layout should stay the same as its data changes. The [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) method sets the width of any column you choose.
+
+Widths are given as keyword arguments (`cols_width(num="150px")`) or as a dictionary in `cases=`, with column names as keys. A width can be in pixels (`"150px"`), a percentage (`"20%"`), or any other CSS length (`"10em"`), and a plain number is taken as pixels (`150` gives `"150px"`). Each call adds to the widths set before, and setting a column's width again replaces its earlier value. To set the width of the stub, use the [`stub`](../reference/stub.md#great_tables.stub) sentinel as a key (see the parameter description below).
+
+How strictly the widths are kept depends on whether every column has one. When every column has a width in pixels, the table is as wide as their sum and the widths are fixed: content that's too wide for its column wraps, or overflows if it can't. When every column has a width as a percentage, the table fills the width of its container, and the percentages are shares of it. When only some columns have a width (or the units are mixed), the widths act as a guide, and a column can still grow to fit content that can't wrap. Column widths are used in HTML output only: [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex) leaves them out.
+
+To set the width of the whole table instead, use the `table_width=` option of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options). Column alignment is set with [`cols_align()`](../reference/GT.cols_align.md#great_tables.GT.cols_align). The User Guide has more on both in [Column Widths and Alignment](../user-guide/column-labels.md#column-widths-and-alignment).
 
 ## Parameters
 

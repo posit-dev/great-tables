@@ -4,7 +4,7 @@ Format values as index characters.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1375-L1430)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1556-L1624)
 
 ``` python
 vals.fmt_index(
@@ -16,7 +16,13 @@ vals.fmt_index(
 )
 ```
 
+Items are often labeled with letters rather than numbers, as A, B, C, and text that refers to them needs the same labels. The [vals.fmt_index()](../reference/vals.fmt_index.md#great_tables.vals.fmt_index) function turns numbers into letters and gives them back as strings, so that `vals.fmt_index(3)` is `["C"]`.
+
 With numeric values in a list, we can transform those to index values based on letters. The value `1` maps to `"A"`, `2` to `"B"`, and so on through the alphabet. When values exceed 26, the `index_algo` parameter controls how additional characters are generated.
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_index()](../reference/vals.fmt_index.md#great_tables.vals.fmt_index) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_index(pl.col("x")))`).
+
+The [`fmt_index()`](../reference/GT.fmt_index.md#great_tables.GT.fmt_index) method formats the cells of a table's columns in the same way, and says more about the options. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

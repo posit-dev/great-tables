@@ -4,7 +4,7 @@ Format values to engineering notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L517-L642)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L570-L714)
 
 ``` python
 vals.fmt_engineering(
@@ -23,6 +23,8 @@ vals.fmt_engineering(
 )
 ```
 
+A number quoted in a note or a label is often easiest to relate to units in engineering notation, whose exponent is a multiple of 3 (as for milli-, micro- and kilo-). The [vals.fmt_engineering()](../reference/vals.fmt_engineering.md#great_tables.vals.fmt_engineering) function formats numbers that way and gives them back as strings, so that `vals.fmt_engineering(0.0000345)` is 34.50 × 10⁻⁶.
+
 With numeric values in a list, we can perform formatting so that the input values are rendered in engineering notation, where numbers are written in the form of a mantissa (`m`) and an exponent (`n`). When combined the construction is either of the form *m* x 10^*n* or *m*E*n*. The mantissa is a number between `1` and `1000` and the exponent is a multiple of `3`. For example, the number `0.0000345` can be written in engineering notation as `34.50 x 10^-6`. This notation helps to simplify calculations and make it easier to compare numbers that are on very different scales.
 
 Engineering notation is particularly useful as it aligns with SI prefixes (e.g., *milli-*, *micro-*, *kilo-*, *mega-*). For instance, numbers in engineering notation with exponent `-3` correspond to milli-units, while those with exponent `6` correspond to mega-units.
@@ -33,6 +35,10 @@ We have fine control over the formatting task, with the following options:
 - scaling: we can choose to scale targeted values by a multiplier value
 - pattern: option to use a text pattern for decoration of the formatted values
 - locale-based formatting: providing a locale ID will result in formatting specific to the chosen locale
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_engineering()](../reference/vals.fmt_engineering.md#great_tables.vals.fmt_engineering) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_engineering(pl.col("x")))`). The strings are HTML (for the superscript exponent, and the nonbreaking spaces around the `×`), so they go into a table's title or notes as [`html()`](../reference/html.md#great_tables.md) text.
+
+The [`fmt_engineering()`](../reference/GT.fmt_engineering.md#great_tables.GT.fmt_engineering) method formats the cells of a table's columns in the same way, and says more about the options. Given as `fmt=` to [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) or [`grand_summary_rows()`](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows), [vals.fmt_engineering](../reference/vals.fmt_engineering.md#great_tables.vals.fmt_engineering) formats the values of summary rows. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

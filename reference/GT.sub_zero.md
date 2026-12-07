@@ -4,7 +4,7 @@ Substitute zero values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L104-L163)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L130-L213)
 
 ``` python
 GT.sub_zero(
@@ -14,7 +14,11 @@ GT.sub_zero(
 )
 ```
 
-Wherever there is numerical data that are zero in value, replacement text may be better for explanatory purposes. The [sub_zero()](../reference/GT.sub_zero.md#great_tables.GT.sub_zero) function allows for this replacement through its `zero_text=` argument. Only numeric values are replaced, so `False` in a boolean column is left as is.
+In many tables a zero means that nothing was counted or measured, and a word or a symbol can say that more clearly than a column of `0.00` values does. The [`sub_zero()`](../reference/GT.sub_zero.md#great_tables.GT.sub_zero) method replaces the zero values in the targeted cells with other text, which is `"nil"` by default. Other common choices are an en dash (`"-"`), a dot, or `"none"`, and any of these can be given to `zero_text=`.
+
+Only values that are exactly zero in the data are replaced (`0`, `0.0`, `-0.0`, and a `Decimal` zero like `Decimal("0.00")`), so a small value like `0.001` that is formatted as `"0.00"` is kept (to replace small values, use [`sub_small_vals()`](../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals)). The text is escaped for the output, and the [`md()`](../reference/md.md#great_tables.md) and [`html()`](../reference/html.md#great_tables.md) helper functions can be used for text with formatting.
+
+This is a substitution, so it's applied after all of the `fmt_*()` formatters, no matter the order in which the methods are called. In a column formatted with [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number), the zeros are replaced and every other value is formatted. The [*Substituting Zero Values*](../user-guide/substituting-values.md#substituting-zero-values) section of the **User Guide** has more examples, and missing values can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
 
 ## Parameters
 
@@ -31,6 +35,10 @@ The text to be used in place of zero values in the rendered table. We can option
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Substitution With Data Values
+
+[`sub_zero()`](../reference/GT.sub_zero.md#great_tables.GT.sub_zero) is compatible with body cells that hold numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal columns of Pandas and Polars DataFrames). Any other types of body cells are left as they are. Boolean values aren't taken to be numbers, so `False` isn't replaced, and neither are numbers stored as strings (like `"0"`) or missing values. When more than one substitution replaces the same cell, the one called last is used.
 
 ## Examples
 

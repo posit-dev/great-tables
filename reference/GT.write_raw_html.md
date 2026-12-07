@@ -4,7 +4,7 @@ Write the table to an HTML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L671-L771)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L706-L816)
 
 ``` python
 GT.write_raw_html(
@@ -19,7 +19,11 @@ GT.write_raw_html(
 )
 ```
 
-This helper function saves the output of [`as_raw_html()`](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) to an HTML file specified by the user. Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html), which describes them in more detail.
+A table often has to leave Python as a file: a page to open in a browser or send to someone, a fragment for a static site to include, or the body of an email. The [write_raw_html()](../reference/GT.write_raw_html.md#great_tables.GT.write_raw_html) method writes the table's HTML, as [`as_raw_html()`](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) gives it, to a file, so that `write_raw_html("table.html", make_page=True)` makes a page that opens on its own.
+
+Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html), which describes them in more detail. By default the file is a fragment (the table and its `<style>` block), written as UTF-8 with the system's line endings; `encoding=` and `newline=` change those. A file that's already there is replaced.
+
+For an image, a PDF or a document (Word, Excel and others) instead, use [`gtsave()`](../reference/GT.gtsave.md#great_tables.GT.gtsave). The User Guide has more on this in [Writing HTML to a File](../user-guide/exporting-and-saving.md#writing-html-to-a-file).
 
 ## Parameters
 

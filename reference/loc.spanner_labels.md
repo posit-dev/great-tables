@@ -4,13 +4,15 @@ Target spanner labels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L373-L426)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L422-L485)
 
 ``` python
 loc.spanner_labels(ids=None)
 ```
 
-With [loc.spanner_labels()](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels), we can target the cells containing the spanner labels. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+Spanner labels sit above the column labels, each spanning the group of columns it names (made with [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) or [`tab_spanner_delim()`](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim)). The [loc.spanner_labels()](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels) location targets some of them by their IDs, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote).
+
+The `ids=` argument takes a list of spanner IDs, where a spanner's ID is its label unless another was given with `id=` in [tab_spanner()](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner). For now, the list is required: a single string, or no `ids=` at all, raises a `NotImplementedError`, and an ID that isn't in the table raises a `ValueError`. To style every spanner along with the column labels, use [`loc.column_header()`](../reference/loc.column_header.md#great_tables.loc.column_header), and to target column labels, use [`loc.column_labels()`](../reference/loc.column_labels.md#great_tables.loc.column_labels). The User Guide has more on this in [Location Selection](../user-guide/location-selection.md#column-labels).
 
 ## Parameters
 
@@ -24,7 +26,7 @@ A LocSpannerLabels object, which is used for a `locations=` argument if specifyi
 
 ## Examples
 
-Let's use a subset of the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) dataset in a new table. We create two spanner labels through two separate calls of the [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) method. In each of those, the text supplied to `label=` argument is used as the ID value (though they have to be explicitly set via the `id=` argument). We will style only the spanner label having the text `"performance"` by using `locations=loc.spanner_labels(ids=["performance"])` within [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style).
+Let's use a subset of the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) dataset in a new table. We create two spanner labels through two separate calls of the [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) method. In each of those, the text supplied to `label=` argument is used as the ID value (since no `id=` is given). We will style only the spanner label having the text `"performance"` by using `locations=loc.spanner_labels(ids=["performance"])` within [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style).
 
 ``` python
 from great_tables import GT, style, loc

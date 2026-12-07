@@ -269,7 +269,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2066-L2172" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2339-L2461" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_datetime</span>(</span>
@@ -283,7 +283,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>A date and time quoted in text, like when the data was last updated, should be written the way readers expect. The <a href="../reference/vals.fmt_datetime.html#great_tables.vals.fmt_datetime" class="gdls-link gdls-code">vals.fmt_datetime()</a> function formats datetimes in a chosen date style and time style (or with a format string) and gives them back as strings, so that <code>vals.fmt_datetime("2024-01-05 13:05:00", date_style="month_day_year", time_style="h_m_p")</code> is <code>["January 5, 2024 1:05 PM"]</code>.</p>
 <p>Format input values to datetime values using one of 41 preset date styles and one of 25 preset time styles, or with a format string. Input can be in the form of <code>datetime</code> values, or strings in the ISO 8601 forms of <code>YYYY-MM-DD HH:MM:SS</code> or <code>YYYY-MM-DD</code>.</p>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_datetime.html#great_tables.vals.fmt_datetime" class="gdls-link gdls-code">vals.fmt_datetime()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_datetime(pl.col("x")))</code>).</p>
+<p>The <a href="../reference/GT.fmt_datetime.html#great_tables.GT.fmt_datetime" class="gdls-link"><code>fmt_datetime()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -341,7 +344,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="159fa520" class="cell" data-execution_count="1">
+<div id="b734165b" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_datetime(</span>
@@ -354,7 +357,7 @@ A list of formatted values is returned.
 </div>
 </div>
 <p>A CLDR pattern in <code>format_str=</code> is localized:</p>
-<div id="21b367a0" class="cell" data-execution_count="2">
+<div id="1b20ea18" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_datetime(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"2025-01-01 09:30"</span>, <span class="st">"2025-07-14 17:45"</span>],</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    format_str<span class="op">=</span><span class="st">"EEEE d MMMM y, HH:mm"</span>,</span>

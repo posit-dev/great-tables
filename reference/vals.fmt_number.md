@@ -4,7 +4,7 @@ Format numeric values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L111-L258)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L111-L276)
 
 ``` python
 vals.fmt_number(
@@ -27,6 +27,8 @@ vals.fmt_number(
 )
 ```
 
+A number worked out in code often has to appear in text: a total in a table's title, a mean in a source note, a value in a label. Python's own formatting can round a number and add commas, but not group its digits the way a locale does, or shorten it to `1.23M`. The [vals.fmt_number()](../reference/vals.fmt_number.md#great_tables.vals.fmt_number) function formats numbers as a table's cells are formatted, and gives them back as strings, so that `vals.fmt_number(1234.5)` is `["1,234.50"]`.
+
 With numeric values in a list, we can perform number-based formatting so that the values are rendered with some level of precision. The following major options are available:
 
 - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice of the decimal symbol
@@ -35,6 +37,10 @@ With numeric values in a list, we can perform number-based formatting so that th
 - large-number suffixing: larger figures (thousands, millions, etc.) can be autoscaled and decorated with the appropriate suffixes
 - pattern: option to use a text pattern for decoration of the formatted values
 - locale-based formatting: providing a locale ID will result in number formatting specific to the chosen locale
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_number()](../reference/vals.fmt_number.md#great_tables.vals.fmt_number) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_number(pl.col("x")))`).
+
+The [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) method formats the cells of a table's columns in the same way, and says more about the options. Given as `fmt=` to [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows) or [`grand_summary_rows()`](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows), [vals.fmt_number](../reference/vals.fmt_number.md#great_tables.vals.fmt_number) formats the values of summary rows. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

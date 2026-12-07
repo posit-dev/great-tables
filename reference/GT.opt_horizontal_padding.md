@@ -4,13 +4,17 @@ Option to scale the horizontal padding of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1237-L1330)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1315-L1424)
 
 ``` python
 GT.opt_horizontal_padding(scale=1.0)
 ```
 
-This method allows us to scale the horizontal padding of the table by a factor of `scale`. The default value is `1.0` and this method serves as a convenient shortcut for `tab_options( heading_padding_horizontal=<new_val>, column_labels_padding_horizontal=<new_val>, data_row_padding_horizontal=<new_val>, row_group_padding_horizontal=<new_val>, source_notes_padding_horizontal=<new_val>)`.
+The space to the left and right of the text in each cell keeps neighboring columns apart. A table with many columns may need less of it to fit the page, while a table of short values can look cramped without more. The [opt_horizontal_padding()](../reference/GT.opt_horizontal_padding.md#great_tables.GT.opt_horizontal_padding) method changes this space throughout the table at once, by scaling it with a single factor.
+
+The `scale=` factor multiplies the current left and right padding of the heading, the column labels, the body cells, the row group labels and the source notes, which are all `5px` by default: `scale=0.5` makes them `2.5px` and `scale=2` makes them `10px`. Since the factor applies to the current values, calls add up. The factor must be between `0` and `3`, and the padding values being scaled must be in pixels (a value set in other units with [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options) raises a `ValueError`).
+
+This method is a shortcut for setting the `heading_padding_horizontal=`, `column_labels_padding_horizontal=`, `data_row_padding_horizontal=`, `row_group_padding_horizontal=` and `source_notes_padding_horizontal=` options of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options), which can also set any of them on its own. The space above and below the text is scaled with [`opt_vertical_padding()`](../reference/GT.opt_vertical_padding.md#great_tables.GT.opt_vertical_padding), and the widths of particular columns are set with [`cols_width()`](../reference/GT.cols_width.md#great_tables.GT.cols_width). The User Guide has more on this in [Reduce or Expand Padding](../user-guide/table-options.md#reduce-or-expand-padding).
 
 ## Parameters
 

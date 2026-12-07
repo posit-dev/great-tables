@@ -4,7 +4,7 @@ Build a [Theme](../reference/Theme.md#great_tables.Theme) from a brand.yml file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_theme.py#L233-L356)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_theme.py#L248-L375)
 
 ``` python
 Theme.from_brand(
@@ -24,6 +24,8 @@ A [brand.yml](https://posit-dev.github.io/brand-yml/) file describes the colors 
 | `typography.base.size` | `font_size` |
 
 Colors that name an entry of `color.palette` are used as the color of that entry. Fields that the brand does not have are left out of the theme. This method requires the [brand_yml](https://pypi.org/project/brand-yml/) package, which is installed with `pip install great_tables[brand]`.
+
+The theme is applied with [`opt_theme()`](../reference/GT.opt_theme.md#great_tables.GT.opt_theme), like any other [Theme](../reference/Theme.md#great_tables.Theme). The User Guide has more on this in [Themes from brand.yml](../user-guide/themes.md#themes-from-brand.yml).
 
 ## Parameters
 

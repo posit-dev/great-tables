@@ -4,7 +4,7 @@ Add a table stub, to emphasize row and group information.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L90-L164)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L105-L203)
 
 ``` python
 GT.tab_stub(
@@ -12,6 +12,12 @@ GT.tab_stub(
     groupname_col=None,
 )
 ```
+
+Many tables have a column that names each row, like a country, a product, or a date, and the rest of the columns hold values about it. Placing that column in the stub, the area to the left of the table body, sets the row labels apart from the data, with a vertical line between them. Rows can also be gathered into row groups, each under a heading of its own. The [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) method sets up both.
+
+The `rowname_col=` column becomes the stub, and its values become the row labels. A list of columns makes a hierarchical stub: the last column holds the row labels, and the columns before it are outer levels, with repeated values merged across adjacent rows. The `groupname_col=` column splits the rows into groups, with one row group per distinct value, in the order the values first appear (see [`row_group_order()`](../reference/GT.row_group_order.md#great_tables.GT.row_group_order) to change it). These are the same settings as the `rowname_col=` and `groupname_col=` arguments of [GT()](../reference/GT.md#great_tables.GT), which are the usual place for them; [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) is handy when a [GT](../reference/GT.md#great_tables.GT) object is already made. Each call sets both arguments, so a call that leaves one out removes that part of the stub, and [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) with no arguments removes the stub and the row groups altogether.
+
+The stub can be labeled with [`tab_stubhead()`](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead), its labels indented with [`tab_stub_indent()`](../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent), and styled with [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) and [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub). The User Guide has more on this in [The Stub: Row Labels](../user-guide/header-footer-stub.md#the-stub-row-labels) and [Row Groups](../user-guide/header-footer-stub.md#row-groups).
 
 ## Parameters
 

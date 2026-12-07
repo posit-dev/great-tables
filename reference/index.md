@@ -363,7 +363,7 @@ Build a [Theme](../reference/Theme.md#great_tables.Theme) from a brand.yml file.
 The CSS shared by the tables of a page, for the page to have once.
 
 [define_units()](define_units.md#great_tables.define_units)  
-With [define_units()](../reference/define_units.md#great_tables.define_units) you can work with a specially-crafted units notation string and emit the units as HTML (with the `.to_html()` method). This function is useful as a standalone utility and it powers the [fmt_units()](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) method in **Great Tables**.
+Turn a string of units notation into units for HTML or LaTeX.
 
 [nanoplot_options()](nanoplot_options.md#great_tables.nanoplot_options)  
 Helper for setting the options for a nanoplot.

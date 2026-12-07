@@ -4,13 +4,17 @@ Remove the table header.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_rm.py#L12-L49)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_rm.py#L12-L63)
 
 ``` python
 GT.rm_header()
 ```
 
-We can remove the table header (i.e., the part containing the title and the subtitle) with the [rm_header()](../reference/GT.rm_header.md#great_tables.GT.rm_header) method. This function is useful when you have received a [GT](../reference/GT.md#great_tables.GT) object with a header (perhaps from another function or a saved table) and you'd like to start from a clean slate.
+A table often comes from code you don't control (a function that builds a standard table, or a template shared by a team), and its header may not suit the place you're putting it: a report page might have its own heading, or the title might belong in a caption. The [rm_header()](../reference/GT.rm_header.md#great_tables.GT.rm_header) method removes the header, the part above the column labels that holds the title and the subtitle.
+
+Both the title and the subtitle are removed, and a table without a header is left unchanged. Footnotes placed on the title or subtitle are no longer shown, since their marks have nowhere to go. Styles set on the header with [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) are kept, so they apply to a header added later with [`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header), which also replaces an existing header directly.
+
+The other parts of a table can be removed in the same way, with [`rm_stubhead()`](../reference/GT.rm_stubhead.md#great_tables.GT.rm_stubhead), [`rm_spanners()`](../reference/GT.rm_spanners.md#great_tables.GT.rm_spanners), [`rm_footnotes()`](../reference/GT.rm_footnotes.md#great_tables.GT.rm_footnotes) and [`rm_source_notes()`](../reference/GT.rm_source_notes.md#great_tables.GT.rm_source_notes).
 
 ## Returns
 

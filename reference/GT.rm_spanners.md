@@ -4,7 +4,7 @@ Remove column spanners.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_rm.py#L199-L265)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_rm.py#L248-L331)
 
 ``` python
 GT.rm_spanners(
@@ -13,7 +13,11 @@ GT.rm_spanners(
 )
 ```
 
-Column spanners are added with the [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) method. The [rm_spanners()](../reference/GT.rm_spanners.md#great_tables.GT.rm_spanners) method allows for the removal of spanners while leaving the columns themselves intact. We can either target spanners by their ID values (with the `spanners=` argument) or by their levels (with the `levels=` argument).
+Spanners group columns under shared labels, and a table built by other code may group them in a way that doesn't fit your use: a spanner might repeat what the title says, or one level of a hierarchy might be more detail than a reader needs. The [rm_spanners()](../reference/GT.rm_spanners.md#great_tables.GT.rm_spanners) method removes spanners, made with [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) or [`tab_spanner_delim()`](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim), and leaves the columns themselves in place.
+
+With no arguments, every spanner is removed. The `spanners=` argument picks spanners by their IDs (a spanner's ID is its label unless `id=` was given), and `levels=` picks every spanner on the given levels, counting from `0` for the level closest to the column labels. With both, only spanners matching both are removed. An ID or a level that isn't in the table raises a `ValueError`, while a table without spanners is left unchanged. Only the levels still in use are drawn, so removing the only level-`0` spanner leaves no empty row: the spanner above it then sits right over the column labels.
+
+To relabel spanners instead, use [`tab_spanner_label_with()`](../reference/GT.tab_spanner_label_with.md#great_tables.GT.tab_spanner_label_with). The other parts of a table can be removed with [`rm_header()`](../reference/GT.rm_header.md#great_tables.GT.rm_header), [`rm_stubhead()`](../reference/GT.rm_stubhead.md#great_tables.GT.rm_stubhead), [`rm_footnotes()`](../reference/GT.rm_footnotes.md#great_tables.GT.rm_footnotes) and [`rm_source_notes()`](../reference/GT.rm_source_notes.md#great_tables.GT.rm_source_notes).
 
 ## Parameters
 

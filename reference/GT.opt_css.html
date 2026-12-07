@@ -270,7 +270,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1921-L2011" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L2069-L2170" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GT</span><span class="op">.</span><span class="fu">opt_css</span>(</span>
@@ -280,8 +280,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p><a href="../reference/GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link gdls-code">opt_css()</a> makes it possible to add extra CSS rules to a table. This CSS will be added after the compiled CSS that Great Tables generates automatically when the object is transformed to an HTML output table.</p>
-<p>If you want to set CSS styles on a specific table location, use <a href="../reference/GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link gdls-code">tab_style()</a> with <a href="../reference/style.css.html#great_tables.style.css" class="gdls-link gdls-code">style.css()</a> instead.</p>
+<p>The options of <a href="../reference/GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link"><code>tab_options()</code></a> cover most of a table’s look, but not everything CSS can do: a hover effect, a rule for a class added by your own HTML, or a change to a part of the table that has no option. The <a href="../reference/GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link gdls-code">opt_css()</a> method adds CSS rules of your own to the table’s <code>&lt;style&gt;</code> element, after the CSS that Great Tables writes, so a rule of yours wins over a built-in rule that is just as specific.</p>
+<p>The rules apply to the whole page the table is in, so they should start with the table’s ID (as in <code>#one .gt_table</code>), which keeps them from reaching other tables. Without an ID, the table gets a random one each time it’s rendered, so set one with <code>GT(id=)</code> (or <a href="../reference/GT.with_id.html#great_tables.GT.with_id" class="gdls-link"><code>with_id()</code></a>) to have something fixed to write the rules against. Each call adds to the CSS from earlier calls, the same CSS isn’t added twice (unless <code>allow_duplicates=True</code>), and <code>add=False</code> replaces the earlier CSS. The rules are part of the HTML output only, and with <code>as_raw_html(inline_css=True)</code> they’re inlined like the rest.</p>
+<p>To style particular cells, use <a href="../reference/GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link"><code>tab_style()</code></a> with <a href="../reference/style.css.html#great_tables.style.css" class="gdls-link"><code>style.css()</code></a>, which needs no selectors. The User Guide has more on this in <a href="../user-guide/table-options.html#adding-your-own-css">Adding Your Own CSS</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -316,7 +317,7 @@ The GT object is returned. This is the same object that the method is called on 
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s use the <a href="../reference/data.exibble.html#great_tables.data.exibble" class="gdls-link gdls-code">exibble</a> dataset to create a simple, two-column table (keeping only the <code>num</code> and <code>currency</code> columns). Through use of the <a href="../reference/GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link gdls-code">opt_css()</a> method, we can insert CSS rulesets as a string. We need to ensure that the table ID is set explicitly (we’ve done so here with the ID value of <code>"one"</code>, setting it up with <code>GT(id=)</code>).</p>
-<div id="2d28541b" class="cell" data-execution_count="1">
+<div id="1ee7cc7e" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, data</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> polars <span class="im">as</span> pl</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>

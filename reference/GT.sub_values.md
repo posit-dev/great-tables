@@ -4,7 +4,7 @@ Substitute targeted values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L414-L520)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L517-L657)
 
 ``` python
 GT.sub_values(
@@ -17,7 +17,11 @@ GT.sub_values(
 )
 ```
 
-Should you need to replace specific cell values with custom text, [sub_values()](../reference/GT.sub_values.md#great_tables.GT.sub_values) can be a good choice. We can target cells for replacement through value, regex, and custom matching rules.
+Data often holds placeholder values that shouldn't be shown as they are, like a `-99` for an unrecorded reading, a code like `"NR"` for "not reported", or a sentinel date. The [`sub_values()`](../reference/GT.sub_values.md#great_tables.GT.sub_values) method replaces particular values in the targeted cells with a `replacement=` text, so `values=-99` with `replacement="n/a"` turns every `-99` into `"n/a"`. Where [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing) and [`sub_zero()`](../reference/GT.sub_zero.md#great_tables.GT.sub_zero) each replace one kind of value, this method replaces whichever values we pick out, in one of three ways.
+
+With `values=`, a value (or a list of values) is compared with each cell's value in the data (before any formatting), so `values=[74, 500]` replaces `74`, `74.0`, and `500`, but not the string `"74"`. With `pattern=`, a regular expression is searched for in string values, so `pattern="^NR"` replaces any text that starts with `"NR"` (numbers and other values that aren't strings are never matched by a pattern). For any other rule, `fn=` takes a function that gets each value and returns `True` for those that should be replaced, as in `fn=lambda x: isinstance(x, float) and x < 0` for the negative floats. If more than one of these is given, `fn=` is used over `pattern=`, and `pattern=` is used over `values=`.
+
+The replacement is converted to a string (so `replacement=0` gives `"0"`) and is escaped for the output. This is a substitution, so it's applied after all of the `fmt_*()` formatters, no matter the order in which the methods are called, and the values are always matched against the data rather than against the formatted text. The [*General Value Substitution*](../user-guide/substituting-values.md#general-value-substitution) section of the **User Guide** has more examples. To change the text of cells after they have been formatted (rather than replace values), use [`text_case_match()`](../reference/GT.text_case_match.md#great_tables.GT.text_case_match) or [`text_replace()`](../reference/GT.text_replace.md#great_tables.GT.text_replace).
 
 ## Parameters
 
@@ -43,6 +47,10 @@ The replacement value for any cell values matched by either `values`, `pattern`,
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Substitution With Data Values
+
+[`sub_values()`](../reference/GT.sub_values.md#great_tables.GT.sub_values) is compatible with body cells of any type, since `values=` and `fn=` can match any value (`pattern=` only matches strings). Missing values (`None`, `NaN`, `NaT`, and `pd.NA`) are never matched by `values=` or `pattern=`, even when they are listed in `values=`, but they are given to an `fn=` function as `None`. A value for which the comparison or the function raises a `TypeError` or `ValueError` (like comparing a string with a number in `fn=lambda x: x > 10`) isn't replaced. When more than one substitution replaces the same cell, the one called last is used.
 
 ## Examples
 

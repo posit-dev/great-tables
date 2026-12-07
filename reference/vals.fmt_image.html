@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2231-L2324" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2531-L2636" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_image</span>(</span>
@@ -281,7 +281,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The <a href="../reference/vals.fmt_image.html#great_tables.vals.fmt_image" class="gdls-link gdls-code">vals.fmt_image()</a> function makes the HTML for images from references to image files. This is the standalone version of <a href="../reference/GT.fmt_image.html#great_tables.GT.fmt_image" class="gdls-link"><code>GT.fmt_image()</code></a>, which inserts graphics into body cells. Each value can make one or more images. The values need to contain some reference to an image file, either: (1) complete http/https or local paths to the files; (2) the file names, where a common path can be provided via <code>path=</code>; or (3) a fragment of the file name, where the <code>file_pattern=</code> argument helps to compose the entire file name and <code>path=</code> provides the path information. This should be expressly used on values that are <em>only</em> references to image files (i.e., no image references as part of a larger block of text). Multiple images can be made from one value by separating image references by commas. The <code>sep=</code> argument allows for a common separator to be applied between images.</p>
+<p>An image in a table’s title or notes, like a logo, has to be written as HTML. The <a href="../reference/vals.fmt_image.html#great_tables.vals.fmt_image" class="gdls-link gdls-code">vals.fmt_image()</a> function makes <code>&lt;img&gt;</code> elements from references to image files, sized and aligned as the images of a table’s cells, and gives them back as strings.</p>
+<p>It’s the standalone version of <a href="../reference/GT.fmt_image.html#great_tables.GT.fmt_image" class="gdls-link"><code>GT.fmt_image()</code></a>, which inserts graphics into body cells. Each value can make one or more images. The values need to contain some reference to an image file, either: (1) complete http/https or local paths to the files; (2) the file names, where a common path can be provided via <code>path=</code>; or (3) a fragment of the file name, where the <code>file_pattern=</code> argument helps to compose the entire file name and <code>path=</code> provides the path information. This should be expressly used on values that are <em>only</em> references to image files (i.e., no image references as part of a larger block of text). Multiple images can be made from one value by separating image references by commas. The <code>sep=</code> argument allows for a common separator to be applied between images.</p>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_image.html#great_tables.vals.fmt_image" class="gdls-link gdls-code">vals.fmt_image()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_image(pl.col("x")))</code>). The strings are HTML (for the <code>&lt;img&gt;</code> elements), so they go into a table’s title or notes as <a href="../reference/html.html#great_tables.html" class="gdls-link"><code>html()</code></a> text.</p>
+<p>The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -332,7 +335,7 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>A complete URL to an image makes an <code>&lt;img&gt;</code> tag that refers to it, at the height given.</p>
-<div id="c2caee3e" class="cell" data-execution_count="1">
+<div id="07287f7c" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_image(<span class="st">"https://posit-dev.github.io/great-tables/assets/GT_logo.svg"</span>, height<span class="op">=</span><span class="dv">30</span>)</span></code></pre></div>
@@ -341,7 +344,7 @@ A list of formatted values is returned.
 </div>
 </div>
 <p>With <code>path=</code> and <code>file_pattern=</code>, the values can be fragments of the file names. Here, the values <code>"1"</code> and <code>"2,3"</code> refer to SVG files of Paris Metro line logos that come with Great Tables, and the second value makes two images. These are local files, so they’re embedded in the HTML (with Base64 encoding).</p>
-<div id="58caddd8" class="cell" data-execution_count="2">
+<div id="d5a24f7d" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> importlib.resources <span class="im">import</span> files</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>metro_images <span class="op">=</span> files(<span class="st">"great_tables"</span>) <span class="op">/</span> <span class="st">"data/metro_images"</span></span>

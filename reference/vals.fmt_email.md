@@ -4,7 +4,7 @@ Format values as email links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1532-L1624)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1737-L1840)
 
 ``` python
 vals.fmt_email(
@@ -20,7 +20,11 @@ vals.fmt_email(
 )
 ```
 
-The [vals.fmt_email()](../reference/vals.fmt_email.md#great_tables.vals.fmt_email) function lets you format string values as clickable `mailto:` links. This is the standalone version of [`GT.fmt_email()`](../reference/GT.fmt_email.md#great_tables.GT.fmt_email).
+An email address in a table's title or notes is most useful as a link that opens an email, which has to be written as HTML. The [vals.fmt_email()](../reference/vals.fmt_email.md#great_tables.vals.fmt_email) function makes such `mailto:` links and gives them back as strings. It's the standalone version of [`GT.fmt_email()`](../reference/GT.fmt_email.md#great_tables.GT.fmt_email), which says more about the options.
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_email()](../reference/vals.fmt_email.md#great_tables.vals.fmt_email) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_email(pl.col("x")))`). The strings are HTML (for the `<a>` elements of the links), so they go into a table's title or notes as [`html()`](../reference/html.md#great_tables.md) text.
+
+The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

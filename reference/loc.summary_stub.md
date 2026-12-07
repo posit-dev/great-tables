@@ -4,7 +4,7 @@ Target the group summary stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L560-L619)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L647-L719)
 
 ``` python
 loc.summary_stub(
@@ -13,7 +13,11 @@ loc.summary_stub(
 )
 ```
 
-With [loc.summary_stub()](../reference/loc.summary_stub.md#great_tables.loc.summary_stub) we can target the cells containing the group summary row labels, which reside in the table stub. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+Group summary rows, added with [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows), each have a label in the stub (like `"Min"` or `"Max"`). The [loc.summary_stub()](../reference/loc.summary_stub.md#great_tables.loc.summary_stub) location targets these labels, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote).
+
+By default, the labels of every group's summary rows are targeted. The `groups=` argument picks the groups by name, and `rows=` picks summary rows by label or by position within each group's summary rows (from `0`), so `rows="Max"` targets the `"Max"` label of every group. A group or a label that doesn't match matches nothing, and on a table without group summary rows, a style here has no effect.
+
+The values in the summary rows are targeted with [`loc.summary()`](../reference/loc.summary.md#great_tables.loc.summary), and the labels of the grand summary rows with [`loc.grand_summary_stub()`](../reference/loc.grand_summary_stub.md#great_tables.loc.grand_summary_stub). The User Guide has more on this in [Styling the Whole Table](../user-guide/styling-the-whole-table.md#group-summary-rows).
 
 ## Parameters
 

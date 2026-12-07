@@ -4,7 +4,7 @@ Format values as index characters.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3862-L4024)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3914-L4076)
 
 ``` python
 GT.fmt_index(

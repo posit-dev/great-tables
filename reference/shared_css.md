@@ -4,7 +4,7 @@ The CSS shared by the tables of a page, for the page to have once.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L61-L141)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L61-L144)
 
 ``` python
 shared_css(
@@ -16,6 +16,8 @@ shared_css(
 Each table normally comes with all of its CSS, most of which is the same for every table. On a page with many tables, give the page this CSS once and make each table with [`opt_shared_css()`](../reference/GT.opt_shared_css.md#great_tables.GT.opt_shared_css): such a table then has only the CSS that is its own (none, for a table with no theme and no options set).
 
 The shared CSS has the rules for every table and the built-in light and dark colors, or those of a `theme=` for the page's tables. What a table sets itself (a theme with [opt_theme()](../reference/GT.opt_theme.md#great_tables.GT.opt_theme), options with [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options), CSS added with [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css)) stays with that table and takes precedence, wherever the shared CSS is on the page. Put the shared CSS after the page's other stylesheets: the page's rules that are as specific as the shared ones (like `#content .gt_row`) then don't restyle the tables, as they don't restyle a table that has all of its CSS.
+
+The User Guide has more on this in [Many Tables on One Page](../user-guide/dark-mode-and-web-pages.md#many-tables-on-one-page).
 
 ## Parameters
 

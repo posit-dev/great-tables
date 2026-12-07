@@ -4,7 +4,7 @@ Target the table stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L429-L503)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L488-L577)
 
 ``` python
 loc.stub(
@@ -13,7 +13,11 @@ loc.stub(
 )
 ```
 
-With [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub) we can target the cells containing the row labels, which reside in the table stub. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+The stub is the column of row labels at the left of the table, made with `rowname_col=` in [GT()](../reference/GT.md#great_tables.GT) or with [`tab_stub()`](../reference/GT.tab_stub.md#great_tables.GT.tab_stub). The [loc.stub()](../reference/loc.stub.md#great_tables.loc.stub) location targets its cells, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote).
+
+By default, every row label is targeted, and `rows=` picks some of them: by label (like `"banana"`), by row index (from `0`, in the order of the data), with a Polars expression on the data's columns (like `pl.col("n") > 3`), or with a list that mixes labels and indices. A label that isn't in the stub matches nothing, and on a table without a stub, a style here has no effect. With a hierarchical stub (`rowname_col=` given a list of columns), `columns=` picks the stub columns to target.
+
+The labels of the summary rows are targeted with [`loc.summary_stub()`](../reference/loc.summary_stub.md#great_tables.loc.summary_stub) and [`loc.grand_summary_stub()`](../reference/loc.grand_summary_stub.md#great_tables.loc.grand_summary_stub), the cell above the stub with [`loc.stubhead()`](../reference/loc.stubhead.md#great_tables.loc.stubhead), and the rest of a row with [`loc.body()`](../reference/loc.body.md#great_tables.loc.body). The User Guide has more on this in [Location Selection](../user-guide/location-selection.md#row-and-group-names).
 
 ## Parameters
 

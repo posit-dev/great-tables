@@ -4,7 +4,7 @@ Substitute small values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L218-L315)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L268-L391)
 
 ``` python
 GT.sub_small_vals(
@@ -16,7 +16,11 @@ GT.sub_small_vals(
 )
 ```
 
-Wherever there is numerical data that are very small in value, replacement text may be better for explanatory purposes. The [sub_small_vals()](../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals) method allows for this replacement through specification of a `threshold`, a `small_pattern`, and the sign of the values to be considered. The substitution will occur for those values found to be between `0` and the threshold value. This is possible for small positive and small negative values (this can be explicitly set by the `sign` option). Note that the interval does not include the `0` or the `threshold` value. Should you need to include zero values, use [sub_zero()](../reference/GT.sub_zero.md#great_tables.GT.sub_zero).
+When values are rounded for display, a very small value can end up looking like a zero, as when `0.0003` is formatted with two decimal places to give `"0.00"`. It's often better to say that the value is small but not zero, and the convention for this (seen in tables of p-values, for instance) is to write `"<0.01"` or `"<0.001"`. The [`sub_small_vals()`](../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals) method replaces the values that are smaller than a `threshold=` (`0.01` by default) with such text, so `0.0003` becomes `"<0.01"`.
+
+Only values strictly between zero and the threshold are replaced, which means that neither zero nor the threshold value itself is replaced (`0.01` is kept with the default threshold). To replace zeros, use [`sub_zero()`](../reference/GT.sub_zero.md#great_tables.GT.sub_zero). By default only positive values are considered, and with `sign="-"` the small negative values (those between `-threshold` and zero) are replaced instead, giving `">-0.01"` for `-0.005`.
+
+The `small_pattern=` argument sets the replacement text, where `{x}` stands for the threshold value (written compactly, so `0.0001` gives `"1e-04"`). The default pattern is `"<{x}"` for positive values and `">-{x}"` for negative values, and a pattern like `"tiny (<{x})"` gives `"tiny (<0.01)"`. This is a substitution, so it's applied after all of the `fmt_*()` formatters, no matter the order in which the methods are called. The [*Substituting Small Values*](../user-guide/substituting-values.md#substituting-small-values) section of the **User Guide** has more examples. For values at the other end of the scale, use [`sub_large_vals()`](../reference/GT.sub_large_vals.md#great_tables.GT.sub_large_vals).
 
 ## Parameters
 
@@ -27,7 +31,7 @@ The columns to target. Can either be a single column name or a series of column 
 In conjunction with `columns=`, we can specify which of their rows should be scanned for small values. The default is all rows, resulting in all rows in all targeted columns being considered for this substitution. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
 `threshold: float = 0.01`  
-The threshold value with which values should be considered small enough for replacement.
+The threshold value with which values should be considered small enough for replacement. Values strictly between zero and the threshold (or, with `sign="-"`, between the negative threshold and zero) are replaced. A negative threshold is taken as its absolute value.
 
 `small_pattern: str | None = None`  
 The pattern text to be used in place of the suitably small values in the rendered table. The `{x}` placeholder within the pattern will be replaced with the threshold value (written compactly, e.g., `0.01` or `1e-04`). If not provided, the default is `"<{x}"` for positive values and `">-{x}"` for negative values.
@@ -39,6 +43,10 @@ The sign of the numbers to be considered in the replacement. By default, we only
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Substitution With Data Values
+
+[`sub_small_vals()`](../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals) is compatible with body cells that hold numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal columns of Pandas and Polars DataFrames). Any other types of body cells are left as they are, including boolean values, numbers stored as strings (like `"0.001"`), and missing values. The pattern text is escaped for the output, so the `<` of the default pattern is shown as it's written in both HTML and LaTeX output. When more than one substitution replaces the same cell, the one called last is used.
 
 ## Examples
 

@@ -4,7 +4,7 @@ Target the data cells in group summary rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L748-L810)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L880-L954)
 
 ``` python
 loc.summary(
@@ -14,7 +14,11 @@ loc.summary(
 )
 ```
 
-With [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) we can target the cells containing the group summary data. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+Group summary rows, added with [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows), show values computed from each group's rows (like a group's minimum or total). The [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) location targets the cells with these values, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote).
+
+By default, every cell of every group's summary rows is targeted. The `groups=` argument picks the groups by name, `columns=` picks columns as in [`loc.body()`](../reference/loc.body.md#great_tables.loc.body), and `rows=` picks summary rows by label (like `"Max"`) or by position within each group's summary rows (from `0`). A group or a label that doesn't match matches nothing, and on a table without group summary rows, a style here has no effect.
+
+The labels of the summary rows are targeted with [`loc.summary_stub()`](../reference/loc.summary_stub.md#great_tables.loc.summary_stub), and the grand summary rows with [`loc.grand_summary()`](../reference/loc.grand_summary.md#great_tables.loc.grand_summary). The User Guide has more on this in [Styling the Whole Table](../user-guide/styling-the-whole-table.md#group-summary-rows).
 
 ## Parameters
 
@@ -22,10 +26,10 @@ With [loc.summary()](../reference/loc.summary.md#great_tables.loc.summary) we ca
 The groups to target. Can be a list of group IDs or a single group ID string. If `None`, all groups with summary rows are targeted.
 
 `columns: SelectExpr = None`  
-The columns to target. Can either be a single column name or a series of column names provided in a list.
+The columns to target. Can either be a single column name or a series of column names provided in a list. If no columns are specified, all columns are targeted.
 
 `rows: RowLiteralSelectExpr = None`  
-The rows to target. Can either be a single row name or a series of row names provided in a list.
+The rows to target, by the labels of the summary rows or by their positions (from `0`) within each group's summary rows. If no rows are specified, all summary rows are targeted.
 
 ## Returns
 

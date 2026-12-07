@@ -66,7 +66,7 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 
 | Package      | Version Constraint | Last Published | PyPI |
 |--------------|--------------------|----------------|------|
-| `css-inline` | `<0.26,>=0.22.0`   | 2026-12-06     |      |
+| `css-inline` | `<0.26,>=0.22.0`   | 2026-12-07     |      |
 | `selenium`   | `>=4.18.1`         | 2026-11-23     |      |
 | `Pillow`     | `>=10.2.0`         | 2026-10-16     |      |
 

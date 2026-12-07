@@ -4,7 +4,7 @@ Add custom style to one or more cells
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L19-L154)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L19-L174)
 
 ``` python
 GT.tab_style(
@@ -13,22 +13,21 @@ GT.tab_style(
 )
 ```
 
-With the [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) method we can target specific cells and apply styles to them. We do this with the combination of the `style` and `location` arguments. The `style` argument requires use of styling classes (e.g., `style.fill(color="red")`) and the `location` argument needs to be an expression of the cells we want to target using location targeting classes (e.g., `loc.body(columns=<column_name>)`). With the available suite of styling classes, here are some of the styles we can apply:
+Styling a few cells differently from the rest draws the reader's eye to them: a highlighted row for the item under discussion, bold text for a total, a border above the last row. The [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) method applies styles to the parts of the table you choose, from single body cells to the title or the column labels.
 
-- the background color of the cell ([style.fill()](../reference/style.fill.md#great_tables.style.fill)'s `color`)
-- the cell's text color, font, and size ([style.text()](../reference/style.text.md#great_tables.style.text)'s `color`, `font`, and `size`)
-- the text style ([style.text()](../reference/style.text.md#great_tables.style.text)'s `style`), enabling the use of italics or oblique text.
-- the text weight ([style.text()](../reference/style.text.md#great_tables.style.text)'s `weight`), allowing the use of thin to bold text (the degree of choice is greater with variable fonts)
-- the alignment of text ([style.text()](../reference/style.text.md#great_tables.style.text)'s `align`)
-- cell borders with the [style.borders()](../reference/style.borders.md#great_tables.style.borders) class
+The `style=` argument takes one style or a list of them, made with [`style.fill()`](../reference/style.fill.md#great_tables.style.fill) (the background color), [`style.text()`](../reference/style.text.md#great_tables.style.text) (the text's color, font, size, weight, style, alignment and more), [`style.borders()`](../reference/style.borders.md#great_tables.style.borders) (cell borders), or [`style.css()`](../reference/style.css.md#great_tables.style.css) (any CSS declarations). The `locations=` argument takes one location or a list of them, from the `loc` module: body cells with [`loc.body()`](../reference/loc.body.md#great_tables.loc.body), as in `loc.body(columns="num", rows=[0, 1])`, and every other part of the table through locations like [`loc.title()`](../reference/loc.title.md#great_tables.loc.title), [`loc.column_labels()`](../reference/loc.column_labels.md#great_tables.loc.column_labels), [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub) or [`loc.summary()`](../reference/loc.summary.md#great_tables.loc.summary). Rows can be chosen by index, by row label, or (for Polars DataFrames) with an expression like `pl.col("num") > 10`.
+
+Styles from several calls on the same cell add up, and where two of them set the same property, the later call wins: a red fill and then a blue one give a blue cell. A style property can also get a value for each row from the data: from a column with [`from_column()`](../reference/from_column.md#great_tables.from_column), as in `style.fill(color=from_column("color"))` (the column can be hidden with [`cols_hide()`](../reference/GT.cols_hide.md#great_tables.GT.cols_hide)), from a Polars expression, or from a function that takes a Pandas DataFrame and returns a Series. Formatting and styling can be called in either order. Styles on hidden columns aren't shown, and styles apply to HTML output only: [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex) warns that they aren't supported yet and leaves them out.
+
+To style body cells by the values they hold rather than by position, use [`tab_style_body()`](../reference/GT.tab_style_body.md#great_tables.GT.tab_style_body), and to color cells on a scale, use [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color). Table-wide settings, like the font of the whole table or the color of every border, are set with [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options) or the `opt_*()` methods. The User Guide has more on this in [Styling the Table Body](../user-guide/styling-the-table-body.md).
 
 ## Parameters
 
 `style: CellStyle | list[CellStyle]`  
-The styles to use for the cells at the targeted `locations`. The [style.text()](../reference/style.text.md#great_tables.style.text), [style.fill()](../reference/style.fill.md#great_tables.style.fill), and [style.borders()](../reference/style.borders.md#great_tables.style.borders) classes can be used here to more easily generate valid styles.
+The styles to use for the cells at the targeted `locations`: one of [style.fill()](../reference/style.fill.md#great_tables.style.fill), [style.text()](../reference/style.text.md#great_tables.style.text), [style.borders()](../reference/style.borders.md#great_tables.style.borders) and [style.css()](../reference/style.css.md#great_tables.style.css), or a list of them.
 
 `locations: Loc | list[Loc]`  
-The cell or set of cells to be associated with the style. The [loc.body()](../reference/loc.body.md#great_tables.loc.body) class can be used here to easily target body cell locations.
+The cell or set of cells to be associated with the style, given as a location from the `loc` module (e.g., [loc.body()](../reference/loc.body.md#great_tables.loc.body), [loc.column_labels()](../reference/loc.column_labels.md#great_tables.loc.column_labels), [loc.title()](../reference/loc.title.md#great_tables.loc.title)) or a list of them.
 
 ## Returns
 

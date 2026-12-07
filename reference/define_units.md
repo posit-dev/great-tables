@@ -1,14 +1,20 @@
 # define_units()
 
-With [define_units()](../reference/define_units.md#great_tables.define_units) you can work with a specially-crafted units notation string and emit the units as HTML (with the `.to_html()` method). This function is useful as a standalone utility and it powers the [fmt_units()](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) method in **Great Tables**.
+Turn a string of units notation into units for HTML or LaTeX.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1469-L1616)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1519-L1682)
 
 ``` python
 define_units(units_notation)
 ```
+
+Units of measure need typesetting of their own: the 2 in m² is a superscript, the minus sign in s⁻¹ isn't a hyphen, and µg has a Greek letter. Great Tables has a short notation for units, in which `"m s^-1"` is meters per second and `"x10^3 kg"` is a thousand kilograms (see the table below). The [define_units()](../reference/define_units.md#great_tables.define_units) function reads that notation and gives the units, which its `.to_html()` and `.to_latex()` methods write out for HTML and LaTeX output.
+
+The notation is used in several places without [define_units()](../reference/define_units.md#great_tables.define_units): [`fmt_units()`](../reference/GT.fmt_units.md#great_tables.GT.fmt_units) for units in the cells of a column, and the labels of [`cols_label()`](../reference/GT.cols_label.md#great_tables.GT.cols_label) and [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) for units between double braces (as in `"Speed ({{m s^-1}})"`). The [define_units()](../reference/define_units.md#great_tables.define_units) function is for units anywhere else, like a title or a source note, where its HTML can be given with [`html()`](../reference/html.md#great_tables.md).
+
+The units are separated by spaces, and each can have a subscript, an exponent, a Greek letter or a symbol (as `:mu:` or `:permille:`), or a chemical formula (between `%` signs). An empty string gives no units. The User Guide has more on this in [Scientific Units](../user-guide/more-formatting.md#scientific-units).
 
 ## Parameters
 

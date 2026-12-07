@@ -4,18 +4,22 @@ Target row groups.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L506-L557)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L580-L644)
 
 ``` python
 loc.row_groups(rows=None)
 ```
 
-With [loc.row_groups()](../reference/loc.row_groups.md#great_tables.loc.row_groups) we can target the cells containing the row group labels, which span across the table body. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+In a table with row groups (made with `groupname_col=` in [GT()](../reference/GT.md#great_tables.GT) or with [`tab_stub()`](../reference/GT.tab_stub.md#great_tables.GT.tab_stub)), each group's rows are introduced by a label that spans the table. The [loc.row_groups()](../reference/loc.row_groups.md#great_tables.loc.row_groups) location targets these group labels, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote).
+
+By default, every group label is targeted, and `rows=` picks some of them: by group name, or by the rows of the data, in which case the groups that those rows belong to are targeted. So `rows=1` targets the group of the data's second row, and `rows=pl.col("group") == "b"` targets group `"b"`. A name that isn't a group matches nothing, and on a table without row groups, a style here has no effect.
+
+The rows within the groups are targeted with [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub) and [`loc.body()`](../reference/loc.body.md#great_tables.loc.body), and a group's summary rows with [`loc.summary()`](../reference/loc.summary.md#great_tables.loc.summary). The User Guide has more on this in [Groups by Name and Position](../user-guide/location-selection.md#groups-by-name-and-position).
 
 ## Parameters
 
 `rows: RowSelectExpr = None`  
-The row groups to target. Can either be a single group name or a series of group names provided in a list. If no groups are specified, all are targeted.
+The row groups to target. Can either be a single group name or a series of group names provided in a list, as well as row indices or a Polars expression (the groups that the selected rows belong to are targeted). If no groups are specified, all are targeted.
 
 ## Returns
 

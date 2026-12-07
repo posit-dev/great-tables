@@ -4,20 +4,24 @@ Move one or more columns to the start.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L748-L818)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L804-L886)
 
 ``` python
 GT.cols_move_to_start(columns)
 ```
 
-We can easily move set of columns to the beginning of the column series and we only need to specify which `columns`. It's possible to do this upstream of **Great Tables**, however, it is easier with this method and it presents less possibility for error. The ordering of the `columns` that are moved to the start is preserved (same with the ordering of all other columns in the table).
+The leftmost columns of a table are the ones a reader sees first, so they usually hold whatever identifies a row: a name, a date, or a code. When those columns aren't at the front of the input DataFrame, [cols_move_to_start()](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start) brings them there without having to spell out the order of every other column.
 
-The columns supplied in `columns` must all exist in the table. If you need to place one or columns at the end of the column series, the [cols_move_to_end()](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end) method should be used. More control is offered with the [cols_move()](../reference/GT.cols_move.md#great_tables.GT.cols_move) method, where columns could be placed after a specific column.
+The columns given in `columns=` are placed at the start of the column series and all other columns follow in their existing order. A list of names sets the order of the moved columns: in a table with columns `a`, `b`, `c`, `d` and `e`, `cols_move_to_start(["d", "b"])` gives the order `d`, `b`, `a`, `c`, `e`. A selector moves the matching columns in their table order instead.
+
+Every named column must exist in the table, otherwise a `ValueError` is raised. The same goes for a selector that matches no columns. Stub and row group columns (set with `rowname_col=` and `groupname_col=` in [GT()](../reference/GT.md#great_tables.GT)) can't be moved, but there's no need to: the stub is always drawn at the left of the table, before the first column.
+
+The counterpart for the other side of the table is [`cols_move_to_end()`](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end). To place columns after a specific column, use [`cols_move()`](../reference/GT.cols_move.md#great_tables.GT.cols_move), and to set the complete order in one step, use [`cols_reorder()`](../reference/GT.cols_reorder.md#great_tables.GT.cols_reorder). The User Guide has more on this in [Moving and Relabeling Columns](../user-guide/column-labels.md#moving-and-relabeling-columns).
 
 ## Parameters
 
 `columns: SelectExpr`  
-The columns to target. Can either be a single column name or a series of column names provided in a list.
+The columns to move to the start. Can either be a single column name, a list of column names, or a column selector.
 
 ## Returns
 

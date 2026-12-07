@@ -4,7 +4,7 @@ Create a color-mapping function for continuous numeric values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L28-L224)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L28-L249)
 
 ``` python
 col_numeric(
@@ -18,7 +18,13 @@ col_numeric(
 )
 ```
 
-The [col_numeric()](../reference/col_numeric.md#great_tables.col_numeric) helper returns a function that linearly maps numeric values onto a color palette (interpolating between the palette's colors). The returned function is designed to be passed to the `fn=` argument of [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color), but it can be called on any list of values.
+A continuous gradient is the natural way to color measurements, amounts, and other quantities, since the strength of a color can then show where each value lies within a range. The [`col_numeric()`](../reference/col_numeric.md#great_tables.col_numeric) helper creates a color-mapping function that does this, mapping numeric values linearly onto a palette and interpolating between the palette's colors. The function is made to be given to the `fn=` argument of [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color), and it can also be called directly on a list of values: `col_numeric(palette=["white", "red"], domain=[0, 100])` returns a function that maps `[0, 50, 100]` to `["#FFFFFF", "#FF9E81", "#FF0000"]`.
+
+Without `domain=`, the domain is the range of the values that the function is given, so each column colored by [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color) spans the full palette. A `midpoint=` centers the colors on a value (like `0` for changes), and `stops=` pins each palette color to a value or to a percentage of the way through the range of values, which allows for uneven gradients and sharp changes in color. Missing values and values outside of the domain are given the `na_color=` color (or, if that isn't set, the `na_color=` of [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color)), and `truncate=True` instead gives the values outside of the domain the color at the nearest end of the palette.
+
+Using [col_numeric()](../reference/col_numeric.md#great_tables.col_numeric) with [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color) gives much the same colors as the `palette=`, `domain=`, and `midpoint=` arguments of that method, and it adds the `stops=` option along with the ability to call the function inside a color-mapping function of our own. For numeric values cut into bins of one color each, use [`col_bin()`](../reference/col_bin.md#great_tables.col_bin). The [*Continuous Gradients with `col_numeric()`*](../user-guide/colorizing-with-data.md#continuous-gradients-with-col_numeric) section of the **User Guide** has more examples.
+
+The function only accepts numeric values (integers and floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
 
 ## Parameters
 

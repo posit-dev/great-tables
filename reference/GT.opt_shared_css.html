@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L144-L206" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L147-L212" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GT</span><span class="op">.</span><span class="fu">opt_shared_css</span>(</span>
@@ -278,6 +278,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="doc-text">
 <p>A table normally comes with all of its CSS. With <a href="../reference/GT.opt_shared_css.html#great_tables.GT.opt_shared_css" class="gdls-link gdls-code">opt_shared_css()</a>, the table has only the CSS that is its own (its theme, the options set for it, the CSS added with <a href="../reference/GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link gdls-code">opt_css()</a>), and the page must have the rest once, as <a href="../reference/shared_css.html#great_tables.shared_css" class="gdls-link"><code>shared_css()</code></a> gives it. This is for a page with many tables, where the CSS would otherwise be repeated for each of them.</p>
 <p>Without the shared CSS on the page, the table is shown unstyled. Where the table’s HTML has to work alone, the option is ignored and the table has all of its CSS: a page that the table makes (<code>as_raw_html(make_page=True)</code>), <a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> (which shows the table apart from the notebook, or in a browser), inlined CSS (<code>as_raw_html(inline_css=True)</code>), images (<a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>), and a table in a shadow root that Great Tables makes (a <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> row’s details, Panel’s <a href="../reference/panel.GTIPane.html#great_tables.panel.GTIPane" class="gdls-link gdls-code">GTIPane</a>).</p>
+<p>The User Guide has more on this in <a href="../user-guide/dark-mode-and-web-pages.html#many-tables-on-one-page">Many Tables on One Page</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -308,7 +309,7 @@ The GT object is returned. This is the same object that the method is called on 
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>A table with no theme and no options set has no CSS of its own, so its HTML has no <code>&lt;style&gt;</code> element:</p>
-<div id="e1286264" class="cell" data-execution_count="1">
+<div id="34c107b4" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, exibble</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>html <span class="op">=</span> GT(exibble.head(<span class="dv">2</span>)).opt_shared_css().as_raw_html()</span>

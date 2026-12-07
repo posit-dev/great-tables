@@ -4,7 +4,7 @@ Options to define font choices for the entire table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1585-L1795)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1707-L1933)
 
 ``` python
 GT.opt_table_font(
@@ -16,7 +16,11 @@ GT.opt_table_font(
 )
 ```
 
-The [opt_table_font()](../reference/GT.opt_table_font.md#great_tables.GT.opt_table_font) method makes it possible to define fonts used for an entire table. Any font names supplied in `font=` will (by default, with `add=True`) be placed before the names present in the existing font stack (i.e., they will take precedence). You can choose to base the font stack on those provided by the `system_fonts()` helper function by providing a valid keyword for a themed set of fonts. Take note that you could still have entirely different fonts in specific locations of the table. To make that possible you would need to use [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) in conjunction with [`style.text()`](../reference/style.text.md#great_tables.style.text).
+A table's font does much to set its tone: a serif face suits a formal report, a rounded one a friendly dashboard, and a monospaced one a table of code or identifiers. A table can also match the fonts of the page or slide it sits in. The [opt_table_font()](../reference/GT.opt_table_font.md#great_tables.GT.opt_table_font) method sets the font for the whole table, along with its weight and style if you like.
+
+A table's font is a list of names (a font stack), and the browser uses the first one that's available. The names given in `font=` go at the front of the current stack, so the table's default fonts (starting with `-apple-system`) remain as fallbacks; with `add=False`, the given names replace the stack instead. A font from Google Fonts can be given with [`google_font()`](../reference/google_font.md#great_tables.google_font), which also adds the import that loads it. The `stack=` argument replaces the stack with one of the themed stacks of [`system_fonts()`](../reference/system_fonts.md#great_tables.system_fonts), listed below, made of fonts commonly installed on different systems (any `font=` names go in front of it). One of `font=` or `stack=` must be given, or a `ValueError` is raised.
+
+The `weight=` argument applies to the body and the column labels, and `style=` (like `"italic"`) to the whole table. These settings are options of the HTML table (`table_font_names=`, `table_font_weight=` and `table_font_style=` in [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options)), so they don't change LaTeX output. To give particular parts of the table a different font, use [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) with [`style.text(font=)`](../reference/style.text.md#great_tables.style.text). The User Guide has more on this in [Set the Table Font](../user-guide/table-options.md#set-the-table-font).
 
 ## Parameters
 
@@ -24,7 +28,7 @@ The [opt_table_font()](../reference/GT.opt_table_font.md#great_tables.GT.opt_tab
 One or more font names available on the user's system. This can be provided as a string or a list of strings. Alternatively, you can specify font names using the [google_font()](../reference/google_font.md#great_tables.google_font) helper function. The default value is `None` since you could instead opt to use `stack` to define a list of fonts.
 
 `stack: FontStackName | None = None`  
-A name that is representative of a font stack (obtained via internally via the [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) helper function. If provided, this new stack will replace any defined fonts and any `font=` values will be prepended.
+A name that is representative of a font stack (obtained internally via the [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) helper function). If provided, this new stack will replace any defined fonts and any `font=` values will be prepended.
 
 `style: str | None = None`  
 An option to modify the text style. Can be one of either `"normal"`, `"italic"`, or `"oblique"`.
@@ -42,7 +46,7 @@ The GT object is returned. This is the same object that the method is called on 
 
 ## Possibilities For The `stack` Argument
 
-There are several themed font stacks available via the `system_fonts()` helper function. That function can be used to generate all or a segment of a list supplied to the `font=` argument. However, using the `stack=` argument with one of the 15 keywords for the font stacks available in `system_fonts()`, we could be sure that the typeface class will work across multiple computer systems. Any of the following keywords can be used with `stack=`:
+There are several themed font stacks available via the [`system_fonts()`](../reference/system_fonts.md#great_tables.system_fonts) helper function. That function can be used to generate all or a segment of a list supplied to the `font=` argument. However, using the `stack=` argument with one of the 15 keywords for the font stacks available in [`system_fonts()`](../reference/system_fonts.md#great_tables.system_fonts), we could be sure that the typeface class will work across multiple computer systems. Any of the following keywords can be used with `stack=`:
 
 - `"system-ui"`
 - `"transitional"`

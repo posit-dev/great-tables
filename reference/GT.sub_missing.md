@@ -4,7 +4,7 @@ Substitute missing values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L37-L101)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L37-L127)
 
 ``` python
 GT.sub_missing(
@@ -14,7 +14,11 @@ GT.sub_missing(
 )
 ```
 
-Wherever there is missing data (i.e., `None` values) customizable content may present better than the standard representation of missing values that would otherwise appear. The [sub_missing()](../reference/GT.sub_missing.md#great_tables.GT.sub_missing) method allows for this replacement through its `missing_text=` argument. And by not supplying anything to `missing_text=`, an em dash will serve as a default indicator of missingness.
+Most real-world data has gaps, and a table should make clear where a value is missing without drawing too much attention to it. Left as they are, missing values are shown as `"None"` in the rendered table, which is rarely what we want readers to see. The [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing) method replaces the missing values in the targeted cells with other text, and by default that text is an em dash (`"--"`), a common way of marking a missing value in a table.
+
+Values count as missing when they are `None`, `NaN`, `NaT`, or `pd.NA`, which covers the missing values of Pandas and Polars DataFrames (including the null values and the `NaN` values of Polars float columns). Any other text can be given to `missing_text=`, like `"n/a"` or `"not measured"`, and the text is escaped for the output, so `"<n/a>"` is shown as it's written. For text with formatting, use the [`md()`](../reference/md.md#great_tables.md) or [`html()`](../reference/html.md#great_tables.md) helper functions (as in `missing_text=md("*n/a*")`).
+
+Like the other `sub_*()` methods, this is a substitution, which is applied after all of the `fmt_*()` formatters, no matter the order in which the methods are called. The formatters leave missing values as they are, so formatting a column with [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) and calling [sub_missing()](../reference/GT.sub_missing.md#great_tables.GT.sub_missing) on it gives formatted numbers alongside dashes. The [*Substituting Missing Values*](../user-guide/substituting-values.md#substituting-missing-values) section of the **User Guide** has more examples. To replace zeros instead, use [`sub_zero()`](../reference/GT.sub_zero.md#great_tables.GT.sub_zero), and to replace any other particular values, use [`sub_values()`](../reference/GT.sub_values.md#great_tables.GT.sub_values).
 
 ## Parameters
 
@@ -31,6 +35,10 @@ The text to be used in place of missing values in the rendered table. We can opt
 
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+
+## Compatibility Of Substitution With Data Values
+
+[`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing) is compatible with body cells of any type. Every targeted cell that holds a missing value is replaced, and all other cells keep their values (or the output of any formatter applied to them). When more than one substitution replaces the same cell, the one called last is used, so calling [sub_missing()](../reference/GT.sub_missing.md#great_tables.GT.sub_missing) with `missing_text="A"` and then with `missing_text="B"` on the same columns gives `"B"`.
 
 ## Examples
 

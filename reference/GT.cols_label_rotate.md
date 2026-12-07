@@ -4,7 +4,7 @@ Rotate the column label for one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L528-L674)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L583-L744)
 
 ``` python
 GT.cols_label_rotate(
@@ -15,14 +15,16 @@ GT.cols_label_rotate(
 )
 ```
 
-The [cols_label_rotate()](../reference/GT.cols_label_rotate.md#great_tables.GT.cols_label_rotate) method sets the orientation of the column label text to make it flow vertically. The `dir` argument can be set to one of `"sideways-lr"`, `"sideways-rl"`, or `"vertical-lr"`, and the `columns` argument can be used to specify which columns to apply the alignment to. If `columns` is not specified, the alignment is applied to all columns.
+A table with many narrow columns (like a grid of yes/no answers, or counts by year) often has labels much wider than the values below them, so the labels set the widths of the columns. The [`cols_label_rotate()`](../reference/GT.cols_label_rotate.md#great_tables.GT.cols_label_rotate) method turns the text of the column labels so that it runs vertically, and the columns can then be as narrow as their values. Without `columns=`, every column label is rotated.
 
-A rotated label is kept on one line and centered across its column. Line breaks in a label made with [html()](../reference/html.md#great_tables.md) aren't supported, since Safari shows only the first line.
+The `dir=` argument sets the direction of the text: with the default `"sideways-lr"`, it reads from bottom to top, and with `"sideways-rl"` or `"vertical-lr"`, from top to bottom (the two differ only for CJK characters, which `"vertical-lr"` keeps upright; see the note below). A rotated label is kept on one line and centered across its column, so a long label makes the column labels row taller. The `align=` argument places a shorter label along that height: `"left"` puts it where its text starts (the bottom for `"sideways-lr"`, the top otherwise), `"right"` where it ends, and `"center"` in the middle, and by default the label sits at the bottom. The `padding=` argument sets the padding above and below the labels, in pixels.
+
+The rotation is done with CSS, so it applies to HTML output only: LaTeX output shows the labels unrotated. Line breaks in a label made with [`html()`](../reference/html.md#great_tables.md) aren't supported, since Safari shows only the first line. To relabel the columns first, use [`cols_label()`](../reference/GT.cols_label.md#great_tables.GT.cols_label), and to set the columns' widths, use [`cols_width()`](../reference/GT.cols_width.md#great_tables.GT.cols_width). The [*Rotating Column Labels*](../user-guide/column-labels.md#rotating-column-labels) section of the **User Guide** has more examples.
 
 ## Parameters
 
 `columns: SelectExpr = None`  
-The columns to target. Can either be a single column name or a series of column names provided in a list. If `None`, the alignment is applied to all columns.
+The columns to target. Can either be a single column name or a series of column names provided in a list. If `None`, the labels of all columns are rotated.
 
 `dir: Literal["sideways-lr", "sideways-rl", "vertical-lr"] = "sideways-lr"`  
 A string that gives the direction of the text. Options: `"sideways-lr"`, `"sideways-rl"`, `"vertical-lr"`. See note for information on text layout.
@@ -31,7 +33,7 @@ A string that gives the direction of the text. Options: `"sideways-lr"`, `"sidew
 The alignment to apply along the height of the column labels row. Must be one of `"left"`, `"center"`, `"right"`, or `None`. `"left"` places the label where its text starts (the bottom for `"sideways-lr"`, the top otherwise), `"right"` where it ends, and `"center"` in the middle. With `None`, the label is placed at the bottom.
 
 `padding: int = 8`  
-The vertical padding to apply to the column labels.
+The vertical padding to apply to the column labels, in pixels. By default, this is `8`.
 
 ## Returns
 

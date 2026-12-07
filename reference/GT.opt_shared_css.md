@@ -4,7 +4,7 @@ Leave the CSS that every table has to the page.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L144-L206)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_shared_css.py#L147-L212)
 
 ``` python
 GT.opt_shared_css(
@@ -16,6 +16,8 @@ GT.opt_shared_css(
 A table normally comes with all of its CSS. With [opt_shared_css()](../reference/GT.opt_shared_css.md#great_tables.GT.opt_shared_css), the table has only the CSS that is its own (its theme, the options set for it, the CSS added with [opt_css()](../reference/GT.opt_css.md#great_tables.GT.opt_css)), and the page must have the rest once, as [`shared_css()`](../reference/shared_css.md#great_tables.shared_css) gives it. This is for a page with many tables, where the CSS would otherwise be repeated for each of them.
 
 Without the shared CSS on the page, the table is shown unstyled. Where the table's HTML has to work alone, the option is ignored and the table has all of its CSS: a page that the table makes (`as_raw_html(make_page=True)`), [show()](../reference/GT.show.md#great_tables.GT.show) (which shows the table apart from the notebook, or in a browser), inlined CSS (`as_raw_html(inline_css=True)`), images ([gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave)), and a table in a shadow root that Great Tables makes (a [GTI](../reference/GTI.md#great_tables.GTI) row's details, Panel's [GTIPane](../reference/panel.GTIPane.md#great_tables.panel.GTIPane)).
+
+The User Guide has more on this in [Many Tables on One Page](../user-guide/dark-mode-and-web-pages.md#many-tables-on-one-page).
 
 ## Parameters
 

@@ -4,7 +4,7 @@ Create a color-mapping function for numeric values cut into bins.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L227-L353)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L252-L401)
 
 ``` python
 col_bin(
@@ -18,7 +18,13 @@ col_bin(
 )
 ```
 
-The [col_bin()](../reference/col_bin.md#great_tables.col_bin) helper returns a function that divides numeric values into bins and gives every value in a bin the same color. The bin colors are spaced evenly along the palette. The returned function is designed to be passed to the `fn=` argument of [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color), but it can be called on any list of values.
+A handful of distinct colors is often easier to read than a gradient, especially when values fall into meaningful ranges like income brackets, risk levels, or grades. The [`col_bin()`](../reference/col_bin.md#great_tables.col_bin) helper creates a color-mapping function that cuts numeric values into bins and gives every value in a bin the same color, with the bin colors spaced evenly along the palette. The function is made to be given to the `fn=` argument of [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color), and it can also be called directly on a list of values: with `palette=["#FEE5D9", "#FCAE91", "#CB181D"]` and `bins=[0, 10, 50, 100]`, the values `[5, 10, 75]` are given `["#FEE5D9", "#FCAE91", "#CB181D"]`.
+
+The `bins=` argument is either a list of bin boundaries, as above, or a number of bins of equal width that span the domain (so `bins=4` with `domain=[0, 100]` makes bins with boundaries at `0`, `25`, `50`, `75`, and `100`). Without `domain=`, the domain is the range of the values that the function is given. By default each bin includes its lower boundary but not its upper one (so `10` is in the second bin above, and the last bin also includes `100`), and `right=True` makes the bins include their upper boundaries instead.
+
+Missing values and values outside of the outermost boundaries are given the `na_color=` color (or, if that isn't set, the `na_color=` of [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color)), and `truncate=True` instead places the values outside of the boundaries in the first or last bin. For a continuous gradient, use [`col_numeric()`](../reference/col_numeric.md#great_tables.col_numeric), and for categories, use [`col_factor()`](../reference/col_factor.md#great_tables.col_factor). The [*Bins with `col_bin()`*](../user-guide/colorizing-with-data.md#bins-with-col_bin) section of the **User Guide** has more examples.
+
+The function only accepts numeric values (integers and floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
 
 ## Parameters
 

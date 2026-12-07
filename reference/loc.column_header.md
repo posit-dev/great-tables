@@ -4,13 +4,15 @@ Target column spanners and column labels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L278-L326)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L306-L362)
 
 ``` python
 loc.column_header()
 ```
 
-With [loc.column_header()](../reference/loc.column_header.md#great_tables.loc.column_header), we can target the column header which contains all of the column labels and any spanner labels that are present. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+The column header is the part of the table above the body that holds the column labels and, above them, any spanner labels. The [loc.column_header()](../reference/loc.column_header.md#great_tables.loc.column_header) location targets all of these at once, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style), so that the whole column header can be given one look.
+
+The stubhead, beside the column labels, isn't part of it, and is targeted with [`loc.stubhead()`](../reference/loc.stubhead.md#great_tables.loc.stubhead). To target only some of the labels, use [`loc.column_labels()`](../reference/loc.column_labels.md#great_tables.loc.column_labels) or [`loc.spanner_labels()`](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels), which also work with [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) (a footnote mark needs a particular label to go on). The User Guide has more on this in [Location Selection](../user-guide/location-selection.md).
 
 ## Returns
 

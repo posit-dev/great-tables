@@ -4,7 +4,7 @@ Output a GT object as LaTeX
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L320-L429)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L341-L464)
 
 ``` python
 GT.as_latex(
@@ -13,7 +13,11 @@ GT.as_latex(
 )
 ```
 
-The [as_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) method outputs a GT object as a LaTeX fragment. This method is useful for when you need to include a table as part of a LaTeX document. The LaTeX fragment contains the table as a string.
+A table for a paper, a thesis or a PDF report is often typeset with LaTeX, and making it by hand means escaping every `&` and `%` and lining up every column again whenever the data changes. The [as_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) method gives the table as LaTeX code, in a string, to put in a LaTeX document (with `\input{}`, or by writing it into the document's source).
+
+The code is a fragment, not a whole document: a `table` float holding a `booktabs` tabular (with `\toprule`, `\midrule` and `\bottomrule`), with the title and subtitle in a `\caption*{}` and the source notes below. With `use_longtable=True`, it's a `longtable` instead, which can break across pages. The cell values are formatted as they are for HTML, and the characters that LaTeX treats specially are escaped, while Markdown text from [`md()`](../reference/md.md#great_tables.md) becomes the matching LaTeX.
+
+Not everything in an HTML table reaches LaTeX: styles and most options are left out, and a few methods raise an error (see *Limitations* below). For other formats, see [`as_raw_html()`](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) and [`as_gridwell()`](../reference/GT.as_gridwell.md#great_tables.GT.as_gridwell), and the User Guide has more on this in [LaTeX Output](../user-guide/exporting-and-saving.md#latex-output).
 
 > **Warning**
 >

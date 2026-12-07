@@ -4,7 +4,7 @@ A style specification for cell borders.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L429-L524)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L490-L599)
 
 ``` python
 style.borders(
@@ -15,7 +15,11 @@ style.borders(
 )
 ```
 
-The [style.borders()](../reference/style.borders.md#great_tables.style.borders) class is to be used with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method, which itself allows for the setting of custom styles to one or more cells. The `sides` argument is where we define which borders should be modified (e.g., `"left"`, `"right"`, etc.). With that selection, the `color`, `style`, and `weight` of the selected borders can then be modified.
+Lines can divide a table where its content changes: below a header row of data, between a group of columns and the next, or around a cell that needs attention. The [style.borders()](../reference/style.borders.md#great_tables.style.borders) class draws lines on the sides of targeted cells, for use in the `style=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style), with the cells chosen by its `locations=`.
+
+The `sides=` argument picks the sides, as `"top"`, `"bottom"`, `"left"`, `"right"` or a list of them, or `"all"` (the default) for all four; another side raises a `ValueError` when the table is rendered. The line is a solid, black, `1px` one unless `color=`, `style=` and `weight=` say otherwise, where a number for `weight=` is taken as pixels. Each of these can also take its values from a column, with [`from_column()`](../reference/from_column.md#great_tables.from_column) or a Polars expression.
+
+A line drawn this way is on the targeted cells only, so a line under a whole row needs `loc.body(rows=...)` (and, for the row label, [`loc.stub()`](../reference/loc.stub.md#great_tables.loc.stub) too). For the lines of the table's own parts (like the line under the column labels, or the outline), use the border options of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options) or [`opt_table_outline()`](../reference/GT.opt_table_outline.md#great_tables.GT.opt_table_outline). The User Guide has more on this in [Customizing Borders](../user-guide/styling-the-table-body.md#customizing-borders).
 
 ## Parameters
 

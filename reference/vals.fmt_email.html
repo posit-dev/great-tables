@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1532-L1624" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1737-L1840" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_email</span>(</span>
@@ -283,7 +283,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The <a href="../reference/vals.fmt_email.html#great_tables.vals.fmt_email" class="gdls-link gdls-code">vals.fmt_email()</a> function lets you format string values as clickable <code>mailto:</code> links. This is the standalone version of <a href="../reference/GT.fmt_email.html#great_tables.GT.fmt_email" class="gdls-link"><code>GT.fmt_email()</code></a>.</p>
+<p>An email address in a table’s title or notes is most useful as a link that opens an email, which has to be written as HTML. The <a href="../reference/vals.fmt_email.html#great_tables.vals.fmt_email" class="gdls-link gdls-code">vals.fmt_email()</a> function makes such <code>mailto:</code> links and gives them back as strings. It’s the standalone version of <a href="../reference/GT.fmt_email.html#great_tables.GT.fmt_email" class="gdls-link"><code>GT.fmt_email()</code></a>, which says more about the options.</p>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_email.html#great_tables.vals.fmt_email" class="gdls-link gdls-code">vals.fmt_email()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_email(pl.col("x")))</code>). The strings are HTML (for the <code>&lt;a&gt;</code> elements of the links), so they go into a table’s title or notes as <a href="../reference/html.html#great_tables.html" class="gdls-link"><code>html()</code></a> text.</p>
+<p>The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -342,7 +344,7 @@ A list of formatted values is returned.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Each email address becomes a <code>mailto:</code> link, with the address as its text.</p>
-<div id="3d8fc18f" class="cell" data-execution_count="1">
+<div id="d5d7915f" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_email([<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>])</span></code></pre></div>
@@ -352,7 +354,7 @@ A list of formatted values is returned.
 </div>
 </div>
 <p>A function given to <code>display_name=</code> makes each link’s text from its address (here, the part before the <code>@</code>).</p>
-<div id="755f7bb2" class="cell" data-execution_count="2">
+<div id="17f59d7f" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>vals.fmt_email(</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    [<span class="st">"info@example.com"</span>, <span class="st">"support@example.com"</span>],</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    display_name<span class="op">=</span><span class="kw">lambda</span> address: address.split(<span class="st">"@"</span>)[<span class="dv">0</span>].title(),</span>

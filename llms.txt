@@ -155,7 +155,7 @@
 - [Theme](https://posit-dev.github.io/great-tables/reference/Theme.html): A set of design tokens and table options that style a table
 - [Theme.from_brand](https://posit-dev.github.io/great-tables/reference/Theme.from_brand.html): Build a `Theme` from a brand.yml file
 - [shared_css](https://posit-dev.github.io/great-tables/reference/shared_css.html): The CSS shared by the tables of a page, for the page to have once
-- [define_units](https://posit-dev.github.io/great-tables/reference/define_units.html): With `define_units()` you can work with a specially-crafted units notation string and emit the units as HTML (with the `.to_html()` method). This function is useful as a standalone utility and it powers the `fmt_units()` method in **Great Tables**
+- [define_units](https://posit-dev.github.io/great-tables/reference/define_units.html): Turn a string of units notation into units for HTML or LaTeX
 - [nanoplot_options](https://posit-dev.github.io/great-tables/reference/nanoplot_options.html): Helper for setting the options for a nanoplot
 - [px](https://posit-dev.github.io/great-tables/reference/px.html): Helper for providing a CSS length value in pixels
 - [pct](https://posit-dev.github.io/great-tables/reference/pct.html): Helper for providing a CSS length value as a percentage

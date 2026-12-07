@@ -4,7 +4,7 @@ Stylize your table with a colorful look.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1798-L1918)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1936-L2066)
 
 ``` python
 GT.opt_stylize(
@@ -14,7 +14,11 @@ GT.opt_stylize(
 )
 ```
 
-With the [opt_stylize()](../reference/GT.opt_stylize.md#great_tables.GT.opt_stylize) method you can quickly style your table with a carefully curated set of background colors, line colors, and line styles. There are six styles to choose from and they largely vary in the extent of coloring applied to different table locations. Some have table borders applied, some apply darker colors to the table stub and summary sections, and, some even have vertical lines. In addition to choosing a `style` preset, there are six `color` variations that each use a range of five color tints. Each of the color tints have been fine-tuned to maximize the contrast between text and its background. There are 36 combinations of `style` and `color` to choose from. For examples of each style, see the [*Themes*](../user-guide/themes.md) page of the **User Guide**.
+Choosing background colors, line colors and line styles that work well together takes time, and a table often just needs to look finished and distinct. The [opt_stylize()](../reference/GT.opt_stylize.md#great_tables.GT.opt_stylize) method gives a table a complete, coordinated look in one call, from a set of premade styles.
+
+There are six styles, numbered `1` to `6` with `style=`, and they differ mostly in how much of the table they color. Some color the column labels or the stub, styles `2`, `4` and `5` put a `3px` outline around the table and add vertical lines between the body columns, and all of them color the grand summary rows. Each style comes in six colors, chosen with `color=` (`"blue"`, the default, `"cyan"`, `"pink"`, `"green"`, `"red"` or `"gray"`), whose tints were picked so that text stays readable on them. The body rows are striped as well, unless `add_row_striping=False`. A style or a color that isn't one of these raises a `ValueError`.
+
+The style is a set of options of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options), applied when [opt_stylize()](../reference/GT.opt_stylize.md#great_tables.GT.opt_stylize) is called: options set before it are replaced, and options set after it (with [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) or another `opt_*()` method) change the style. For a look of your own that can be reused across tables, and that can follow light and dark pages, write a [`Theme`](../reference/Theme.md#great_tables.Theme) and apply it with [`opt_theme()`](../reference/GT.opt_theme.md#great_tables.GT.opt_theme). Examples of the styles are in the [Premade Themes](../user-guide/themes.md#premade-themes-with-opt_stylize) section of the User Guide.
 
 ## Parameters
 

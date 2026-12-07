@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1208-L1255" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1348-L1408" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_roman</span>(</span>
@@ -277,7 +277,10 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>Roman numerals still number things like volumes, acts and events, and text about them may need the same numerals as the table. The <a href="../reference/vals.fmt_roman.html#great_tables.vals.fmt_roman" class="gdls-link gdls-code">vals.fmt_roman()</a> function formats numbers as Roman numerals and gives them back as strings, so that <code>vals.fmt_roman(2026)</code> is <code>["MMXXVI"]</code>.</p>
 <p>With numeric values we can transform those to Roman numerals, rounding values as necessary.</p>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_roman.html#great_tables.vals.fmt_roman" class="gdls-link gdls-code">vals.fmt_roman()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_roman(pl.col("x")))</code>).</p>
+<p>The <a href="../reference/GT.fmt_roman.html#great_tables.GT.fmt_roman" class="gdls-link"><code>fmt_roman()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -311,7 +314,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="671d40b6" class="cell" data-execution_count="1">
+<div id="f9013689" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_roman([<span class="dv">3</span>, <span class="dv">5</span>])</span></code></pre></div>

@@ -4,7 +4,7 @@ Format values as dates.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1850-L1960)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2096-L2220)
 
 ``` python
 vals.fmt_date(
@@ -15,7 +15,13 @@ vals.fmt_date(
 )
 ```
 
+A date quoted in text, like the date of the data in a title, should be written the way readers expect, not as Python prints it. The [vals.fmt_date()](../reference/vals.fmt_date.md#great_tables.vals.fmt_date) function formats dates in a chosen style and gives them back as strings, so that `vals.fmt_date("2024-01-05", date_style="month_day_year")` is `["January 5, 2024"]`.
+
 Format input values to date values using one of 41 preset date styles. Input can be in the form of `date` type or as a ISO-8601 string (in the form of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`).
+
+Like the other `vals.fmt_*()` functions, [vals.fmt_date()](../reference/vals.fmt_date.md#great_tables.vals.fmt_date) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_date(pl.col("x")))`).
+
+The [`fmt_date()`](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) method formats the cells of a table's columns in the same way, and says more about the options. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 

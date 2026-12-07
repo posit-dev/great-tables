@@ -4,7 +4,7 @@ Create a **Great Tables** object.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gt.py#L273-L754)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gt.py#L273-L765)
 
 ``` python
 GT(
@@ -17,7 +17,9 @@ GT(
 )
 ```
 
-The [GT()](../reference/GT.md#great_tables.GT) class creates the [GT](../reference/GT.md#great_tables.GT) object when provided with tabular data. Using this class is the the first step in a typical **Great Tables** workflow. Once we have this object, we can take advantage of numerous methods to get the desired display table for publication.
+A DataFrame is made for working with data, and a table is made for reading it: with a title, labels that say what the columns hold, values formatted for people, and notes on where the data came from. The [GT()](../reference/GT.md#great_tables.GT) class creates the [GT](../reference/GT.md#great_tables.GT) object when provided with tabular data (a Polars or Pandas DataFrame, or a PyArrow Table; other types raise a `NotImplementedError`). Using this class is the first step in a typical **Great Tables** workflow. Once we have this object, we can take advantage of numerous methods to get the desired display table for publication.
+
+Each method returns a new [GT](../reference/GT.md#great_tables.GT) object and leaves the one it's called on as it was, so the methods can be chained, as in `GT(df).tab_header(title="Sales").fmt_currency(columns="price")`, and a table can be the start of several others. The table is drawn as HTML when shown in a notebook, and [`as_raw_html()`](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html), [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex) and [`gtsave()`](../reference/GT.gtsave.md#great_tables.GT.gtsave) give it in other forms.
 
 There are a few table structuring options we can consider at this stage. We can choose to create a table stub containing row labels through the use of the `rowname_col=` argument. Further to this, row groups can be created with the `groupname_col=` argument. Both arguments take the name of a column in the input table data. Typically, the data in the `groupname_col=` column will consist of categorical text whereas the data in the `rowname_col=` column will often contain unique labels (perhaps being unique across the entire table or unique only within the different row groups).
 

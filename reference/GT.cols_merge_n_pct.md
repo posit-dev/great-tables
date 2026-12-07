@@ -4,7 +4,7 @@ Merge two columns to combine counts and percentages.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1799-L1936)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1968-L2116)
 
 ``` python
 GT.cols_merge_n_pct(
@@ -15,7 +15,11 @@ GT.cols_merge_n_pct(
 )
 ```
 
-[cols_merge_n_pct()](../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) is a specialized variant of [cols_merge()](../reference/GT.cols_merge.md#great_tables.GT.cols_merge). It operates by taking two columns that constitute both a count (`col_n`) and a fraction of the total population (`col_pct`) and merges them into a single column. What results is a column containing both counts and their associated percentages (e.g., `12 (23.2%)`). The column specified in `col_pct` is dropped from the output table.
+Summary tables often report a count together with the share of the total that it represents, as in `15 (37.5%)`. When the counts and the fractions are in separate columns, [cols_merge_n_pct()](../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) merges them into one in that form, so you don't need to write a pattern for [`cols_merge()`](../reference/GT.cols_merge.md#great_tables.GT.cols_merge) or handle its special cases yourself.
+
+The merged text goes into the `col_n=` column, with the `col_pct=` value after it in parentheses. This method doesn't format the percentages itself: format `col_pct=` with [`fmt_percent()`](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent) first, which turns a fraction of `0.375` into `"37.5%"` (without it, the result is `"15 (0.375)"`). A count of zero is shown as `"0"`, without a percentage, a missing percentage leaves just the count, and a missing count leaves the cell empty. The values themselves aren't checked, so it's up to you that they agree.
+
+The `col_pct=` column is hidden once merged, unless `autohide=False` is set. For a value with its uncertainty or a range of values, see [`cols_merge_uncert()`](../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert) and [`cols_merge_range()`](../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range). The User Guide has more on this in [Merging Count and Percentage](../user-guide/merging-columns.md#merging-count-and-percentage).
 
 ## Parameters
 
@@ -36,11 +40,9 @@ An option to automatically hide the column specified as `col_pct`. Any columns w
 `GT`  
 The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
 
-## Details
+## How Missing Values And Zeros Are Handled
 
-### Specialized NA and zero-value handling
-
-This function employs specialized semantics for missing value and zero-value handling:
+This method handles missing values and zero counts in a special way:
 
 1.  Missing values in `col_n` result in missing values for the merged column (e.g., `NA` + `10.2%` = `NA`)
 2.  Missing values in `col_pct` (but not `col_n`) result in base values only for the merged column (e.g., `13` + `NA` = `13`)

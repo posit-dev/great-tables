@@ -4,7 +4,7 @@ Add grand summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L570-L709)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L661-L825)
 
 ``` python
 GT.grand_summary_rows(
@@ -17,26 +17,30 @@ GT.grand_summary_rows(
 )
 ```
 
-Add grand summary rows by using the table data and any suitable aggregation functions. With grand summary rows, all of the available data in the gt table is incorporated (regardless of whether some of the data are part of row groups). Multiple grand summary rows can be added via expressions given to fns. You can selectively format the values in the resulting grand summary cells by use of formatting expressions from the `vals.fmt_*` class of functions.
+Totals, averages and ranges over all of the rows are often what a reader looks for first, and they're easiest to find at the very end (or the very start) of the table. The [grand_summary_rows()](../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows) method computes those values from the whole table and shows them as labeled rows, set apart from the data rows by their styling.
 
-Note that currently all arguments are keyword-only, since the final positions may change.
+The `fns=` argument is a dictionary of row labels and aggregations, and each entry gives one grand summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation is a Polars expression that reduces the table to a single row, like `pl.col("open").max()` or `cs.numeric().mean()`. For a Pandas DataFrame, it's a function that takes the DataFrame and returns a Series, like `lambda df: df.median(numeric_only=True)`, and for a PyArrow table, a function that returns a one-row table. Columns the aggregation doesn't produce show `missing_text=` (`"---"` by default). Formatting applied to the body doesn't carry over, so use `fmt=` with a formatter like [vals.fmt_currency](../reference/vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every computed value in the rows of that call. A later call with new labels adds more rows, with their own `fmt=` and `side=`.
+
+Unlike [`summary_rows()`](../reference/GT.summary_rows.md#great_tables.GT.summary_rows), grand summary rows don't need row groups: the aggregations always use every row of the table, whatever group it's in. The rows go after the last group, or before the first with `side="top"`. The labels go in the stub, and a table without one gets a column for them at the left. LaTeX output from [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex) includes the grand summary rows. The `columns=` argument isn't supported yet, so choose the columns inside each aggregation instead. All arguments are keyword-only, since their positions may still change.
+
+Grand summary rows can be styled with [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) and the [`loc.grand_summary()`](../reference/loc.grand_summary.md#great_tables.loc.grand_summary) and [`loc.grand_summary_stub()`](../reference/loc.grand_summary_stub.md#great_tables.loc.grand_summary_stub) locations, or with the `grand_summary_row_*` options of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options). The User Guide has more on this in [Grand Summary Rows](../user-guide/summary-rows.md#grand-summary-rows).
 
 ## Parameters
 
 `fns: dict[str, PlExpr] | dict[str, Callable[[TblData], Any]]`  
-A dictionary mapping row labels to aggregation expressions. Can be either Polars expressions or callable functions that take the entire DataFrame and return aggregated results. Each key becomes the label for a grand summary row.
+A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function that takes the DataFrame and returns a Series, and for a PyArrow table, a function that takes the table and returns a one-row table. Each key becomes the label of a grand summary row.
 
 `fmt: FormatFn | None = None`  
 A formatting function from the `vals.fmt_*` family (e.g., [vals.fmt_number](../reference/vals.fmt_number.md#great_tables.vals.fmt_number), [vals.fmt_currency](../reference/vals.fmt_currency.md#great_tables.vals.fmt_currency)) to apply to the summary row values. If `None`, no formatting is applied.
 
 `columns: SelectExpr = None`  
-Currently, this function does not support selection by columns. If you would like to choose which columns to summarize, you can select columns within the functions given to `fns=`. See examples below for more explicit cases.
+Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose which columns to summarize, select them within the aggregations given to `fns=`, as in the examples below.
 
 `side: Literal["bottom", "top"] = "bottom"`  
 Should the grand summary rows be placed at the `"bottom"` (the default) or the `"top"` of the table?
 
 `missing_text: str = "--"`  
-The text to be used in summary cells with no data outputs.
+The text to be used in the summary cells of columns that the aggregation doesn't produce.
 
 ## Returns
 

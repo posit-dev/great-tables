@@ -4,7 +4,7 @@ Add a table header.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_heading.py#L12-L87)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_heading.py#L12-L102)
 
 ``` python
 GT.tab_header(
@@ -14,7 +14,11 @@ GT.tab_header(
 )
 ```
 
-We can add a table header to the output table that contains a title and even a subtitle with the [tab_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) method. A table header is an optional table component that is positioned above the column labels. We have the flexibility to use Markdown or HTML formatting for the header's title and subtitle with the [`md()`](../reference/md.md#great_tables.md) and [`html()`](../reference/html.md#great_tables.md) helper functions.
+A title tells the reader what a table is about before they look at a single value, and a subtitle can add the details that don't fit in the title, like the time period, the units, or the population covered. The [tab_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) method adds both as the table's header, the part that sits above the column labels.
+
+The `title=` is required and `subtitle=` is optional. Plain strings are shown as they are, so any characters that would be markup are escaped (`"A<b"` shows as "A\<b"). To use Markdown or HTML, wrap the text in [`md()`](../reference/md.md#great_tables.md) or [`html()`](../reference/html.md#great_tables.md), as in `md("Data from **gtcars**")`. A table has one header, so a later call to [tab_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) replaces the title and subtitle set before. In HTML output, the header is part of the table itself; in LaTeX output from [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex), it becomes the table's caption.
+
+The header can be styled with [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) and the [`loc.header()`](../reference/loc.header.md#great_tables.loc.header), [`loc.title()`](../reference/loc.title.md#great_tables.loc.title) and [`loc.subtitle()`](../reference/loc.subtitle.md#great_tables.loc.subtitle) locations, and its alignment (centered by default) is set with [`opt_align_table_header()`](../reference/GT.opt_align_table_header.md#great_tables.GT.opt_align_table_header). To remove the header again, use [`rm_header()`](../reference/GT.rm_header.md#great_tables.GT.rm_header). The User Guide has more on this in [Adding a Table Header](../user-guide/header-footer-stub.md#adding-a-table-header).
 
 ## Parameters
 
@@ -25,7 +29,7 @@ Text to be used in the table title. We can elect to use the [`md()`](../referenc
 Text to be used in the table subtitle. We can elect to use the [`md()`](../reference/md.md#great_tables.md) and [`html()`](../reference/html.md#great_tables.md) helper functions to style the text as Markdown or to retain HTML elements in the text.
 
 `preheader: str | list[str] | None = None`  
-Optional preheader content that is rendered above the table. Can be supplied as a list of strings.
+Optional preheader content, supplied as a string or a list of strings. It's stored with the header, but no output renders it yet.
 
 ## Returns
 
@@ -72,7 +76,7 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 (
     GT(gtcars_mini)
     .tab_header(
-        title=md("Data listing <strong>gtcars</strong>"),
+        title=html("Data listing <strong>gtcars</strong>"),
         subtitle=html("From <span style='color:red;'>gtcars</span>")
     )
 )

@@ -270,13 +270,15 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L224-L251" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L274-L314" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GT</span><span class="op">.</span><span class="fu">with_id</span>(<span class="bu">id</span><span class="op">=</span><span class="cn">None</span>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>Note that this is a shortcut for the <code>table_id=</code> argument in <a href="../reference/GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link gdls-code">GT.tab_options()</a>.</p>
+<p>In HTML output, every table is wrapped in an element with an ID, and the table’s CSS is scoped to that ID so that the styles of one table don’t leak into others on the same page. By default, the ID is a random string that changes each time the table is rendered. A fixed ID is useful when you need to refer to the table yourself: from your own CSS or JavaScript, in a link to the table, or in tests that compare HTML output.</p>
+<p>With <code>with_id("my-table")</code>, the table is wrapped in <code>&lt;div id="my-table"&gt;</code> and its CSS rules start with <code>#my-table</code>. Each table on a page should have its own ID. Calling <a href="../reference/GT.with_id.html#great_tables.GT.with_id" class="gdls-link gdls-code">with_id()</a> with no argument returns to a random ID.</p>
+<p>This is a shortcut for the <code>table_id=</code> option of <a href="../reference/GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link"><code>tab_options()</code></a>, and the same as the <code>id=</code> argument of <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>. To write your own CSS for the table, see <a href="../reference/GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link"><code>opt_css()</code></a>, and for a random ID of your own, <a href="../reference/random_id.html#great_tables.random_id" class="gdls-link"><code>random_id()</code></a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -303,7 +305,7 @@ The GT object is returned. This is the same object that the method is called on 
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>The use of <a href="../reference/GT.with_id.html#great_tables.GT.with_id" class="gdls-link gdls-code">with_id</a> is straightforward—simply pass a string to <code>id=</code> to set the table ID:</p>
-<div id="4dcfa8f9" class="cell" data-execution_count="1">
+<div id="55ba8dbc" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, exibble</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>GT(exibble).with_id(<span class="st">"your-table-id"</span>)</span></code></pre></div>

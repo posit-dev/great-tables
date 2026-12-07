@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L671-L771" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L706-L816" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GT</span><span class="op">.</span><span class="fu">write_raw_html</span>(</span>
@@ -282,7 +282,9 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>This helper function saves the output of <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link"><code>as_raw_html()</code></a> to an HTML file specified by the user. Its <code>inline_css=</code>, <code>make_page=</code>, <code>all_important=</code> and <code>runtime=</code> arguments are those of <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a>, which describes them in more detail.</p>
+<p>A table often has to leave Python as a file: a page to open in a browser or send to someone, a fragment for a static site to include, or the body of an email. The <a href="../reference/GT.write_raw_html.html#great_tables.GT.write_raw_html" class="gdls-link gdls-code">write_raw_html()</a> method writes the table’s HTML, as <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link"><code>as_raw_html()</code></a> gives it, to a file, so that <code>write_raw_html("table.html", make_page=True)</code> makes a page that opens on its own.</p>
+<p>Its <code>inline_css=</code>, <code>make_page=</code>, <code>all_important=</code> and <code>runtime=</code> arguments are those of <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a>, which describes them in more detail. By default the file is a fragment (the table and its <code>&lt;style&gt;</code> block), written as UTF-8 with the system’s line endings; <code>encoding=</code> and <code>newline=</code> change those. A file that’s already there is replaced.</p>
+<p>For an image, a PDF or a document (Word, Excel and others) instead, use <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link"><code>gtsave()</code></a>. The User Guide has more on this in <a href="../user-guide/exporting-and-saving.html#writing-html-to-a-file">Writing HTML to a File</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -337,7 +339,7 @@ An HTML file is written to the specified path and the method returns <code>None<
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>Let’s make a small table and write it, as a complete HTML page, to a file (here, in a temporary directory).</p>
-<div id="1603d7d7" class="cell" data-execution_count="1">
+<div id="e6c05ddb" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> pathlib <span class="im">import</span> Path</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, exibble</span>
@@ -348,7 +350,7 @@ An HTML file is written to the specified path and the method returns <code>None<
 <span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>gt_tbl.write_raw_html(path, make_page<span class="op">=</span><span class="va">True</span>)</span></code></pre></div>
 </div>
 <p>The file has the page, which starts like this.</p>
-<div id="ec2b9bb3" class="cell" data-execution_count="2">
+<div id="b3704637" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb3"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(path.read_text()[:<span class="dv">120</span>])</span></code></pre></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>&lt;!DOCTYPE html&gt;

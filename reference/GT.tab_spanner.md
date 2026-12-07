@@ -4,7 +4,7 @@ Insert a spanner above a selection of column headings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L29-L252)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L29-L269)
 
 ``` python
 GT.tab_spanner(
@@ -18,9 +18,11 @@ GT.tab_spanner(
 )
 ```
 
-This part of the table contains, at a minimum, column labels and, optionally, an unlimited number of levels for spanners. A spanner will occupy space over any number of contiguous column labels and it will have an associated label and ID value. This method allows for mapping to be defined by column names, existing spanner ID values, or a mixture of both.
+Tables with many columns are easier to read when related columns are grouped under a shared heading, like `"Performance"` over horsepower and torque or `"2024"` over the four quarters of that year. Such a heading is called a spanner, since it spans the column labels below it. The [tab_spanner()](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) method adds one, and spanners can be stacked in levels to show groups within groups.
 
-The spanners are placed in the order of calling [tab_spanner()](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) so if a later call uses the same columns in its definition (or even a subset) as the first invocation, the second spanner will be overlaid atop the first. Options exist for forcibly inserting a spanner underneath others (with `level` as space permits) and with `replace`, which allows for full or partial spanner replacement.
+The spanner covers the columns given in `columns=`, the spanners given (by ID) in `spanners=`, or both. Its label can be plain text, Markdown or HTML (through [`md()`](../reference/md.md#great_tables.md) and [`html()`](../reference/html.md#great_tables.md)), or units notation (`"Area ({{m^2}})"` gives "Area (m²)"). The spanner's ID is the label, unless one is given with `id=`, and every ID must be unique. Columns under a spanner need to be next to each other, so with `gather=True` (the default), the given columns are moved together, after the first of them, in the order given (this applies to a spanner on the lowest level that's made from `columns=` alone). With `gather=False`, the columns stay where they are, and a spanner over columns that aren't adjacent is drawn in pieces. Stub columns can't be under a spanner and are left out.
+
+Each call places its spanner on the lowest level where it fits, so a spanner over columns that already have one goes above it. A spanner that covers other spanners (with `spanners=`) is placed above them. To choose the level yourself, use `level=`, where `0` is the level right above the column labels. For spanners made from the column names, see [`tab_spanner_delim()`](../reference/GT.tab_spanner_delim.md#great_tables.GT.tab_spanner_delim), and to change spanner labels after the fact, see [`tab_spanner_label_with()`](../reference/GT.tab_spanner_label_with.md#great_tables.GT.tab_spanner_label_with). Spanners can be styled with [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) and [`loc.spanner_labels()`](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels), and removed with [`rm_spanners()`](../reference/GT.rm_spanners.md#great_tables.GT.rm_spanners). The User Guide has more on this in [Adding Column Spanners](../user-guide/column-labels.md#adding-column-spanners).
 
 ## Parameters
 
@@ -28,7 +30,7 @@ The spanners are placed in the order of calling [tab_spanner()](../reference/GT.
 The text to use for the spanner label. We can optionally use the [`md()`](../reference/md.md#great_tables.md) and [`html()`](../reference/html.md#great_tables.md) helper functions to style the text as Markdown or to retain HTML elements in the text. Alternatively, units notation can be used (see [`define_units()`](../reference/define_units.md#great_tables.define_units) for details).
 
 `columns: SelectExpr = None`  
-The columns to target. Can either be a single column name or a series of column names provided in a list.
+The columns to target. Can either be a single column name, a list of column names, or a column selector.
 
 `spanners: str | list[str] | None = None`  
 The spanners that should be spanned over, should they already be defined. One or more spanner ID values (in quotes) can be supplied here. This argument works in tandem with the `columns` argument.
@@ -43,7 +45,7 @@ The ID for the spanner. When accessing a spanner through the `spanners` argument
 An option to move the specified `columns` such that they are unified under the spanner. Ordering of the moved-into-place columns will be preserved in all cases. By default, this is set to `True`.
 
 `replace: bool = False`  
-Should new spanners be allowed to partially or fully replace existing spanners? (This is a possibility if setting spanners at an already populated `level`.) By default, this is set to `False` and an error will occur if some replacement is attempted.
+Should new spanners be allowed to partially or fully replace existing spanners? (This is a possibility if setting spanners at an already populated `level`.) This option isn't used yet: whatever its value, a spanner given a `level=` that's already in use takes over the columns it shares with the spanners already there. By default, this is set to `False`.
 
 ## Returns
 

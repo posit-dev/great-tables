@@ -4,13 +4,15 @@ Target the table header (title and subtitle).
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L106-L144)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L106-L151)
 
 ``` python
 loc.header()
 ```
 
-With [loc.header()](../reference/loc.header.md#great_tables.loc.header), we can target the table header which contains the title and the subtitle. This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+The header, added with [`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header), holds the table's title and subtitle. The [loc.header()](../reference/loc.header.md#great_tables.loc.header) location targets both of them at once, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style): a fill or a font set this way applies to the title and the subtitle alike.
+
+To style only one of the two, use [`loc.title()`](../reference/loc.title.md#great_tables.loc.title) or [`loc.subtitle()`](../reference/loc.subtitle.md#great_tables.loc.subtitle). A style can be set before the header is added, and it applies once there is one. Since a footnote mark needs a particular piece of text to go on, [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) takes [loc.title()](../reference/loc.title.md#great_tables.loc.title) or [loc.subtitle()](../reference/loc.subtitle.md#great_tables.loc.subtitle) rather than [loc.header()](../reference/loc.header.md#great_tables.loc.header). The User Guide has more on this in [Location Selection](../user-guide/location-selection.md).
 
 ## Returns
 

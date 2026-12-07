@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L517-L642" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L570-L714" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_engineering</span>(</span>
@@ -286,6 +286,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>A number quoted in a note or a label is often easiest to relate to units in engineering notation, whose exponent is a multiple of 3 (as for milli-, micro- and kilo-). The <a href="../reference/vals.fmt_engineering.html#great_tables.vals.fmt_engineering" class="gdls-link gdls-code">vals.fmt_engineering()</a> function formats numbers that way and gives them back as strings, so that <code>vals.fmt_engineering(0.0000345)</code> is 34.50 × 10⁻⁶.</p>
 <p>With numeric values in a list, we can perform formatting so that the input values are rendered in engineering notation, where numbers are written in the form of a mantissa (<code>m</code>) and an exponent (<code>n</code>). When combined the construction is either of the form <em>m</em> x 10^<em>n</em> or <em>m</em>E<em>n</em>. The mantissa is a number between <code>1</code> and <code>1000</code> and the exponent is a multiple of <code>3</code>. For example, the number <code>0.0000345</code> can be written in engineering notation as <code>34.50 x 10^-6</code>. This notation helps to simplify calculations and make it easier to compare numbers that are on very different scales.</p>
 <p>Engineering notation is particularly useful as it aligns with SI prefixes (e.g., <em>milli-</em>, <em>micro-</em>, <em>kilo-</em>, <em>mega-</em>). For instance, numbers in engineering notation with exponent <code>-3</code> correspond to milli-units, while those with exponent <code>6</code> correspond to mega-units.</p>
 <p>We have fine control over the formatting task, with the following options:</p>
@@ -295,6 +296,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li>pattern: option to use a text pattern for decoration of the formatted values</li>
 <li>locale-based formatting: providing a locale ID will result in formatting specific to the chosen locale</li>
 </ul>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_engineering.html#great_tables.vals.fmt_engineering" class="gdls-link gdls-code">vals.fmt_engineering()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_engineering(pl.col("x")))</code>). The strings are HTML (for the superscript exponent, and the nonbreaking spaces around the <code>×</code>), so they go into a table’s title or notes as <a href="../reference/html.html#great_tables.html" class="gdls-link"><code>html()</code></a> text.</p>
+<p>The <a href="../reference/GT.fmt_engineering.html#great_tables.GT.fmt_engineering" class="gdls-link"><code>fmt_engineering()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. Given as <code>fmt=</code> to <a href="../reference/GT.summary_rows.html#great_tables.GT.summary_rows" class="gdls-link"><code>summary_rows()</code></a> or <a href="../reference/GT.grand_summary_rows.html#great_tables.GT.grand_summary_rows" class="gdls-link"><code>grand_summary_rows()</code></a>, <a href="../reference/vals.fmt_engineering.html#great_tables.vals.fmt_engineering" class="gdls-link gdls-code">vals.fmt_engineering</a> formats the values of summary rows. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -364,7 +367,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="21cccb48" class="cell" data-execution_count="1">
+<div id="541491aa" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_engineering([<span class="dv">123456789</span>, <span class="fl">0.000000425639</span>], decimals<span class="op">=</span><span class="dv">2</span>)</span></code></pre></div>

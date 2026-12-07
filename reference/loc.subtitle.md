@@ -4,13 +4,15 @@ Target the table subtitle.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L188-L226)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L202-L246)
 
 ``` python
 loc.subtitle()
 ```
 
-With [loc.subtitle()](../reference/loc.subtitle.md#great_tables.loc.subtitle), we can target the part of table containing the subtitle (within the table header). This is useful for applying custom styling with the [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) method. That method has a `locations=` argument and this class should be used there to perform the targeting.
+The subtitle is the second line of the table's header, added with the `subtitle=` argument of [`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header). The [loc.subtitle()](../reference/loc.subtitle.md#great_tables.loc.subtitle) location targets it, for use in the `locations=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) or of [`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) (to put a footnote mark after it).
+
+A style can be set before the header is added, and it applies once there is one; on a table without a subtitle, it has no effect. The title is targeted with [`loc.title()`](../reference/loc.title.md#great_tables.loc.title), and both together with [`loc.header()`](../reference/loc.header.md#great_tables.loc.header). The User Guide has more on this in [Location Selection](../user-guide/location-selection.md).
 
 ## Returns
 

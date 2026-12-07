@@ -4,7 +4,7 @@ Helper for setting the options for a nanoplot.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1642-L1943)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1708-L2026)
 
 ``` python
 nanoplot_options(
@@ -41,7 +41,11 @@ nanoplot_options(
 )
 ```
 
-When using [`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot), the defaults for the generated nanoplots can be modified with [nanoplot_options()](../reference/nanoplot_options.md#great_tables.nanoplot_options) within the `options=` argument.
+The nanoplots of [`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) come with a look of their own: a thick, curved, steel blue line, red data points with a white outline, a shaded area under the line, and blue bars. That look may not suit every table, as when the plots should take the colors of the rest of the page, or when many small plots need thinner lines. The [nanoplot_options()](../reference/nanoplot_options.md#great_tables.nanoplot_options) helper sets the look, for the `options=` argument of [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot).
+
+Its options are of a few kinds: the colors and widths of each layer (the data points, the data line, the area, the bars, the reference line and area, and the vertical guides), whether each layer is shown at all (`show_*=`), whether hovering over a plot shows its values (`interactive_data_values=`), and how values are formatted (`y_val_fmt_fn=`, `y_axis_fmt_fn=`, `y_ref_line_fmt_fn=` and `currency=`). The options for data points and bars can take a list, with a value for each point or bar, in order from left to right. Only the options given are changed, and the others keep their defaults.
+
+The widths and radii are in the plot's own units, in which a plot is 130 units high (and a line plot about 300 wide) before it's scaled to a height of `2em`, twice the size of the text. The User Guide has more on this in [Using the nanoplot_options() Helper Function](../user-guide/nanoplots.md#using-the-nanoplot_options-helper-function).
 
 ## Parameters
 
@@ -64,7 +68,7 @@ This can accept either `"curved"` or `"straight"`. Curved lines are recommended 
 The color of the data line can be modified from its default `"#4682B4"` (`"steelblue"`) color by supplying a color to the `data_line_stroke_color=` option.
 
 `data_line_stroke_width: int | None = None`  
-The width of the connecting data line can be modified with `data_line_stroke_width=`. By default, a value of `4` (as in '4px') is used.
+The width of the connecting data line can be modified with `data_line_stroke_width=`. By default, a value of `8` (as in '8px') is used.
 
 `data_area_fill_color: str | None = None`  
 The fill color for the area that bounds the data points in line plot. The default is `"#FF0000"` (`"red"`) but can be changed by providing a color value to `data_area_fill_color=`.

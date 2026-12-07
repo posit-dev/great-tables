@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L925-L1055" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1030-L1177" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">vals</span><span class="op">.</span><span class="fu">fmt_partsper</span>(</span>
@@ -288,6 +288,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
+<p>Concentrations and other tiny proportions are usually given in parts per thousand, million or billion, and a note that quotes one should use the same units as the table. The <a href="../reference/vals.fmt_partsper.html#great_tables.vals.fmt_partsper" class="gdls-link gdls-code">vals.fmt_partsper()</a> function formats proportions in those units and gives them back as strings, so that <code>vals.fmt_partsper(0.000012, to_units="ppm")</code> is <code>["12.00 ppm"]</code>.</p>
 <p>With numeric values in a list, we can format the values so that they are rendered as parts-per quantities (per mille, ppm, ppb, etc.). The following keywords are available for the <code>to_units</code> parameter:</p>
 <ul>
 <li><code>"per-mille"</code>: Per mille (1 part in 1,000)</li>
@@ -298,6 +299,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><code>"ppt"</code>: Parts per trillion (1 part in 1,000,000,000,000)</li>
 <li><code>"ppq"</code>: Parts per quadrillion (1 part in 1,000,000,000,000,000)</li>
 </ul>
+<p>Like the other <code>vals.fmt_*()</code> functions, <a href="../reference/vals.fmt_partsper.html#great_tables.vals.fmt_partsper" class="gdls-link gdls-code">vals.fmt_partsper()</a> takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in <code>df.with_columns(vals.fmt_partsper(pl.col("x")))</code>).</p>
+<p>The <a href="../reference/GT.fmt_partsper.html#great_tables.GT.fmt_partsper" class="gdls-link"><code>fmt_partsper()</code></a> method formats the cells of a table’s columns in the same way, and says more about the options. Given as <code>fmt=</code> to <a href="../reference/GT.summary_rows.html#great_tables.GT.summary_rows" class="gdls-link"><code>summary_rows()</code></a> or <a href="../reference/GT.grand_summary_rows.html#great_tables.GT.grand_summary_rows" class="gdls-link"><code>grand_summary_rows()</code></a>, <a href="../reference/vals.fmt_partsper.html#great_tables.vals.fmt_partsper" class="gdls-link gdls-code">vals.fmt_partsper</a> formats the values of summary rows. The User Guide has more on this in <a href="../user-guide/formatting-values.html#formatting-values-outside-a-table">Formatting Values Outside a Table</a>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -375,7 +378,7 @@ A list of formatted values is returned.
 </section>
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
-<div id="13fe6516" class="cell" data-execution_count="1">
+<div id="a29cb363" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_partsper([<span class="fl">0.001</span>, <span class="fl">0.0001</span>], to_units<span class="op">=</span><span class="st">"per-mille"</span>)</span></code></pre></div>
@@ -383,7 +386,7 @@ A list of formatted values is returned.
 <pre><code>['1.00‰', '0.10‰']</code></pre>
 </div>
 </div>
-<div id="e69b45b6" class="cell" data-execution_count="2">
+<div id="087b4afe" class="cell" data-execution_count="2">
 <div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> vals</span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>vals.fmt_partsper([<span class="fl">0.0000015</span>, <span class="fl">0.00035</span>], to_units<span class="op">=</span><span class="st">"ppm"</span>)</span></code></pre></div>
