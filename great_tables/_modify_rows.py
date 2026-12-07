@@ -274,7 +274,20 @@ def with_locale(self: GTSelf, locale: str | None = None) -> GTSelf:
 def with_id(self: GTSelf, id: str | None = None) -> GTSelf:
     """Set the id for this table.
 
-    Note that this is a shortcut for the `table_id=` argument in `GT.tab_options()`.
+    In HTML output, every table is wrapped in an element with an ID, and the table's CSS is scoped
+    to that ID so that the styles of one table don't leak into others on the same page. By
+    default, the ID is a random string that changes each time the table is rendered. A fixed ID is
+    useful when you need to refer to the table yourself: from your own CSS or JavaScript, in a link
+    to the table, or in tests that compare HTML output.
+
+    With `with_id("my-table")`, the table is wrapped in `<div id="my-table">` and its CSS rules
+    start with `#my-table`. Each table on a page should have its own ID. Calling `with_id()` with no
+    argument returns to a random ID.
+
+    This is a shortcut for the `table_id=` option of
+    [`tab_options()`](`great_tables.GT.tab_options`), and the same as the `id=` argument of
+    `GT()`. To write your own CSS for the table, see [`opt_css()`](`great_tables.GT.opt_css`),
+    and for a random ID of your own, [`random_id()`](`great_tables.random_id`).
 
     Parameters
     ----------
