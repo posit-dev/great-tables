@@ -27,8 +27,23 @@ if TYPE_CHECKING:
 def row_group_order(self: GTSelf, groups: RowGroups) -> GTSelf:
     """Set the order of the row groups.
 
-    Row groups appear in the order their first rows have in the data. With `row_group_order()`, you
-    can put them in any order you like, without sorting the data itself.
+    When a table has row groups (set with `groupname_col=` in `GT()` or with
+    [`tab_stub()`](`great_tables.GT.tab_stub`)), the groups appear in the order their first rows
+    have in the data. That order is often an accident of how the data was put together, while the
+    table may need a meaningful one: the most important group first, or regions in their usual
+    order. With `row_group_order()`, you can put the groups in any order you like, without sorting
+    the data itself.
+
+    The `groups=` list gives the row group IDs, which are the values of the `groupname_col=` column,
+    in the order the groups should appear. The list doesn't need to name every group: with the
+    groups `"a"`, `"b"` and `"c"`, `row_group_order(["c", "a"])` gives the order `"c"`, `"a"`,
+    `"b"`, since groups that aren't in the list follow the listed ones in the order they had before.
+    The rows within each group keep their order. Every name in the list must be an existing group
+    ID, and the table must have row groups to begin with.
+
+    Row group labels can be styled with [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`loc.row_groups()`](`great_tables.loc.row_groups`). The User Guide has more on this in
+    [Ordering Row Groups](../user-guide/header-footer-stub.qmd#ordering-row-groups).
 
     Parameters
     ----------
