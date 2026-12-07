@@ -187,14 +187,31 @@ def tab_style_body(
 ) -> GTSelf:
     """Apply styles to body cells based on their data values.
 
-    With `tab_style_body()`, we can target body cells for styling based on the *values* they
-    contain rather than their positions. Three matching strategies are available: exact value
-    matching (`values=`), regular-expression matching (`pattern=`), and arbitrary predicate
-    functions (`fn=`). When more than one of these is supplied, the precedence is `fn` >
-    `pattern` > `values`.
+    Sometimes the cells worth highlighting are defined by what they hold, not where they are: every
+    zero, every value over a threshold, every name containing a word. Finding their positions to
+    give to [`tab_style()`](`great_tables.GT.tab_style`) is tedious, and the positions change when
+    the data does. The `tab_style_body()` method finds the matching body cells itself and styles
+    them.
 
-    After matching cells are identified the styling can optionally be expanded to entire rows or
-    columns via `targets=`, and projected into the stub region via `extents=`.
+    There are three ways to match a cell. With `values=`, a cell matches if its value equals one of
+    those given (`values=[0]`, or `values=[None]` for missing cells). With `pattern=`, it matches if
+    the regular expression is found in the value converted to a string. With `fn=`, it matches if
+    the function returns `True` for its value, and a function that raises an error (like
+    `lambda x: x > 10` on a text cell) counts as no match. Only one is used, in the order `fn=`,
+    then `pattern=`, then `values=`, and giving none of them raises a `ValueError`. Matching uses
+    the values in the data, not the formatted text: after `fmt_currency()`, the pattern `"^20$"`
+    matches the cell shown as `$20.00`, while `"[$]"` matches nothing. The `columns=` and `rows=`
+    arguments limit the cells that are checked; by default, every body column and row is.
+
+    The `targets=` argument widens the styling from each matched cell: `"row"` styles its whole
+    row and `"column"` its whole column, within the columns and rows that were checked, and a list
+    like `["cell", "row"]` combines them. With `extents=["body", "stub"]`, the row label of each
+    styled row is styled too, and `extents="stub"` styles only the row labels. Stub columns are
+    checked only when `columns=` names them, and their matches are styled through the `"stub"`
+    extent. When nothing matches, the table is returned unchanged. To style cells by position
+    instead, use [`tab_style()`](`great_tables.GT.tab_style`), and to color cells on a scale, use
+    [`data_color()`](`great_tables.GT.data_color`). The User Guide has more on this in [Value-Driven
+    Styling](../user-guide/styling-the-table-body.qmd#value-driven-styling-with-tab_style_body).
 
     Parameters
     ----------
