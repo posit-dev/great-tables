@@ -469,6 +469,10 @@ def update_gti(
     it, as in a widget's callback (`on_click=` or `on_change=`), which is run before the app; one
     called after it is the next run's.
 
+    The [*Using the Table in a Streamlit
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+    the **User Guide** has an app whose button calls it, to sort the table by horsepower.
+
     Parameters
     ----------
     key
