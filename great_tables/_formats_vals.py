@@ -1639,8 +1639,19 @@ def val_fmt_url(
     """
     Format values as URL links.
 
-    The `vals.fmt_url()` function lets you format string values as clickable URL links. This is the
-    standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`).
+    A link in a table's title or notes has to be written as HTML. The `vals.fmt_url()` function
+    makes clickable links from URLs, styled as the links of a table's cells, and gives them back as
+    strings. It's the standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`), which
+    says more about the options.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_url()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_url(pl.col("x")))`). The strings are HTML (for the `<a>` elements of
+    the links), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
