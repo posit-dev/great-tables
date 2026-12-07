@@ -1347,6 +1347,10 @@ class GTI(GT):
         """
         Pin columns to a side of the table, so they stay in view as it scrolls sideways.
 
+        In a wide table, a reader who scrolls to the columns on the right can lose sight of the ones
+        that say what each row is, or that they're comparing the others with. Pinned columns stay in
+        view, by the stub or at the other side.
+
         A table wider than its container scrolls sideways, with its stub (and the row group
         column, if row groups are shown as one) pinned to the left, in view. This pins other
         columns too: to the left, after the stub, or to the right. Pinned columns have to be next
@@ -1367,6 +1371,10 @@ class GTI(GT):
         Each call pins (or unpins) the columns it's given, so that some columns can be pinned to
         one side, and others to the other; a later call for a column replaces what an earlier one
         set.
+
+        The [*Pinned Columns*](../user-guide/gti-tables.qmd#pinned-columns) section of the **User
+        Guide** has more examples, and [*Wide Tables*](../user-guide/gti-tables.qmd#wide-tables)
+        shows how a wide table scrolls.
 
         Parameters
         ----------
