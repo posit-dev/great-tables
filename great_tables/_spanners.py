@@ -1819,10 +1819,23 @@ def cols_merge_range(
 ) -> GTSelf:
     """Merge two columns to a value range column.
 
-    `cols_merge_range()` is a specialized variant of `cols_merge()`. It operates by taking two
-    columns that constitute a range of values (`col_begin` and `col_end`) and merges them into a
-    single column. What results is a column containing both values separated by an en dash (or a
-    custom separator). The column specified in `col_end` is dropped from the output table.
+    A range is often stored as two columns, like the low and high temperatures of a day or the city
+    and highway fuel economy of a car, but it reads best as a single value such as `28–35`. The
+    `cols_merge_range()` method merges the two columns into one, so you don't need to write a
+    pattern for [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its missing values
+    yourself.
+
+    The merged text goes into the `col_begin=` column, with the `col_end=` value after it and an
+    en dash (`–`) between them, so `28` and `35` become `"28–35"`. Use `sep="---"` for an em dash
+    (`"28—35"`), or any other text, like `sep=" to "` (`"28 to 35"`). Formatting is kept, so format
+    both columns first to control how the values look. When one side of the range is missing, the
+    other value is shown on its own, without a separator; when both are missing, the cell is empty.
+
+    The `col_end=` column is hidden once merged, unless `autohide=False` is set. For a value with
+    its uncertainty or a count with a percentage, see
+    [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`) and
+    [`cols_merge_n_pct()`](`great_tables.GT.cols_merge_n_pct`). The User Guide has more on this in
+    [Merging a Range](../user-guide/merging-columns.qmd#merging-a-range).
 
     Parameters
     ----------
@@ -1855,12 +1868,9 @@ def cols_merge_range(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### Specialized NA handling
-
-    This function employs specialized semantics for missing value handling that differ from the
-    generic `cols_merge()`:
+    How missing values are handled
+    ------------------------------
+    This method handles missing values differently from the generic `cols_merge()`:
 
     1. Missing values in `col_begin` (but not `col_end`) result in a display of only the
        `col_end` value
