@@ -2007,6 +2007,10 @@ class GTI(GT):
         """
         Let readers show more about each row, under it.
 
+        Some rows have more to them than fits in a column: a description, notes, or a small table of
+        their own. Kept as details, it's there for the reader who wants it, without making every row
+        taller or the table wider.
+
         Each row with details gets a button (in its first cell) that shows them under the row,
         across the table, and hides them again; on a touch screen, tapping the row does too (with
         [`i_selection()`](`great_tables.GTI.i_selection`), its checkbox selects it then). A row's
@@ -2031,6 +2035,9 @@ class GTI(GT):
         table that drops columns to fit a narrow container (see
         [`i_responsive()`](`great_tables.GTI.i_responsive`)), the details are under the columns
         dropped from the row.
+
+        The [*Row Details*](../user-guide/gti-tables.qmd#row-details) section of the **User Guide**
+        has more examples.
 
         Parameters
         ----------
