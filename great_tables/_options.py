@@ -1616,10 +1616,23 @@ def opt_table_outline(
     """
     Option to wrap an outline around the entire table.
 
-    The `opt_table_outline()` method puts an outline of consistent `style=`, `width=`, and `color=`
-    around the entire table. It'll write over any existing outside lines so long as the `width=`
-    value is larger that of the existing lines. The default value of `style=` (`"solid"`) will draw
-    a solid outline, whereas using `"none"` will remove any present outline.
+    By default, a table has lines above and below it but none at its sides, which suits a table
+    that sits within running text. When a table stands on its own (in a dashboard, beside other
+    tables, or on a slide), a full outline can frame it better. The `opt_table_outline()` method
+    draws a line of the same style, width and color on all four sides of the table.
+
+    The `style=` argument takes `"solid"` (the default), `"dashed"`, `"dotted"` or `"none"`, and
+    any other value raises a `ValueError`; `"none"` removes the outline on all four sides,
+    including the default top and bottom lines. The `width=` argument takes a CSS length, like
+    `"4px"` or `"0.25em"`. The defaults draw a solid `3px` line in light gray (`#D3D3D3`), which
+    replaces the table's default `2px` top and bottom lines.
+
+    This method is a shortcut for setting the `table_border_*_style=`, `table_border_*_width=` and
+    `table_border_*_color=` options of [`tab_options()`](`great_tables.GT.tab_options`) for the
+    top, bottom, left and right sides, so `tab_options()` can set a side on its own. Lines inside
+    the table are styled with [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`style.borders()`](`great_tables.style.borders`). The User Guide has more on this in [Set a
+    Table Outline](../user-guide/table-options.qmd#set-a-table-outline).
 
     Parameters
     ----------
@@ -1627,11 +1640,11 @@ def opt_table_outline(
         The style of the table outline. The default value is `"solid"`. The valid values are
         `"solid"`, `"dashed"`, `"dotted"`, and `"none"`.
     width
-        The width of the table outline. The default value is `"3px"`. The value must be in pixels
-        and it must be an integer value.
+        The width of the table outline. The default value is `"3px"`. The value can be any CSS
+        length, like `"4px"` or `"0.25em"`.
     color
-        The color of the table outline, where the default is `"#D3D3D3"`. The value must either a
-        hexadecimal color code or a color name.
+        The color of the table outline, where the default is `"#D3D3D3"`. The value must be either
+        a hexadecimal color code or a color name.
 
     Returns
     -------
