@@ -1422,10 +1422,24 @@ def val_fmt_fraction(
     """
     Format values as mixed fractions.
 
+    Some quantities, like recipe amounts and measurements in inches, are read as fractions rather
+    than decimals. The `vals.fmt_fraction()` function formats numbers as mixed fractions and gives
+    them back as strings, so that `vals.fmt_fraction(1.25)` is `["1 1/4"]`.
+
     With numeric values we can perform mixed-fraction-based formatting. The `accuracy` parameter
     controls the type of fractions generated: use a keyword (`"low"`, `"med"`, `"high"`) to get
     denominators of up to 1, 2, or 3 digits, or supply a positive integer to fix the denominator
     (e.g., `2` for halves, `4` for quarters).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_fraction()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_fraction(pl.col("x")))`).
+
+    The [`fmt_fraction()`](`great_tables.GT.fmt_fraction`) method formats the cells of a table's
+    columns in the same way, and says more about the options. The User Guide has more on this in
+    [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
