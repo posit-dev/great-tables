@@ -400,10 +400,24 @@ class CellStyleText(CellStyle):
 class CellStyleFill(CellStyle):
     """A style specification for the background fill of targeted cells.
 
-    The `style.fill()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method, which itself allows for the setting of custom styles to one or more cells.
-    Specifically, the call to `style.fill()` should be bound to the `style=` argument of
-    `tab_style()`.
+    A background color draws the eye: it can mark the rows that matter, set a column apart, or
+    show what a value means (red for a loss, say). The `style.fill()` class gives targeted cells a
+    background color, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
+
+    The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or
+    an `rgb()` value), or the colors in a column of the data, with
+    [`from_column()`](`great_tables.from_column`) or a Polars expression, so that each cell gets
+    the color in its row. Unless a text color is also set for the cells (with
+    [`style.text()`](`great_tables.style.text`)), the text is given a light or a dark color to
+    stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
+
+    A fill can be combined with other styles by giving `tab_style()` a list, as in
+    `[style.fill("lightyellow"), style.text(weight="bold")]`. To color cells along a scale by their
+    values, use [`data_color()`](`great_tables.GT.data_color`) instead, and to color whole parts
+    of the table (like the column labels), use the background options of
+    [`tab_options()`](`great_tables.GT.tab_options`). The User Guide has more on this in [Styling
+    the Table Body](../user-guide/styling-the-table-body.qmd).
 
     Parameters
     ----------
