@@ -2075,12 +2075,23 @@ def opt_css(
     """
     Option to add custom CSS for the table.
 
-    `opt_css()` makes it possible to add extra CSS rules to a table. This CSS will be added after
-    the compiled CSS that Great Tables generates automatically when the object is transformed to an
-    HTML output table.
+    The options of [`tab_options()`](`great_tables.GT.tab_options`) cover most of a table's look,
+    but not everything CSS can do: a hover effect, a rule for a class added by your own HTML, or a
+    change to a part of the table that has no option. The `opt_css()` method adds CSS rules of
+    your own to the table's `<style>` element, after the CSS that Great Tables writes, so a rule
+    of yours wins over a built-in rule that is just as specific.
 
-    If you want to set CSS styles on a specific table location, use `tab_style()` with `style.css()`
-    instead.
+    The rules apply to the whole page the table is in, so they should start with the table's ID
+    (as in `#one .gt_table`), which keeps them from reaching other tables. Without an ID, the table
+    gets a random one each time it's rendered, so set one with `GT(id=)` (or
+    [`with_id()`](`great_tables.GT.with_id`)) to have something fixed to write the rules against.
+    Each call adds to the CSS from earlier calls, the same CSS isn't added twice (unless
+    `allow_duplicates=True`), and `add=False` replaces the earlier CSS. The rules are part of the
+    HTML output only, and with `as_raw_html(inline_css=True)` they're inlined like the rest.
+
+    To style particular cells, use [`tab_style()`](`great_tables.GT.tab_style`) with
+    [`style.css()`](`great_tables.style.css`), which needs no selectors. The User Guide has more
+    on this in [Adding Your Own CSS](../user-guide/table-options.qmd#adding-your-own-css).
 
     Parameters
     ----------
