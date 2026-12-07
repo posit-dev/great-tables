@@ -2349,9 +2349,25 @@ def val_fmt_datetime(
     """
     Format values as datetimes.
 
+    A date and time quoted in text, like when the data was last updated, should be written the way
+    readers expect. The `vals.fmt_datetime()` function formats datetimes in a chosen date style and
+    time style (or with a format string) and gives them back as strings, so that
+    `vals.fmt_datetime("2024-01-05 13:05:00", date_style="month_day_year", time_style="h_m_p")` is
+    `["January 5, 2024 1:05 PM"]`.
+
     Format input values to datetime values using one of 41 preset date styles and one of 25 preset
     time styles, or with a format string. Input can be in the form of `datetime` values, or strings
     in the ISO 8601 forms of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_datetime()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_datetime(pl.col("x")))`).
+
+    The [`fmt_datetime()`](`great_tables.GT.fmt_datetime`) method formats the cells of a table's
+    columns in the same way, and says more about the options. The User Guide has more on this in
+    [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
