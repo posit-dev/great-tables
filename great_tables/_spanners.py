@@ -1057,22 +1057,31 @@ def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
 def cols_unhide(self: GTSelf, columns: SelectExpr) -> GTSelf:
     """Unhide one or more columns.
 
-    The `cols_unhide()` method allows us to unhide one or more columns from appearing in the final
-    output table. This may be important in cases where the user obtains a `GT` instance with hidden
-    columns and there is motivation to reveal one or more of those.
+    Tables are sometimes built in stages: a shared function may set up a `GT` object with some
+    columns hidden, and a particular report may need one of those columns after all. Since hiding
+    only affects rendering, the column is still there, and `cols_unhide()` makes it visible again.
+
+    The columns given in `columns=` are shown in the output again, in their current position in the
+    column series. Anything set on them while they were hidden, like a format from
+    [`fmt_number()`](`great_tables.GT.fmt_number`) or a move with
+    [`cols_move()`](`great_tables.GT.cols_move`), takes effect once they're shown. Unhiding a column
+    that isn't hidden does nothing. Stub columns hidden with
+    [`cols_hide()`](`great_tables.GT.cols_hide`) can be unhidden too.
+
+    The User Guide has more on this in [Hiding
+    Columns](../user-guide/column-labels.qmd#hiding-columns).
 
     Parameters
     ----------
     columns
-        The columns to unhide in the output display table. Can either be a single column name or a
-        series of column names provided in a list.
+        The columns to unhide in the output display table. Can either be a single column name, a
+        list of column names, or a column selector.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
 
     Examples
     --------
