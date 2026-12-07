@@ -580,11 +580,22 @@ class GTI(GT):
         """
         Let readers select the table's rows.
 
+        Selecting rows lets readers pick out the ones they care about, and the table can then do
+        something with them: export only them (see [`i_export()`](`great_tables.GTI.i_export`)),
+        filter linked tables to the rows that match them (see
+        [`i_link()`](`great_tables.GTI.i_link`)), or give them to Python, which reads the selection
+        from a widget (see [`i_as_widget()`](`great_tables.GTI.i_as_widget`)) or an app.
+
         Rows are selected by clicking them or their checkboxes, in a column before the others. With
         `"single"`, selecting a row clears the one selected before; with `"multiple"`, Shift-click
         selects a range of rows, and a checkbox in the column labels selects every row that matches
         the search. The info panel (from the (i) button in the control bar) says how many rows are
         selected, and can clear the selection. Selection is off by default.
+
+        The selection stays as the rows are sorted, searched, filtered and paged, and it isn't part
+        of the view that [`i_view_state()`](`great_tables.GTI.i_view_state`) keeps. The [*Selecting
+        Rows*](../user-guide/gti-tables.qmd#selecting-rows) section of the **User Guide** has more
+        examples.
 
         Parameters
         ----------
