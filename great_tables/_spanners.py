@@ -1451,11 +1451,36 @@ def cols_merge(
 ) -> GTSelf:
     """Merge data from two or more columns into a single column.
 
-    This method takes input from two or more columns and allows the contents to be merged into a
-    single column by using a pattern that specifies the arrangement. The first column in the
-    `columns=` parameter operates as the target column (i.e., the column that will undergo mutation)
-    whereas all following columns will be untouched. There is the option to hide the non-target
-    columns. The formatting of values in different columns will be preserved upon merging.
+    Values that belong together are often stored in separate columns: the low and high of a range,
+    a measurement and its unit, or a first and last name. Showing them side by side in one column
+    reads better than spreading them across several, and it saves width too. The `cols_merge()`
+    method combines the values of two or more columns into one, following a pattern that you
+    provide.
+
+    The first column in `columns=` is the target, the one whose cells get the merged text, and the
+    others supply values to it. In `pattern=`, `{0}` stands for the value of the first column,
+    `{1}` for the second, and so on, in the order of `columns=`. So with the columns `["v", "lo",
+    "hi"]`, the pattern `"{0} ({1}-{2})"` turns the values `38.2`, `3` and `8` into
+    `"38.2 (3-8)"`. Without a pattern, the values are joined with spaces (`"38.2 3 8"`). Merging
+    happens after formatting, so each value appears as its own column's formatting made it (with
+    [`fmt_number()`](`great_tables.GT.fmt_number`) and `decimals=2` on `v`, the result starts with
+    `"38.20"`). Since the order of columns matters, a list of names is preferred over a selector
+    here.
+
+    By default, every column other than the target is hidden once its values are merged in; use
+    `hide_columns=` to hide only some of them, or `False` to keep all of them in view. The `rows=`
+    argument limits the merge to some rows, and the target cells of the other rows keep their own
+    value. A missing value appears as `NA` in the merged text, so the pattern can wrap any part
+    that should disappear with a missing value in `<<` and `>>`, as described in the section on
+    patterns below. The pattern's own text is used as is in every output, so an HTML entity like
+    `&mdash;` only works in HTML; typing the character itself (`—`) works everywhere.
+
+    For common pairings, there are methods that take care of the pattern and of missing values for
+    you: [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`) for a value and its
+    uncertainty, [`cols_merge_range()`](`great_tables.GT.cols_merge_range`) for a range, and
+    [`cols_merge_n_pct()`](`great_tables.GT.cols_merge_n_pct`) for a count and a percentage. The
+    User Guide has more on all of them in [Merging
+    Columns](../user-guide/merging-columns.qmd#merging-with-a-pattern).
 
     Parameters
     ----------
@@ -1464,27 +1489,27 @@ def cols_merge(
         resolved will be the target column (i.e., undergo mutation) and the other columns will serve
         to provide input. Can be a list of column names or a selection expression, though a list is
         preferred here to ensure the order of columns is exactly as intended (since order matters
-        for the `pattern=` parameter).
+        for the `pattern=` parameter). At least two columns are needed.
     hide_columns
-        Any column names provided here will have their state changed to hidden (via internal use
-        of `.cols_hide()`) if they aren't already hidden. This is convenient if the shared purpose
-        of these specified columns is only to provide string input to the target column. To
-        suppress any hiding of columns, `False` can be used here. By default, all columns other
-        than the first one specified in `columns=` will be hidden.
+        The columns to hide once the merge is set up (through
+        [`cols_hide()`](`great_tables.GT.cols_hide`)). This is convenient if the only purpose of
+        these columns is to provide values to the target column. Only columns that are part of
+        `columns=` are hidden here (others raise a warning, and need a separate `cols_hide()`
+        call). To suppress any hiding of columns, `False` can be used here. By default, all columns
+        other than the first one specified in `columns=` will be hidden.
     rows
         In conjunction with `columns=`, we can specify which of their rows should participate in the
-        merging process. The default is all rows, resulting in all rows in `columns=` being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        merging process. The default is all rows. Alternatively, we can supply a row index, a list
+        of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
     pattern
         A formatting pattern that specifies the arrangement of the column values and any string
         literals. The pattern uses numbers (within `{}`) that correspond to the indices of columns
-        provided in `columns=`. If two columns are provided in `columns=` and we would like to
-        combine the cell data onto the first column, `"{0} {1}"` could be used. If a pattern isn't
-        provided then a space-separated pattern that includes all columns will be generated
-        automatically. The pattern can also use `<<`/`>>` to surround spans of text that will be
-        removed if any of the contained `{}` yields a missing value. Further details are provided in
-        the *How the pattern works* section.
+        provided in `columns=`, counting from `0`. If two columns are provided in `columns=` and we
+        would like to combine the cell data onto the first column, `"{0} {1}"` could be used. If a
+        pattern isn't provided then a space-separated pattern that includes all columns will be
+        generated automatically. The pattern can also use `<<`/`>>` to surround spans of text that
+        will be removed if any of the contained `{}` yields a missing value. Further details are
+        provided in the *How the pattern works* section.
 
     Returns
     -------
@@ -1492,10 +1517,8 @@ def cols_merge(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    Details
-    -------
-    ### How the pattern works
-
+    How the pattern works
+    ---------------------
     There are two types of templating for the `pattern` string:
 
     - `{` `}` for arranging single column values in a row-wise fashion
@@ -1509,16 +1532,16 @@ def cols_merge(
     this might result as the merged string `"38.2 (3-8)"`.
 
     Because some values involved in merging may be missing, it is likely that something like
-    `"38.2 (3-None)"` would be undesirable. For such cases, placing sections of text in `<<>>`
-    results in the entire span being eliminated if there were to be an `None` value (arising from
+    `"38.2 (3-NA)"` would be undesirable. For such cases, placing sections of text in `<<>>`
+    results in the entire span being eliminated if there were to be a missing value (arising from
     `{}` values). We could instead opt for a pattern like `"{0}<< ({1}-{2})>>"`, which results in
-    `"38.2"` if either columns `{1}` or `{2}` have a `None` value. We can even use a more complex
+    `"38.2"` if either columns `{1}` or `{2}` have a missing value. We can even use a more complex
     nesting pattern like `"{0}<< ({1}-<<{2}>>)>>"` to retain a lower limit in parentheses (where
-    `{2}` is `None`) but remove the range altogether if `{1}` is `None`.
+    `{2}` is missing) but remove the range altogether if `{1}` is missing.
 
-    One more thing to note here is that if `.sub_missing()` is used on values in a column, those
-    specific values affected won't be considered truly missing by `.cols_merge()` (since they have
-    been explicitly handled with substitute text).
+    One more thing to note here is that if [`sub_missing()`](`great_tables.GT.sub_missing`) is used
+    on values in a column, those specific values affected won't be considered truly missing by
+    `cols_merge()` (since they have been explicitly handled with substitute text).
 
     Examples
     --------
@@ -1542,8 +1565,8 @@ def cols_merge(
             decimals=2,
             use_seps=False
         )
-        .cols_merge(columns=["open", "close"], pattern="{0}&mdash;{1}")
-        .cols_merge(columns=["low", "high"], pattern="{0}&mdash;{1}")
+        .cols_merge(columns=["open", "close"], pattern="{0}—{1}")
+        .cols_merge(columns=["low", "high"], pattern="{0}—{1}")
         .cols_label(open="open/close", low="low/high")
     )
     ```
