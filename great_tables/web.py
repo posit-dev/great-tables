@@ -129,6 +129,11 @@ def write_runtime(directory: str | Path) -> list[Path]:
     version of Great Tables (as when the app starts, or is built), as a table needs the runtime of
     its own version.
 
+    The [*Using the Table in a Page an App
+    Makes*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-page-an-app-makes) section
+    of the **User Guide** has a Flask app that writes the files to the folder it serves as
+    `/static/`.
+
     Parameters
     ----------
     directory
