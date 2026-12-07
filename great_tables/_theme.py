@@ -98,10 +98,25 @@ class Theme:
     """
     A set of design tokens and table options that style a table.
 
-    A `Theme` collects values for a small set of semantic tokens, plus any option accepted by
-    `GT.tab_options()`, so that they can be applied to a table together with `GT.opt_theme()`. Only
-    the tokens and options that are given are stored. Each token is exposed in the table's CSS as a
-    custom property:
+    Giving many tables the same look with [`tab_options()`](`great_tables.GT.tab_options`) means
+    repeating the same options for each one. A `Theme` holds those choices in one object that can
+    be applied to any table with [`opt_theme()`](`great_tables.GT.opt_theme`), so a report, a site
+    or a team's work can share a look that's defined in one place.
+
+    A theme has a small set of tokens, the broad choices that many options follow: `border`, for
+    example, sets the color of all of the table's regular lines, `border_strong` the lines above
+    and below the table, and `stripe` the color of striped rows. Any option accepted by
+    `tab_options()` can be given too (as in `Theme(data_row_padding="3px")`), for the details the
+    tokens don't cover. Only the tokens and options that are given are stored, and they're
+    checked when the theme is made: an option with the wrong type raises a `TypeError`, while an
+    unknown option, or an option of interactive tables (set with
+    [`opt_interactive()`](`great_tables.GT.opt_interactive`) instead), raises a `ValueError`.
+
+    The `dark=` argument holds a second `Theme` with the colors to use in dark mode. A theme can
+    also be made from a brand.yml file with
+    [`Theme.from_brand()`](`great_tables.Theme.from_brand`). The User Guide has more on this in
+    [Writing a Theme](../user-guide/themes.qmd#writing-a-theme). Each token is exposed in the
+    table's CSS as a custom property, which the CSS of a web page can set to restyle the table:
 
     | Token           | CSS variable               |
     |-----------------|----------------------------|
@@ -123,7 +138,7 @@ class Theme:
     border
         The color of the table's regular lines.
     border_strong
-        The color of the table's emphasized lines, such as the one under the column labels.
+        The color of the table's emphasized lines, the ones above and below the table.
     stripe
         The background color of striped rows.
     accent
