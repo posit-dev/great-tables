@@ -1143,7 +1143,7 @@ Lab tests for one suffering from an illness.
 
 A dataset with artificial daily lab data for a patient with Yellow Fever (YF). The table comprises
 laboratory findings for the patient from day 3 of illness onset until day 9 (after which the patient
-died). YF viral DNA was found in serum samples from day 3, where the viral load reached 14,000
+died). YF viral DNA was found in serum samples from day 3, where the viral load was 12,000
 copies per mL. Several medical interventions were taken to help the patient, including the
 administration of fresh frozen plasma, platelets, red cells, and coagulation factor VIII. The
 patient also received advanced support treatment in the form of mechanical ventilation and
@@ -1162,7 +1162,7 @@ of any abbreviations seen in that column.
 - `"AST"`: aspartate aminotransferase.
 - `"TBIL"`: total bilirubin.
 - `"DBIL"`: direct bilirubin.
-- `"NH3"`: hydrogen nitride.
+- `"NH3"`: ammonia.
 - `"PT"`: prothrombin time.
 - `"APTT"`: activated partial thromboplastin time.
 - `"PTA"`: prothrombin time activity.
@@ -1172,16 +1172,16 @@ of any abbreviations seen in that column.
 - `"HBDH"`: hydroxybutyrate dehydrogenase.
 - `"CK"`: creatine kinase.
 - `"CKMB"`: the MB fraction of creatine kinase.
-- `"BNP"`: B-type natriuetic peptide.
+- `"BNP"`: B-type natriuretic peptide.
 - `"MYO"`: myohemoglobin.
-- `"TnI"`: troponin inhibitory.
+- `"TnI"`: troponin I.
 - `"CREA"`: creatinine.
 - `"BUN"`: blood urea nitrogen.
 - `"AMY"`: amylase.
 - `"LPS"`: lipase.
-- `"K"`: kalium.
+- `"K"`: potassium.
 - `"Na"`: sodium.
-- `"Cl"`: chlorine.
+- `"Cl"`: chloride.
 - `"Ca"`: calcium.
 - `"P"`: phosphorus.
 - `"Lac"`: lactate, blood.
@@ -1190,6 +1190,21 @@ of any abbreviations seen in that column.
 - `"IL-6"`: interleukin-6.
 - `"CD3+CD4+"`: CD4+T lymphocytes.
 - `"CD3+CD8+"`: CD8+T lymphocytes.
+
+The `illness` dataset is a wide table, with a column for each day, and it makes a table that reads
+across: the days under one spanner, the values formatted with
+[`fmt_number()`](`great_tables.GT.fmt_number`), the units (written as `"x10^9 / L"`) typeset with
+[`fmt_units()`](`great_tables.GT.fmt_units`), and each normal range put together with
+[`cols_merge_range()`](`great_tables.GT.cols_merge_range`). The values outside a test's normal range
+can be highlighted with [`tab_style()`](`great_tables.GT.tab_style`), and a test's values over the
+days make a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `illness` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.illness` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [A Week of Lab Results](../examples/medicine/lab-results/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
 
 Details
 -------
