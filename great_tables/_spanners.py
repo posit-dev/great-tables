@@ -700,27 +700,41 @@ def _check_movable(data: GTSelf, columns: SelectExpr, arg: str = "columns") -> N
 def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
     """Move one or more columns.
 
-    On those occasions where you need to move columns this way or that way, we can make use of the
-    `cols_move()` method. While it's true that the movement of columns can be done upstream of
-    **Great Tables**, it is much easier and less error prone to use the method provided here. The
-    movement procedure here takes one or more specified columns (in the `columns` argument) and
-    places them to the right of a different column (the `after` argument). The ordering of the
-    `columns` to be moved is preserved, as is the ordering of all other columns in the table.
+    The order of columns in the input DataFrame is often set by how the data was produced, not by
+    how a reader should take it in. A name column might end up after the measurements, or two
+    columns that belong side by side might be far apart. You could reorder the DataFrame before
+    making the table, but `cols_move()` lets you do it as one more step in the table-building chain.
+    It works on the table's column series only and leaves the underlying data as it is.
 
-    The columns supplied in `columns` must all exist in the table and none of them can be in the
-    `after` argument. The `after` column must also exist and only one column should be provided
-    here. If you need to place one more or columns at the beginning of the column series, the
-    `cols_move_to_start()` method should be used. Similarly, if those columns to move should be
-    placed at the end of the column series then use `cols_move_to_end()`.
+    The method takes the columns given in `columns=` and places them directly after the column named
+    in `after=`. All other columns keep their order. When `columns=` is a list of names, the moved
+    columns appear in the order of that list: in a table with columns `a`, `b`, `c`, `d` and `e`,
+    `cols_move(["d", "b"], after="a")` gives the order `a`, `d`, `b`, `c`, `e`. When `columns=` is
+    a selector (like `cs.numeric()` from Polars), the selected columns are moved in their table
+    order. If the `after=` column is itself among `columns=`, that column stays where it is and the
+    others are moved after it.
+
+    Every column named in `columns=` and `after=` must exist in the table, otherwise a `ValueError`
+    is raised. The same goes for a selector that matches no columns. Columns used as the stub or as
+    row groups (set with `rowname_col=` and `groupname_col=` in `GT()`) can't be moved, since their
+    placement is fixed by the table structure. Hidden columns can be moved, and they keep their
+    hidden state.
+
+    To move columns to the very beginning or end of the column series, use
+    [`cols_move_to_start()`](`great_tables.GT.cols_move_to_start`) or
+    [`cols_move_to_end()`](`great_tables.GT.cols_move_to_end`). To set the complete order in one
+    step, use [`cols_reorder()`](`great_tables.GT.cols_reorder`). The User Guide has more on this in
+    [Moving and Relabeling
+    Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 
     Parameters
     ----------
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The columns to move. Can either be a single column name, a list of column names, or a
+        column selector.
     after
-        The column after which the `columns` should be placed. This can be any column name that
-        exists in the table.
+        The name of the column after which the `columns` should be placed. Only a single column
+        name can be given here.
 
     Returns
     -------
