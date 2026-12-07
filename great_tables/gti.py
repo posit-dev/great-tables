@@ -2222,17 +2222,18 @@ class GTI(GT):
         library), and sends the browser the page it shows, one at a time: so the table loads as
         quickly with a million rows as with a few.
 
-        In the kernel, a table always has pages (as [`i_pagination()`](`great_tables.GTI.i_pagination`)
-        sets them up), and its readers can't group its rows by a column, see its columns'
-        profiles, see rows' details, or export the rows themselves (they can copy the code that
-        filters and sorts the data as the view does, if the table has the `"code"` format); nor
-        do its `data_color()` colors change with the rows kept, or does it filter linked tables
-        (see [`i_link()`](`great_tables.GTI.i_link`)). A table with row groups, summary rows, or a
-        stub of more than one column is shown in the browser, as anywhere else, and so is a table
-        that isn't shown as a widget or in a Shiny app.
+        In the kernel, a table always has pages (as
+        [`i_pagination()`](`great_tables.GTI.i_pagination`) sets them up), and its readers can't
+        group its rows by a column, see its columns' profiles, see rows' details, or export the rows
+        themselves (they can copy the code that filters and sorts the data as the view does, if the
+        table has the `"code"` format); nor do its `data_color()` colors change with the rows kept,
+        or does it filter linked tables (see [`i_link()`](`great_tables.GTI.i_link`)). A table with
+        row groups, summary rows, or a stub of more than one column is shown in the browser, as
+        anywhere else, and so is a table that isn't shown as a widget or in a Shiny app.
 
         A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table) keeps its
-        rows in the frame, and has only the page shown collected (see [`GTI()`](`great_tables.GTI`)).
+        rows in the frame, and has only the page shown collected (see
+        [`GTI()`](`great_tables.GTI`)).
 
         In the browser, a table of pages with more than 3,000 rows, or more than 10,000 cells (its
         rows times its columns), has the rows past its first page in its HTML as data, which the
@@ -2245,6 +2246,10 @@ class GTI(GT):
         with `as_raw_html()`), the table has its rows in its HTML. Until the file has come, the
         table shows its first page, and the search, filters and sorting wait for it; if it doesn't
         come, the table has only its first page.
+
+        The [*GTI in Python and Apps*](../user-guide/gti-in-python-and-apps.qmd) page of the **User
+        Guide** shows a table as a widget and in each kind of app, and what a table whose rows are
+        kept in Python needs in each (in Streamlit and Solara, to be made once).
 
         Parameters
         ----------
