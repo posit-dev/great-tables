@@ -206,12 +206,23 @@ def tab_stub(
 def with_locale(self: GTSelf, locale: str | None = None) -> GTSelf:
     """Set the default locale of the table.
 
-    Setting a default locale affects formatters like [`fmt_number()`](`great_tables.GT.fmt_number`),
-    and [`fmt_date()`](`great_tables.GT.fmt_date`), by having them default to locale-specific
-    features (e.g. representing one thousand as 1.000,00). It sets the same thing as the `locale=`
-    argument of `GT()`, and a formatter's own `locale=` takes precedence over it. A formatter uses
-    the locale the table has when the formatter is called, so call `with_locale()` before the
-    formatters it should affect.
+    Numbers, currencies, and dates are written differently from one place to another: one thousand
+    and a half is `1,000.50` in English but `1.000,50` in German, and month names change with the
+    language. Most formatting methods take a `locale=` argument for this, but when a whole table is
+    meant for one audience, repeating it in every call is tedious and easy to miss. The
+    `with_locale()` method sets a default locale for the table instead.
+
+    Formatting methods like [`fmt_number()`](`great_tables.GT.fmt_number`),
+    [`fmt_currency()`](`great_tables.GT.fmt_currency`) and
+    [`fmt_date()`](`great_tables.GT.fmt_date`) then use that locale, so with `with_locale("de")`,
+    `fmt_number(decimals=2)` turns `1000.5` into `"1.000,50"`. A formatter's own `locale=` takes
+    precedence over the table's locale. A formatter uses the locale the table has when the
+    formatter is called, so call `with_locale()` before the formatters it should affect: the same
+    `fmt_number()` call placed before `with_locale("de")` still gives `"1,000.50"`.
+
+    This sets the same thing as the `locale=` argument of `GT()`, and `with_locale()` with no
+    argument returns to the default (no locale, which formats as in English). The examples below
+    end with a table of all the supported locales.
 
     Parameters
     ----------
