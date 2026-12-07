@@ -801,23 +801,24 @@ def opt_footnote_marks(self: GTSelf, marks: str | list[str] = "numbers") -> GTSe
     """
     Option to modify the set of footnote marks.
 
-    Alter the footnote marks for any footnotes that may be present in the table. Either a list
-    of marks can be provided (including Unicode characters), or, a specific keyword could be
-    used to signify a preset sequence. This method serves as a shortcut for using
-    `tab_options(footnotes_marks=<marks>)`.
+    Footnote marks are numbers by default, which suits most tables. But numbers can be mistaken
+    for exponents or part of a value in a table full of figures, and some publications call for
+    letters or the traditional symbols. The `opt_footnote_marks()` method chooses the set of marks
+    used for the footnotes added with [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
-    We can supply a list of strings that will represent the series of marks. The series of footnote
-    marks is recycled when its usage goes beyond the length of the set. At each cycle, the marks
-    are simply doubled, tripled, and so on (e.g., `*` -> `**` -> `***`). The option exists for
-    providing keywords for certain types of footnote marks. The keywords are
+    The `marks=` argument takes a keyword or a list of marks. The keywords are `"numbers"` (the
+    default: `1`, `2`, `3`, ...), `"letters"` (`a` to `z`), `"LETTERS"` (`A` to `Z`), `"standard"`
+    (`*`, `†`, `‡` and `§`) and `"extended"` (the standard four with `‖` and `¶`). A list, like
+    `["α", "β", "γ"]`, gives marks of your own, used in order. When a table has more footnotes than
+    a set has marks, the marks repeat, doubled and then tripled: the 27th letter mark is `aa`, and
+    the fifth standard mark is `**`. Numbers never run out.
 
-    - `"numbers"`: numeric marks, they begin from 1 and these marks are not subject to recycling
-    behavior
-    - `"letters"`: lowercase alphabetic marks, the 26 lowercase letters of the Roman alphabet
-    - `"LETTERS"`: uppercase alphabetic marks, the 26 uppercase letters of the Roman alphabet
-    - `"standard"`: symbolic marks, four symbols in total
-    - `"extended"`: symbolic marks, extends the standard set by adding two more symbols, making
-    six
+    This method is a shortcut for `tab_options(footnotes_marks=)`. The look of the marks (such as
+    superscript, bold, or parentheses around them) is set with
+    [`opt_footnote_spec()`](`great_tables.GT.opt_footnote_spec`), and the order of the notes in the
+    footer with [`opt_footnote_order()`](`great_tables.GT.opt_footnote_order`). The User Guide has
+    more on this in [Choosing the Footnote
+    Marks](../user-guide/footnotes.qmd#choosing-the-footnote-marks).
 
     Parameters
     ----------
