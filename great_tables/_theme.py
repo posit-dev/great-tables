@@ -270,6 +270,10 @@ class Theme:
         [brand_yml](https://pypi.org/project/brand-yml/) package, which is installed with
         `pip install great_tables[brand]`.
 
+        The theme is applied with [`opt_theme()`](`great_tables.GT.opt_theme`), like any other
+        `Theme`. The User Guide has more on this in [Themes from
+        brand.yml](../user-guide/themes.qmd#themes-from-brand.yml).
+
         Parameters
         ----------
         brand
