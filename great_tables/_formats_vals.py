@@ -585,6 +585,11 @@ def val_fmt_engineering(
     """
     Format values to engineering notation.
 
+    A number quoted in a note or a label is often easiest to relate to units in engineering
+    notation, whose exponent is a multiple of 3 (as for milli-, micro- and kilo-). The
+    `vals.fmt_engineering()` function formats numbers that way and gives them back as strings, so
+    that `vals.fmt_engineering(0.0000345)` is 34.50 × 10⁻⁶.
+
     With numeric values in a list, we can perform formatting so that the input values are rendered
     in engineering notation, where numbers are written in the form of a mantissa (`m`) and an
     exponent (`n`). When combined the construction is either of the form *m* x 10^*n* or *m*E*n*.
@@ -605,6 +610,20 @@ def val_fmt_engineering(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in formatting specific to the
     chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_engineering()` takes a single value, a list
+    of values, or a Pandas or Polars Series, and returns a list of strings, one for each value.
+    Given a Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_engineering(pl.col("x")))`). The strings are HTML (for the superscript
+    exponent, and the nonbreaking spaces around the `×`), so they go into a table's title or notes
+    as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) method formats the cells of a
+    table's columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_engineering` formats
+    the values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
