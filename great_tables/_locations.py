@@ -250,10 +250,18 @@ class LocSubTitle(Loc):
 class LocStubhead(Loc):
     """Target the stubhead.
 
-    With `loc.stubhead()`, we can target the part of table that resides both at the top of the
-    stub and also beside the column header. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The stubhead is the cell above the stub, beside the column labels, where a label for the row
+    labels can go (set with [`tab_stubhead()`](`great_tables.GT.tab_stubhead`)). The
+    `loc.stubhead()` location targets it, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    The stubhead exists only in a table with a stub (made with `rowname_col=` in `GT()` or with
+    [`tab_stub()`](`great_tables.GT.tab_stub`)), so on a table without one, a style here has no
+    effect. The row labels below it are targeted with [`loc.stub()`](`great_tables.loc.stub`),
+    and the column labels beside it with
+    [`loc.column_labels()`](`great_tables.loc.column_labels`). The User Guide has more on this in
+    [Location Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
