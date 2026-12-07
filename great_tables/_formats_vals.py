@@ -2230,8 +2230,21 @@ def val_fmt_time(
     """
     Format values as times.
 
+    A time quoted in text should be written the way readers expect, on a 12- or 24-hour clock. The
+    `vals.fmt_time()` function formats times in a chosen style and gives them back as strings, so
+    that `vals.fmt_time("13:05:00", time_style="h_m_p")` is `["1:05 PM"]`.
+
     Format input values to time values using one of 25 preset time styles. Input can be in the form
     of `time` values, or strings in the ISO 8601 forms of `HH:MM:SS` or `YYYY-MM-DD HH:MM:SS`.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_time()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_time(pl.col("x")))`).
+
+    The [`fmt_time()`](`great_tables.GT.fmt_time`) method formats the cells of a table's columns in
+    the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
