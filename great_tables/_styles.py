@@ -229,14 +229,26 @@ class CellStyleCss(CellStyle):
 class CellStyleText(CellStyle):
     """A style specification for cell text.
 
-    The `style.text()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method, which itself allows for the setting of custom styles to one or more cells. With it, you
-    can specify the color of the text, the font family, the font size, and the horizontal and
-    vertical alignment of the text and more.
+    The text of a cell says as much through its look as through its words: bold for a total,
+    italics for an estimate, a muted color for a value that matters less. The `style.text()` class
+    sets how the text of targeted cells looks, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
 
-    Each argument can also take its values from a column, with
-    [`from_column()`](`great_tables.from_column`) (or, for a Polars DataFrame, a Polars expression),
-    so that each targeted cell gets the value in its row.
+    It covers the text's color, font, size, alignment (horizontal and vertical), style, weight,
+    stretch, decoration, case and white-space handling, and only the arguments that are given are
+    set. Each is written as the matching CSS property, so the values are those CSS takes, and
+    they aren't checked. A font from [`google_font()`](`great_tables.google_font`) also adds the
+    import that loads it. Each argument can take its values from a column, with
+    [`from_column()`](`great_tables.from_column`) (or, for a Polars DataFrame, a Polars
+    expression), so that each targeted cell gets the value in its row.
+
+    A text style can be combined with others by giving `tab_style()` a list, as in
+    `[style.text(weight="bold"), style.fill("lightyellow")]`, and a text color given here takes
+    the place of the one that [`style.fill()`](`great_tables.style.fill`) would choose. For a CSS
+    property that isn't covered here, use [`style.css()`](`great_tables.style.css`), and to set the
+    font of the whole table, use [`opt_table_font()`](`great_tables.GT.opt_table_font`). The User
+    Guide has more on this in [Customizing
+    Text](../user-guide/styling-the-table-body.qmd#customizing-text).
 
     Parameters
     ----------
