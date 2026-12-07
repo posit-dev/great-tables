@@ -22,14 +22,32 @@ def cols_label(
     """
     Relabel one or more columns.
 
-    There are three important pieces to labeling:
+    Column names in data are often short, lowercase, or full of underscores (like `pop_2021` or
+    `gdp_usd`), which suits code but not a table meant for readers. The
+    [`cols_label()`](`great_tables.GT.cols_label`) method gives columns new labels, which are
+    shown in the column labels row instead of the column names. Each label is given as a keyword
+    argument of the form `column_name="New Label"` (so `cols_label(pop_2021="Population")`), or as
+    a dictionary in `cases=` for column names that aren't valid Python identifiers. If a column is
+    given a label both ways, the keyword argument's label is used.
 
-    * Each argument has the form: {name in data} = {new label}.
-    * Multiple columns may be given the same label.
-    * Labels may use curly braces to apply special formatting, called unit notation.
-      For example, "area ({{ft^2}})" would appear as "area (ft²)".
+    A label can be a plain string, which is shown as text (so `"a<b"` shows the `<` rather than
+    being taken as HTML), or text made with [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) for formatted labels. Plain strings can also use units
+    notation inside double curly braces, so `"Area ({{ft^2}})"` shows as "Area (ft²)" (see
+    [`define_units()`](`great_tables.define_units`) for the syntax). Several columns may share the
+    same label, and calling `cols_label()` again on a column replaces its label.
 
-    See [`define_units()`](`great_tables.define_units`) for details on unit notation.
+    Relabeling a column doesn't rename it: every other method still refers to the column by its
+    name in the data. Naming a column that isn't in the table raises an error. The label of the
+    stub column (set with `rowname_col=` in [`GT()`](`great_tables.GT`)) isn't shown, since the
+    stub has a stubhead instead, which is labeled with
+    [`tab_stubhead()`](`great_tables.GT.tab_stubhead`).
+
+    To relabel many columns with a function (for example, to make them all uppercase), use
+    [`cols_label_with()`](`great_tables.GT.cols_label_with`), and to group labels under a shared
+    heading, use [`tab_spanner()`](`great_tables.GT.tab_spanner`). The [*Moving and Relabeling
+    Columns*](../user-guide/column-labels.qmd#moving-and-relabeling-columns) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -46,11 +64,6 @@ def cols_label(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
-
-    Notes
-    -----
-    GT always selects columns using their name in the underlying data. This means that a column's
-    label is purely for final presentation.
 
     Examples
     --------
