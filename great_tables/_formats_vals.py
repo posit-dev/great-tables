@@ -893,6 +893,10 @@ def val_fmt_percent(
     """
     Format values as a percentage.
 
+    A proportion quoted in text, like a share in a title or a rate in a footnote, usually reads best
+    as a percentage. The `vals.fmt_percent()` function formats proportions as percentages and gives
+    them back as strings, so that `vals.fmt_percent(0.0525, decimals=1)` is `["5.2%"]`.
+
     With numeric values in a list, we can perform percentage-based formatting. It is assumed the
     input numeric values are proportional values and, in this case, the values will be automatically
     multiplied by `100` before decorating with a percent sign (the other case is accommodated though
@@ -910,6 +914,18 @@ def val_fmt_percent(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in number formatting specific to
     the chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_percent()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_percent(pl.col("x")))`).
+
+    The [`fmt_percent()`](`great_tables.GT.fmt_percent`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_percent` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
