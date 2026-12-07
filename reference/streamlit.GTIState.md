@@ -1,10 +1,10 @@
 # streamlit.GTIState
 
-An interactive table's state in a Streamlit app, as [`st_gti()`](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) gives it.
+An interactive table's state in a Streamlit app, as [st_gti()](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) gives it.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L122-L185)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L122-L189)
 
 ``` python
 streamlit.GTIState(
@@ -14,7 +14,9 @@ streamlit.GTIState(
 )
 ```
 
-The state is a frozen dataclass, made by [st_gti()](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) rather than by the app. Its [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search) and [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) properties give those parts of its `view` directly. To change the table's state from the app, use [`update_gti()`](../reference/streamlit.update_gti.md#great_tables.streamlit.update_gti).
+The state is a frozen dataclass, made by [`st_gti()`](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) rather than by the app. Its [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search) and [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) properties give those parts of its `view` directly. To change the table's state from the app, use [`update_gti()`](../reference/streamlit.update_gti.md#great_tables.streamlit.update_gti).
+
+The [*Using the Table in a Streamlit App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-streamlit-app) section of the **User Guide** has an app that charts the rows a reader selects.
 
 ## Attributes
 

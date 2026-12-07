@@ -4,7 +4,7 @@ Show an interactive table in a Streamlit app, and get its state.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L188-L294)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L192-L303)
 
 ``` python
 streamlit.st_gti(
@@ -18,6 +18,8 @@ streamlit.st_gti(
 The table (a [GTI](../reference/GTI.md#great_tables.GTI) table, or a [GT](../reference/GT.md#great_tables.GT) table with [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive)) is shown as a component, and its state is given back: its view, the rows the view keeps, and those selected (see [`GTIState`](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState)). Each change the reader makes to them (a search, a filter, a sort, a selection, …) runs the app again, and the table's state is then what the reader made it. [`update_gti()`](../reference/streamlit.update_gti.md#great_tables.streamlit.update_gti) changes it from the app.
 
 A [GTI](../reference/GTI.md#great_tables.GTI) table with more rows than the browser is quick with keeps them in Python instead (see [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)), and sends the browser a page at a time: the browser asks for each one (and for a filter's counts) by running the app again, which answers. Then the rows its view keeps are found in Python (without linked tables' selections). Such a table is best made once, with `st.cache_resource`: a table the app makes again on each run is rendered again each time (which, with many rows in a DataFrame, takes a while).
+
+The [*Using the Table in a Streamlit App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-streamlit-app) section of the **User Guide** has an app that charts the rows a reader selects, which can be run there, in the browser.
 
 ## Parameters
 

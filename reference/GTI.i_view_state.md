@@ -4,7 +4,7 @@ Keep the reader's view of the table, for when the page is opened again, and let 
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1659-L1727)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1825-L1901)
 
 ``` python
 GTI.i_view_state(
@@ -14,6 +14,8 @@ GTI.i_view_state(
 )
 ```
 
+A reader who has filtered and sorted a table to find something loses it when the page is reloaded, unless the view is kept; and one who wants to show someone else what they found needs a link that opens the table as they see it.
+
 The view is the table's filters, sort, search, page, page size, hidden columns, and the column its rows are grouped by, and the height of a body that scrolls (see [`i_scroll()`](../reference/GTI.i_scroll.md#great_tables.GTI.i_scroll)) as the reader drags it (not the rows selected, or the columns' widths). As the reader changes it, it can be kept in the page's URL (`url=`), so that reloading the page, or sharing its link, opens the table as it was; and in the browser's storage (`storage=`), so that the reader finds it as they left it when they come back to the page. The table's info panel then has a button that goes back to the view the table is first shown with (see [`i_view()`](../reference/GTI.i_view.md#great_tables.GTI.i_view)), which is also what's kept as no view at all.
 
 In the URL, the view is in the query string, with each part of it named after the table's ID (e.g., `?towny.filter=population_2021+%3E%3D+10000&towny.sort=-population_2021`, the filter written as [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view) takes it as text), so that tables with different IDs keep their own views, and the page's other parameters are left alone. A link that has the view of a table opens it with that view, rather than the one in the browser's storage. A part of the view the table can't have (say, a filter on a column that has none, after the table is changed) is left out, with a warning in the browser's console, and the rest kept.
@@ -21,6 +23,8 @@ In the URL, the view is in the query string, with each part of it named after th
 With `undo=` (the default), the control bar has buttons that undo and redo the reader's changes to the view, as do Ctrl+Z and Ctrl+Y (⌘Z and ⇧⌘Z on a Mac) in the table. Typing a search, or changing one filter, a little at a time is one change; going to another page isn't one, but is undone with the change after it. Resetting the view is a change too, so it can be undone. The changes are kept while the page is open, not with the view.
 
 The view is kept by the table's ID, so the table needs one: set it with `GTI(id=)` (or [`with_id()`](../reference/GT.with_id.md#great_tables.GT.with_id)). Undo alone (`url=False, storage=False`) doesn't need one.
+
+The [*Keeping the View*](../user-guide/gti-tables.md#keeping-the-view) section of the **User Guide** has more examples.
 
 ## Parameters
 

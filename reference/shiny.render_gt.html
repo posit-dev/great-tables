@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L206-L299" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L211-L309" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">shiny</span><span class="op">.</span><span class="fu">render_gt</span>() <span class="op">-&gt;</span> <span class="va">GtTransformer</span><span class="op">.</span><span class="va">OutputRendererDecorator</span></span>
@@ -283,6 +283,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </ul>
 <p>They’re set once the table is shown, then after each change to them, whether the reader makes it or the server does, with <a href="../reference/shiny.update_gti.html#great_tables.shiny.update_gti" class="gdls-link"><code>update_gti()</code></a>. A table rendered again starts again with the view it’s given.</p>
 <p>A <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> table with more rows than the browser is quick with keeps them on the server instead (see <a href="../reference/GTI.i_scale.html#great_tables.GTI.i_scale" class="gdls-link"><code>i_scale()</code></a>), which sends the browser a page at a time: then <code>input.&lt;id&gt;_rows()</code> is found on the server, from the table’s view (without linked tables’ selections).</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-in-a-shiny-app"><em>Using the Table in a Shiny App</em></a> section of the <strong>User Guide</strong> has an app whose button sorts an interactive table, and which shows how many of its rows are selected.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

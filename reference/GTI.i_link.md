@@ -4,7 +4,7 @@ Link the table to others on the page, so that the rows selected in one filter th
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1933-L2014)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2121-L2209)
 
 ``` python
 GTI.i_link(
@@ -13,9 +13,13 @@ GTI.i_link(
 )
 ```
 
+A summary table and a detailed one (makes and their cars, regions and their towns) are often shown together. Linked, the summary becomes a way into the details: selecting a row of one shows the rows of the other that belong to it.
+
 Tables with the same `group=` are linked by their `on=` column, which each of them has in its data (it can be a hidden one). When a reader selects rows in one of them (which [`i_selection()`](../reference/GTI.i_selection.md#great_tables.GTI.i_selection) lets them do), each of the others shows only its rows whose value in that column is one of the selected rows' values; clearing the selection shows them all again. A row with a missing value in the column isn't linked to any. A table whose rows can't be selected is only filtered, and tables whose rows can be filter each other (but not themselves). The tables link in the browser, without a server: in a Quarto document, a notebook (but not across the frames some show each cell's output in, as Colab does), or an HTML page with the tables in it.
 
 A table filtered by another's selection says so in its control bar, with a token ("Selected in Makes: Ferrari, Lamborghini") that shows the rows again (until the selection changes), and in its info panel. The tables are named after their titles (see [`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header)), or else their IDs. The filter is on top of the table's own search and filters, and isn't part of its view: it isn't kept with the view (see [`i_view_state()`](../reference/GTI.i_view_state.md#great_tables.GTI.i_view_state)), undone, or in the code an export copies.
+
+The [*Linked Tables*](../user-guide/gti-tables.md#linked-tables) section of the **User Guide** has more examples.
 
 ## Parameters
 

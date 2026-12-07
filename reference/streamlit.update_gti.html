@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L445-L529" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L454-L542" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">streamlit</span><span class="op">.</span><span class="fu">update_gti</span>(</span>
@@ -281,6 +281,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-text">
 <p>The table (shown with <a href="../reference/streamlit.st_gti.html#great_tables.streamlit.st_gti" class="gdls-link"><code>st_gti()</code></a>, with the same <code>key</code>) is filtered, searched, sorted, and has its rows selected, as if the reader had done it (so that a change to its filters, search or sort shows its first page). What isn’t given (or is <code>None</code>) is left as it is. It’s changed by the table’s next <a href="../reference/streamlit.st_gti.html#great_tables.streamlit.st_gti" class="gdls-link gdls-code">st_gti()</a>: so call <code>update_gti()</code> before it, as in a widget’s callback (<code>on_click=</code> or <code>on_change=</code>), which is run before the app; one called after it is the next run’s.</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-in-a-streamlit-app"><em>Using the Table in a Streamlit App</em></a> section of the <strong>User Guide</strong> has an app whose button calls it, to sort the table by horsepower.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

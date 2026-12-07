@@ -4,7 +4,7 @@ Show the table filtered and sorted, as readers first see it.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1457-L1657)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1608-L1823)
 
 ``` python
 GTI.i_view(
@@ -15,7 +15,11 @@ GTI.i_view(
 )
 ```
 
+A table is often best first seen from one angle (the latest year, the largest values first, one category) while readers can still see the rest. Filtering and sorting the data before making the table would leave readers only those rows, in that order; with [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view), the table starts there, and the rest is a click away.
+
 The table is first shown with the rows that `filter=` keeps, in the order `sort=` gives them, without the columns `hidden=` hides, and with the rows grouped by the column `group_by=` names, which readers can then change (with the column filters, sort buttons, and the bar's "Columns" and "Group rows" panels) or clear. Rows stay within their row groups, as they do when readers sort the table, and a table whose stub has cells merged across rows is shown as it is. Without arguments, the table is shown with all its rows and columns, in order (the default).
+
+The view is checked against the table when it's rendered, so [i_view()](../reference/GTI.i_view.md#great_tables.GTI.i_view) can come before or after the methods it depends on (as [`i_cols_filter()`](../reference/GTI.i_cols_filter.md#great_tables.GTI.i_cols_filter)); a clause on a column without a filter of its type, or a sort by a column the table can't be sorted by, is then an error. The [*Filtering the Rows*](../user-guide/gti-tables.md#filtering-the-rows) section of the **User Guide** has more on the query, and [*Sorting by Several Columns, and the Keyboard*](../user-guide/gti-tables.md#sorting-by-several-columns-and-the-keyboard) on the sort.
 
 ## Parameters
 

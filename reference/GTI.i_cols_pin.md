@@ -4,7 +4,7 @@ Pin columns to a side of the table, so they stay in view as it scrolls sideways.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1218-L1286)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1346-L1422)
 
 ``` python
 GTI.i_cols_pin(
@@ -13,6 +13,8 @@ GTI.i_cols_pin(
 )
 ```
 
+In a wide table, a reader who scrolls to the columns on the right can lose sight of the ones that say what each row is, or that they're comparing the others with. Pinned columns stay in view, by the stub or at the other side.
+
 A table wider than its container scrolls sideways, with its stub (and the row group column, if row groups are shown as one) pinned to the left, in view. This pins other columns too: to the left, after the stub, or to the right. Pinned columns have to be next to their side of the table (with only other columns pinned there between them and it), so a column further in has to be moved there first, with [`cols_move_to_start()`](../reference/GT.cols_move_to_start.md#great_tables.GT.cols_move_to_start) or [`cols_move_to_end()`](../reference/GT.cols_move_to_end.md#great_tables.GT.cols_move_to_end); this is checked when the table is made, after any moves. Hidden columns don't count. A spanner over columns on both sides of a pinned edge isn't pinned, and neither is the footer.
 
 Pinned columns can't take up more than half of the table's container: in a narrower one, only the stub stays pinned (until the container is wide enough again).
@@ -20,6 +22,8 @@ Pinned columns can't take up more than half of the table's container: in a narro
 The sides are those of the columns' order: the left is the stub's side, and the right is the other. A table shown right to left (in a page that's written that way) has its stub on the right, and so its columns pinned to the "left" are on the right, by the stub.
 
 Each call pins (or unpins) the columns it's given, so that some columns can be pinned to one side, and others to the other; a later call for a column replaces what an earlier one set.
+
+The [*Pinned Columns*](../user-guide/gti-tables.md#pinned-columns) section of the **User Guide** has more examples, and [*Wide Tables*](../user-guide/gti-tables.md#wide-tables) shows how a wide table scrolls.
 
 ## Parameters
 

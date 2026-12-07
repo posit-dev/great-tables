@@ -527,7 +527,7 @@ Show an interactive table in a Streamlit app, and get its state.
 Change an interactive table's view or selection, from a Streamlit app.
 
 [streamlit.GTIState](streamlit.GTIState.md#great_tables.streamlit.GTIState)  
-An interactive table's state in a Streamlit app, as [`st_gti()`](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) gives it.
+An interactive table's state in a Streamlit app, as [st_gti()](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti) gives it.
 
 [panel.GTIPane](panel.GTIPane.md#great_tables.panel.GTIPane)  
 An interactive table in a Panel app or notebook, whose view and selection are parameters.

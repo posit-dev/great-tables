@@ -52,6 +52,10 @@ Each pizza in the dataset is identified by a short `name`. The following listing
 - `"spinach_fet"`: The Spinach and Feta Pizza (Spinach, Mushrooms, Red Onions, Feta Cheese, Garlic)
 - `"ital_veggie"`: The Italian Vegetables Pizza (Eggplant, Artichokes, Tomatoes, Zucchini, Red Peppers, Garlic, Pesto Sauce)
 
+With a row for each pizza sold (in 21,350 orders over 2015), [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) is mostly a dataset to sum up: sales by pizza, size or type, by month, or by hour of the day. The sums and counts that come from it suit [`fmt_currency()`](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) and [`fmt_integer()`](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), the shares [`fmt_percent()`](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent), and the date and time strings can be formatted with [`fmt_date()`](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) and [`fmt_time()`](../reference/GT.fmt_time.md#great_tables.GT.fmt_time). Over the year, the sales come to 817,860.05 USD.
+
+Imported from `great_tables.data`, [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) is a Pandas DataFrame (or a Polars one, if Pandas isn't installed), and `data.pl.pizzaplace` gives it as a Polars DataFrame, as does [`load_dataset()`](../reference/load_dataset.md#great_tables.load_dataset) with `tbl_type="polars"`. The examples gallery makes tables from it in [The Pizza Place's Best Sellers](../examples/business/pizza-sizes/index.md) and [When a Pizza Place Is Busiest](../examples/business/pizza-week/index.md). The [*Working with Datasets*](../user-guide/datasets.md) page of the **User Guide** has more on getting the datasets.
+
 ## Details
 
 This is a dataset with 49,574 rows and 7 columns.

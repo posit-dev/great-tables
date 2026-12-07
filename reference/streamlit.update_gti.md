@@ -4,7 +4,7 @@ Change an interactive table's view or selection, from a Streamlit app.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L445-L529)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L454-L542)
 
 ``` python
 streamlit.update_gti(
@@ -18,6 +18,8 @@ streamlit.update_gti(
 ```
 
 The table (shown with [`st_gti()`](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti), with the same `key`) is filtered, searched, sorted, and has its rows selected, as if the reader had done it (so that a change to its filters, search or sort shows its first page). What isn't given (or is `None`) is left as it is. It's changed by the table's next [st_gti()](../reference/streamlit.st_gti.md#great_tables.streamlit.st_gti): so call `update_gti()` before it, as in a widget's callback (`on_click=` or `on_change=`), which is run before the app; one called after it is the next run's.
+
+The [*Using the Table in a Streamlit App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-streamlit-app) section of the **User Guide** has an app whose button calls it, to sort the table by horsepower.
 
 ## Parameters
 

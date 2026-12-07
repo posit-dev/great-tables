@@ -16627,6 +16627,11 @@ in its own order, unless it's given an `order_by=`. The collected rows, and thei
 the widget's `view()` gives it), are of the frame's backend: a Polars DataFrame, for a
 LazyFrame, and a PyArrow table, for DuckDB and Ibis.
 
+The [*GTI Tables*](../user-guide/gti-tables.qmd) page of the **User Guide** goes through what
+readers can do with a `GTI` table, a feature at a time, and [*GTI in Python and
+Apps*](../user-guide/gti-in-python-and-apps.qmd) shows how Python can read and set what they do,
+in a notebook and in apps.
+
 :::{.callout-warning}
 `GTI()` is experimental: its methods, and what they do, may change.
 :::
@@ -16764,11 +16769,23 @@ Make an interactive table from a `GT` table.
 
 ::: {.doc-text}
 
+A table is often made with `GT()` first: in code shared with a static report, in a function
+that returns one, or from a Polars DataFrame's `.style` property. Rather than making it
+again as a `GTI` table, `GTI.from_gt()` turns the finished table into one, which the `i_`
+methods can then set up.
+
 The new `GTI` table has everything the `GT` table has (its data, formats, styles, and
 options). Readers can do with it what they can with any new `GTI` table, unless
 [`opt_interactive()`](`great_tables.GT.opt_interactive`) was used on the `GT` table: then
 they can do what it set (sorting, searching, filtering, and so on), with `GTI`'s control
 bar, page controls and way of fitting a narrow container.
+
+A `GTI` table given to it is returned as it is (or, with `preset="explorer"`, with the
+explorer's settings over its own), and anything other than a `GT` table raises a
+`TypeError`. The opening of the [*GTI Tables*](../user-guide/gti-tables.qmd) page of the
+**User Guide** shows a table made this way, and [*Which One Do I
+Want?*](../user-guide/interactive-tables.qmd#which-one-do-i-want) says when a table is
+better as a `GTI` table than with `opt_interactive()`.
 :::
 
 ## Parameters {.doc-parameters}
@@ -16839,11 +16856,27 @@ script running. The table is interactive wherever its HTML is shown: in notebook
 documents, and in HTML files written with
 [`write_raw_html()`](`great_tables.GT.write_raw_html`).
 
-The options here are those of R gt's `opt_interactive()`, so that a published table can be
-made browsable without changing what it is. For a table that's more of an interface (with
-filters chosen column by column, exports, views that can be saved and shared, pinned and
-hideable columns, and a control bar that brings these together), use `GTI`, or turn a
-finished table into one with `GTI.from_gt()`. Both render the table with the same engine.
+The options here are those of R gt's `opt_interactive()`, so that a published table can be made
+browsable without changing what it is. For a table that's more of an interface (with filters
+chosen column by column, exports, views that can be saved and shared, pinned and hideable
+columns, and a control bar that brings these together), use [`GTI`](`great_tables.GTI`), or turn
+a finished table into one with [`GTI.from_gt()`](`great_tables.GTI.from_gt`). Both render the
+table with the same engine.
+
+Each call sets all of the options, so that a later `opt_interactive()` puts back the defaults of
+those it isn't given (`opt_interactive(use_search=True)` followed by
+`opt_interactive(use_filters=True)` has filters, but no search). The table is interactive only
+as HTML: as LaTeX (with [`as_latex()`](`great_tables.GT.as_latex`)), it's the table it would be
+without `opt_interactive()`. A `GTI` table has its `i_` methods instead, and raises an error
+with this one.
+
+Its tables can be read and set from Python in marimo and in Shiny, Streamlit, Panel and Solara
+apps, as `GTI` tables can (see [*GTI in Python and
+Apps*](../user-guide/gti-in-python-and-apps.qmd)). The [*Making Tables
+Interactive*](../user-guide/interactive-tables.qmd) page of the **User Guide** has more
+examples, and its [*Which One Do I
+Want?*](../user-guide/interactive-tables.qmd#which-one-do-i-want) section says when to use `GTI`
+instead.
 :::
 
 ## Parameters {.doc-parameters}
@@ -16965,6 +16998,12 @@ Let readers sort the table by its columns.
 
 ::: {.doc-text}
 
+Sorting lets readers find the largest or smallest values, or the earliest or latest, in
+whichever column they're curious about, without the table having to be made in that order.
+Leaving it off suits a table whose order is its point, such as a ranking or a timeline. To
+show the table sorted from the start, use [`i_view()`](`great_tables.GTI.i_view`) with
+`sort=` (which sorts it even without this).
+
 A column is sorted with the arrows under its label (or by clicking the label itself): once
 for ascending order, again for descending, and a third time to go back to the table's own
 order. With Shift held, a column is added to the sort (and is sorted within the columns
@@ -16973,6 +17012,10 @@ in their row groups. The info panel (from the (i) button in the control bar) say
 table is sorted, and can put it back in its own order. Sorting is on by default; some
 columns can be left unsortable with
 [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+The [*Sorting by Several Columns, and the
+Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard) section
+of the **User Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17007,12 +17050,24 @@ Let readers search the table.
 
 ::: {.doc-text}
 
+A search is the quickest way for readers to find a row they already have in mind (a name, a
+place, a code) in a table of many rows, without knowing which column it's in.
+
 A search shows only the rows with a cell that has the text searched for (as it's shown in
 the table, ignoring case and accents), and highlights the matches. The search is a button
 in the control bar below the table (or the `/` key, from within the table), which opens a
 search field; Esc clears the search, then closes the field. Searching is on by default;
 some columns can be left out of it with
 [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+A search of more than one word keeps the rows that have every word somewhere in them, in one
+cell or in several (so `italy coupe` keeps the Italian coupes in `gtcars`). Leaving the
+search out suits a short table, or one whose column filters (from
+[`i_cols_filter()`](`great_tables.GTI.i_cols_filter`)) say better what readers can look for.
+The **User Guide** shows where the search is in [*The Parts of a `GTI`
+Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table), and its keys in [*Sorting by
+Several Columns, and the
+Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard).
 :::
 
 ## Parameters {.doc-parameters}
@@ -17047,10 +17102,20 @@ Let readers resize the table's columns.
 
 ::: {.doc-text}
 
+Columns are as wide as the table's layout makes them (or as
+[`cols_width()`](`great_tables.GT.cols_width`) sets them), which can leave a column of long
+text wrapped over several lines, or cut short on one. Resizing lets readers widen the column
+they're reading, or narrow the ones they aren't.
+
 A column is resized by dragging the handle at the end of its label (or, with the handle
 focused, with the arrow keys); double-clicking the handle sets the column back to its own
 width. Resizing is on by default; some columns can be kept at their width with
 [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+Leaving resizing off keeps every column at the width the table gives it. The [*Choosing What
+Readers Can Do with Each
+Column*](../user-guide/gti-tables.qmd#choosing-what-readers-can-do-with-each-column) section
+of the **User Guide** has more on setting this column by column.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17085,16 +17150,27 @@ Split the table's rows into pages.
 
 ::: {.doc-text}
 
+Pages keep a long table to a height that fits on the screen, so that readers can see its
+column labels and its controls as they read, and so that the page the table is on doesn't
+run on for as many screens as the table has rows.
+
 With pagination, readers see a page of rows at a time, with arrows in the control bar below
-the table to go from page to page (as do the arrow keys, Page Up and Page Down, and Home
-and End, with the table clicked or focus in it). Between the arrows is the page and the
-number of pages, which can be clicked to type the page to go to. Each page is as tall as a
-full one, so the controls stay in place. The (i) button at the end of the bar opens the table's info panel, which says
-which rows are shown and has the choice of page size. Readers can also drag the foot of
-the page's rows (the line between the last row and the grand summary rows or footer) down
-or up, for a row more or fewer on each page, from one row to all of them, or focus it and
-use the arrow keys; Enter or a double click on it goes back to `page_size`, as does the
-bar's reset. Pagination is on by default, with ten rows to a page.
+the table to go from page to page (as do the arrow keys, Page Up and Page Down, and Home and
+End, with the table clicked or focus in it). Between the arrows is the page and the number
+of pages, which can be clicked to type the page to go to. Each page is as tall as a full
+one, so the controls stay in place. The (i) button at the end of the bar opens the table's
+info panel, which says which rows are shown and has the choice of page size. Readers can
+also drag the foot of the page's rows (the line between the last row and the grand summary
+rows or footer) down or up, for a row more or fewer on each page, from one row to all of
+them, or focus it and use the arrow keys; Enter or a double click on it goes back to
+`page_size`, as does the bar's reset. Pagination is on by default, with ten rows to a page.
+
+Without pages, every row is shown at once, which suits a short table, or one that scrolls
+within a height of its own (see [`i_scroll()`](`great_tables.GTI.i_scroll`); with both, each
+page scrolls within the height). A table whose rows are kept in Python (see
+[`i_scale()`](`great_tables.GTI.i_scale`)) always has pages. The **User Guide** shows the
+page controls in [*The Parts of a `GTI`
+Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table).
 :::
 
 ## Parameters {.doc-parameters}
@@ -17144,11 +17220,22 @@ Let readers select the table's rows.
 
 ::: {.doc-text}
 
+Selecting rows lets readers pick out the ones they care about, and the table can then do
+something with them: export only them (see [`i_export()`](`great_tables.GTI.i_export`)),
+filter linked tables to the rows that match them (see
+[`i_link()`](`great_tables.GTI.i_link`)), or give them to Python, which reads the selection
+from a widget (see [`i_as_widget()`](`great_tables.GTI.i_as_widget`)) or an app.
+
 Rows are selected by clicking them or their checkboxes, in a column before the others. With
 `"single"`, selecting a row clears the one selected before; with `"multiple"`, Shift-click
 selects a range of rows, and a checkbox in the column labels selects every row that matches
 the search. The info panel (from the (i) button in the control bar) says how many rows are
 selected, and can clear the selection. Selection is off by default.
+
+The selection stays as the rows are sorted, searched, filtered and paged, and it isn't part
+of the view that [`i_view_state()`](`great_tables.GTI.i_view_state`) keeps. The [*Selecting
+Rows*](../user-guide/gti-tables.qmd#selecting-rows) section of the **User Guide** has more
+examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17181,6 +17268,25 @@ GTI(exibble[["num", "char", "fctr"]]).i_selection("single")
 i_display(self, *, highlight: bool = True, compact: bool = False, wrap: bool | int | Literal['auto'] = 'auto', monospace: bool = False, parts: bool = False) -> Self
 
 Set how the table's rows look, and whether its parts are named.
+
+::: {.doc-text}
+
+The defaults suit a table that's read: rows with the table's own padding and font, text
+wrapped to as many lines as the data needs (and, in a table with pages, every page as tall
+as the others), and the row under the pointer highlighted, which keeps the reader's place
+across a wide table. A table for looking through data fits more of it in view with compact
+rows, each one line high, in a monospaced font, as
+[`GTI(preset="explorer")`](`great_tables.GTI`) has them.
+
+With `parts=True`, the table is for a page that shows readers what a `GTI` table's parts
+are, as a tutorial or a docs page does. Like the other `i_` methods (but for the `i_cols_`
+ones), a call sets all of these, so those not given go back to their defaults:
+`i_display(compact=True)` also puts back the highlight, if an earlier call took it away.
+
+The [*How the Rows Look*](../user-guide/gti-tables.qmd#how-the-rows-look) section of the
+**User Guide** has more examples, and [*The Parts of a `GTI`
+Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table) names the parts.
+:::
 
 ## Parameters {.doc-parameters}
 
@@ -17267,6 +17373,10 @@ Make the table's body scroll, within a height.
 
 ::: {.doc-text}
 
+A long table pushes whatever comes after it down the page. Given a height, it takes up that
+much room, wherever it is (in a dashboard, or beside other output), and its rows scroll
+within it.
+
 The table takes up no more than `height`, and its body scrolls within it, with the column
 labels (and the table's header) staying in view. By default, a table grows with its rows.
 
@@ -17275,6 +17385,12 @@ keys and Page Up and Page Down on it) for a taller or shorter one: from a row's 
 all of the rows. Double-clicking it (or pressing Enter) puts `height` back, as resetting
 the view does; the height is kept with the view (see
 [`i_view_state()`](`great_tables.GTI.i_view_state`)).
+
+Each row group's heading sticks below the column labels while its rows go by, and the grand
+summary rows stick to the bottom; the footnotes and source notes scroll with the body. With
+pages (see [`i_pagination()`](`great_tables.GTI.i_pagination`)), each page scrolls within
+the height. The [*Scrolling in Place*](../user-guide/gti-tables.qmd#scrolling-in-place)
+section of the **User Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17311,6 +17427,10 @@ Set how the table fits a narrow container.
 
 ::: {.doc-text}
 
+A table made for a wide page often has to be read in a narrow one too: on a phone, in a
+sidebar, or in a notebook's narrow output. This sets how it fits, without its having to be
+made again for each.
+
 A table wider than its container can scroll sideways, with its stub (and any pinned
 columns) staying in view (`"scroll"`). Or, in a container narrower than `stack_below`
 pixels (on a phone, say), it can be stacked (`"stack"`): each row becomes a card, titled by
@@ -17335,13 +17455,17 @@ as `stack_below` or wider is as with `"scroll"`. So is one in a container that's
 wide as what's in it (a table's cell, or an inline block), once its script runs: before
 that, such a table has no width.
 
-Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the
-control bar folds its search, its filters as text and its "Columns" button into one
-"Filter & sort" button, which opens a sheet from the foot of the window with all of them,
-and the table's sort and filters; on a touch screen, so does a bar that's 30em wide or less.
-A search stays in the sheet (the button is then in the accent color), and the keyboard
-shortcuts and the naming of the table's parts are left out. There, a long press on a column's label opens a sheet for that column (to sort it, filter
-it, or hide it), while a tap still sorts by it.
+Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the control
+bar folds its search, its filters as text and its "Columns" button into one "Filter & sort"
+button, which opens a sheet from the foot of the window with all of them, and the table's
+sort and filters; on a touch screen, so does a bar that's 30em wide or less. A search stays
+in the sheet (the button is then in the accent color), and the keyboard shortcuts and the
+naming of the table's parts are left out. There, a long press on a column's label opens a
+sheet for that column (to sort it, filter it, or hide it), while a tap still sorts by it.
+
+The [*Wide Tables*](../user-guide/gti-tables.qmd#wide-tables) and [*Narrow
+Containers*](../user-guide/gti-tables.qmd#narrow-containers) sections of the **User Guide**
+show each of these.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17399,6 +17523,11 @@ Show the table filtered and sorted, as readers first see it.
 
 ::: {.doc-text}
 
+A table is often best first seen from one angle (the latest year, the largest values first,
+one category) while readers can still see the rest. Filtering and sorting the data before
+making the table would leave readers only those rows, in that order; with `i_view()`, the
+table starts there, and the rest is a click away.
+
 The table is first shown with the rows that `filter=` keeps, in the order `sort=` gives
 them, without the columns `hidden=` hides, and with the rows grouped by the column
 `group_by=` names, which readers can then change (with the column filters, sort buttons,
@@ -17406,6 +17535,15 @@ and the bar's "Columns" and "Group rows" panels) or clear. Rows stay within
 their row groups, as they do when readers sort the table, and a table whose stub has cells
 merged across rows is shown as it is. Without arguments, the table is shown with all its
 rows and columns, in order (the default).
+
+The view is checked against the table when it's rendered, so `i_view()` can come before or
+after the methods it depends on (as [`i_cols_filter()`](`great_tables.GTI.i_cols_filter`));
+a clause on a column without a filter of its type, or a sort by a column the table can't be
+sorted by, is then an error. The [*Filtering the
+Rows*](../user-guide/gti-tables.qmd#filtering-the-rows) section of the **User Guide** has
+more on the query, and [*Sorting by Several Columns, and the
+Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard) on the
+sort.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17453,8 +17591,9 @@ rows and columns, in order (the default).
     values in parentheses, `>=`, `<=`, `>` or `<` and a number (or a date in double
     quotes), `top` or `bottom` and a whole number, or `is null` (e.g.,
     `'status in ("single-tier") and population_2021 >= 10000'`, `"name matches /^st\./i"`,
-    `"population_2021 top 10"`, or `"population_2016 is null"`; `is not null` is `not` and `is null`, and so are
-    `not in`, `not contains` and `not matches`, as in `'status not in ("city")'`). Strings
+    `"population_2021 top 10"`, or `"population_2016 is null"`; `is not null` is `not`
+    and `is null`, and so are `not in`, `not contains` and `not matches`, as in
+    `'status not in ("city")'`). Strings
     are in double quotes, and values are written as in JSON (`null` for a missing value,
     `true` and `false`). A pattern's flag `i` is its `(?i)`, and a `/` in it is escaped
     (`\/`) but in a class. A column name that isn't letters, digits and underscores goes in
@@ -17587,14 +17726,19 @@ Keep the reader's view of the table, for when the page is opened again, and let 
 
 ::: {.doc-text}
 
+A reader who has filtered and sorted a table to find something loses it when the page is
+reloaded, unless the view is kept; and one who wants to show someone else what they found
+needs a link that opens the table as they see it.
+
 The view is the table's filters, sort, search, page, page size, hidden columns, and the
-column its rows are grouped by, and the height of a body that scrolls (see [`i_scroll()`](`great_tables.GTI.i_scroll`)) as the
-reader drags it (not the rows selected, or the columns' widths). As the reader changes it, it can be kept in
-the page's URL (`url=`), so that reloading the page, or sharing its link, opens the table
-as it was; and in the browser's storage (`storage=`), so that the reader finds it as they
-left it when they come back to the page. The table's info panel then has a button that
-goes back to the view the table is first shown with (see
-[`i_view()`](`great_tables.GTI.i_view`)), which is also what's kept as no view at all.
+column its rows are grouped by, and the height of a body that scrolls (see
+[`i_scroll()`](`great_tables.GTI.i_scroll`)) as the reader drags it (not the rows selected,
+or the columns' widths). As the reader changes it, it can be kept in the page's URL
+(`url=`), so that reloading the page, or sharing its link, opens the table as it was; and in
+the browser's storage (`storage=`), so that the reader finds it as they left it when they
+come back to the page. The table's info panel then has a button that goes back to the view
+the table is first shown with (see [`i_view()`](`great_tables.GTI.i_view`)), which is also
+what's kept as no view at all.
 
 In the URL, the view is in the query string, with each part of it named after the table's
 ID (e.g., `?towny.filter=population_2021+%3E%3D+10000&towny.sort=-population_2021`, the
@@ -17613,6 +17757,9 @@ it can be undone. The changes are kept while the page is open, not with the view
 The view is kept by the table's ID, so the table needs one: set it with `GTI(id=)` (or
 [`with_id()`](`great_tables.GT.with_id`)). Undo alone (`url=False, storage=False`)
 doesn't need one.
+
+The [*Keeping the View*](../user-guide/gti-tables.qmd#keeping-the-view) section of the
+**User Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17663,6 +17810,10 @@ Let readers export the table's rows.
 
 ::: {.doc-text}
 
+Readers who've found the rows they want often want to take them elsewhere: into a
+spreadsheet, a document, a message, or code of their own. Exports give them those rows, as
+they see them, rather than all of the data.
+
 An export button in the control bar below the table opens a panel that copies the rows
 (`"clipboard"`) or downloads them as a CSV, TSV or JSON file (`"csv"`, `"tsv"`, `"json"`).
 It exports the rows readers see: every row the search and filters keep (on every page, not
@@ -17687,6 +17838,9 @@ data, at first). The code works on the data's values, so it leaves out the searc
 a `contains` or `matches` match is of a column's values as text (not of the text the
 table shows; and `contains` ignores case, but not accents); it doesn't keep rows within
 their row groups.
+
+The [*Exporting the Rows*](../user-guide/gti-tables.qmd#exporting-the-rows) section of the
+**User Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17736,24 +17890,33 @@ Show readers what's in the data: its rows' numbers, its columns' dtypes, its siz
 
 ::: {.doc-text}
 
+A table that's a look at data, rather than a presentation of it, has to answer what a reader
+looking through a DataFrame asks first: how much of it there is (and how much is left after
+a filter), what kind of values each column has, which row is which, and where values are
+missing. This shows each of them, as [`GTI(preset="explorer")`](`great_tables.GTI`) does.
+
 Row numbers are in a narrow column before the others (with the rows' checkboxes, with
 [`i_selection()`](`great_tables.GTI.i_selection`)), pinned with the stub as the table
 scrolls sideways: each row's is its place in the data, which stays with it as the rows are
 sorted, filtered and paged. A DataFrame's rows are numbered from 0, as its index is (and as
 Polars' `with_row_index()` numbers them), and a DuckDB relation's or an Ibis table's from 1,
-as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype is under its column's label, as a short name
-(as Polars prints it, for any DataFrame library): `"i64"`, `"f64"`, `"str"`, `"bool"`,
-`"cat"`, `"date"`, `"datetime"`, and so on. The dimensions are in the status line above
-the table: what the data is (a Polars DataFrame or LazyFrame, a Pandas DataFrame, a
-PyArrow Table, a DuckDB relation or an Ibis table), its number of rows and columns (those
-shown, of the stub and the data), and how many of them are left as readers search, filter
-and hide columns ("Polars DataFrame · 12 of 47 rows × 6 columns"). A missing
-value (`None`, or NaN in a column of floats) has its cell tinted, whatever the cell shows
-(as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None of these are
-searched or exported, and they're all off by default (but in `GTI(preset="explorer")`).
+as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype is under
+its column's label, as a short name (as Polars prints it, for any DataFrame library):
+`"i64"`, `"f64"`, `"str"`, `"bool"`, `"cat"`, `"date"`, `"datetime"`, and so on. The
+dimensions are in the status line above the table: what the data is (a Polars DataFrame or
+LazyFrame, a Pandas DataFrame, a PyArrow Table, a DuckDB relation or an Ibis table), its
+number of rows and columns (those shown, of the stub and the data), and how many of them are
+left as readers search, filter and hide columns ("Polars DataFrame · 12 of 47 rows × 6
+columns"). A missing value (`None`, or NaN in a column of floats) has its cell tinted,
+whatever the cell shows (as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None
+of these are searched or exported, and they're all off by default (but in
+`GTI(preset="explorer")`).
 
 Like the other `i_` methods (but for the `i_cols_` ones), a call sets all of these: those
 not given are shown.
+
+The **User Guide** shows these in an explorer, in [*An Explorer for Looking Through
+Data*](../user-guide/gti-tables.qmd#an-explorer-for-looking-through-data).
 :::
 
 ## Parameters {.doc-parameters}
@@ -17822,6 +17985,11 @@ Let readers filter the table by its columns.
 
 ::: {.doc-text}
 
+A search looks for text anywhere in a row; filters let readers narrow the table by what's in
+a column: a range of numbers or dates, a choice of its values, or text in it alone.
+Together, they can keep the rows a question is about (the single-tier municipalities of over
+10,000 people, say).
+
 A filtered column has a filter button in its label, which opens the column's filter. Its
 rows are filtered by the text they show (`"text"`: those with a cell containing what's
 typed, ignoring case and accents, as the search does), by a choice of the column's values
@@ -17841,6 +18009,9 @@ Filters are off by default.
 
 Each call sets the filters of the columns it's given, so that some columns can be filtered
 one way, and others another; a later call for a column replaces what an earlier one set.
+
+The [*Filtering the Rows*](../user-guide/gti-tables.qmd#filtering-the-rows) section of the
+**User Guide** has more examples, and the query that the filters can be written as.
 :::
 
 ## Parameters {.doc-parameters}
@@ -17994,6 +18165,12 @@ nor from an ordered categorical's levels), and without `fn=`. A missing value ke
 Each call sets what it's given for the columns it's given, so that some columns can be
 left out of one thing, and others another; a later call for a column replaces what an
 earlier one set.
+
+The [*Choosing What Readers Can Do with Each
+Column*](../user-guide/gti-tables.qmd#choosing-what-readers-can-do-with-each-column),
+[*Grouping Rows*](../user-guide/gti-tables.qmd#grouping-rows) and [*Colors from the Rows
+Kept*](../user-guide/gti-tables.qmd#colors-from-the-rows-kept) sections of the **User
+Guide** have more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18146,6 +18323,10 @@ Pin columns to a side of the table, so they stay in view as it scrolls sideways.
 
 ::: {.doc-text}
 
+In a wide table, a reader who scrolls to the columns on the right can lose sight of the ones
+that say what each row is, or that they're comparing the others with. Pinned columns stay in
+view, by the stub or at the other side.
+
 A table wider than its container scrolls sideways, with its stub (and the row group
 column, if row groups are shown as one) pinned to the left, in view. This pins other
 columns too: to the left, after the stub, or to the right. Pinned columns have to be next
@@ -18166,6 +18347,10 @@ the right, and so its columns pinned to the "left" are on the right, by the stub
 Each call pins (or unpins) the columns it's given, so that some columns can be pinned to
 one side, and others to the other; a later call for a column replaces what an earlier one
 set.
+
+The [*Pinned Columns*](../user-guide/gti-tables.qmd#pinned-columns) section of the **User
+Guide** has more examples, and [*Wide Tables*](../user-guide/gti-tables.qmd#wide-tables)
+shows how a wide table scrolls.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18215,6 +18400,10 @@ Give columns a priority, for when the table drops columns to fit its container.
 
 ::: {.doc-text}
 
+On a phone, or in a narrow sidebar, a wide table has room for only some of its columns.
+Priorities say which matter most, so that those stay in the table and the rest give way
+first, rather than readers having to scroll sideways for them.
+
 A table that drops columns to fit a narrow container (with
 [`i_responsive("collapse")`](`great_tables.GTI.i_responsive`), or `"auto"`, the default,
 once any column has a priority) drops those without a priority first, from the last; then
@@ -18224,6 +18413,9 @@ can see the columns dropped from a row with the button by its first cell.
 
 Each call sets (or unsets) the priority of the columns it's given; a later call for a
 column replaces what an earlier one set.
+
+The [*Narrow Containers*](../user-guide/gti-tables.qmd#narrow-containers) section of the
+**User Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18276,25 +18468,33 @@ Show how the columns' values are spread, in a small plot under their labels.
 
 ::: {.doc-text}
 
-A column's profile is a plot under its label of the values in the rows the table shows:
-a histogram of its numbers or dates (`"histogram"`: how many rows have a value in each of
-up to 20 equal ranges, from the column's lowest value to its highest; or one per value,
-for whole numbers or days a few apart), or a strip of its most common values (`"top"`:
-each value's segment as wide as its share of the column's rows, and named in it if the
-name fits; the 5 that most rows have, with a segment for the other values in more than
-one row and one for the values in one row each). A column with missing values has a red
-bar of them too, last (marked "∅" under a histogram), and a column whose values are each
-in one row (with more than 6 of them) says how many there are rather than drawing a
-strip. Under the plot are the lowest and highest values the rows show (for a histogram)
-or the number of values they have (for the others), as the table formats them, and the
-share of the rows with a missing value. Pointing at a bar shows its values and its number
-of rows. As the reader searches and
-filters the table, the profiles show only the rows that are left (their ranges and
-values stay the same, so that they're easy to compare), but not as the table is sorted,
-or paged. Profiles are off by default, and aren't shown in a table stacked as cards.
+Before readers sort or filter a column, a profile shows them what's in it: the range of its
+numbers or dates and where most of them are, its most common values, and how many are
+missing, so that they can see where to start.
+
+A column's profile is a plot under its label of the values in the rows the table shows: a
+histogram of its numbers or dates (`"histogram"`: how many rows have a value in each of up
+to 20 equal ranges, from the column's lowest value to its highest; or one per value, for
+whole numbers or days a few apart), or a strip of its most common values (`"top"`: each
+value's segment as wide as its share of the column's rows, and named in it if the name fits;
+the 5 that most rows have, with a segment for the other values in more than one row and one
+for the values in one row each). A column with missing values has a red bar of them too,
+last (marked "∅" under a histogram), and a column whose values are each in one row (with
+more than 6 of them) says how many there are rather than drawing a strip. Under the plot are
+the lowest and highest values the rows show (for a histogram) or the number of values they
+have (for the others), as the table formats them, and the share of the rows with a missing
+value. Pointing at a bar shows its values and its number of rows. As the reader searches and
+filters the table, the profiles show only the rows that are left (their ranges and values
+stay the same, so that they're easy to compare), but not as the table is sorted, or paged.
+Profiles are off by default, and aren't shown in a table stacked as cards.
 
 Each call sets the profiles of the columns it's given, so that some columns can have one
 plot, and others another; a later call for a column replaces what an earlier one set.
+
+A double click or a double tap on a profile (or Enter on it) opens a larger view of it,
+under its column's label: its whole caption, and its plot, with axes and the number of rows
+in each bar. The [*Column Profiles*](../user-guide/gti-tables.qmd#column-profiles) section
+of the **User Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18370,6 +18570,10 @@ Let readers show more about each row, under it.
 
 ::: {.doc-text}
 
+Some rows have more to them than fits in a column: a description, notes, or a small table of
+their own. Kept as details, it's there for the reader who wants it, without making every row
+taller or the table wider.
+
 Each row with details gets a button (in its first cell) that shows them under the row,
 across the table, and hides them again; on a touch screen, tapping the row does too (with
 [`i_selection()`](`great_tables.GTI.i_selection`), its checkbox selects it then). A row's
@@ -18394,6 +18598,9 @@ its own CSS, so a table with many of them in its rows' details is a larger page.
 table that drops columns to fit a narrow container (see
 [`i_responsive()`](`great_tables.GTI.i_responsive`)), the details are under the columns
 dropped from the row.
+
+The [*Row Details*](../user-guide/gti-tables.qmd#row-details) section of the **User Guide**
+has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18478,6 +18685,10 @@ Link the table to others on the page, so that the rows selected in one filter th
 
 ::: {.doc-text}
 
+A summary table and a detailed one (makes and their cars, regions and their towns) are often
+shown together. Linked, the summary becomes a way into the details: selecting a row of one
+shows the rows of the other that belong to it.
+
 Tables with the same `group=` are linked by their `on=` column, which each of them has in
 its data (it can be a hidden one). When a reader selects rows in one of them (which
 [`i_selection()`](`great_tables.GTI.i_selection`) lets them do), each of the others
@@ -18495,6 +18706,9 @@ selection changes), and in its info panel. The tables are named after their titl
 of the table's own search and filters, and isn't part of its view: it isn't kept with the
 view (see [`i_view_state()`](`great_tables.GTI.i_view_state`)), undone, or in the code
 an export copies.
+
+The [*Linked Tables*](../user-guide/gti-tables.qmd#linked-tables) section of the **User
+Guide** has more examples.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18604,6 +18818,12 @@ then the rows are Python's, and `rows` and `view()` have a change at once.
 
 The widget needs the `anywidget` package (`pip install anywidget`, or
 `pip install great_tables[widget]`).
+
+The [*Using the Table from
+Python*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-from-python) section of
+the **User Guide** has a notebook with a widget that can be run there, in the browser, and
+the sections after it show the table in marimo and in Shiny, Streamlit, Panel and Solara
+apps.
 :::
 
 ## Returns {.doc-returns}
@@ -18662,17 +18882,18 @@ sorts them (with [Narwhals](https://narwhals-dev.github.io/narwhals/), on the da
 library), and sends the browser the page it shows, one at a time: so the table loads as
 quickly with a million rows as with a few.
 
-In the kernel, a table always has pages (as [`i_pagination()`](`great_tables.GTI.i_pagination`)
-sets them up), and its readers can't group its rows by a column, see its columns'
-profiles, see rows' details, or export the rows themselves (they can copy the code that
-filters and sorts the data as the view does, if the table has the `"code"` format); nor
-do its `data_color()` colors change with the rows kept, or does it filter linked tables
-(see [`i_link()`](`great_tables.GTI.i_link`)). A table with row groups, summary rows, or a
-stub of more than one column is shown in the browser, as anywhere else, and so is a table
-that isn't shown as a widget or in a Shiny app.
+In the kernel, a table always has pages (as
+[`i_pagination()`](`great_tables.GTI.i_pagination`) sets them up), and its readers can't
+group its rows by a column, see its columns' profiles, see rows' details, or export the rows
+themselves (they can copy the code that filters and sorts the data as the view does, if the
+table has the `"code"` format); nor do its `data_color()` colors change with the rows kept,
+or does it filter linked tables (see [`i_link()`](`great_tables.GTI.i_link`)). A table with
+row groups, summary rows, or a stub of more than one column is shown in the browser, as
+anywhere else, and so is a table that isn't shown as a widget or in a Shiny app.
 
 A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table) keeps its
-rows in the frame, and has only the page shown collected (see [`GTI()`](`great_tables.GTI`)).
+rows in the frame, and has only the page shown collected (see
+[`GTI()`](`great_tables.GTI`)).
 
 In the browser, a table of pages with more than 3,000 rows, or more than 10,000 cells (its
 rows times its columns), has the rows past its first page in its HTML as data, which the
@@ -18685,6 +18906,10 @@ can't fetch it, in most browsers). Shown anywhere else (in a notebook, a Quarto 
 with `as_raw_html()`), the table has its rows in its HTML. Until the file has come, the
 table shows its first page, and the search, filters and sorting wait for it; if it doesn't
 come, the table has only its first page.
+
+The [*GTI in Python and Apps*](../user-guide/gti-in-python-and-apps.qmd) page of the **User
+Guide** shows a table as a widget and in each kind of app, and what a table whose rows are
+kept in Python needs in each (in Streamlit and Solara, to be made once).
 :::
 
 ## Parameters {.doc-parameters}
@@ -18770,6 +18995,11 @@ A `GTI` table with more rows than the browser is quick with keeps them on the se
 (see [`i_scale()`](`great_tables.GTI.i_scale`)), which sends the browser a page at a time:
 then `input.<id>_rows()` is found on the server, from the table's view (without linked
 tables' selections).
+
+The [*Using the Table in a Shiny
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-shiny-app) section of the
+**User Guide** has an app whose button sorts an interactive table, and which shows how many of
+its rows are selected.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18849,6 +19079,11 @@ The place in a Shiny app's UI where a table is shown: the table that the server'
 with the same name, decorated with [`render_gt()`](`great_tables.shiny.render_gt`), returns.
 (In Shiny Express, a function decorated with `render_gt()` is shown where it's defined, so
 `output_gt()` isn't needed.)
+
+An interactive table's inputs (see `render_gt()`) are named after the same id, as
+`input.<id>_view()` is. The [*Using the Table in a Shiny
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-shiny-app) section of the
+**User Guide** has an app with an interactive table.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18903,6 +19138,11 @@ The table (rendered with [`render_gt()`](`great_tables.shiny.render_gt`)) is fil
 searched, sorted, and has its rows selected, as if the reader had done it (so that a change to
 its filters, search or sort shows its first page). What isn't given (or is `None`) is left as
 it is. The table's inputs then give the new state (see `render_gt()`).
+
+This is how an app's own controls drive the table: a button that shows the largest values first,
+say, or a choice of a category that filters it. The [*Using the Table in a Shiny
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-shiny-app) section of the
+**User Guide** has an app with such a button.
 :::
 
 ## Parameters {.doc-parameters}
@@ -18997,6 +19237,11 @@ browser asks for each one (and for a filter's counts) by running the app again, 
 Then the rows its view keeps are found in Python (without linked tables' selections). Such a
 table is best made once, with `st.cache_resource`: a table the app makes again on each run is
 rendered again each time (which, with many rows in a DataFrame, takes a while).
+
+The [*Using the Table in a Streamlit
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+the **User Guide** has an app that charts the rows a reader selects, which can be run there, in
+the browser.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19056,6 +19301,10 @@ change to its filters, search or sort shows its first page). What isn't given (o
 is left as it is. It's changed by the table's next `st_gti()`: so call `update_gti()` before
 it, as in a widget's callback (`on_click=` or `on_change=`), which is run before the app; one
 called after it is the next run's.
+
+The [*Using the Table in a Streamlit
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+the **User Guide** has an app whose button calls it, to sort the table by horsepower.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19114,13 +19363,18 @@ st.write(f"{len(state.rows or [])} rows, filtered by {state.query!r}")
 
 GTIState(view: dict[str, Any], rows: list[int] | None, selection: list[int])
 
-An interactive table's state in a Streamlit app, as [`st_gti()`](`great_tables.streamlit.st_gti`) gives it.
+An interactive table's state in a Streamlit app, as `st_gti()` gives it.
 
 ::: {.doc-text}
 
-The state is a frozen dataclass, made by `st_gti()` rather than by the app. Its `query`,
-`search` and `sort` properties give those parts of its `view` directly. To change the table's
-state from the app, use [`update_gti()`](`great_tables.streamlit.update_gti`).
+The state is a frozen dataclass, made by [`st_gti()`](`great_tables.streamlit.st_gti`) rather
+than by the app. Its `query`, `search` and `sort` properties give those parts of its `view`
+directly. To change the table's state from the app, use
+[`update_gti()`](`great_tables.streamlit.update_gti`).
+
+The [*Using the Table in a Streamlit
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+the **User Guide** has an app that charts the rows a reader selects.
 :::
 
 ## Attributes {.doc-attributes}
@@ -19194,6 +19448,11 @@ data with the rows its view keeps (or with `selected=True`, those selected).
 A `GTI` table with more rows than the browser is quick with keeps them in Python instead (see
 [`i_scale()`](`great_tables.GTI.i_scale`)), and sends the browser a page at a time. Then
 `rows` is found in Python (without linked tables' selections).
+
+The [*Using the Table in a Panel
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-panel-app) section of the
+**User Guide** has an app, which can be run there in the browser, that shows the rows a reader
+selects as a table of their own.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19281,6 +19540,10 @@ rows the view keeps are found in Python (without linked tables' selections). Suc
 best made once (at the module's top level, or with `solara.use_memo()`): a table made again on
 each render is rendered again each time (which, with many rows, takes a while), though the
 reader's view is kept if it's rendered the same.
+
+The [*Using the Table in a Solara
+App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-solara-app) section of the
+**User Guide** has an app that shows the rows a reader selects as a table of their own.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19387,6 +19650,11 @@ The tags are HTML (a `str` with an `__html__()`), which a template (Jinja's, as 
 Django's) or FastHTML shows as it is. A table is put in a page as its HTML, from
 `as_raw_html(runtime="none")`, marked safe (with `|safe` in a template, as below, or Django's
 `mark_safe()`, or FastHTML's `NotStr()`).
+
+The [*Using the Table in a Page an App
+Makes*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-page-an-app-makes) section
+of the **User Guide** has a Flask app with two tables, and how Django and FastHTML take the
+tables and the tags.
 :::
 
 ## Parameters {.doc-parameters}
@@ -19451,6 +19719,11 @@ Flask app serves its `static` folder, or Django its static files), and linked to
 [`runtime_tags(url=)`](`great_tables.web.runtime_tags`). Write them again with each new
 version of Great Tables (as when the app starts, or is built), as a table needs the runtime of
 its own version.
+
+The [*Using the Table in a Page an App
+Makes*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-page-an-app-makes) section
+of the **User Guide** has a Flask app that writes the files to the folder it serves as
+`/static/`.
 :::
 
 ## Parameters {.doc-parameters}
@@ -22657,10 +22930,22 @@ Load a dataset from the library as a specified table type.
 
 ::: {.doc-text}
 
-The Great Tables library includes several datasets that can be loaded using the `load_dataset()`
-function. The datasets can be loaded as either a Pandas DataFrame or a Polars DataFrame. These
-datasets are used throughout the documentation's examples and are useful for experimenting with
-the library's functionality.
+Each dataset can be imported by name from `great_tables.data`, but code that picks a dataset by
+its name, as a string, or that needs one kind of DataFrame whatever else is installed, is
+better served by a function. The `load_dataset()` function loads any of the 16 datasets by
+name, as a Pandas DataFrame (the default) or as a Polars DataFrame. These datasets are used
+throughout the documentation's examples and are useful for experimenting with the library's
+functionality.
+
+Each call reads the dataset anew, so the DataFrame it gives back can be changed without
+changing what other code gets. (The `data.pd` and `data.pl` namespaces, by contrast, keep the
+DataFrame they first load, and give back that same one each time.) An unknown dataset name or
+table type raises a `ValueError` that lists the ones available.
+
+Each dataset has its own page in this reference, with a description of its columns and an
+interactive preview. The [*Using
+`load_dataset()`*](../user-guide/datasets.qmd#using-load_dataset) section of the **User Guide**
+has more on this.
 :::
 
 ## Parameters {.doc-parameters}
@@ -22697,10 +22982,15 @@ from great_tables.data import load_dataset
 exibble_pd = load_dataset(dataset="exibble", tbl_type="pandas")
 ```
 
-Load the `"gtcars"` dataset as a Polars DataFrame:
+Load the `"gtcars"` dataset as a Polars DataFrame, and make a table from its first five rows:
 
-```python
+```{python}
+from great_tables import GT
+from great_tables.data import load_dataset
+
 gtcars_pl = load_dataset(dataset="gtcars", tbl_type="polars")
+
+GT(gtcars_pl.head(5))
 ```
 
 countrypops = _read_csv(_countrypops_fname, dtype=_countrypops_dtype)
@@ -22714,6 +23004,23 @@ of all residents regardless of legal status or citizenship. Country identifiers 
 English-language country names, and the 2- and 3-letter ISO 3166-1 country codes. Each row contains
 a population value for a given year (from 1960 to 2025). Any missing values for populations indicate
 the non-existence of the entity during that year.
+
+With one row for each country and year, `countrypops` is a long table, and most tables made from it
+take a slice of it first: a few countries over the years, or every country in one year. The
+populations are large integers, which read well with
+[`fmt_integer()`](`great_tables.GT.fmt_integer`) or, shortened (as `43.84M`), with
+[`fmt_number()`](`great_tables.GT.fmt_number`) and `compact=True`. The country codes can be shown as
+flags with [`fmt_flag()`](`great_tables.GT.fmt_flag`), and a country's populations over the years,
+gathered into a list, make a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`). Namibia's 2-letter
+code is `"NA"`, which is read as text, not as a missing value.
+
+Imported from `great_tables.data`, `countrypops` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.countrypops` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The World's Most Populous
+Countries](../examples/social/most-populous-countries/index.qmd) and [The Populations of
+Oceania](../examples/social/oceania-populations/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -22757,6 +23064,20 @@ reach that day) corresponds to a true solar time of 10 a.m. The SZA has a strong
 observer's latitude. For example, at a latitude of 50 degrees N at the start of January, the
 noontime SZA is 73.0 but a different observer at 20 degrees N would measure the noontime SZA to be
 43.0 degrees.
+
+The angles come in a long form, with one row for each latitude, month and time, so `sza` is a good
+dataset for pivoting: with the times as columns, the angles make a grid in which
+[`data_color()`](`great_tables.GT.data_color`) shows the sun climbing through the day and the year.
+The `latitude`, `month` and `tst` columns are strings (as `"20"`, `"jan"` and `"0400"`), and the
+missing angles (before sunrise) can be shown as dashes with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `sza` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.sza` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [How High the Sun Climbs at
+40°N](../examples/physics/solar-zenith-angles/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -22802,6 +23123,22 @@ grand tourer vehicles. These are proper GT cars that blend pure driving thrills 
 comfort that is more expected from a fine limousine (e.g., a Rolls-Royce Phantom EWB). You'll find
 that, with these cars, comfort is emphasized over all-out performance. Nevertheless, the driving
 experience should also mean motoring at speed, doing so in style and safety.
+
+With 47 rows and a mix of text and numbers, `gtcars` is a good size for a complete table: the
+manufacturers can make the row groups (with `groupname_col=`), the models the stub, and the
+specifications can sit under spanners made with [`tab_spanner()`](`great_tables.GT.tab_spanner`).
+The prices suit [`fmt_currency()`](`great_tables.GT.fmt_currency`) and the horsepower and RPM values
+[`fmt_integer()`](`great_tables.GT.fmt_integer`). The Tesla Model S has no torque RPM or MPG
+ratings, and those missing values can be shown with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `gtcars` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.gtcars` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Most Powerful Cars From Each
+Country](../examples/engineering/supercar-specs/index.qmd) and [What Goes with What in a
+Supercar?](../examples/engineering/spec-correlations/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -22846,13 +23183,29 @@ Daily S&P 500 Index data from 1950 to 2025.
 This dataset provides daily price indicators for the S&P 500 index from the beginning of 1950 to the
 end of 2025. The index includes 500 leading companies and captures about 80 percent coverage of
 available market capitalization.
+
+The `sp500` dataset is a long run of daily prices, newest first, so tables made from it usually take
+a span of days or sum it up by month or by year. The `date` column holds ISO 8601 strings, which
+[`fmt_date()`](`great_tables.GT.fmt_date`) formats as they are, the prices suit
+[`fmt_currency()`](`great_tables.GT.fmt_currency`), and the volumes read well with
+[`fmt_number()`](`great_tables.GT.fmt_number`) and `compact=True` (as `3.26B`). A month of closing
+prices makes a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `sp500` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.sp500` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [Ten Years of the S&P 500, Month by
+Month](../examples/finance/sp500-calendar/index.qmd) and [Eight Decades of the S&P
+500](../examples/finance/sp500-decades/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
 
 This is a dataset with 19,121 rows and 7 columns.
 
-- `date`: The date expressed as `Date` values.
+- `date`: The date, as a string in the ISO 8601 form of `YYYY-MM-DD`. The rows run from the
+newest date to the oldest.
 - `open`, `high`, `low`, `close`: The day's opening, high, low, and closing prices in USD. The
 `close` price is adjusted for splits.
 - `volume`: The number of trades for the given `date`.
@@ -22956,6 +23309,21 @@ Tomatoes, Feta Cheese, Plum Tomatoes, Red Onions)
 - `"spinach_fet"`: The Spinach and Feta Pizza (Spinach, Mushrooms, Red Onions, Feta Cheese, Garlic)
 - `"ital_veggie"`: The Italian Vegetables Pizza (Eggplant, Artichokes, Tomatoes, Zucchini, Red
 Peppers, Garlic, Pesto Sauce)
+
+With a row for each pizza sold (in 21,350 orders over 2015), `pizzaplace` is mostly a dataset to sum
+up: sales by pizza, size or type, by month, or by hour of the day. The sums and counts that come
+from it suit [`fmt_currency()`](`great_tables.GT.fmt_currency`) and
+[`fmt_integer()`](`great_tables.GT.fmt_integer`), the shares
+[`fmt_percent()`](`great_tables.GT.fmt_percent`), and the date and time strings can be formatted
+with [`fmt_date()`](`great_tables.GT.fmt_date`) and [`fmt_time()`](`great_tables.GT.fmt_time`). Over
+the year, the sales come to 817,860.05 USD.
+
+Imported from `great_tables.data`, `pizzaplace` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.pizzaplace` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Pizza Place's Best Sellers](../examples/business/pizza-sizes/index.qmd) and
+[When a Pizza Place Is Busiest](../examples/business/pizza-week/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -22998,6 +23366,20 @@ string columns. The last 4 rows contain missing values in the majority of this t
 missing value per column). The date, time, and datetime columns are string-based dates/times in
 the familiar ISO 8601 format. The row and group columns provide for unique rownames and two groups
 (grp_a and grp_b) for experimenting with the `rowname_col` and `groupname_col` arguments.
+
+Its small size makes `exibble` the dataset to reach for when trying out a method: there are columns
+of numbers, text, dates, times, datetimes and amounts of money, so most of the `fmt_*()` methods
+have a column to work on, and the whole table fits on the screen. The `row` and `group` columns are
+there for trying `rowname_col=` and `groupname_col=` in [`GT()`](`great_tables.GT`), and the missing
+values for [`sub_missing()`](`great_tables.GT.sub_missing`). It's also available as
+`great_tables.exibble`, and many of the examples in this reference use it.
+
+Imported from `great_tables.data`, `exibble` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.exibble` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [One Number and One Date, in Twelve
+Locales](../examples/computing/every-locale/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23006,7 +23388,7 @@ This is a dataset with 8 rows and 9 columns.
 
 - `num`: A numeric column ordered with increasingly larger values.
 - `char`: A string-based column composed of names of fruits from `a` to `h`.
-- `fctr`: A factor column with numbers from `1` to `8`, written out.
+- `fctr`: A string column with the numbers `"one"` to `"eight"`.
 - `date`, `time`, `datetime`: String-based columns with dates, times, and datetimes.
 - `currency`: A numeric column that is useful for testing currency-based formatting.
 - `row`: A string-based column in the format `row_X` which can be useful for testing with row labels
@@ -23042,6 +23424,21 @@ In the towny dataset we include information specific to each municipality such a
 latitude and longitude columns), their website URLs, their classifications, and land area sizes
 according to 2021 boundaries. Additionally, there are computed columns containing population density
 values for each census year and population change values from adjacent census years.
+
+The `towny` dataset has a good deal to show in one table: the municipalities' websites (for
+[`fmt_url()`](`great_tables.GT.fmt_url`)), populations as integers (for
+[`fmt_integer()`](`great_tables.GT.fmt_integer`)), land areas and densities as decimals (for
+[`fmt_number()`](`great_tables.GT.fmt_number`)), and population changes as proportions (for
+[`fmt_percent()`](`great_tables.GT.fmt_percent`)). The columns for the census years come in sets
+that suit [`tab_spanner()`](`great_tables.GT.tab_spanner`), and the densities or the changes can be
+colored with [`data_color()`](`great_tables.GT.data_color`).
+
+Imported from `great_tables.data`, `towny` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.towny` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [Ontario's Most Crowded
+Places](../examples/social/ontario-municipalities/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23097,6 +23494,21 @@ life. The street addresses were generated from actual street names within real g
 localities, however, the street numbers were assigned randomly from a constrained number set. While
 these records do not relate to real people, efforts were made to make the data as realistic as
 possible.
+
+The `peeps` dataset has the kinds of values that a table of contacts or study participants holds:
+email addresses (for [`fmt_email()`](`great_tables.GT.fmt_email`)), 3-letter country codes (for
+[`fmt_flag()`](`great_tables.GT.fmt_flag`)), dates of birth (for
+[`fmt_date()`](`great_tables.GT.fmt_date`)), and heights and weights (for
+[`fmt_number()`](`great_tables.GT.fmt_number`)). The given and family names can be put together with
+[`cols_merge()`](`great_tables.GT.cols_merge`), and the 70 missing `state_prov` values shown with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `peeps` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.peeps` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [Who Is in the Study?](../examples/medicine/cohort-characteristics/index.qmd).
+The [*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on
+getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23143,6 +23555,19 @@ year of the festival and this figure doesn't always coincide with the release ye
 film's title reflects the most common title of the film in English, where the `original_title`
 column provides the title of the film in its spoken language (transliterated to Roman script where
 necessary).
+
+Most of the columns of `films` are text, and several hold lists in a string: the directors, the
+languages and the countries of origin are separated by commas. That makes `films` a good dataset for
+[`fmt_flag()`](`great_tables.GT.fmt_flag`), which shows a flag for each code in `"IT,FR"`, and for
+[`fmt_url()`](`great_tables.GT.fmt_url`), with the IMDB links. At 1,895 rows, it's also large enough
+for an interactive [`GTI`](`great_tables.GTI`) table, with filters for the year or the country.
+
+Imported from `great_tables.data`, `films` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.films` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Regulars of Cannes](../examples/arts/cannes-directors/index.qmd) and [Every
+Film in Competition at Cannes](../examples/interactive/cannes-films/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23197,6 +23622,21 @@ infrastructure, and several RER stations have connectivity with the Metro. This 
 passengers to transfer between those two systems seamlessly. The Metro also has connections to the
 Transilien rail network, tramway stations, several major train stations (e.g., Gare du Nord, Gare de
 l'Est, etc.), and many bus lines.
+
+Most stations have no caption and no connections to the RER, tramway or Transilien lines, so `metro`
+has many missing values, for [`sub_missing()`](`great_tables.GT.sub_missing`). The passenger counts
+suit [`fmt_integer()`](`great_tables.GT.fmt_integer`) (or
+[`fmt_number()`](`great_tables.GT.fmt_number`) with `compact=True`), and the package has SVG logos
+for the Metro, RER, tramway and Transilien lines (in `great_tables/data/metro_images`), which
+[`fmt_image()`](`great_tables.GT.fmt_image`) can show for the comma-separated lines in `lines` and
+in the RER, tramway and Transilien connection columns.
+
+Imported from `great_tables.data`, `metro` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.metro` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [The Busiest Stations of the Paris
+Métro](../examples/engineering/paris-metro/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23248,6 +23688,21 @@ The `gibraltar` dataset has meteorological data for the Gibraltar Airport Statio
 31, 2023. Gibraltar is a British Overseas Territory and city located at the southern end of the
 Iberian Peninsula, on the Bay of Gibraltar. This weather station is located at the airport (GIB),
 where it's at an elevation of 5 meters above mean sea level (AMSL).
+
+With 42 to 55 observations a day, `gibraltar` is a dense table, and tables made from it usually sum
+it up by day: the low and high temperatures (put together with
+[`cols_merge_range()`](`great_tables.GT.cols_merge_range`)), the humidity (as a percentage, with
+[`fmt_percent()`](`great_tables.GT.fmt_percent`)), and a day's readings as a
+[`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`). The `date` and `time` strings can be formatted
+with [`fmt_date()`](`great_tables.GT.fmt_date`) and [`fmt_time()`](`great_tables.GT.fmt_time`), and
+the `wind_dir` column holds a compass direction or `"CALM"`.
+
+Imported from `great_tables.data`, `gibraltar` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.gibraltar` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [A Stormy Week at Gibraltar](../examples/earth/gibraltar-week/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23256,7 +23711,7 @@ This is a dataset with 1,431 rows and 10 columns.
 
 - `date`, `time`: The date and time of the observation.
 - `temp`, `dew_point`: The air temperature and dew point values, both in degrees Celsius.
-- `humidity`: The relative humidity as a value between `0` and `1`
+- `humidity`: The relative humidity as a value between `0` and `1`.
 - `wind_dir`, `wind_speed`, `wind_gust`: Observations related to wind. The wind direction is given
 as the typical 'blowing from' value, simplified to one of 16 compass directions. The wind speed is
 provided in units of meters per second. If there was a measurable wind gust, the maximum gust speed
@@ -23289,6 +23744,20 @@ Task Group on Fundamental Constants (TGFC) of the Committee on Data of the Inter
 Council (CODATA). These updated values became available on May 20, 2019. They are published at
 http://physics.nist.gov/constants, a website of the Fundamental Constants Data Center of the
 National Institute of Standards and Technology (NIST), Gaithersburg, Maryland, USA.
+
+The values in `constants` span over a hundred orders of magnitude, so this is a dataset for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`), with each uncertainty set beside its value
+through [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`). The units are written in the
+notation that [`fmt_units()`](`great_tables.GT.fmt_units`) typesets (as `"kg mol^-1"`), and the
+`sf_value` and `sf_uncert` columns give the number of significant figures to show for each value and
+uncertainty.
+
+Imported from `great_tables.data`, `constants` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.constants` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [The Constants Behind the SI](../examples/physics/si-constants/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23323,7 +23792,7 @@ Lab tests for one suffering from an illness.
 
 A dataset with artificial daily lab data for a patient with Yellow Fever (YF). The table comprises
 laboratory findings for the patient from day 3 of illness onset until day 9 (after which the patient
-died). YF viral DNA was found in serum samples from day 3, where the viral load reached 14,000
+died). YF viral DNA was found in serum samples from day 3, where the viral load was 12,000
 copies per mL. Several medical interventions were taken to help the patient, including the
 administration of fresh frozen plasma, platelets, red cells, and coagulation factor VIII. The
 patient also received advanced support treatment in the form of mechanical ventilation and
@@ -23342,7 +23811,7 @@ of any abbreviations seen in that column.
 - `"AST"`: aspartate aminotransferase.
 - `"TBIL"`: total bilirubin.
 - `"DBIL"`: direct bilirubin.
-- `"NH3"`: hydrogen nitride.
+- `"NH3"`: ammonia.
 - `"PT"`: prothrombin time.
 - `"APTT"`: activated partial thromboplastin time.
 - `"PTA"`: prothrombin time activity.
@@ -23352,16 +23821,16 @@ of any abbreviations seen in that column.
 - `"HBDH"`: hydroxybutyrate dehydrogenase.
 - `"CK"`: creatine kinase.
 - `"CKMB"`: the MB fraction of creatine kinase.
-- `"BNP"`: B-type natriuetic peptide.
+- `"BNP"`: B-type natriuretic peptide.
 - `"MYO"`: myohemoglobin.
-- `"TnI"`: troponin inhibitory.
+- `"TnI"`: troponin I.
 - `"CREA"`: creatinine.
 - `"BUN"`: blood urea nitrogen.
 - `"AMY"`: amylase.
 - `"LPS"`: lipase.
-- `"K"`: kalium.
+- `"K"`: potassium.
 - `"Na"`: sodium.
-- `"Cl"`: chlorine.
+- `"Cl"`: chloride.
 - `"Ca"`: calcium.
 - `"P"`: phosphorus.
 - `"Lac"`: lactate, blood.
@@ -23370,6 +23839,21 @@ of any abbreviations seen in that column.
 - `"IL-6"`: interleukin-6.
 - `"CD3+CD4+"`: CD4+T lymphocytes.
 - `"CD3+CD8+"`: CD8+T lymphocytes.
+
+The `illness` dataset is a wide table, with a column for each day, and it makes a table that reads
+across: the days under one spanner, the values formatted with
+[`fmt_number()`](`great_tables.GT.fmt_number`), the units (written as `"x10^9 / L"`) typeset with
+[`fmt_units()`](`great_tables.GT.fmt_units`), and each normal range put together with
+[`cols_merge_range()`](`great_tables.GT.cols_merge_range`). The values outside a test's normal range
+can be highlighted with [`tab_style()`](`great_tables.GT.tab_style`), and a test's values over the
+days make a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `illness` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.illness` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [A Week of Lab Results](../examples/medicine/lab-results/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
 :::
 
 ## Details {.doc-details}
@@ -23414,17 +23898,32 @@ units of `cm^3 molecules^-1 s^-1`) as well as parameters that allow for the calc
 constants at different temperatures (the temperature dependence parameters: `A`, `B`, and `n`).
 Uncertainty values/factors and temperature limits are also provided here where information is
 available.
+
+The rate constants in `reactions` are tiny numbers (the median OH rate constant is about `1.1e-11`),
+which read best with [`fmt_scientific()`](`great_tables.GT.fmt_scientific`). Most compounds have
+values for only some of the four oxidants, so there are many missing values, for
+[`sub_missing()`](`great_tables.GT.sub_missing`). The formulas suit
+[`fmt_chem()`](`great_tables.GT.fmt_chem`), and the four sets of columns, one for each oxidant, suit
+[`tab_spanner()`](`great_tables.GT.tab_spanner`).
+
+Imported from `great_tables.data`, `reactions` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.reactions` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [Which Reactions Speed Up in the
+Heat?](../examples/chemistry/arrhenius-parameters/index.qmd) and [How Long Pollutants Last in the
+Air](../examples/chemistry/voc-lifetimes/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
 
 This is a dataset with 1,683 rows and 39 columns.
 
-- `compd_name`: The name of the primary compound undergoing reaction with OH, nitrate radicals,
+- `cmpd_name`: The name of the primary compound undergoing reaction with OH, nitrate radicals,
 ozone, or chlorine atoms.
 - `cmpd_mwt`: The molecular weight of the compound in units of g/mol.
 - `cmpd_formula`: The chemical formula of the compound.
-- `cmpd_type`: The category of compounds that the `compd_name` falls under.
+- `cmpd_type`: The category of compounds that the `cmpd_name` falls under.
 - `cmpd_smiles`: The SMILES (simplified molecular-input line-entry system) representation for the
 compound.
 - `cmpd_inchi`: The InChI (International Chemical Identifier) representation for the compound.
@@ -23433,39 +23932,39 @@ These values can be used to more easily perform database searches of chemical co
 - `OH_k298`: Rate constant at 298 K for OH reactions.
 - `OH_uncert`: Uncertainty as a percentage for certain OH reactions.
 - `OH_u_fac`: Uncertainty as a plus/minus difference for certain OH reactions.
-- `OH_a`, `OH_b`, `OH_n`: Extended temperature dependence parameters for bimolecular OH reactions,
+- `OH_A`, `OH_B`, `OH_n`: Extended temperature dependence parameters for bimolecular OH reactions,
 to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is expressed as
 cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing values indicate
 that data is not available.
 - `OH_t_low`, `OH_t_high`: The low and high temperature boundaries (in units of K) for which the
-`OH_a`, `OH_b`, and `OH_n` parameters are valid.
+`OH_A`, `OH_B`, and `OH_n` parameters are valid.
 - `O3_k298`: Rate constant at 298 K for ozone reactions.
 - `O3_uncert`: Uncertainty as a percentage for certain ozone reactions.
 - `O3_u_fac`: Uncertainty as a plus/minus difference for certain ozone reactions.
-- `O3_a`, `O3_b`, `O3_n`: Extended temperature dependence parameters for bimolecular ozone
+- `O3_A`, `O3_B`, `O3_n`: Extended temperature dependence parameters for bimolecular ozone
 reactions, to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is
 expressed as cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing
 values indicate that data is not available.
 - `O3_t_low`, `O3_t_high`: The low and high temperature boundaries (in units of K) for which the
-`O3_a`, `O3_b`, and `O3_n` parameters are valid.
+`O3_A`, `O3_B`, and `O3_n` parameters are valid.
 - `NO3_k298`: Rate constant at 298 K for NO3 reactions.
 - `NO3_uncert`: Uncertainty as a percentage for certain NO3 reactions.
 - `NO3_u_fac`: Uncertainty as a plus/minus difference for certain NO3 reactions.
-- `NO3_a`, `NO3_b`, `NO3_n`: Extended temperature dependence parameters for bimolecular NO3
+- `NO3_A`, `NO3_B`, `NO3_n`: Extended temperature dependence parameters for bimolecular NO3
 reactions, to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is
 expressed as cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing
 values indicate that data is not available.
 - `NO3_t_low`, `NO3_t_high`: The low and high temperature boundaries (in units of K) for which the
-`NO3_a`, `NO3_b`, and `NO3_n` parameters are valid.
+`NO3_A`, `NO3_B`, and `NO3_n` parameters are valid.
 - `Cl_k298`: Rate constant at 298 K for Cl reactions.
 - `Cl_uncert`: Uncertainty as a percentage for certain Cl reactions.
 - `Cl_u_fac`: Uncertainty as a plus/minus difference for certain Cl reactions.
-- `Cl_a`, `Cl_b`, `Cl_n`: Extended temperature dependence parameters for bimolecular Cl reactions,
+- `Cl_A`, `Cl_B`, `Cl_n`: Extended temperature dependence parameters for bimolecular Cl reactions,
 to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is expressed as
 cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing values indicate
 that data is not available.
 - `Cl_t_low`, `Cl_t_high`: The low and high temperature boundaries (in units of K) for which the
-`Cl_a`, `Cl_b`, and `Cl_n` parameters are valid.
+`Cl_A`, `Cl_B`, and `Cl_n` parameters are valid.
 
 ## Preview {.doc-preview}
 
@@ -23495,19 +23994,33 @@ In order to realistically predict the composition of the atmosphere and how it e
 need accurate estimates of photolysis rates. The data provided here in `photolysis` allows for
 computations of photolysis rates (*J*, having units of `s^-1`) as a function of the solar zenith
 angle (SZA). Having such values is essential when deploying atmospheric chemistry models.
+
+The `photolysis` dataset is small but varied: formulas for
+[`fmt_chem()`](`great_tables.GT.fmt_chem`), products written after an `->` (which `fmt_chem()` makes
+an arrow), and an `l` parameter that spans several orders of magnitude, for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`). The `wavelength_nm` and `sigma_298_cm2`
+columns each hold a comma-separated series of numbers, and together (as the x and y values of a
+Polars struct) they make a spectrum with [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `photolysis` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.photolysis` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [How Fast Sunlight Breaks Molecules
+Apart](../examples/chemistry/photolysis-spectra/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}
 
 This is a dataset with 34 rows and 10 columns.
 
-- `compd_name`: The name of the primary compound undergoing photolysis.
+- `cmpd_name`: The name of the primary compound undergoing photolysis.
 - `cmpd_formula`: The chemical formula of the compound.
 - `products`: A product pathway for the photolysis of the compound.
 - `type`: The type of organic compound undergoing photolysis.
-- `l`, `m`, `n`: The parameter values given in the `l`, `m`, and `n` columnscan be used to calculate
-the photolysis rate (*J*) as a function of the solar zenith angle (*X*, in radians) through the
-expression: `J = l * cos(X)^m * exp(-n * sec(X))`.
+- `l`, `m`, `n`: The parameter values given in the `l`, `m`, and `n` columns can be used to
+calculate the photolysis rate (*J*) as a function of the solar zenith angle (*X*, in radians)
+through the expression: `J = l * cos(X)^m * exp(-n * sec(X))`.
 - `quantum_yield`: In the context of photolysis reactions, this is the efficiency of a given
 photolytic reaction. In other words, it's the number of product molecules formed over the number of
 photons absorbed.
@@ -23544,6 +24057,22 @@ The `nuclides` dataset contains information on all known nuclides, providing dat
 structure and decay modes across 118 elements. There is data here on natural abundances, atomic
 mass, spin, half-life, and more. The typical users for such a dataset include researchers in fields
 such as nuclear physics, radiochemistry, and nuclear medicine.
+
+Many of the columns of `nuclides` are uncertainties, so it suits tables that set each value beside
+its uncertainty through [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`). The half-lives
+range from about 10⁻²² seconds to 10³² seconds, which calls for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`) or for several formatters, each given its own
+`rows=`. The `nuclide` column ends with the neutron count (as in `^{1}_{1}H0`), so for
+[`fmt_chem()`](`great_tables.GT.fmt_chem`) it's best to build the symbol from the `z`, `n` and
+`element` columns.
+
+Imported from `great_tables.data`, `nuclides` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.nuclides` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [From Yoctoseconds to Septillions of
+Years](../examples/physics/half-lives/index.qmd) and [The Stable Isotopes, Hydrogen to
+Oxygen](../examples/physics/stable-isotopes/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 :::
 
 ## Details {.doc-details}

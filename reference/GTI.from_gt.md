@@ -4,7 +4,7 @@ Make an interactive table from a [GT](../reference/GT.md#great_tables.GT) table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L269-L346)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L274-L363)
 
 ``` python
 GTI.from_gt(
@@ -13,7 +13,11 @@ GTI.from_gt(
 )
 ```
 
+A table is often made with [GT()](../reference/GT.md#great_tables.GT) first: in code shared with a static report, in a function that returns one, or from a Polars DataFrame's `.style` property. Rather than making it again as a [GTI](../reference/GTI.md#great_tables.GTI) table, [GTI.from_gt()](../reference/GTI.from_gt.md#great_tables.GTI.from_gt) turns the finished table into one, which the `i_` methods can then set up.
+
 The new [GTI](../reference/GTI.md#great_tables.GTI) table has everything the [GT](../reference/GT.md#great_tables.GT) table has (its data, formats, styles, and options). Readers can do with it what they can with any new [GTI](../reference/GTI.md#great_tables.GTI) table, unless [`opt_interactive()`](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive) was used on the [GT](../reference/GT.md#great_tables.GT) table: then they can do what it set (sorting, searching, filtering, and so on), with [GTI](../reference/GTI.md#great_tables.GTI)'s control bar, page controls and way of fitting a narrow container.
+
+A [GTI](../reference/GTI.md#great_tables.GTI) table given to it is returned as it is (or, with `preset="explorer"`, with the explorer's settings over its own), and anything other than a [GT](../reference/GT.md#great_tables.GT) table raises a `TypeError`. The opening of the [*GTI Tables*](../user-guide/gti-tables.md) page of the **User Guide** shows a table made this way, and [*Which One Do I Want?*](../user-guide/interactive-tables.md#which-one-do-i-want) says when a table is better as a [GTI](../reference/GTI.md#great_tables.GTI) table than with [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive).
 
 ## Parameters
 

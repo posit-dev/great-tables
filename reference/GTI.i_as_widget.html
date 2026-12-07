@@ -266,7 +266,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2103-L2197" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2303-L2403" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">GTI</span><span class="op">.</span><span class="fu">i_as_widget</span>()</span></code></pre></div>
@@ -289,6 +289,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>The rows are the browser’s: a change made from Python is applied by the browser once the code making it has run, so in a notebook, <code>rows</code> and <code>view()</code> have it in the next cell (in the same cell, they raise an error). Before the widget is shown, they’re those of the table’s view (see <a href="../reference/GTI.i_view.html#great_tables.GTI.i_view" class="gdls-link"><code>i_view()</code></a>), as Python finds them.</p>
 <p>A table with more rows than the browser is quick with keeps them in Python instead (see <a href="../reference/GTI.i_scale.html#great_tables.GTI.i_scale" class="gdls-link"><code>i_scale()</code></a>), which sends the browser a page at a time: then the rows are Python’s, and <code>rows</code> and <code>view()</code> have a change at once.</p>
 <p>The widget needs the <code>anywidget</code> package (<code>pip install anywidget</code>, or <code>pip install great_tables[widget]</code>).</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-from-python"><em>Using the Table from Python</em></a> section of the <strong>User Guide</strong> has a notebook with a widget that can be run there, in the browser, and the sections after it show the table in marimo and in Shiny, Streamlit, Panel and Solara apps.</p>
 </div>
 <section id="returns" class="level2 doc-returns">
 <h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>

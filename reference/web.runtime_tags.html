@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L37-L113" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L37-L118" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">web</span><span class="op">.</span><span class="fu">runtime_tags</span>(</span>
@@ -279,6 +279,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <p>An interactive table (a <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> table, or a <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> table made with <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a>) is a <code>&lt;gt-table&gt;</code> element, made interactive by the runtime, its JavaScript and CSS. Its HTML (from <a href="../reference/GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a>, or as it’s put in a template) is followed by the runtime, so that it works anywhere; but a page showing several tables needs it only once. These tags, put in the page’s <code>&lt;head&gt;</code>, give it the runtime, and each table is then given without it, as <code>as_raw_html(runtime="none")</code>.</p>
 <p>The tags have the runtime itself, as a <code>&lt;style&gt;</code> and a <code>&lt;script&gt;</code>; or, given the <code>url=</code> the app serves the runtime’s files at (as <a href="../reference/web.write_runtime.html#great_tables.web.write_runtime" class="gdls-link"><code>write_runtime()</code></a> writes them), they link to them, so that a browser keeps them as it does any other file, and a page whose Content Security Policy doesn’t allow inline scripts can have them (the table’s spec, in a <code>&lt;script type="application/json"&gt;</code>, is data, which isn’t run). The table’s own CSS is inline, in a <code>&lt;style&gt;</code> (and its styles in <code>style=</code> attributes), so the policy’s <code>style-src</code> must allow <code>'unsafe-inline'</code>.</p>
 <p>The tags are HTML (a <code>str</code> with an <code>__html__()</code>), which a template (Jinja’s, as Flask has, or Django’s) or FastHTML shows as it is. A table is put in a page as its HTML, from <code>as_raw_html(runtime="none")</code>, marked safe (with <code>|safe</code> in a template, as below, or Django’s <code>mark_safe()</code>, or FastHTML’s <code>NotStr()</code>).</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-in-a-page-an-app-makes"><em>Using the Table in a Page an App Makes</em></a> section of the <strong>User Guide</strong> has a Flask app with two tables, and how Django and FastHTML take the tables and the tags.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

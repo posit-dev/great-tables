@@ -267,7 +267,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L188-L294" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L192-L303" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">streamlit</span><span class="op">.</span><span class="fu">st_gti</span>(</span>
@@ -280,6 +280,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <div class="doc-text">
 <p>The table (a <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> table, or a <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> table with <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a>) is shown as a component, and its state is given back: its view, the rows the view keeps, and those selected (see <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState" class="gdls-link"><code>GTIState</code></a>). Each change the reader makes to them (a search, a filter, a sort, a selection, …) runs the app again, and the table’s state is then what the reader made it. <a href="../reference/streamlit.update_gti.html#great_tables.streamlit.update_gti" class="gdls-link"><code>update_gti()</code></a> changes it from the app.</p>
 <p>A <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> table with more rows than the browser is quick with keeps them in Python instead (see <a href="../reference/GTI.i_scale.html#great_tables.GTI.i_scale" class="gdls-link"><code>i_scale()</code></a>), and sends the browser a page at a time: the browser asks for each one (and for a filter’s counts) by running the app again, which answers. Then the rows its view keeps are found in Python (without linked tables’ selections). Such a table is best made once, with <code>st.cache_resource</code>: a table the app makes again on each run is rendered again each time (which, with many rows in a DataFrame, takes a while).</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-in-a-streamlit-app"><em>Using the Table in a Streamlit App</em></a> section of the <strong>User Guide</strong> has an app that charts the rows a reader selects, which can be run there, in the browser.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>

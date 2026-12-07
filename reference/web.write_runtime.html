@@ -267,13 +267,14 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L116-L171" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L121-L181" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">web</span><span class="op">.</span><span class="fu">write_runtime</span>(<span class="va">directory</span>)</span></code></pre></div>
 </div>
 <div class="doc-text">
 <p>The runtime that makes interactive tables interactive is two files, <code>gti.js</code> and <code>gti.css</code>, written to <code>directory</code> (made if it isn’t there) for an app to serve as static files (as a Flask app serves its <code>static</code> folder, or Django its static files), and linked to by <a href="../reference/web.runtime_tags.html#great_tables.web.runtime_tags" class="gdls-link"><code>runtime_tags(url=)</code></a>. Write them again with each new version of Great Tables (as when the app starts, or is built), as a table needs the runtime of its own version.</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-in-a-page-an-app-makes"><em>Using the Table in a Page an App Makes</em></a> section of the <strong>User Guide</strong> has a Flask app that writes the files to the folder it serves as <code>/static/</code>.</p>
 </div>
 <section id="parameters" class="level2 doc-parameters">
 <h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
@@ -300,7 +301,7 @@ The files written.
 <section id="examples" class="level2 doc-examples">
 <h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
 <p>The files are written to the directory given (here, a temporary one), and their paths are returned.</p>
-<div id="363f7d2d" class="cell" data-execution_count="1">
+<div id="77264da5" class="cell" data-execution_count="1">
 <div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> tempfile</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables.web <span class="im">import</span> write_runtime</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>

@@ -4,7 +4,7 @@ Option to enable an interactive table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L2173-L2311)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L2173-L2327)
 
 ``` python
 GT.opt_interactive(
@@ -29,7 +29,11 @@ GT.opt_interactive(
 
 With [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive), a GT table becomes one that readers can browse in the browser: they can sort it by its columns, search and filter its rows, and page through them. Everything else about the table stays as it is: its formatting, styles, header and footer, stub, row groups, spanners and summary rows are all kept, as they'd be in the static table. The interactivity is added to the table's own HTML by a small script that comes with it, so no server, internet connection, or other library is needed, and the table can be read before (or without) the script running. The table is interactive wherever its HTML is shown: in notebooks, in Quarto documents, and in HTML files written with [`write_raw_html()`](../reference/GT.write_raw_html.md#great_tables.GT.write_raw_html).
 
-The options here are those of R gt's [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive), so that a published table can be made browsable without changing what it is. For a table that's more of an interface (with filters chosen column by column, exports, views that can be saved and shared, pinned and hideable columns, and a control bar that brings these together), use [GTI](../reference/GTI.md#great_tables.GTI), or turn a finished table into one with [GTI.from_gt()](../reference/GTI.from_gt.md#great_tables.GTI.from_gt). Both render the table with the same engine.
+The options here are those of R gt's [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive), so that a published table can be made browsable without changing what it is. For a table that's more of an interface (with filters chosen column by column, exports, views that can be saved and shared, pinned and hideable columns, and a control bar that brings these together), use [`GTI`](../reference/GTI.md#great_tables.GTI), or turn a finished table into one with [`GTI.from_gt()`](../reference/GTI.from_gt.md#great_tables.GTI.from_gt). Both render the table with the same engine.
+
+Each call sets all of the options, so that a later [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive) puts back the defaults of those it isn't given (`opt_interactive(use_search=True)` followed by `opt_interactive(use_filters=True)` has filters, but no search). The table is interactive only as HTML: as LaTeX (with [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex)), it's the table it would be without [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive). A [GTI](../reference/GTI.md#great_tables.GTI) table has its `i_` methods instead, and raises an error with this one.
+
+Its tables can be read and set from Python in marimo and in Shiny, Streamlit, Panel and Solara apps, as [GTI](../reference/GTI.md#great_tables.GTI) tables can (see [*GTI in Python and Apps*](../user-guide/gti-in-python-and-apps.md)). The [*Making Tables Interactive*](../user-guide/interactive-tables.md) page of the **User Guide** has more examples, and its [*Which One Do I Want?*](../user-guide/interactive-tables.md#which-one-do-i-want) section says when to use [GTI](../reference/GTI.md#great_tables.GTI) instead.
 
 ## Parameters
 

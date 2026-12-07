@@ -6,6 +6,10 @@ Nuclide data.
 
 The [nuclides](../reference/data.nuclides.md#great_tables.data.nuclides) dataset contains information on all known nuclides, providing data on nuclear structure and decay modes across 118 elements. There is data here on natural abundances, atomic mass, spin, half-life, and more. The typical users for such a dataset include researchers in fields such as nuclear physics, radiochemistry, and nuclear medicine.
 
+Many of the columns of [nuclides](../reference/data.nuclides.md#great_tables.data.nuclides) are uncertainties, so it suits tables that set each value beside its uncertainty through [`cols_merge_uncert()`](../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert). The half-lives range from about 10⁻²² seconds to 10³² seconds, which calls for [`fmt_scientific()`](../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific) or for several formatters, each given its own `rows=`. The `nuclide` column ends with the neutron count (as in `^{1}_{1}H0`), so for [`fmt_chem()`](../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem) it's best to build the symbol from the `z`, `n` and `element` columns.
+
+Imported from `great_tables.data`, [nuclides](../reference/data.nuclides.md#great_tables.data.nuclides) is a Pandas DataFrame (or a Polars one, if Pandas isn't installed), and `data.pl.nuclides` gives it as a Polars DataFrame, as does [`load_dataset()`](../reference/load_dataset.md#great_tables.load_dataset) with `tbl_type="polars"`. The examples gallery makes tables from it in [From Yoctoseconds to Septillions of Years](../examples/physics/half-lives/index.md) and [The Stable Isotopes, Hydrogen to Oxygen](../examples/physics/stable-isotopes/index.md). The [*Working with Datasets*](../user-guide/datasets.md) page of the **User Guide** has more on getting the datasets.
+
 ## Details
 
 This is a dataset with 3,383 rows and 29 columns.

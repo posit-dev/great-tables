@@ -4,7 +4,7 @@ Split the table's rows into pages.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L455-L517)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L504-L577)
 
 ``` python
 GTI.i_pagination(
@@ -16,7 +16,11 @@ GTI.i_pagination(
 )
 ```
 
+Pages keep a long table to a height that fits on the screen, so that readers can see its column labels and its controls as they read, and so that the page the table is on doesn't run on for as many screens as the table has rows.
+
 With pagination, readers see a page of rows at a time, with arrows in the control bar below the table to go from page to page (as do the arrow keys, Page Up and Page Down, and Home and End, with the table clicked or focus in it). Between the arrows is the page and the number of pages, which can be clicked to type the page to go to. Each page is as tall as a full one, so the controls stay in place. The (i) button at the end of the bar opens the table's info panel, which says which rows are shown and has the choice of page size. Readers can also drag the foot of the page's rows (the line between the last row and the grand summary rows or footer) down or up, for a row more or fewer on each page, from one row to all of them, or focus it and use the arrow keys; Enter or a double click on it goes back to `page_size`, as does the bar's reset. Pagination is on by default, with ten rows to a page.
+
+Without pages, every row is shown at once, which suits a short table, or one that scrolls within a height of its own (see [`i_scroll()`](../reference/GTI.i_scroll.md#great_tables.GTI.i_scroll); with both, each page scrolls within the height). A table whose rows are kept in Python (see [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)) always has pages. The **User Guide** shows the page controls in [*The Parts of a `GTI` Table*](../user-guide/gti-tables.md#the-parts-of-a-gti-table).
 
 ## Parameters
 

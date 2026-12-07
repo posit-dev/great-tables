@@ -8,6 +8,10 @@ A dataset containing census population data from six census years (1996 to 2021)
 
 In the towny dataset we include information specific to each municipality such as location (in the latitude and longitude columns), their website URLs, their classifications, and land area sizes according to 2021 boundaries. Additionally, there are computed columns containing population density values for each census year and population change values from adjacent census years.
 
+The [towny](../reference/data.towny.md#great_tables.data.towny) dataset has a good deal to show in one table: the municipalities' websites (for [`fmt_url()`](../reference/GT.fmt_url.md#great_tables.GT.fmt_url)), populations as integers (for [`fmt_integer()`](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer)), land areas and densities as decimals (for [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number)), and population changes as proportions (for [`fmt_percent()`](../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent)). The columns for the census years come in sets that suit [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner), and the densities or the changes can be colored with [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color).
+
+Imported from `great_tables.data`, [towny](../reference/data.towny.md#great_tables.data.towny) is a Pandas DataFrame (or a Polars one, if Pandas isn't installed), and `data.pl.towny` gives it as a Polars DataFrame, as does [`load_dataset()`](../reference/load_dataset.md#great_tables.load_dataset) with `tbl_type="polars"`. The examples gallery makes a table from it in [Ontario's Most Crowded Places](../examples/social/ontario-municipalities/index.md). The [*Working with Datasets*](../user-guide/datasets.md) page of the **User Guide** has more on getting the datasets.
+
 ## Details
 
 This is a dataset with 414 rows and 25 columns.

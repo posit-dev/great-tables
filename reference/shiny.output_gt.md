@@ -4,7 +4,7 @@ Output UI for a great_tables table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L104-L154)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L104-L159)
 
 ``` python
 shiny.output_gt(
@@ -14,6 +14,8 @@ shiny.output_gt(
 ```
 
 The place in a Shiny app's UI where a table is shown: the table that the server's function with the same name, decorated with [`render_gt()`](../reference/shiny.render_gt.md#great_tables.shiny.render_gt), returns. (In Shiny Express, a function decorated with [render_gt()](../reference/shiny.render_gt.md#great_tables.shiny.render_gt) is shown where it's defined, so [output_gt()](../reference/shiny.output_gt.md#great_tables.shiny.output_gt) isn't needed.)
+
+An interactive table's inputs (see [render_gt()](../reference/shiny.render_gt.md#great_tables.shiny.render_gt)) are named after the same id, as `input.<id>_view()` is. The [*Using the Table in a Shiny App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-shiny-app) section of the **User Guide** has an app with an interactive table.
 
 ## Parameters
 

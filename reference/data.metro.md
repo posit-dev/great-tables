@@ -10,6 +10,10 @@ The system has 16 lines (numbered from 1 to 14, with two additional lines: 3bis 
 
 The Metro is operated by the RATP, which also operates other transit systems in the region, including buses, trams, and the RER. The RER is an important component of the region's transit infrastructure, and several RER stations have connectivity with the Metro. This integration allows passengers to transfer between those two systems seamlessly. The Metro also has connections to the Transilien rail network, tramway stations, several major train stations (e.g., Gare du Nord, Gare de l'Est, etc.), and many bus lines.
 
+Most stations have no caption and no connections to the RER, tramway or Transilien lines, so [metro](../reference/data.metro.md#great_tables.data.metro) has many missing values, for [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing). The passenger counts suit [`fmt_integer()`](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer) (or [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with `compact=True`), and the package has SVG logos for the Metro, RER, tramway and Transilien lines (in `great_tables/data/metro_images`), which [`fmt_image()`](../reference/GT.fmt_image.md#great_tables.GT.fmt_image) can show for the comma-separated lines in `lines` and in the RER, tramway and Transilien connection columns.
+
+Imported from `great_tables.data`, [metro](../reference/data.metro.md#great_tables.data.metro) is a Pandas DataFrame (or a Polars one, if Pandas isn't installed), and `data.pl.metro` gives it as a Polars DataFrame, as does [`load_dataset()`](../reference/load_dataset.md#great_tables.load_dataset) with `tbl_type="polars"`. The examples gallery makes a table from it in [The Busiest Stations of the Paris Métro](../examples/engineering/paris-metro/index.md). The [*Working with Datasets*](../user-guide/datasets.md) page of the **User Guide** has more on getting the datasets.
+
 ## Details
 
 This is a dataset with 321 rows and 11 columns.

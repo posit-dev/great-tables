@@ -4,7 +4,7 @@ Choose which columns readers can sort by, search, resize, hide, move, and group 
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L989-L1216)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1111-L1344)
 
 ``` python
 GTI.i_cols_controls(
@@ -34,6 +34,8 @@ A column can also be left out of the table but kept for querying, with `display=
 A column's colors from [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color) are made from all of its rows, and stay as they are when the rows are searched or filtered, by default (`data_color="keep"`). With `data_color="recompute"`, they're made again from the rows the search and filters keep (and a linked table's selection, with [`i_link()`](../reference/GTI.i_link.md#great_tables.GTI.i_link)), as [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) would make them from those rows alone, so that its whole palette is spread over them (the table's first colors come back once every row is shown again). Sorting the rows or turning the page doesn't change them. Only colors that depend on the rows can change: those [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color) made down a column (not with `direction="row"`), from a domain it found in the values (not with `domain=`, nor from an ordered categorical's levels), and without `fn=`. A missing value keeps its `na_color=`, and a cell a later style colors (with [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style), or another [data_color()](../reference/GT.data_color.md#great_tables.GT.data_color)) keeps that style's colors.
 
 Each call sets what it's given for the columns it's given, so that some columns can be left out of one thing, and others another; a later call for a column replaces what an earlier one set.
+
+The [*Choosing What Readers Can Do with Each Column*](../user-guide/gti-tables.md#choosing-what-readers-can-do-with-each-column), [*Grouping Rows*](../user-guide/gti-tables.md#grouping-rows) and [*Colors from the Rows Kept*](../user-guide/gti-tables.md#colors-from-the-rows-kept) sections of the **User Guide** have more examples.
 
 ## Parameters
 

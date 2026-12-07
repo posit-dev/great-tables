@@ -4,7 +4,7 @@ Show the table as a widget, whose view and selection can be read and set from Py
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2103-L2197)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2303-L2403)
 
 ``` python
 GTI.i_as_widget()
@@ -31,6 +31,8 @@ The rows are the browser's: a change made from Python is applied by the browser 
 A table with more rows than the browser is quick with keeps them in Python instead (see [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)), which sends the browser a page at a time: then the rows are Python's, and `rows` and `view()` have a change at once.
 
 The widget needs the `anywidget` package (`pip install anywidget`, or `pip install great_tables[widget]`).
+
+The [*Using the Table from Python*](../user-guide/gti-in-python-and-apps.md#using-the-table-from-python) section of the **User Guide** has a notebook with a widget that can be run there, in the browser, and the sections after it show the table in marimo and in Shiny, Streamlit, Panel and Solara apps.
 
 ## Returns
 

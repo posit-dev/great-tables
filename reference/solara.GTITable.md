@@ -4,7 +4,7 @@ An interactive table in a Solara app, whose view and selection are the app's to 
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/solara.py#L62-L214)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/solara.py#L62-L218)
 
 ``` python
 solara.GTITable(
@@ -24,6 +24,8 @@ solara.GTITable(
 The table (a [GTI](../reference/GTI.md#great_tables.GTI) table, or a [GT](../reference/GT.md#great_tables.GT) table with [opt_interactive()](../reference/GT.opt_interactive.md#great_tables.GT.opt_interactive)) is shown as a widget (see [`i_as_widget()`](../reference/GTI.i_as_widget.md#great_tables.GTI.i_as_widget)), and its state is in the component's values, as with Solara's own components: [query](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.query), [search](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.search) and [sort](../reference/streamlit.GTIState.md#great_tables.streamlit.GTIState.sort) (its view), and `selection` (the rows selected). Each can be a value with a callback (`on_query=`, …) or a reactive variable (`solara.reactive()`, `solara.use_reactive()`), which each change the reader makes sets; and when the app changes it, the table changes, as if the reader had. One left as `None` (as are all of them by default) starts as the table has it, and is then set. The rows the view keeps are given to `on_rows=`.
 
 A [GTI](../reference/GTI.md#great_tables.GTI) table with more rows than the browser is quick with keeps them in Python instead (see [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)), and sends the browser a page at a time. Then the rows the view keeps are found in Python (without linked tables' selections). Such a table is best made once (at the module's top level, or with `solara.use_memo()`): a table made again on each render is rendered again each time (which, with many rows, takes a while), though the reader's view is kept if it's rendered the same.
+
+The [*Using the Table in a Solara App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-solara-app) section of the **User Guide** has an app that shows the rows a reader selects as a table of their own.
 
 ## Parameters
 

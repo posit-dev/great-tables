@@ -4,7 +4,7 @@ Render a great_tables table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L206-L299)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L211-L309)
 
 ``` python
 shiny.render_gt() -> GtTransformer.OutputRendererDecorator
@@ -22,6 +22,8 @@ An interactive table (a [GTI](../reference/GTI.md#great_tables.GTI) table, or a 
 They're set once the table is shown, then after each change to them, whether the reader makes it or the server does, with [`update_gti()`](../reference/shiny.update_gti.md#great_tables.shiny.update_gti). A table rendered again starts again with the view it's given.
 
 A [GTI](../reference/GTI.md#great_tables.GTI) table with more rows than the browser is quick with keeps them on the server instead (see [`i_scale()`](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)), which sends the browser a page at a time: then `input.<id>_rows()` is found on the server, from the table's view (without linked tables' selections).
+
+The [*Using the Table in a Shiny App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-shiny-app) section of the **User Guide** has an app whose button sorts an interactive table, and which shows how many of its rows are selected.
 
 ## Parameters
 

@@ -228,7 +228,7 @@
 - [shiny.update_gti](https://posit-dev.github.io/great-tables/reference/shiny.update_gti.html): Change an interactive table's view or selection, from a Shiny app's server
 - [streamlit.st_gti](https://posit-dev.github.io/great-tables/reference/streamlit.st_gti.html): Show an interactive table in a Streamlit app, and get its state
 - [streamlit.update_gti](https://posit-dev.github.io/great-tables/reference/streamlit.update_gti.html): Change an interactive table's view or selection, from a Streamlit app
-- [streamlit.GTIState](https://posit-dev.github.io/great-tables/reference/streamlit.GTIState.html): An interactive table's state in a Streamlit app, as [`st_gti()`](`great_tables.streamlit.st_gti`) gives it
+- [streamlit.GTIState](https://posit-dev.github.io/great-tables/reference/streamlit.GTIState.html): An interactive table's state in a Streamlit app, as `st_gti()` gives it
 - [panel.GTIPane](https://posit-dev.github.io/great-tables/reference/panel.GTIPane.html): An interactive table in a Panel app or notebook, whose view and selection are parameters
 - [solara.GTITable](https://posit-dev.github.io/great-tables/reference/solara.GTITable.html): An interactive table in a Solara app, whose view and selection are the app's to read and set
 - [web.runtime_tags](https://posit-dev.github.io/great-tables/reference/web.runtime_tags.html): The tags that give a page the runtime its interactive tables need

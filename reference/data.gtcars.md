@@ -8,6 +8,10 @@ Expensive and fast cars. Each row describes a car of a certain make, model, year
 
 All of the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) have something else in common (aside from the high asking prices): they are all grand tourer vehicles. These are proper GT cars that blend pure driving thrills with a level of comfort that is more expected from a fine limousine (e.g., a Rolls-Royce Phantom EWB). You'll find that, with these cars, comfort is emphasized over all-out performance. Nevertheless, the driving experience should also mean motoring at speed, doing so in style and safety.
 
+With 47 rows and a mix of text and numbers, [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) is a good size for a complete table: the manufacturers can make the row groups (with `groupname_col=`), the models the stub, and the specifications can sit under spanners made with [`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner). The prices suit [`fmt_currency()`](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) and the horsepower and RPM values [`fmt_integer()`](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer). The Tesla Model S has no torque RPM or MPG ratings, and those missing values can be shown with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing).
+
+Imported from `great_tables.data`, [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) is a Pandas DataFrame (or a Polars one, if Pandas isn't installed), and `data.pl.gtcars` gives it as a Polars DataFrame, as does [`load_dataset()`](../reference/load_dataset.md#great_tables.load_dataset) with `tbl_type="polars"`. The examples gallery makes tables from it in [The Most Powerful Cars From Each Country](../examples/engineering/supercar-specs/index.md) and [What Goes with What in a Supercar?](../examples/engineering/spec-correlations/index.md). The [*Working with Datasets*](../user-guide/datasets.md) page of the **User Guide** has more on getting the datasets.
+
 ## Details
 
 This is a dataset with 47 rows and 15 columns.

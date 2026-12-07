@@ -268,11 +268,11 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 
 </div>
 <div class="doc-subject">
-<p>An interactive table’s state in a Streamlit app, as <a href="../reference/streamlit.st_gti.html#great_tables.streamlit.st_gti" class="gdls-link"><code>st_gti()</code></a> gives it.</p>
+<p>An interactive table’s state in a Streamlit app, as <a href="../reference/streamlit.st_gti.html#great_tables.streamlit.st_gti" class="gdls-link gdls-code">st_gti()</a> gives it.</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L122-L185" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/streamlit.py#L122-L189" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-class">
 <div class="sourceCode" id="cb1"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">streamlit</span><span class="op">.</span><span class="fu">GTIState</span>(</span>
@@ -282,7 +282,8 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div>
 </div>
 <div class="doc-text">
-<p>The state is a frozen dataclass, made by <a href="../reference/streamlit.st_gti.html#great_tables.streamlit.st_gti" class="gdls-link gdls-code">st_gti()</a> rather than by the app. Its <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState.query" class="gdls-link gdls-code">query</a>, <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState.search" class="gdls-link gdls-code">search</a> and <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState.sort" class="gdls-link gdls-code">sort</a> properties give those parts of its <code>view</code> directly. To change the table’s state from the app, use <a href="../reference/streamlit.update_gti.html#great_tables.streamlit.update_gti" class="gdls-link"><code>update_gti()</code></a>.</p>
+<p>The state is a frozen dataclass, made by <a href="../reference/streamlit.st_gti.html#great_tables.streamlit.st_gti" class="gdls-link"><code>st_gti()</code></a> rather than by the app. Its <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState.query" class="gdls-link gdls-code">query</a>, <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState.search" class="gdls-link gdls-code">search</a> and <a href="../reference/streamlit.GTIState.html#great_tables.streamlit.GTIState.sort" class="gdls-link gdls-code">sort</a> properties give those parts of its <code>view</code> directly. To change the table’s state from the app, use <a href="../reference/streamlit.update_gti.html#great_tables.streamlit.update_gti" class="gdls-link"><code>update_gti()</code></a>.</p>
+<p>The <a href="../user-guide/gti-in-python-and-apps.html#using-the-table-in-a-streamlit-app"><em>Using the Table in a Streamlit App</em></a> section of the <strong>User Guide</strong> has an app that charts the rows a reader selects.</p>
 </div>
 <section id="attributes" class="level2 doc-attributes">
 <h2 class="doc-attributes anchored" data-anchor-id="attributes">Attributes</h2>

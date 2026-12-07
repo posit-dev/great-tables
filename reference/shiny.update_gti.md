@@ -4,7 +4,7 @@ Change an interactive table's view or selection, from a Shiny app's server.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L302-L400)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L312-L415)
 
 ``` python
 shiny.update_gti(
@@ -19,6 +19,8 @@ shiny.update_gti(
 ```
 
 The table (rendered with [`render_gt()`](../reference/shiny.render_gt.md#great_tables.shiny.render_gt)) is filtered, searched, sorted, and has its rows selected, as if the reader had done it (so that a change to its filters, search or sort shows its first page). What isn't given (or is `None`) is left as it is. The table's inputs then give the new state (see [render_gt()](../reference/shiny.render_gt.md#great_tables.shiny.render_gt)).
+
+This is how an app's own controls drive the table: a button that shows the largest values first, say, or a choice of a category that filters it. The [*Using the Table in a Shiny App*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-shiny-app) section of the **User Guide** has an app with such a button.
 
 ## Parameters
 

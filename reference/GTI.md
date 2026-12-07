@@ -4,7 +4,7 @@ Create an interactive **Great Tables** object.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L56-L2294)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L56-L2500)
 
 ``` python
 GTI(
@@ -30,6 +30,8 @@ A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table)
 The table is made again from the rows shown, by the same methods: so what depends on every row can't be used ([data_color()](../reference/GT.data_color.md#great_tables.GT.data_color), a footnote on the body or the stub, or rows chosen by their positions, rather than by an expression or their names in the stub); and a method that looks at the rows it's given looks only at the page's (as an expression of a column's mean does, in [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style)'s rows, or [cols_align_decimal()](../reference/GT.cols_align_decimal.md#great_tables.GT.cols_align_decimal), or a nanoplot's scale). A table with summary rows or row groups has all its rows collected. In Python, its search, and its filters' "contains" and "matches" clauses, match the rows' values as text (e.g., `1000.5`), not the text of their cells (`1,000.50`), and a missing value matches nothing.
 
 A DuckDB relation's or an Ibis table's rows have no order that's kept from one query to the next, so they're shown in the order of their values: sorted by the columns of `order_by=`, then by every other column (but those of lists, structs and objects). A Polars LazyFrame's are in its own order, unless it's given an `order_by=`. The collected rows, and their data (as the widget's `view()` gives it), are of the frame's backend: a Polars DataFrame, for a LazyFrame, and a PyArrow table, for DuckDB and Ibis.
+
+The [*GTI Tables*](../user-guide/gti-tables.md) page of the **User Guide** goes through what readers can do with a [GTI](../reference/GTI.md#great_tables.GTI) table, a feature at a time, and [*GTI in Python and Apps*](../user-guide/gti-in-python-and-apps.md) shows how Python can read and set what they do, in a notebook and in apps.
 
 > **Warning**
 >

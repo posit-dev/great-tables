@@ -6,6 +6,10 @@ Feature films in competition at the Cannes Film Festival.
 
 Each entry in the [films](../reference/data.films.md#great_tables.data.films) is a feature film that appeared in the official selection during a festival year (starting in 1946 and active to the present day). The `year` column refers to the year of the festival and this figure doesn't always coincide with the release year of the film. The film's title reflects the most common title of the film in English, where the `original_title` column provides the title of the film in its spoken language (transliterated to Roman script where necessary).
 
+Most of the columns of [films](../reference/data.films.md#great_tables.data.films) are text, and several hold lists in a string: the directors, the languages and the countries of origin are separated by commas. That makes [films](../reference/data.films.md#great_tables.data.films) a good dataset for [`fmt_flag()`](../reference/GT.fmt_flag.md#great_tables.GT.fmt_flag), which shows a flag for each code in `"IT,FR"`, and for [`fmt_url()`](../reference/GT.fmt_url.md#great_tables.GT.fmt_url), with the IMDB links. At 1,895 rows, it's also large enough for an interactive [`GTI`](../reference/GTI.md#great_tables.GTI) table, with filters for the year or the country.
+
+Imported from `great_tables.data`, [films](../reference/data.films.md#great_tables.data.films) is a Pandas DataFrame (or a Polars one, if Pandas isn't installed), and `data.pl.films` gives it as a Polars DataFrame, as does [`load_dataset()`](../reference/load_dataset.md#great_tables.load_dataset) with `tbl_type="polars"`. The examples gallery makes tables from it in [The Regulars of Cannes](../examples/arts/cannes-directors/index.md) and [Every Film in Competition at Cannes](../examples/interactive/cannes-films/index.md). The [*Working with Datasets*](../user-guide/datasets.md) page of the **User Guide** has more on getting the datasets.
+
 ## Details
 
 This is a dataset with 1,895 rows and 8 columns.

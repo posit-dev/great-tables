@@ -4,7 +4,7 @@ Give columns a priority, for when the table drops columns to fit its container.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1288-L1346)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1424-L1489)
 
 ``` python
 GTI.i_cols_priority(
@@ -13,9 +13,13 @@ GTI.i_cols_priority(
 )
 ```
 
+On a phone, or in a narrow sidebar, a wide table has room for only some of its columns. Priorities say which matter most, so that those stay in the table and the rest give way first, rather than readers having to scroll sideways for them.
+
 A table that drops columns to fit a narrow container (with [`i_responsive("collapse")`](../reference/GTI.i_responsive.md#great_tables.GTI.i_responsive), or `"auto"`, the default, once any column has a priority) drops those without a priority first, from the last; then those with the highest numbers (from the last, among those with the same). A column with priority 1 is never dropped, and neither are the stub and the row group column. Readers can see the columns dropped from a row with the button by its first cell.
 
 Each call sets (or unsets) the priority of the columns it's given; a later call for a column replaces what an earlier one set.
+
+The [*Narrow Containers*](../user-guide/gti-tables.md#narrow-containers) section of the **User Guide** has more examples.
 
 ## Parameters
 

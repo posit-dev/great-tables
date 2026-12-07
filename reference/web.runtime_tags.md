@@ -4,7 +4,7 @@ The tags that give a page the runtime its interactive tables need.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L37-L113)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/web.py#L37-L118)
 
 ``` python
 web.runtime_tags(
@@ -18,6 +18,8 @@ An interactive table (a [GTI](../reference/GTI.md#great_tables.GTI) table, or a 
 The tags have the runtime itself, as a `<style>` and a `<script>`; or, given the `url=` the app serves the runtime's files at (as [`write_runtime()`](../reference/web.write_runtime.md#great_tables.web.write_runtime) writes them), they link to them, so that a browser keeps them as it does any other file, and a page whose Content Security Policy doesn't allow inline scripts can have them (the table's spec, in a `<script type="application/json">`, is data, which isn't run). The table's own CSS is inline, in a `<style>` (and its styles in `style=` attributes), so the policy's `style-src` must allow `'unsafe-inline'`.
 
 The tags are HTML (a `str` with an `__html__()`), which a template (Jinja's, as Flask has, or Django's) or FastHTML shows as it is. A table is put in a page as its HTML, from `as_raw_html(runtime="none")`, marked safe (with `|safe` in a template, as below, or Django's `mark_safe()`, or FastHTML's `NotStr()`).
+
+The [*Using the Table in a Page an App Makes*](../user-guide/gti-in-python-and-apps.md#using-the-table-in-a-page-an-app-makes) section of the **User Guide** has a Flask app with two tables, and how Django and FastHTML take the tables and the tags.
 
 ## Parameters
 
