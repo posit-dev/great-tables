@@ -43,11 +43,29 @@ def sub_missing(
     """
     Substitute missing values in the table body.
 
-    Wherever there is missing data (i.e., `None` values) customizable content may present better
-    than the standard representation of missing values that would otherwise appear. The
-    `sub_missing()` method allows for this replacement through its `missing_text=` argument.
-    And by not supplying anything to `missing_text=`, an em dash will serve as a default indicator
-    of missingness.
+    Most real-world data has gaps, and a table should make clear where a value is missing without
+    drawing too much attention to it. Left as they are, missing values are shown as `"None"` in the
+    rendered table, which is rarely what we want readers to see. The
+    [`sub_missing()`](`great_tables.GT.sub_missing`) method replaces the missing values in the
+    targeted cells with other text, and by default that text is an em dash (`"—"`), a common way of
+    marking a missing value in a table.
+
+    Values count as missing when they are `None`, `NaN`, `NaT`, or `pd.NA`, which covers the missing
+    values of Pandas and Polars DataFrames (including the null values and the `NaN` values of
+    Polars float columns). Any other text can be given to `missing_text=`, like `"n/a"` or
+    `"not measured"`, and the text is escaped for the output, so `"<n/a>"` is shown as it's written.
+    For text with formatting, use the [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) helper functions (as in `missing_text=md("*n/a*")`).
+
+    Like the other `sub_*()` methods, this is a substitution, which is applied after all of the
+    `fmt_*()` formatters, no matter the order in which the methods are called. The formatters leave
+    missing values as they are, so formatting a column with
+    [`fmt_number()`](`great_tables.GT.fmt_number`) and calling `sub_missing()` on it gives formatted
+    numbers alongside dashes. The [*Substituting Missing
+    Values*](../user-guide/substituting-values.qmd#substituting-missing-values) section of the
+    **User Guide** has more examples. To replace zeros instead, use
+    [`sub_zero()`](`great_tables.GT.sub_zero`), and to replace any other particular values, use
+    [`sub_values()`](`great_tables.GT.sub_values`).
 
     Parameters
     ----------
@@ -69,6 +87,14 @@ def sub_missing(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of substitution with data values
+    ----------------------------------------------
+    [`sub_missing()`](`great_tables.GT.sub_missing`) is compatible with body cells of any type.
+    Every targeted cell that holds a missing value is replaced, and all other cells keep their
+    values (or the output of any formatter applied to them). When more than one substitution
+    replaces the same cell, the one called last is used, so calling `sub_missing()` with
+    `missing_text="A"` and then with `missing_text="B"` on the same columns gives `"B"`.
 
     Examples
     --------
@@ -110,10 +136,25 @@ def sub_zero(
     """
     Substitute zero values in the table body.
 
-    Wherever there is numerical data that are zero in value, replacement text may be better for
-    explanatory purposes. The `sub_zero()` function allows for this replacement through its
-    `zero_text=` argument. Only numeric values are replaced, so `False` in a boolean column is left
-    as is.
+    In many tables a zero means that nothing was counted or measured, and a word or a symbol can
+    say that more clearly than a column of `0.00` values does. The
+    [`sub_zero()`](`great_tables.GT.sub_zero`) method replaces the zero values in the targeted cells
+    with other text, which is `"nil"` by default. Other common choices are an en dash (`"–"`), a
+    dot, or `"none"`, and any of these can be given to `zero_text=`.
+
+    Only values that are exactly zero in the data are replaced (`0`, `0.0`, `-0.0`, and a `Decimal`
+    zero like `Decimal("0.00")`), so a small value like `0.001` that is formatted as `"0.00"` is
+    kept (to replace small values, use [`sub_small_vals()`](`great_tables.GT.sub_small_vals`)). The
+    text is escaped for the output, and the [`md()`](`great_tables.md`) and
+    [`html()`](`great_tables.html`) helper functions can be used for text with formatting.
+
+    This is a substitution, so it's applied after all of the `fmt_*()` formatters, no matter the
+    order in which the methods are called. In a column formatted with
+    [`fmt_number()`](`great_tables.GT.fmt_number`), the zeros are replaced and every other value is
+    formatted. The
+    [*Substituting Zero Values*](../user-guide/substituting-values.qmd#substituting-zero-values)
+    section of the **User Guide** has more examples, and missing values can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Parameters
     ----------
@@ -135,6 +176,15 @@ def sub_zero(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of substitution with data values
+    ----------------------------------------------
+    [`sub_zero()`](`great_tables.GT.sub_zero`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are left as they are.
+    Boolean values aren't taken to be numbers, so `False` isn't replaced, and neither are numbers
+    stored as strings (like `"0"`) or missing values. When more than one substitution replaces the
+    same cell, the one called last is used.
 
     Examples
     --------
@@ -226,13 +276,27 @@ def sub_small_vals(
     """
     Substitute small values in the table body.
 
-    Wherever there is numerical data that are very small in value, replacement text may be better
-    for explanatory purposes. The `sub_small_vals()` method allows for this replacement through
-    specification of a `threshold`, a `small_pattern`, and the sign of the values to be considered.
-    The substitution will occur for those values found to be between `0` and the threshold value.
-    This is possible for small positive and small negative values (this can be explicitly set by the
-    `sign` option). Note that the interval does not include the `0` or the `threshold` value.
-    Should you need to include zero values, use `sub_zero()`.
+    When values are rounded for display, a very small value can end up looking like a zero, as when
+    `0.0003` is formatted with two decimal places to give `"0.00"`. It's often better to say that
+    the value is small but not zero, and the convention for this (seen in tables of p-values, for
+    instance) is to write `"<0.01"` or `"<0.001"`. The
+    [`sub_small_vals()`](`great_tables.GT.sub_small_vals`) method replaces the values that are
+    smaller than a `threshold=` (`0.01` by default) with such text, so `0.0003` becomes `"<0.01"`.
+
+    Only values strictly between zero and the threshold are replaced, which means that neither zero
+    nor the threshold value itself is replaced (`0.01` is kept with the default threshold). To
+    replace zeros, use [`sub_zero()`](`great_tables.GT.sub_zero`). By default only positive values
+    are considered, and with `sign="-"` the small negative values (those between `-threshold` and
+    zero) are replaced instead, giving `">-0.01"` for `-0.005`.
+
+    The `small_pattern=` argument sets the replacement text, where `{x}` stands for the threshold
+    value (written compactly, so `0.0001` gives `"1e-04"`). The default pattern is `"<{x}"` for
+    positive values and `">-{x}"` for negative values, and a pattern like `"tiny (<{x})"` gives
+    `"tiny (<0.01)"`. This is a substitution, so it's applied after all of the `fmt_*()` formatters,
+    no matter the order in which the methods are called. The
+    [*Substituting Small Values*](../user-guide/substituting-values.qmd#substituting-small-values)
+    section of the **User Guide** has more examples. For values at the other end of the scale, use
+    [`sub_large_vals()`](`great_tables.GT.sub_large_vals`).
 
     Parameters
     ----------
@@ -246,6 +310,8 @@ def sub_small_vals(
         indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
     threshold
         The threshold value with which values should be considered small enough for replacement.
+        Values strictly between zero and the threshold (or, with `sign="-"`, between the negative
+        threshold and zero) are replaced. A negative threshold is taken as its absolute value.
     small_pattern
         The pattern text to be used in place of the suitably small values in the rendered table.
         The `{x}` placeholder within the pattern will be replaced with the threshold value
@@ -261,6 +327,16 @@ def sub_small_vals(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of substitution with data values
+    ----------------------------------------------
+    [`sub_small_vals()`](`great_tables.GT.sub_small_vals`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are left as they
+    are, including boolean values, numbers stored as strings (like `"0.001"`), and missing values.
+    The pattern text is escaped for the output, so the `<` of the default pattern is shown as it's
+    written in both HTML and LaTeX output. When more than one substitution replaces the same cell,
+    the one called last is used.
 
     Examples
     --------
@@ -326,10 +402,25 @@ def sub_large_vals(
     """
     Substitute large values in the table body.
 
-    Wherever there are numerical data that are very large in value, replacement text may be better
-    for explanatory purposes. The `sub_large_vals()` method allows for this replacement through
-    specification of a `threshold`, a `large_pattern`, and the sign (positive or negative) of the
-    values to be considered.
+    Some values are too large to be shown usefully in a table, such as the readings past the upper
+    limit of an instrument, or the outliers that would widen a column and make its other values hard
+    to compare. The [`sub_large_vals()`](`great_tables.GT.sub_large_vals`) method replaces the
+    values that are at least as large as a `threshold=` (`1e12` by default) with text that marks
+    them as large, so that with `threshold=1000` the value `25000` becomes `"≥1000"`.
+
+    The threshold value itself is replaced too, since the comparison includes it. By default only
+    positive values are considered, and with `sign="-"` the large negative values (those at or below
+    `-threshold`) are replaced instead, so `-25000` becomes `"≤−1000"` with `threshold=1000`.
+
+    The `large_pattern=` argument sets the replacement text, where `{x}` stands for the threshold
+    value (written compactly, so `100000` gives `"1e+05"` and `123456` stays as `"123456"`). The
+    default pattern, `">={x}"`, is shown with a `≥` mark (or a `≤` mark and a minus sign with
+    `sign="-"`), and a pattern like `"over {x}"` gives `"over 1000"`. This is a substitution, so
+    it's applied after all of the `fmt_*()` formatters, no matter the order in which the methods are
+    called. The
+    [*Substituting Large Values*](../user-guide/substituting-values.qmd#substituting-large-values)
+    section of the **User Guide** has more examples. For values at the other end of the scale, use
+    [`sub_small_vals()`](`great_tables.GT.sub_small_vals`).
 
     Parameters
     ----------
@@ -343,6 +434,8 @@ def sub_large_vals(
         indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
     threshold
         The threshold value with which values should be considered large enough for replacement.
+        Values at or above the threshold (or, with `sign="-"`, at or below the negative threshold)
+        are replaced. A negative threshold is taken as its absolute value.
     large_pattern
         The pattern text to be used in place of the suitably large values in the rendered table.
         The `{x}` placeholder within the pattern will be replaced with the threshold value
@@ -360,6 +453,16 @@ def sub_large_vals(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of substitution with data values
+    ----------------------------------------------
+    [`sub_large_vals()`](`great_tables.GT.sub_large_vals`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are left as they
+    are, including boolean values, numbers stored as strings (like `"25000"`), and missing values.
+    The `≥` and `≤` marks of the default pattern are written as `$\\geq$` and `$\\leq$` in LaTeX
+    output, and the text of a custom pattern is escaped for the output. When more than one
+    substitution replaces the same cell, the one called last is used.
 
     Examples
     --------
@@ -380,8 +483,8 @@ def sub_large_vals(
     GT(single_vals_df).fmt_number(columns="numbers").sub_large_vals(threshold=1e10)
     ```
 
-    Large negative values can also be targeted with `sign="-"`. Notice the default pattern is
-    automatically changed to `"<=-{x}"` when dealing with negative values.
+    Large negative values can also be targeted with `sign="-"`. Notice that the default pattern is
+    then shown with a `≤` mark and the negative threshold (here, `"≤−1000"`).
 
     ```{python}
     from great_tables import GT
@@ -423,8 +526,32 @@ def sub_values(
     """
     Substitute targeted values in the table body.
 
-    Should you need to replace specific cell values with custom text, `sub_values()` can be a good
-    choice. We can target cells for replacement through value, regex, and custom matching rules.
+    Data often holds placeholder values that shouldn't be shown as they are, like a `-99` for an
+    unrecorded reading, a code like `"NR"` for "not reported", or a sentinel date. The
+    [`sub_values()`](`great_tables.GT.sub_values`) method replaces particular values in the
+    targeted cells with a `replacement=` text, so `values=-99` with `replacement="n/a"` turns every
+    `-99` into `"n/a"`. Where [`sub_missing()`](`great_tables.GT.sub_missing`) and
+    [`sub_zero()`](`great_tables.GT.sub_zero`) each replace one kind of value, this method replaces
+    whichever values we pick out, in one of three ways.
+
+    With `values=`, a value (or a list of values) is compared with each cell's value in the data
+    (before any formatting), so `values=[74, 500]` replaces `74`, `74.0`, and `500`, but not the
+    string `"74"`. With `pattern=`, a regular expression is searched for in string values, so
+    `pattern="^NR"` replaces any text that starts with `"NR"` (numbers and other values that aren't
+    strings are never matched by a pattern). For any other rule, `fn=` takes a function that gets
+    each value and returns `True` for those that should be replaced, as in
+    `fn=lambda x: isinstance(x, float) and x < 0` for the negative floats. If more than one of these
+    is given, `fn=` is used over `pattern=`, and `pattern=` is used over `values=`.
+
+    The replacement is converted to a string (so `replacement=0` gives `"0"`) and is escaped for the
+    output. This is a substitution, so it's applied after all of the `fmt_*()` formatters, no matter
+    the order in which the methods are called, and the values are always matched against the data
+    rather than against the formatted text. The
+    [*General Value Substitution*](../user-guide/substituting-values.qmd#general-value-substitution)
+    section of the **User Guide** has more examples. To change the text of cells after they have
+    been formatted (rather than replace values), use
+    [`text_case_match()`](`great_tables.GT.text_case_match`) or
+    [`text_replace()`](`great_tables.GT.text_replace`).
 
     Parameters
     ----------
@@ -459,6 +586,16 @@ def sub_values(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of substitution with data values
+    ----------------------------------------------
+    [`sub_values()`](`great_tables.GT.sub_values`) is compatible with body cells of any type, since
+    `values=` and `fn=` can match any value (`pattern=` only matches strings). Missing values
+    (`None`, `NaN`, `NaT`, and `pd.NA`) are never matched by `values=` or `pattern=`, even when
+    they are listed in `values=`, but they are given to an `fn=` function as `None`. A value for
+    which the comparison or the function raises a `TypeError` or `ValueError` (like comparing a
+    string with a number in `fn=lambda x: x > 10`) isn't replaced. When more than one substitution
+    replaces the same cell, the one called last is used.
 
     Examples
     --------
