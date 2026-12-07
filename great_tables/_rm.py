@@ -116,10 +116,22 @@ def rm_source_notes(self: GTSelf, source_notes: int | list[int] | None = None) -
     """
     Remove table source notes.
 
-    Source notes are added to the footer part of the table with the
-    [`tab_source_note()`](`great_tables.GT.tab_source_note`) method. With `rm_source_notes()` we
-    can remove all of them at once or, by supplying the `source_notes=` argument, only those at
-    specific indices.
+    Source notes, added to the table's footer with
+    [`tab_source_note()`](`great_tables.GT.tab_source_note`), sometimes need to go: a table built
+    by shared code may cite a source that doesn't apply to your data, or carry a note meant for a
+    different audience. The `rm_source_notes()` method removes all of the source notes at once or,
+    with the `source_notes=` argument, only some of them.
+
+    The notes are numbered from `0` in the order they were added, so with two notes,
+    `rm_source_notes(0)` keeps only the second. An index that doesn't match a note (including a
+    negative one) raises a `ValueError`, and an empty list removes nothing. Since the notes are
+    shown in the order they were added, a note can't be replaced in place: remove the notes and
+    add them back in the order you want.
+
+    The other parts of a table can be removed with [`rm_header()`](`great_tables.GT.rm_header`),
+    [`rm_stubhead()`](`great_tables.GT.rm_stubhead`),
+    [`rm_spanners()`](`great_tables.GT.rm_spanners`) and
+    [`rm_footnotes()`](`great_tables.GT.rm_footnotes`).
 
     Parameters
     ----------
