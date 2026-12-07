@@ -78,19 +78,40 @@ def data_color(
     """
     Perform data cell colorization.
 
-    It's possible to add color to data cells according to their values with the `data_color()`
-    method. There is a multitude of ways to perform data cell colorizing here:
+    Color lets readers take in the pattern of a column at a glance, picking out its high and low
+    values, the categories it holds, or how far values are from a target, before they read any
+    of the numbers. The [`data_color()`](`great_tables.GT.data_color`) method colors the background
+    of body cells according to their values, so that with `palette=["white", "red"]` a column
+    running from `0` to `100` goes from white at `0` to full red at `100`, with `50` in between
+    (`"#FF9E81"`, since the colors between those of a palette are interpolated in the perceptually
+    even CIELAB color space).
 
-    - targeting: we can constrain which columns should receive the colorization treatment through
-    the `columns=` argument)
-    - color palettes: with `palette=` we could supply a list of colors composed of hexadecimal
-    values or color names
-    - value domain: we can either opt to have the range of values define the domain, or, specify
-    one explicitly with the `domain=` argument
-    - color-mapping function: for complete control over the mapping of values to colors, a
-    function can be supplied to `fn=`
-    - text autocoloring: `data_color()` will automatically recolor the foreground text to provide
-    the best contrast (can be deactivated with `autocolor_text=False`)
+    Numeric columns are colored along a continuous gradient spanning their values, and string
+    columns are treated as categories, with each one taking its own color from the palette. The
+    `palette=` can be a list of colors (as hexadecimal values or color names) or the name of a
+    ColorBrewer or viridis palette (like `"Blues"` or `"viridis"`), and `reverse=True` runs it the
+    other way. By default the domain of each column is the range of its values, and `domain=` sets
+    one explicitly, which is the way to color several columns on the same scale. Values outside of
+    the domain and missing values are given the `na_color=` color (gray, `"#808080"`, by default),
+    unless `truncate=True` gives values outside of the domain the color at the nearest end.
+    `midpoint=` centers the colors on a value like `0`, and `direction="row"` computes the colors
+    across each row rather than down each column.
+
+    The text of each colored cell is recolored as well, in black or white, whichever has the better
+    contrast with the background color (as judged by the APCA algorithm, or by the WCAG one with
+    `contrast_algo="wcag"`). This can be turned off with `autocolor_text=False`, and `alpha=` makes
+    the background colors partly transparent. For complete control over the mapping of values to
+    colors, a function can be given to `fn=`, and the
+    [`col_numeric()`](`great_tables.col_numeric`), [`col_bin()`](`great_tables.col_bin`), and
+    [`col_factor()`](`great_tables.col_factor`) helpers create such functions for gradients, bins,
+    and categories.
+
+    The colors are applied as cell styles, like those of
+    [`tab_style()`](`great_tables.GT.tab_style`), so when both methods set the background color of
+    a cell, the one called last is used. Styles aren't yet supported in LaTeX output, where the
+    cells aren't colored. The
+    [*Colorizing with Data*](../user-guide/colorizing-with-data.qmd) page of the **User Guide**
+    shows every palette and goes through each of these options.
 
     Parameters
     ----------
@@ -99,8 +120,9 @@ def data_color(
         provided in a list.
     rows
         In conjunction with `columns=`, we can specify which rows should be colored. By default,
-        all rows in the targeted columns will be colored. Alternatively, we can provide a list
-        of row indices.
+        all rows in the targeted columns will be colored. Alternatively, we can supply a row index,
+        a list of row indices, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     palette
         The color palette to use. This should be a list of colors (e.g., `["#FF0000", "#00FF00",
         "#0000FF"]`). A ColorBrewer palette could also be used, just supply the name (reference
