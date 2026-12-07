@@ -44,4 +44,5 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 
 ## See Also
 
-[`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header) to add a header to a table.  
+[`tab_header()`](../reference/GT.tab_header.md#great_tables.GT.tab_header)  
+Add a header to a table.

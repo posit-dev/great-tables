@@ -96,4 +96,5 @@ gt_tbl.tab_spanner_label_with(
 
 ## See Also
 
-[`cols_label_with()`](../reference/GT.cols_label_with.md#great_tables.GT.cols_label_with) to relabel columns using a function.  
+[`cols_label_with()`](../reference/GT.cols_label_with.md#great_tables.GT.cols_label_with)  
+Relabel columns using a function.

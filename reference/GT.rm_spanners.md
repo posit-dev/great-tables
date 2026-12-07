@@ -57,4 +57,5 @@ gtcars_mini = gtcars[["mfr", "model", "hp", "trq", "mpg_c"]].head(5)
 
 ## See Also
 
-[`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner) to add a spanner to a table.  
+[`tab_spanner()`](../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner)  
+Add a spanner to a table.

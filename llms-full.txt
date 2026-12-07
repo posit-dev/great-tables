@@ -606,9 +606,9 @@ gt_tbl.tab_spanner_label_with(
 
 ## See Also {.doc-see-also}
 
-[`cols_label_with()`](`great_tables.GT.cols_label_with`) to relabel columns using a function.
+[`cols_label_with()`](`great_tables.GT.cols_label_with`) 
 
-:
+:   Relabel columns using a function.
 
 tab_stub(self: GTSelf, rowname_col: str | list[str] | None = None, groupname_col: str | None = None) -> GTSelf
 
@@ -1090,9 +1090,9 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 
 ## See Also {.doc-see-also}
 
-[`tab_header()`](`great_tables.GT.tab_header`) to add a header to a table.
+[`tab_header()`](`great_tables.GT.tab_header`) 
 
-:
+:   Add a header to a table.
 
 rm_stubhead(self: GTSelf) -> GTSelf
 
@@ -1133,9 +1133,9 @@ gtcars_mini = gtcars[["model", "mfr", "msrp"]].head(5)
 
 ## See Also {.doc-see-also}
 
-[`tab_stubhead()`](`great_tables.GT.tab_stubhead`) to add a stubhead label to a table.
+[`tab_stubhead()`](`great_tables.GT.tab_stubhead`) 
 
-:
+:   Add a stubhead label to a table.
 
 rm_spanners(self: GTSelf, spanners: str | list[str] | None = None, levels: int | list[int] | None = None) -> GTSelf
 
@@ -1196,9 +1196,9 @@ gtcars_mini = gtcars[["mfr", "model", "hp", "trq", "mpg_c"]].head(5)
 
 ## See Also {.doc-see-also}
 
-[`tab_spanner()`](`great_tables.GT.tab_spanner`) to add a spanner to a table.
+[`tab_spanner()`](`great_tables.GT.tab_spanner`) 
 
-:
+:   Add a spanner to a table.
 
 rm_footnotes(self: GTSelf, footnotes: int | list[int] | None = None) -> GTSelf
 
@@ -1252,9 +1252,9 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 
 ## See Also {.doc-see-also}
 
-[`tab_footnote()`](`great_tables.GT.tab_footnote`) to add a footnote to a table.
+[`tab_footnote()`](`great_tables.GT.tab_footnote`) 
 
-:
+:   Add a footnote to a table.
 
 rm_source_notes(self: GTSelf, source_notes: int | list[int] | None = None) -> GTSelf
 
@@ -1308,9 +1308,9 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 
 ## See Also {.doc-see-also}
 
-[`tab_source_note()`](`great_tables.GT.tab_source_note`) to add a source note to a table.
+[`tab_source_note()`](`great_tables.GT.tab_source_note`) 
 
-:
+:   Add a source note to a table.
 
 tab_style(self: GTSelf, style: CellStyle | list[CellStyle], locations: Loc | list[Loc]) -> GTSelf
 

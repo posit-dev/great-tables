@@ -44,4 +44,5 @@ gtcars_mini = gtcars[["model", "mfr", "msrp"]].head(5)
 
 ## See Also
 
-[`tab_stubhead()`](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) to add a stubhead label to a table.  
+[`tab_stubhead()`](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead)  
+Add a stubhead label to a table.

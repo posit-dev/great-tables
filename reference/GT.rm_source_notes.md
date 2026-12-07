@@ -51,4 +51,5 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 
 ## See Also
 
-[`tab_source_note()`](../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note) to add a source note to a table.  
+[`tab_source_note()`](../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)  
+Add a source note to a table.

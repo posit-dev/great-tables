@@ -51,4 +51,5 @@ gtcars_mini = gtcars[["mfr", "model", "msrp"]].head(5)
 
 ## See Also
 
-[`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote) to add a footnote to a table.  
+[`tab_footnote()`](../reference/GT.tab_footnote.md#great_tables.GT.tab_footnote)  
+Add a footnote to a table.
