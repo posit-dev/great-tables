@@ -1192,6 +1192,12 @@ class GTI(GT):
         left out of one thing, and others another; a later call for a column replaces what an
         earlier one set.
 
+        The [*Choosing What Readers Can Do with Each
+        Column*](../user-guide/gti-tables.qmd#choosing-what-readers-can-do-with-each-column),
+        [*Grouping Rows*](../user-guide/gti-tables.qmd#grouping-rows) and [*Colors from the Rows
+        Kept*](../user-guide/gti-tables.qmd#colors-from-the-rows-kept) sections of the **User
+        Guide** have more examples.
+
         Parameters
         ----------
         columns
