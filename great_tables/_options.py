@@ -203,15 +203,33 @@ def tab_options(
     """
     Modify the table output options.
 
-    Modify the options available in a table. These options are named by the components, the
-    subcomponents, and the element that can be adjusted. Every option is `None` by default, which
-    leaves its current value as it is (the defaults given below are the values a new table starts
-    with).
+    A table's look is made of many small settings: the width of the table, its fonts and font
+    sizes, the color and thickness of each border, the padding around every kind of row. The
+    `tab_options()` method changes any of them, for a whole part of the table at once, such as all
+    of the column labels, the heading, or the lines between body rows. To style particular cells
+    instead, use [`tab_style()`](`great_tables.GT.tab_style`).
+
+    Each option is named for the part of the table it belongs to, then what it changes:
+    `heading_title_font_size` is the font size of the title in the heading, and
+    `table_body_hlines_color` is the color of the lines between body rows. Every argument is `None`
+    by default, which leaves the option as it is, so each call changes only the options it's
+    given and keeps those set before (the defaults listed below are the values a new table starts
+    with). Lengths can be any CSS length, like `"3px"`, `"1em"` or `"100%"`, and a number means
+    pixels (`table_width=500` gives `"500px"`). A value of the wrong type, like a string for an
+    option that takes `True` or `False`, raises a `TypeError`.
+
+    Options apply to HTML output, and LaTeX output from
+    [`as_latex()`](`great_tables.GT.as_latex`) uses only `table_width`, `table_font_size`,
+    `stub_indent_length` and `row_group_as_column`. An option set here takes precedence over the
+    same option from a theme set with [`opt_theme()`](`great_tables.GT.opt_theme`), whichever is
+    called first.
 
     Many of these options have shortcuts in the `opt_*()` methods (e.g.,
-    [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`) or
+    [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`),
+    [`opt_row_striping()`](`great_tables.GT.opt_row_striping`) or
     [`opt_interactive()`](`great_tables.GT.opt_interactive`)), and a set of them can be kept as a
-    reusable [`Theme`](`great_tables.Theme`).
+    reusable [`Theme`](`great_tables.Theme`). The User Guide has more on this in [Table
+    Options](../user-guide/table-options.qmd).
 
     Parameters
     ----------
