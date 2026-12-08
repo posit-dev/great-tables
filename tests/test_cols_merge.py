@@ -436,6 +436,48 @@ class TestColsMergeIntegration:
 
         assert body_cells(gt) == ["1 (10)", "100", "2", "200", "NA (30)", "300"]
 
+    def test_pattern_latex(self):
+        """Test that special characters in the pattern are escaped in LaTeX output."""
+        from great_tables.gt import _get_column_of_values
+
+        df = pl.DataFrame({"a": [1, 3], "b": [2, None]})
+
+        gt = GT(df).cols_merge(columns=["a", "b"], pattern="{0}<< & {1}%>>")
+
+        assert _get_column_of_values(gt, "a", "latex") == ["1 \\& 2\\%", "3"]
+        assert _get_column_of_values(gt, "a", "html") == ["1 & 2%", "3"]
+
+    @pytest.mark.parametrize(
+        "pattern, latex, html",
+        [
+            # `<<` or `>>` without the other is text
+            (
+                "{0} >> {1}",
+                ["1 \\textgreater{}\\textgreater{} 2", "3 \\textgreater{}\\textgreater{} NA"],
+                ["1 >> 2", "3 >> NA"],
+            ),
+            (
+                "{0} << {1}",
+                ["1 \\textless{}\\textless{} 2", "3 \\textless{}\\textless{} NA"],
+                ["1 << 2", "3 << NA"],
+            ),
+            # The section starts at the last `<<`, so the first `<` of `<<<` is text
+            ("{0}<<<{1}>>", ["1\\textless{}2", "3\\textless{}"], ["1<2", "3<"]),
+            # Nested sections
+            ("{0}<< ({1}<< & {2}>>)>>", ["1 (2 \\& 5)", "3"], ["1 (2 & 5)", "3"]),
+        ],
+    )
+    def test_pattern_markers_latex(self, pattern: str, latex: list[str], html: list[str]):
+        """Test that only the `<<`/`>>` of conditional sections are kept as markers in LaTeX."""
+        from great_tables.gt import _get_column_of_values
+
+        df = pl.DataFrame({"a": [1, 3], "b": [2, None], "c": [5, 6]})
+
+        gt = GT(df).cols_merge(columns=["a", "b", "c"], pattern=pattern)
+
+        assert _get_column_of_values(gt, "a", "latex") == latex
+        assert _get_column_of_values(gt, "a", "html") == html
+
 
 # =============================================================================
 # Tests for cols_merge_uncert
