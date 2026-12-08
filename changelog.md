@@ -2,6 +2,83 @@
 
 This changelog is generated automatically from [GitHub Releases](https://github.com/posit-dev/great-tables/releases).
 
+## v1.3.0
+
+*2026-12-08* · [GitHub](https://github.com/posit-dev/great-tables/releases/tag/v1.3.0)
+
+Great Tables `v1.3.0` brings you themes and automatic dark mode. A `Theme` holds a table's colors, fonts, and options in one place (or comes from a `brand.yml` file), `opt_theme()` applies it, and every table now turns dark on a dark page by default. Pages with many tables can now include the CSS that the tables share just once, with `shared_css()`. Paged GTI tables keep the same height from page to page, load large datasets much faster, and can be paged by dragging the page counter. Narwhals is now a required dependency. Finally, on the documentation side of things, every reference docstring has been rewritten or expanded.
+
+#### New Features
+
+- **Themes and automatic dark mode** -- The new `Theme` class holds a table's colors and fonts (eight tokens: `background`, `foreground`, `border`, `border_strong`, `stripe`, `accent`, `font`, and `font_size`) along with any `tab_options()` value, and takes a second set of colors for dark mode in `dark=`. `GT.opt_theme()` applies a theme and sets the color mode: `"light"`, `"dark"`, or `"auto"` (the default for every table, even one with no theme), which turns the table dark when the page around it is dark (JupyterLab, Notebook 7, VS Code notebooks, Quarto, and Bootstrap 5.3), falling back to `prefers-color-scheme`. Each token is exposed as a CSS custom property (such as `--gt-color-background`) that a page's CSS can set. ([\#1188](https://github.com/posit-dev/great-tables/issues/1188), [\#1193](https://github.com/posit-dev/great-tables/issues/1193))
+- **Themes from `brand.yml`** -- `Theme.from_brand()` builds a theme from a [`brand.yml`](https://posit-dev.github.io/brand-yml/) file, through the new `great_tables[brand]` extra. ([\#1188](https://github.com/posit-dev/great-tables/issues/1188))
+- **Shared CSS for pages with many tables** -- Each table normally carries about 21 KB of CSS, most of it the same from table to table. `shared_css()` returns the common part for a page to include once, and tables made with `opt_shared_css()` then carry only the CSS that is their own. ([\#1236](https://github.com/posit-dev/great-tables/issues/1236), [\#1245](https://github.com/posit-dev/great-tables/issues/1245))
+- **`tab_spanner_label_with()`** -- Relabel column spanners with a function, as `cols_label_with()` does for column labels (e.g., `fn=str.title` after `tab_spanner_delim()`). Spanners can be picked by ID or level, and their IDs are kept, so styling by ID still works. ([\#1169](https://github.com/posit-dev/great-tables/issues/1169))
+- **Steady row heights in paged GTI tables** -- With the new default `i_display(wrap="auto")`, every data row is as many lines tall (up to four) as the data needs, so a table keeps its height from page to page. Cut text ends in an ellipsis and shows whole in the cell's tooltip. `wrap=` also takes a fixed number of lines, `True` (free wrapping, the old default), or `False`. Grouped tables pad every page to the height of the tallest page. ([\#1218](https://github.com/posit-dev/great-tables/issues/1218), [\#1219](https://github.com/posit-dev/great-tables/issues/1219))
+- **Drag to page through GTI tables** -- The page counter in the control bar ("1 / x") can be dragged with a mouse or a finger to page through the table, with a floating panel showing where the drag will end up. ([\#1217](https://github.com/posit-dev/great-tables/issues/1217))
+- **Profile strips in GTI** -- The "top" column profiles are now strips whose segments are as wide as each value's share of the column. Columns of all-unique values (such as IDs) show an "N unique values" pill, and missing values get a red bar of their own. ([\#1207](https://github.com/posit-dev/great-tables/issues/1207))
+- **Screen-reader labels for icons** -- `fmt_icon()` has a new `a11y=` argument. Its default, `"semantic"`, gives each icon its Font Awesome label so that screen readers announce it, and `a11y="decorative"` hides icons from assistive technology, as before. ([\#1260](https://github.com/posit-dev/great-tables/issues/1260))
+- **Great Tables skill** -- An Agent Skill for building display tables with Great Tables, in the repository's `skills/great-tables/` directory. It covers table design and the API rules that most often break code, with a method reference organized by task and seven complete example scripts. ([\#1229](https://github.com/posit-dev/great-tables/issues/1229), [\#1233](https://github.com/posit-dev/great-tables/issues/1233))
+
+#### Enhancements
+
+- Large paged GTI tables load much faster. Rows past the first page are sent as columnar data and built only when shown, column widths are measured from the rows that set them, and wide tables get the same treatment. `GTISizeWarning` now warns at 3,000 rows only when rows are kept as `<tr>` elements, and otherwise at 100,000 rows. ([\#1210](https://github.com/posit-dev/great-tables/issues/1210), [\#1211](https://github.com/posit-dev/great-tables/issues/1211), [\#1212](https://github.com/posit-dev/great-tables/issues/1212), [\#1213](https://github.com/posit-dev/great-tables/issues/1213), [\#1214](https://github.com/posit-dev/great-tables/issues/1214), [\#1215](https://github.com/posit-dev/great-tables/issues/1215))
+- Paged GTI tables with thousands of rows are set up with only their first page shown, which makes them ready about three times sooner on the dataset reference pages. ([\#1203](https://github.com/posit-dev/great-tables/issues/1203))
+- Parsed locale data is cached instead of being read again from the CSV files on every call. ([\#1221](https://github.com/posit-dev/great-tables/issues/1221))
+- Themes, `Theme.from_brand()`, and text-contrast picking accept `rgb()`, `rgba()`, `hsl()`, and `hsla()` colors. ([\#1196](https://github.com/posit-dev/great-tables/issues/1196))
+- Links in tables now take the color of the text around them, underlined, so a page's link styles (such as Bootstrap's) no longer reach inside tables. ([\#1246](https://github.com/posit-dev/great-tables/issues/1246))
+- The sort and filter buttons under GTI column labels are larger, centered, and have tooltips. ([\#1249](https://github.com/posit-dev/great-tables/issues/1249))
+- Duration columns are now right-aligned like other numeric columns. ([\#1260](https://github.com/posit-dev/great-tables/issues/1260))
+- `fmt_url()` adds `rel="noopener noreferrer"` to links that open in a new tab, as `fmt_email()` already did. ([\#1257](https://github.com/posit-dev/great-tables/issues/1257))
+- Four datasets were refreshed. `sp500` now runs through the end of 2025, `films` adds the films in competition at Cannes in 2025 and 2026, `metro` adds the stations of the line 14 extensions (and fixes several errors), and `countrypops` now covers 1960 to 2025 with the World Bank's latest data. ([\#1242](https://github.com/posit-dev/great-tables/issues/1242), [\#1244](https://github.com/posit-dev/great-tables/issues/1244))
+
+#### Behavior Changes
+
+- Narwhals is now a required dependency (`narwhals>=2.11`), and the oldest supported versions are documented in the install guide: Pandas 2.1.0, Polars 0.20.31, and PyArrow 14.0.0. The `importlib-metadata`, `importlib-resources`, and `typing_extensions` dependencies were dropped. ([\#1222](https://github.com/posit-dev/great-tables/issues/1222), [\#1226](https://github.com/posit-dev/great-tables/issues/1226))
+- Callbacks given to `fmt(fns=)`, `sub_values(fn=)`, and `from_column(fn=)` now receive a missing value as `None` with every DataFrame library, rather than `NaN`, `NaT`, or `pd.NA`. A callback that tests for missing values with `math.isnan()`, `x != x`, or `x is pd.NA` needs updating. ([\#1223](https://github.com/posit-dev/great-tables/issues/1223))
+- The `fmt_*()` methods now leave values they can't format as they are (rather than raising an error). For example, booleans are no longer formatted as numbers (`1.00`). ([\#1255](https://github.com/posit-dev/great-tables/issues/1255))
+- `cols_width()` now reads a bare number (`100` or `"100"`) as pixels, keeps CSS lengths like `"20%"` and `calc(...)` as they are, and raises an error for anything else. `cols_label_with()` now passes `fn` the current labels rather than the column names. ([\#1260](https://github.com/posit-dev/great-tables/issues/1260))
+- `fmt_url()` and `fmt_email()` now escape the links they write, so HTML in a label shows as text unless it's wrapped in `html()`. `fmt_image()` and `fmt_nanoplot()` raise a `TypeError` for an `alt=` that isn't a string (such as a Polars expression). ([\#1257](https://github.com/posit-dev/great-tables/issues/1257))
+- `fmt_time()` requires at least hours and minutes (`HH:MM`) in a time string, so strings like `"12"` or `"1230"` now raise an error. ([\#1258](https://github.com/posit-dev/great-tables/issues/1258))
+- Interactive tables stack their rows into cards only with `i_responsive("stack")`. The default `"auto"` now drops columns when any have a priority, and scrolls otherwise. ([\#1247](https://github.com/posit-dev/great-tables/issues/1247))
+- A `Theme`'s `dark=` now accepts color options only. ([\#1193](https://github.com/posit-dev/great-tables/issues/1193))
+
+#### Bug Fixes
+
+- In auto mode, a table now follows the color scheme of the page it's on, rather than the viewer's system setting. ([\#1193](https://github.com/posit-dev/great-tables/issues/1193))
+- Cell and border colors stay readable on dark pages, including `data_color(autocolor_text=False)` fills and border colors set for both modes. ([\#1195](https://github.com/posit-dev/great-tables/issues/1195))
+- GTI pinned cells, sticky headers, and stuck rows now change their fill when the color scheme changes. ([\#1190](https://github.com/posit-dev/great-tables/issues/1190))
+- Tables in Quarto documents follow dark mode on every render in a reused kernel (as with `quarto preview`), not only on the first one. ([\#1191](https://github.com/posit-dev/great-tables/issues/1191))
+- Rotated column labels now render correctly in Safari. ([\#1189](https://github.com/posit-dev/great-tables/issues/1189))
+- An error with Polars versions before 1.37 (`ComputeError: set indices must be sorted`), raised when a later formatter on a column covered earlier rows than an earlier one, was fixed. ([\#1192](https://github.com/posit-dev/great-tables/issues/1192))
+- The separators of `cols_merge_range()` and `cols_merge_uncert()`, and the literal text of `cols_merge()` patterns, are now escaped in LaTeX. ([\#1176](https://github.com/posit-dev/great-tables/issues/1176), [\#1252](https://github.com/posit-dev/great-tables/issues/1252))
+- Markdown tables now render in `fmt_markdown()` and `md()`, and Markdown links whose destination contains spaces now render as links. ([\#1194](https://github.com/posit-dev/great-tables/issues/1194), [\#1198](https://github.com/posit-dev/great-tables/issues/1198))
+- The PKR, BOB, and UZS currency symbols were corrected. ([\#1216](https://github.com/posit-dev/great-tables/issues/1216))
+- `loc.summary(groups=)` and `loc.summary_stub(groups=)` now style only the summary rows of the given groups. ([\#1237](https://github.com/posit-dev/great-tables/issues/1237))
+- `cols_reorder()` now works on tables with a stub or row groups, and hiding every stub column with `cols_hide()` removes the stub. ([\#1260](https://github.com/posit-dev/great-tables/issues/1260))
+- A list or NumPy array of booleans returned by a `rows=` callable is now treated as a mask with every DataFrame library. ([\#1225](https://github.com/posit-dev/great-tables/issues/1225))
+- An unformatted NaN in a PyArrow table now renders as `NaN`, matching Polars. A PyArrow table also keeps its schema when it's copied. ([\#1224](https://github.com/posit-dev/great-tables/issues/1224), [\#1205](https://github.com/posit-dev/great-tables/issues/1205))
+- GTI fixes: rows stay as many lines tall as they should on pages that make every element border-box, leaving a padded last page no longer scrolls the window, and the focus rings of controls are no longer clipped by their containers. ([\#1220](https://github.com/posit-dev/great-tables/issues/1220), [\#1239](https://github.com/posit-dev/great-tables/issues/1239), [\#1248](https://github.com/posit-dev/great-tables/issues/1248))
+
+#### Documentation
+
+- Every reference docstring was rewritten or expanded, including all of the `fmt_*()` methods, `GTI` and its `i_*()` methods, the app integrations, and the datasets, and missing reference pages were added. ([\#1120](https://github.com/posit-dev/great-tables/issues/1120), [\#1238](https://github.com/posit-dev/great-tables/issues/1238), [\#1256](https://github.com/posit-dev/great-tables/issues/1256), [\#1261](https://github.com/posit-dev/great-tables/issues/1261), [\#1262](https://github.com/posit-dev/great-tables/issues/1262), [\#1263](https://github.com/posit-dev/great-tables/issues/1263), [\#1264](https://github.com/posit-dev/great-tables/issues/1264))
+- The Examples section is now a gallery of tables organized by discipline, with ten new example pages. ([\#1227](https://github.com/posit-dev/great-tables/issues/1227), [\#1228](https://github.com/posit-dev/great-tables/issues/1228))
+- The User Guide's gaps were filled, with new sections on ordering row groups, stub indentation, column widths, nested spanners, units in labels, and more. The Formatting guide was split into several pages, the theme pages were reorganized, and there are new sections on `opt_css()`, themed font stacks, and every CLDR date-time pattern field. ([\#1231](https://github.com/posit-dev/great-tables/issues/1231), [\#1232](https://github.com/posit-dev/great-tables/issues/1232), [\#1234](https://github.com/posit-dev/great-tables/issues/1234), [\#1237](https://github.com/posit-dev/great-tables/issues/1237), [\#1254](https://github.com/posit-dev/great-tables/issues/1254))
+- Color swatches now show the `opt_stylize()` colors, the built-in theme colors, and every named palette on the Colorizing with Data page. ([\#1240](https://github.com/posit-dev/great-tables/issues/1240), [\#1241](https://github.com/posit-dev/great-tables/issues/1241))
+- GTI demos for marimo, Streamlit, and Panel now run in the browser, the notebook widget runs in JupyterLite, and the Solara and Flask apps are runnable files. The demos follow dark mode and fit phones. ([\#1199](https://github.com/posit-dev/great-tables/issues/1199), [\#1200](https://github.com/posit-dev/great-tables/issues/1200), [\#1201](https://github.com/posit-dev/great-tables/issues/1201))
+- Each dataset's reference page now shows it as an interactive GTI table. ([\#1204](https://github.com/posit-dev/great-tables/issues/1204))
+- The gridwell file formats are shown in the README, on the home page, and in the User Guide, and the glossary has new terms for exporting, data libraries, and GTI controls. ([\#1250](https://github.com/posit-dev/great-tables/issues/1250), [\#1251](https://github.com/posit-dev/great-tables/issues/1251))
+- An `ACCESSIBILITY.md` document was added. ([\#1197](https://github.com/posit-dev/great-tables/issues/1197))
+- The docs gained page tags, section rules, D2 diagrams, and a small GT mark for the navbar and favicon, and the old blog posts now redirect to the Posit Open Source blog. ([\#1230](https://github.com/posit-dev/great-tables/issues/1230), [\#1243](https://github.com/posit-dev/great-tables/issues/1243), [\#1253](https://github.com/posit-dev/great-tables/issues/1253))
+
+#### Maintenance
+
+- Internal data access (copying data, column names, row counts, and reading and writing cells) now goes through Narwhals. ([\#1235](https://github.com/posit-dev/great-tables/issues/1235), [\#1259](https://github.com/posit-dev/great-tables/issues/1259))
+- `css-inline` versions up to 0.25 are allowed in the `extra` dependencies. ([\#1206](https://github.com/posit-dev/great-tables/issues/1206))
+- The `data_color()` helpers were moved into their own module, and the docs build pins marimo. ([\#1155](https://github.com/posit-dev/great-tables/issues/1155), [\#1202](https://github.com/posit-dev/great-tables/issues/1202))
+- GTI benchmarks now cover docs-like pages, first paint, and the longest task. ([\#1208](https://github.com/posit-dev/great-tables/issues/1208))
+
 ## v1.2.0
 
 *2026-11-20* · [GitHub](https://github.com/posit-dev/great-tables/releases/tag/v1.2.0)
