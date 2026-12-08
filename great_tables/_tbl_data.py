@@ -1050,22 +1050,28 @@ def _eval_select_from_list(columns: list[str], expr: list[str | int]) -> list[tu
 
 @singledispatch
 def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
-    """Return a DataFrame with the same shape, but all nan string columns"""
+    """Return a frame of the same shape whose columns are all-null strings."""
+    return cast("NwDataFrame", create_empty_frame(_to_nw(df))).to_native()
+
+
+@create_empty_frame.register(NwDataFrame)
+def _(df: NwDataFrame) -> NwDataFrame:
     import narwhals.stable.v2 as nw
 
-    # Replacing columns, rather than casting them, works for any dtype (old polars can't cast
-    # Object or Struct columns to strings)
-    frame = _to_nw(df)
-    return frame.with_columns(
-        nw.lit(None, nw.String).alias(col) for col in frame.columns
-    ).to_native()
+    # Replaces columns rather than casting them, as old polars can't cast Object or Struct to
+    # strings. Narwhals 2.11's `nw.lit(None, nw.String)` fills pandas with the string "None".
+    # shortcut: pandas-backed frames get NaN (pandas 3) or object (pandas 2) instead of pd.NA;
+    # send them to the pandas registration once GT takes Narwhals frames
+    nulls = nw.new_series("", [None] * len(df), nw.String, backend=df.implementation)
+    return df.with_columns(nulls.alias(col) for col in df.columns)
 
 
-@create_empty_frame.register
-def _(df: PdDataFrame):
+# pandas: the "string" dtype keeps unset body cells pd.NA; Narwhals gives NaN (pandas 3's "str"
+# dtype) or object (pandas 2)
+@create_empty_frame.register(PdDataFrame)
+def _(df: PdDataFrame) -> PdDataFrame:
     import pandas as pd
 
-    # Keeps the index, and the "string" dtype (pd.NA as missing value) whatever the pandas version
     return pd.DataFrame(pd.NA, index=df.index, columns=df.columns, dtype="string")
 
 

@@ -937,29 +937,23 @@ def test_validate_selector_list_accepts_exprs_and_rejects_other_entries():
 
 
 @pytest.mark.parametrize("row_count", [3, 0])
+@with_narwhals_constructors
 def test_create_empty_frame(df: DataFrameLike, row_count: int):
     res = create_empty_frame(df[:row_count])
-    col = [None] * row_count
 
-    if isinstance(res, pd.DataFrame):
-        dst = pd.DataFrame({"col1": col, "col2": col, "col3": col}, dtype="string")
-    elif isinstance(res, pl.DataFrame):
-        dst = pl.DataFrame({"col1": col, "col2": col, "col3": col}).cast(pl.Utf8)
-    elif isinstance(res, pa.Table):
-        dst = pa.table(
-            {"col1": col, "col2": col, "col3": col},
-            schema=pa.schema(
-                (
-                    pa.field("col1", pa.string()),
-                    pa.field("col2", pa.string()),
-                    pa.field("col3", pa.string()),
-                )
-            ),
-        )
-    else:
-        raise ValueError(f"Unsupported data type: {type(res)}")
+    assert type(res) is type(df)
+    res_nw = nw.from_native(res, eager_only=True)
+    assert res_nw.schema == {col: nw.String() for col in ["col1", "col2", "col3"]}
+    assert [res_nw[col].null_count() for col in res_nw.columns] == [row_count] * 3
 
-    assert_frame_equal(res, dst)
+
+def test_create_empty_frame_native_dtypes(df: DataFrameLike):
+    # pandas gets the "string" dtype (pd.NA as missing value) on both pandas 2 and 3
+    expected = by_backend(df, pandas=pd.StringDtype(), polars=pl.String, pyarrow=pa.string())
+
+    res = create_empty_frame(df)
+
+    assert [_get_column_dtype(res, col) for col in get_column_names(res)] == [expected] * 3
 
 
 def test_create_empty_frame_offset_index(offset_index_df: pd.DataFrame):
@@ -1476,6 +1470,14 @@ def test_group_splits_singledispatch_fallback(df: DataFrameLike):
     assert group_splits.dispatch(object)(df, "col2") == {"a": [0], "b": [1], "c": [2]}
 
 
+def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
+    res = create_empty_frame.dispatch(object)(df)
+
+    assert type(res) is type(df)
+    assert get_column_names(res) == get_column_names(df)
+    assert [is_na(res, cell) for cell in _column_cells(res, "col2")] == [True] * 3
+
+
 def test_set_cell_singledispatch_fallback(df: DataFrameLike):
     res = _set_cell.dispatch(object)(df, 1, "col2", "x")
 
@@ -1495,6 +1497,7 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: _set_cells(data, "x", {0: "v"}), id="_set_cells"),
         pytest.param(lambda data: reorder(data, [0], ["x"]), id="reorder"),
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
+        create_empty_frame,
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
