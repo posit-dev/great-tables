@@ -872,28 +872,13 @@ def _(data: PyArrowTable, column: str) -> str:
 
 @singledispatch
 def reorder(data: DataFrameLike, rows: list[int], columns: list[str]) -> DataFrameLike:
-    """Return a re-ordered DataFrame."""
-    _raise_not_implemented(data)  # pragma: no cover
+    """Return `rows` (by position) and `columns`, in that order. pandas keeps its index."""
+    return cast("NwDataFrame", reorder(_to_nw(data), rows, columns)).to_native()
 
 
-@reorder.register
-def _(data: PdDataFrame, rows: list[int], columns: list[str]) -> PdDataFrame:
-    # note that because loc is label based, we need
-    # reset index to allow us to use integer indexing on the rows
-    # note that this means the index is not preserved when reordering pandas
-    return data.iloc[rows, :].loc[:, columns]
-
-
-@reorder.register
-def _(data: PlDataFrame, rows: list[int], columns: list[str]) -> PlDataFrame:
+@reorder.register(NwDataFrame)
+def _(data: NwDataFrame, rows: list[int], columns: list[str]) -> NwDataFrame:
     return data[rows, columns]
-
-
-@reorder.register
-def _(data: PyArrowTable, rows: list[int], columns: list[str]) -> PyArrowTable:
-    import pyarrow as pa
-
-    return data.select(columns).take(pa.array(rows, type=pa.int64()))
 
 
 # group_splits ----

@@ -629,17 +629,20 @@ def test_set_cells_one_by_one(df: DataFrameLike, frame_constructor: DataFrameCon
     assert_frame_equal(res, frame_constructor(expected_data))
 
 
+@with_narwhals_constructors
 def test_reorder(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     res = reorder(df, [2, 0], ["col3", "col1"])
 
     dst = frame_constructor({"col3": [6.0, 4.0], "col1": [3, 1]})
 
-    if isinstance(dst, pd.DataFrame):
-        dst.index = pd.Index([2, 0])
+    native_dst = nw.to_native(dst, pass_through=True)
+    if isinstance(native_dst, pd.DataFrame):
+        native_dst.index = pd.Index([2, 0])
 
     assert_frame_equal(res, dst)
 
 
+@with_narwhals_constructors
 def test_reorder_no_rows(df: DataFrameLike):
     res = reorder(df, [], ["col2"])
 
@@ -1462,6 +1465,13 @@ def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
 
 
+def test_reorder_singledispatch_fallback(df: DataFrameLike):
+    res = reorder.dispatch(object)(df, [2, 0], ["col2"])
+
+    assert type(res) is type(df)
+    assert _column_cells(res, "col2") == ["c", "a"]
+
+
 def test_group_splits_singledispatch_fallback(df: DataFrameLike):
     assert group_splits.dispatch(object)(df, "col2") == {"a": [0], "b": [1], "c": [2]}
 
@@ -1483,6 +1493,7 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
         pytest.param(lambda data: _set_cell(data, 0, "x", "v"), id="_set_cell"),
         pytest.param(lambda data: _set_cells(data, "x", {0: "v"}), id="_set_cells"),
+        pytest.param(lambda data: reorder(data, [0], ["x"]), id="reorder"),
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
     ],
 )
