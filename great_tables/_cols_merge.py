@@ -233,8 +233,28 @@ def _escape_merge_pattern_latex(pattern: str) -> str:
     """Escape the literal parts of a merge pattern for LaTeX.
 
     The `{n}` placeholders and the `<<`/`>>` markers of conditional sections are left untouched.
+    The markers are found as `_resolve_conditional_sections()` finds them (the last `<<`, then the
+    first `>>` after it), so a `<` or `>` that isn't part of one (as in `"{0} >> {1}"`, or the first
+    `<` of `<<<`) is escaped like any other text.
     """
-    return process_string(pattern, r"(\{\d+\}|<<|>>)", _latex_escape)
+    # Mark each section's `<<` and `>>` with characters a pattern doesn't have, so they're kept
+    text = pattern
+    while True:
+        open_idx = text.rfind("<<")
+        close_idx = text.find(">>", open_idx) if open_idx != -1 else -1
+        if close_idx == -1:
+            break
+        text = (
+            text[:open_idx]
+            + "\x00\x00"
+            + text[open_idx + 2 : close_idx]
+            + "\x01\x01"
+            + text[close_idx + 2 :]
+        )
+
+    escaped = process_string(text, r"(\{\d+\}|\x00|\x01)", _latex_escape)
+
+    return escaped.replace("\x00", "<").replace("\x01", ">")
 
 
 def merge_pattern(pattern: str, *values: Any) -> str:
