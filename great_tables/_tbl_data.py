@@ -1166,35 +1166,24 @@ def _(df: PyArrowTable):
 @singledispatch
 def replace_null_frame(df: DataFrameLike, replacement: DataFrameLike) -> DataFrameLike:
     """Return a copy of the input DataFrame with all null values replaced with replacement"""
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+    return cast("NwDataFrame", replace_null_frame(_to_nw(df), _to_nw(replacement))).to_native()
 
 
-@replace_null_frame.register
-def _(df: PdDataFrame, replacement: DataFrameLike):
-    # under the "string" dtype a None coming from the replacement is coerced back to
-    # pd.NA, which renders as "<NA>" instead of the "None" the other backends produce
-    return df.astype(object).fillna(replacement)
-
-
-@replace_null_frame.register
-def _(df: PlDataFrame, replacement: PlDataFrame):
-    import polars as pl
-
-    exprs = [pl.col(name).fill_null(replacement[name]) for name in df.columns]
-    return df.select(exprs)
-
-
-@replace_null_frame.register
-def _(df: PyArrowTable, replacement: PyArrowTable):
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    return pa.table(
-        {
-            col: pc.if_else(pc.is_null(df.column(col)), replacement.column(col), df.column(col))
-            for col in df.column_names
-        }
+@replace_null_frame.register(NwDataFrame)
+def _(df: NwDataFrame, replacement: NwDataFrame) -> NwDataFrame:
+    # Not `fill_null()`: pyarrow raises when the dtypes differ, as for a body column left all null
+    # shortcut: pandas-backed frames keep pd.NA where the replacement has None; send them to the
+    # pandas registration once GT takes Narwhals frames
+    return df.with_columns(
+        df[col].zip_with(~df[col].is_null(), replacement[col]) for col in df.columns
     )
+
+
+# pandas: under the "string" dtype a None from the replacement turns back into pd.NA, which
+# renders as "<NA>" instead of the "None" the other backends give
+@replace_null_frame.register(PdDataFrame)
+def _(df: PdDataFrame, replacement: PdDataFrame) -> PdDataFrame:
+    return df.astype(object).fillna(replacement)
 
 
 @singledispatch

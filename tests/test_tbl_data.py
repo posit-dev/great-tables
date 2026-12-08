@@ -960,15 +960,30 @@ def test_create_empty_frame_offset_index(offset_index_df: pd.DataFrame):
     assert list(create_empty_frame(offset_index_df).index) == [3, 7, 9]
 
 
-def test_replace_null_frame(matrix_df: DataFrameLike):
+@with_narwhals_constructors
+def test_replace_null_frame(
+    matrix_df: DataFrameLike,
+    frame_constructor: DataFrameConstructor,
+    request: pytest.FixtureRequest,
+):
+    if frame_constructor.__name__ == "narwhals_pandas_constructor":
+        request.applymarker(
+            pytest.mark.xfail(strict=True, reason="pandas-backed Narwhals frames keep pd.NA")
+        )
     # GT fills the body cells that no formatter set with the original data cast to strings
-    str_data = cast_frame_to_string(matrix_df)
-    body = _set_cells(create_empty_frame(matrix_df), "str", {0: "x", 2: "z"})
-
-    res = replace_null_frame(body, str_data)
-
+    native_df = nw.to_native(matrix_df, pass_through=True)
+    str_data = cast_frame_to_string(native_df)
+    body = _set_cells(create_empty_frame(native_df), "str", {0: "x", 2: "z"})
     expected = {col: to_list(str_data[col]) for col in MATRIX_COLUMNS}
     expected["str"] = ["x", "b", "z"]
+
+    if frame_constructor in narwhals_frame_constructors:
+        res = replace_null_frame(nw.from_native(body), nw.from_native(str_data))
+        assert isinstance(res, nw.DataFrame)
+        res = res.to_native()
+    else:
+        res = replace_null_frame(body, str_data)
+
     assert {col: to_list(res[col]) for col in MATRIX_COLUMNS} == expected
 
 
@@ -1478,6 +1493,15 @@ def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
     assert [is_na(res, cell) for cell in _column_cells(res, "col2")] == [True] * 3
 
 
+def test_replace_null_frame_singledispatch_fallback(df: DataFrameLike):
+    body = _set_cells(create_empty_frame(df), "col2", {0: "x"})
+
+    res = replace_null_frame.dispatch(object)(body, cast_frame_to_string(df))
+
+    assert type(res) is type(df)
+    assert _column_cells(res, "col2") == ["x", "b", "c"]
+
+
 def test_set_cell_singledispatch_fallback(df: DataFrameLike):
     res = _set_cell.dispatch(object)(df, 1, "col2", "x")
 
@@ -1498,6 +1522,7 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: reorder(data, [0], ["x"]), id="reorder"),
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
         create_empty_frame,
+        pytest.param(lambda data: replace_null_frame(data, data), id="replace_null_frame"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
