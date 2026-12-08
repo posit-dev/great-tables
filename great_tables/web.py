@@ -58,6 +58,11 @@ def runtime_tags(url: str | None = None, nonce: str | None = None) -> str:
     `as_raw_html(runtime="none")`, marked safe (with `|safe` in a template, as below, or Django's
     `mark_safe()`, or FastHTML's `NotStr()`).
 
+    The [*Using the Table in a Page an App
+    Makes*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-page-an-app-makes) section
+    of the **User Guide** has a Flask app with two tables, and how Django and FastHTML take the
+    tables and the tags.
+
     Parameters
     ----------
     url
@@ -123,6 +128,11 @@ def write_runtime(directory: str | Path) -> list[Path]:
     [`runtime_tags(url=)`](`great_tables.web.runtime_tags`). Write them again with each new
     version of Great Tables (as when the app starts, or is built), as a table needs the runtime of
     its own version.
+
+    The [*Using the Table in a Page an App
+    Makes*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-page-an-app-makes) section
+    of the **User Guide** has a Flask app that writes the files to the folder it serves as
+    `/static/`.
 
     Parameters
     ----------

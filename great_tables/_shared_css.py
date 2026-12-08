@@ -74,6 +74,9 @@ def shared_css(theme: Theme | None = None, all_important: bool | None = None) ->
     stylesheets: the page's rules that are as specific as the shared ones (like `#content .gt_row`)
     then don't restyle the tables, as they don't restyle a table that has all of its CSS.
 
+    The User Guide has more on this in [Many Tables on One
+    Page](../user-guide/dark-mode-and-web-pages.qmd#many-tables-on-one-page).
+
     Parameters
     ----------
     theme
@@ -155,6 +158,9 @@ def opt_shared_css(self: GTSelf, shared_css: bool = True, theme: Theme | None = 
     (`as_raw_html(make_page=True)`), `show()` (which shows the table apart from the notebook, or in
     a browser), inlined CSS (`as_raw_html(inline_css=True)`), images (`gtsave()`), and a table in a
     shadow root that Great Tables makes (a `GTI` row's details, Panel's `GTIPane`).
+
+    The User Guide has more on this in [Many Tables on One
+    Page](../user-guide/dark-mode-and-web-pages.qmd#many-tables-on-one-page).
 
     Parameters
     ----------

@@ -276,9 +276,20 @@ class GT(
     """
     Create a **Great Tables** object.
 
-    The `GT()` class creates the `GT` object when provided with tabular data. Using this class is
-    the the first step in a typical **Great Tables** workflow. Once we have this object, we can
-    take advantage of numerous methods to get the desired display table for publication.
+    A DataFrame is made for working with data, and a table is made for reading it: with a title,
+    labels that say what the columns hold, values formatted for people, and notes on where the
+    data came from. The `GT()` class creates the `GT` object when provided with tabular data (a
+    Polars or Pandas DataFrame, or a PyArrow Table; other types raise a `NotImplementedError`).
+    Using this class is the first step in a typical **Great Tables** workflow. Once we have this
+    object, we can take advantage of numerous methods to get the desired display table for
+    publication.
+
+    Each method returns a new `GT` object and leaves the one it's called on as it was, so the
+    methods can be chained, as in `GT(df).tab_header(title="Sales").fmt_currency(columns="price")`,
+    and a table can be the start of several others. The table is drawn as HTML when shown in a
+    notebook, and [`as_raw_html()`](`great_tables.GT.as_raw_html`),
+    [`as_latex()`](`great_tables.GT.as_latex`) and [`gtsave()`](`great_tables.GT.gtsave`) give it
+    in other forms.
 
     There are a few table structuring options we can consider at this stage. We can choose to create
     a table stub containing row labels through the use of the `rowname_col=` argument. Further to

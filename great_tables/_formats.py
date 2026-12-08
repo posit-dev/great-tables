@@ -159,17 +159,39 @@ def fmt(
     """
     Set a column format with a formatter function.
 
-    The `fmt()` method provides a way to execute custom formatting functionality with raw data
-    values in a way that can consider all output contexts.
+    The `fmt_*()` methods cover the most common ways of formatting values, but a table sometimes
+    calls for a presentation that none of them provides, like a format specific to a field or a
+    rule that depends on the value itself. The [`fmt()`](`great_tables.GT.fmt`) method formats the
+    targeted cells with a function of our own, which receives each raw value and returns the text
+    to show in its place. So `fns=lambda x: f"{x:.1f} kg"` turns `12.345` into `"12.3 kg"`.
 
-    Along with the `columns` and `rows` arguments that provide some precision in targeting data
-    cells, the `fns` argument allows you to define a function for manipulating the raw data.
+    The function is called once for every targeted cell, with the cell's value as it is in the
+    DataFrame (before any other formatting). Missing values (`None`, `NaN`, `NaT`, and `pd.NA`) are
+    given to the function as `None`, so it can decide how they are shown (`"n/a"` or an empty
+    string, for instance). Whatever the function returns is converted to a string, so a function
+    that returns the number `7` gives `"7"`.
+
+    The text returned by the function is used as it is, without the escaping that is applied to
+    unformatted cells. This lets the function return HTML, so that `fns=lambda x: f"<b>{x}</b>"`
+    shows the values in bold in HTML output. It also means that the function has to deal with any
+    special characters itself: a returned `"AT&T"` isn't escaped to `"AT&amp;T"` in HTML output, and
+    a returned `"50%"` begins a comment in LaTeX output (where it should be `"50\\%"`).
+
+    Apart from the body cells, `columns=` can target the column given as `rowname_col=` in
+    [`GT()`](`great_tables.GT`) (formatting the row labels in the stub) and the column given as
+    `groupname_col=` (formatting the row group labels). The
+    [*Custom Formatting with `fmt()`*](../user-guide/more-formatting.qmd#custom-formatting-with-fmt)
+    section of the **User Guide** has more examples. To change the text of cells after they have
+    been formatted, use [`text_transform()`](`great_tables.GT.text_transform`), and to replace
+    particular values with other text, use [`sub_values()`](`great_tables.GT.sub_values`) or one
+    of the other `sub_*()` methods.
 
     Parameters
     ----------
     fns
-        A formatting function to apply to the targeted cells. It gets a missing value (`NaN`,
-        `NaT`, `pd.NA`) as `None`.
+        A formatting function to apply to the targeted cells. It takes a single cell value and
+        returns the formatted text (any other return value is converted to a string). It gets a
+        missing value (`NaN`, `NaT`, `pd.NA`) as `None`.
     columns
         The columns to target. Can either be a single column name or a series of column names
         provided in a list.
@@ -179,7 +201,9 @@ def fmt(
         Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames)
         a Polars expression such as `pl.col("x") > 0`.
     is_substitution
-        Whether the formatter is a substitution. Substitutions are run last, after other formatters.
+        Whether the formatter is a substitution. Substitutions are run last, after other formatters,
+        which is how the `sub_*()` methods replace the output of any formatter applied to the same
+        cells, whichever is called first.
 
     Returns
     -------
@@ -187,10 +211,23 @@ def fmt(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt()`](`great_tables.GT.fmt`) is compatible with body cells of any type, since every
+    targeted value is given to the function. A function that only works with certain types (like
+    numbers) should therefore check the type of the value or be used with `columns=` and `rows=`
+    that target only those values. Any error raised by the function (like the `TypeError` from
+    adding a number to a string) is raised when the table is rendered.
+
+    Since every targeted cell is formatted, this method replaces the output of any formatter applied
+    to the same cells earlier, and a formatter applied later replaces its output in turn wherever
+    that formatter applies.
+
     Examples
     --------
-    Let's use the `exibble` dataset to create a table. With the `fmt()` method, we'll add a prefix
-    `^` and a suffix `$` to the `row` and `group` columns.
+    Let's use the `exibble` dataset to create a table. With the
+    [`fmt()`](`great_tables.GT.fmt`) method, we'll add a prefix `^` and a suffix `$` to the `row`
+    and `group` columns.
 
     ```{python}
     from great_tables import GT, exibble
@@ -199,6 +236,21 @@ def fmt(
         GT(exibble)
         .fmt(lambda x: f"^{x}$", columns=["row", "group"])
     )
+    ```
+
+    A formatting function can apply its own rules, and deal with missing values (given to it as
+    `None`) however it likes. Here, values of `1000` or more in the `num` column are shown in bold
+    and the missing value is shown as `"no value"`.
+
+    ```{python}
+    def bold_large(x):
+        if x is None:
+            return "no value"
+        if x >= 1000:
+            return f"<strong>{x:,.1f}</strong>"
+        return f"{x:,.1f}"
+
+    GT(exibble[["num", "char"]]).fmt(bold_large, columns="num")
     ```
     """
 
@@ -9467,6 +9519,7 @@ def fmt_icon(
     fill_alpha: float | None = None,
     margin_left: str | None = None,
     margin_right: str | None = None,
+    a11y: Literal["semantic", "decorative", "none"] = "semantic",
 ) -> GTSelf:
     """Use icons within a table's body cells.
 
@@ -9492,12 +9545,14 @@ def fmt_icon(
     `margin_right=`. The icons are drawn as inline SVG, and the icon data is included in **Great
     Tables**, so no web requests are made to get them.
 
-    The [*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the
-    **User Guide** has more on this method. The icons are hidden from screen readers, so the
-    meaning of an icon should also be given in text, as explained in the [*Images, Icons, Flags,
+    Each icon is named after its Font Awesome label (so `"circle-check"` is announced by screen
+    readers as "Circle Check", and the label is shown as a tooltip), while `a11y="decorative"`
+    hides the icons from screen readers, for icons whose meaning is already given in text. The
+    [*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the **User
+    Guide** has more on this method, and the [*Images, Icons, Flags,
     and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
-    section. Font Awesome Free icons are licensed under CC BY 4.0
-    (<https://fontawesome.com/license/free>).
+    section covers the accessibility of the icons. Font Awesome Free icons are licensed under CC BY
+    4.0 (<https://fontawesome.com/license/free>).
 
     Parameters
     ----------
@@ -9541,6 +9596,11 @@ def fmt_icon(
         The length value for the margin right of the icon. By default, `"auto"` is used but if
         space is needed on the right-hand side then a length of `"0.2em"` is recommended as a
         starting point.
+    a11y
+        The accessibility mode of the icons. With `"semantic"` (the default) each icon is given its
+        Font Awesome label as a name (an `aria-label` and a `<title>`) and `role="img"`, so that
+        screen readers announce it. With `"decorative"` the icons are hidden from screen readers
+        (with `aria-hidden="true"`), and with `"none"` no accessibility attributes are added.
 
     Returns
     -------
@@ -9663,6 +9723,11 @@ def fmt_icon(
     ```
     """
 
+    if a11y not in ("semantic", "decorative", "none"):
+        raise ValueError(
+            f"`a11y=` must be one of 'semantic', 'decorative', or 'none' (got {a11y!r})."
+        )
+
     formatter = FmtIcon(
         self._tbl_data,
         height=height,
@@ -9674,6 +9739,7 @@ def fmt_icon(
         fill_alpha=fill_alpha,
         margin_left=margin_left,
         margin_right=margin_right,
+        a11y=a11y,
     )
 
     fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
@@ -9697,8 +9763,15 @@ class FmtIcon:
     fill_alpha: float | None = None
     margin_left: str | None = None
     margin_right: str | None = None
+    a11y: Literal["semantic", "decorative", "none"] = "semantic"
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
+
+    A11Y_MODES: ClassVar[dict[str, Literal["sem", "deco", "none"]]] = {
+        "semantic": "sem",
+        "decorative": "deco",
+        "none": "none",
+    }
 
     def to_html(self, val: Any):
         if is_na(self.dispatch_on, val):
@@ -9733,6 +9806,7 @@ class FmtIcon:
                 fill_opacity=self.fill_alpha,
                 margin_left=self.margin_left,
                 margin_right=self.margin_right,
+                a11y=self.A11Y_MODES[self.a11y],
             )
 
             out.append(icon_svg)

@@ -250,11 +250,16 @@ def px(x: float) -> str:
     """
     Helper for providing a CSS length value in pixels.
 
-    For certain parameters, a length value is required. Examples include the setting of font sizes
-    (e.g., in [`style.text()`](`great_tables.style.text`)) and thicknesses of lines (e.g., in
-    [`style.borders()`](`great_tables.style.borders`)). Setting a length in pixels with `px()`
-    allows for an absolute definition of size as opposed to the analogous helper function
-    [`pct()`](`great_tables.pct`).
+    Many arguments take a CSS length as a string, like font sizes (in
+    [`style.text()`](`great_tables.style.text`)), line widths (in
+    [`style.borders()`](`great_tables.style.borders`)), or the many sizes of
+    [`tab_options()`](`great_tables.GT.tab_options`). The `px()` helper writes a number as a length
+    in pixels, so that `px(12)` is `"12px"` and `px(1.5)` is `"1.5px"`, which reads better than
+    the string when the number is worked out in code.
+
+    A length in pixels is a fixed size, whatever the size around it. For a size relative to
+    something else (like a width relative to the table's container), use the analogous
+    [`pct()`](`great_tables.pct`) helper.
 
     Parameters
     ----------
@@ -300,13 +305,16 @@ def pct(x: float) -> str:
     """
     Helper for providing a CSS length value as a percentage.
 
-    A percentage value acts as a length value that is relative to an initial state. For instance an
-    80% value for something will size the target to 80% the size of its 'previous' value. This type
-    of sizing is useful for sizing up or down a length value with an intuitive measure. This helper
-    function can be used for the setting of font sizes (e.g., in
-    [`style.text()`](`great_tables.style.text`)) and for widths (e.g., `table_width=` in
-    [`tab_options()`](`great_tables.GT.tab_options`)). Should a more exact definition of size be
-    required, the analogous helper function [`px()`](`great_tables.px`) will be more useful.
+    Some sizes are best given relative to something else: a table as wide as 60% of the page, or
+    text at 80% of the size it would otherwise have. The `pct()` helper writes a number as a CSS
+    percentage, so that `pct(80)` is `"80%"` and `pct(12.5)` is `"12.5%"`, for arguments that take
+    a CSS length as a string.
+
+    What a percentage is relative to depends on the property: for a font size (as in
+    [`style.text()`](`great_tables.style.text`)) it's the size of the surrounding text, and for a
+    width (as in `table_width=` of [`tab_options()`](`great_tables.GT.tab_options`)) it's the
+    width of the container. For a fixed size, use the analogous [`px()`](`great_tables.px`)
+    helper.
 
     Parameters
     ----------
@@ -348,9 +356,20 @@ def pct(x: float) -> str:
 def md(text: str) -> Md:
     """Interpret input text as Markdown-formatted text.
 
-    Markdown can be used in certain places (e.g., source notes, table title/subtitle, etc.) and we
-    can expect it to render to HTML. There is also the [`html()`](`great_tables.html`) helper
-    function that allows you to use raw HTML text.
+    Text in a table often needs a little formatting: a word in bold in the title, a link in a
+    source note, a column label in italics. Text given as a plain string is shown as it is, with
+    any `*` or `<` in it shown as such. Wrapping it in `md()` marks it as Markdown, so that
+    `md("A **small** table")` has "small" in bold.
+
+    Markdown text can be given wherever a method takes text for the table's parts: the title and
+    subtitle ([`tab_header()`](`great_tables.GT.tab_header`)), column labels
+    ([`cols_label()`](`great_tables.GT.cols_label`)), spanners, the stubhead, footnotes and source
+    notes. In HTML output it becomes HTML (with any HTML in it kept), and in LaTeX output it becomes
+    the matching LaTeX, so that bold text is `\\textbf{}` and code is `\\texttt{}`.
+
+    For text with HTML of your own, use [`html()`](`great_tables.html`) instead. For Markdown in
+    the cells of the table body, use [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) on the
+    columns that have it.
 
     Parameters
     ----------
@@ -390,10 +409,21 @@ def md(text: str) -> Md:
 def html(text: str) -> Html:
     """Interpret input text as HTML-formatted text.
 
-    For certain pieces of text (like in column labels or table headings) we may want to express them
-    as raw HTML. In fact, with HTML, anything goes so it can be much more than just text. The
-    `html()` function will guard the input HTML against escaping, so, your HTML tags will come
-    through as HTML when rendered.
+    Some text needs more than Markdown can give: a colored word, a subscript, an image, or an
+    element with attributes of its own. Text given as a plain string is shown as it is, with any
+    `<` in it escaped. Wrapping it in `html()` marks it as HTML, so that it goes into the table's
+    HTML as it is, tags and all.
+
+    HTML text can be given wherever a method takes text for the table's parts: the title and
+    subtitle ([`tab_header()`](`great_tables.GT.tab_header`)), column labels
+    ([`cols_label()`](`great_tables.GT.cols_label`)), spanners, the stubhead, footnotes and source
+    notes. It isn't checked, so an unclosed tag can spill into the rest of the table. In LaTeX
+    output the tags are dropped and the text that's left is escaped.
+
+    For bold, italics, code and links, [`md()`](`great_tables.md`) is simpler and also works in
+    LaTeX output. In the cells of the table body, HTML in the values is escaped, but
+    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) keeps it (along with rendering any
+    Markdown), as does a [`fmt()`](`great_tables.GT.fmt`) function that returns `html()` text.
 
     Parameters
     ----------
@@ -505,11 +535,22 @@ class GoogleFont:
 def google_font(name: str) -> GoogleFont:
     """Specify a font from the *Google Fonts* service.
 
-    The `google_font()` helper function can be used wherever a font name might be specified. There
-    are two instances where this helper can be used:
+    The fonts that a table can count on are those of the reader's system, which vary from one
+    system to the next. Google Fonts serves many free fonts over the web, so that a table can have
+    the same distinctive font wherever it's shown. The `google_font()` helper names one of these
+    fonts, as in `google_font("IBM Plex Mono")`, for use where a font is given.
 
-    1. `opt_table_font(font=...)` (for setting a table font)
-    2. `style.text(font=...)` (itself used in [`tab_style()`](`great_tables.GT.tab_style`))
+    There are two such places: `font=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`),
+    for the font of the whole table, and `font=` in [`style.text()`](`great_tables.style.text`)
+    (used with [`tab_style()`](`great_tables.GT.tab_style`)), for the font of some cells. Either
+    way, the table's CSS gets an `@import` rule that loads the font from Google Fonts, so the font
+    is shown only where the reader is online. Give fallback fonts after it (as a list in
+    `opt_table_font()`) for when it isn't. The name must be that of a font on Google Fonts, as it
+    isn't checked.
+
+    Fonts only reach HTML output (and images made from it), so a Google Font has no effect in
+    LaTeX output. For fonts that need no download, see the stacks of
+    [`system_fonts()`](`great_tables.system_fonts`).
 
     Parameters
     ----------
@@ -581,13 +622,22 @@ class GoogleFontImports:
 def system_fonts(name: FontStackName = "system-ui") -> list[str]:
     """Get a themed font stack that works well across systems.
 
-    A font stack can be obtained from `system_fonts()` using one of various keywords such as
-    `"system-ui"`, `"old-style"`, and `"humanist"` (there are 15 in total) representing a themed set
-    of fonts. These sets comprise a font family that has been tested to work across a wide range of
-    computer systems. To see every stack drawn with the fonts on your own device, along with an
-    example table in each one, see the
-    [*Themed Font Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the
-    **User Guide**.
+    A font named in CSS is used only if the reader's system has it, so a table's font is given as
+    a stack: a list of fonts, of which the first one the system has is used. Choosing fonts that
+    look alike across Windows, macOS, Linux, Android and iOS takes some research, which
+    `system_fonts()` has done. It gives a stack by name, as a list of font names, so that
+    `system_fonts("old-style")` starts with `'Iowan Old Style'` and `'Palatino Linotype'`.
+
+    There are 15 stacks, each with a theme (described below): `"system-ui"` (the default),
+    `"transitional"`, `"old-style"` and so on. Each ends with a generic family (like `serif` or
+    `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that
+    systems come with, with nothing to download. Any other name raises a `ValueError`.
+
+    The stack is for `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`), where it
+    becomes the table's fonts (and `font=` there can put another font in front of it). To see
+    every stack drawn with the fonts on your own
+    device, along with an example table in each one, see the [*Themed Font
+    Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the **User Guide**.
 
     Parameters
     ----------
@@ -1468,9 +1518,25 @@ UNITS_SYMBOLS_LATEX = {
 
 def define_units(units_notation: str) -> UnitDefinitionList:
     """
-    With `define_units()` you can work with a specially-crafted units notation string and emit the
-    units as HTML (with the `.to_html()` method). This function is useful as a standalone utility
-    and it powers the `fmt_units()` method in **Great Tables**.
+    Turn a string of units notation into units for HTML or LaTeX.
+
+    Units of measure need typesetting of their own: the 2 in m² is a superscript, the minus sign in
+    s⁻¹ isn't a hyphen, and µg has a Greek letter. Great Tables has a short notation for units, in
+    which `"m s^-1"` is meters per second and `"x10^3 kg"` is a thousand kilograms (see the table
+    below). The `define_units()` function reads that notation and gives the units, which its
+    `.to_html()` and `.to_latex()` methods write out for HTML and LaTeX output.
+
+    The notation is used in several places without `define_units()`:
+    [`fmt_units()`](`great_tables.GT.fmt_units`) for units in the cells of a column, and the
+    labels of [`cols_label()`](`great_tables.GT.cols_label`) and
+    [`tab_spanner()`](`great_tables.GT.tab_spanner`) for units between double braces (as in
+    `"Speed ({{m s^-1}})"`). The `define_units()` function is for units anywhere else, like a
+    title or a source note, where its HTML can be given with [`html()`](`great_tables.html`).
+
+    The units are separated by spaces, and each can have a subscript, an exponent, a Greek letter
+    or a symbol (as `:mu:` or `:permille:`), or a chemical formula (between `%` signs). An empty
+    string gives no units. The User Guide has more on this in [Scientific
+    Units](../user-guide/more-formatting.qmd#scientific-units).
 
     Parameters
     ----------
@@ -1674,8 +1740,25 @@ def nanoplot_options(
     """
     Helper for setting the options for a nanoplot.
 
-    When using [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`), the defaults for the generated
-    nanoplots can be modified with `nanoplot_options()` within the `options=` argument.
+    The nanoplots of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) come with a look of their
+    own: a thick, curved, steel blue line, red data points with a white outline, a shaded area
+    under the line, and blue bars. That look may not suit every table, as when the plots should
+    take the colors of the rest of the page, or when many small plots need thinner lines. The
+    `nanoplot_options()` helper sets the look, for the `options=` argument of `fmt_nanoplot()`.
+
+    Its options are of a few kinds: the colors and widths of each layer (the data points, the data
+    line, the area, the bars, the reference line and area, and the vertical guides), whether each
+    layer is shown at all (`show_*=`), whether hovering over a plot shows its values
+    (`interactive_data_values=`), and how values are formatted (`y_val_fmt_fn=`, `y_axis_fmt_fn=`,
+    `y_ref_line_fmt_fn=` and `currency=`). The options for data points and bars can take a list,
+    with a value for each point or bar, in order from left to right. Only the options given are
+    changed, and the others keep their defaults.
+
+    The widths and radii are in the plot's own units, in which a plot is 130 units high (and a
+    line plot about 300 wide) before it's scaled to a height of `2em`, twice the size of the text.
+    The User Guide has more on this in [Using the
+    nanoplot_options() Helper
+    Function](../user-guide/nanoplots.qmd#using-the-nanoplot_options-helper-function).
 
     Parameters
     ----------
@@ -1706,7 +1789,7 @@ def nanoplot_options(
         color by supplying a color to the `data_line_stroke_color=` option.
     data_line_stroke_width
         The width of the connecting data line can be modified with `data_line_stroke_width=`. By
-        default, a value of `4` (as in '4px') is used.
+        default, a value of `8` (as in '8px') is used.
     data_area_fill_color
         The fill color for the area that bounds the data points in line plot. The default is
         `"#FF0000"` (`"red"`) but can be changed by providing a color value to

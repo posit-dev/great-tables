@@ -117,10 +117,13 @@ Some cell contents are graphics, which screen readers can't see, so they need a 
   plot of 8 values from 12.0 to 47.0, ending at 30.0"); use `alt=` to replace or extend it (`{x}`
   is the summary)
 - flags from `~~GT.fmt_flag()` are named after their country (with the default `use_title=True`)
-- icons from `~~GT.fmt_icon()` are treated as decoration and hidden from assistive technology
+- icons from `~~GT.fmt_icon()` are named after their Font Awesome label (`"circle-check"` is
+  announced as "Circle Check"); use `a11y="decorative"` to hide them when the text beside them
+  already says what they mean
 
-Give images alternative text whenever they carry information, and keep a label beside any icon
-that means something, since the icon itself isn't announced.
+Give images alternative text whenever they carry information. An icon's label names the shape, not
+what it stands for in your table, so when that isn't clear from the icon alone, keep a text label
+beside it.
 
 ```{python}
 flags_df = pl.DataFrame(
@@ -158,6 +161,7 @@ around it.
 - Don't rely on color alone, and keep `autocolor_text=True` with `~~GT.data_color()`
 - Give tables an id (`GT(id=)`) when a page has more than one
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
+  when their meaning isn't clear from the icon's name
 
 The next page, [Making Tables Interactive](./26-interactive-tables.qmd), adds sorting, searching,
 and paging to a table.
