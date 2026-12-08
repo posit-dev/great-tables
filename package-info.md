@@ -34,7 +34,7 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 | `numpy`                  | `>=1.22.4`         | 2026-11-15     |      |
 | `streamlit`              | --                  | 2026-12-01     |      |
 | `panel`                  | `>=1.6.2`          | 2026-12-01     |      |
-| `solara`                 | `>=1.40`           | 2026-12-01     |      |
+| `solara`                 | `>=1.40`           | 2026-12-08     |      |
 | `marimo`                 | `>=0.19.8`         | 2026-12-03     |      |
 | `django`                 | --                  | 2026-12-02     |      |
 | `flask`                  | --                  | 2026-02-19     |      |
@@ -50,7 +50,7 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 | `duckdb`     | --                  | 2026-11-20     |      |
 | `jupyter`    | --                  | 2024-08-30     |      |
 | `gt-extras`  | `>=0.0.7`          | 2025-08-18     |      |
-| `hypothesis` | --                  | 2026-12-06     |      |
+| `hypothesis` | --                  | 2026-12-07     |      |
 | `jsonschema` | --                  | 2026-01-07     |      |
 | `polars`     | `>=0.20.31`        | 2026-11-24     |      |
 | `pre-commit` | `>=3.2.0`          | 2026-10-12     |      |
@@ -93,7 +93,7 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 
 | Package     | Version Constraint | Last Published | PyPI |
 |-------------|--------------------|----------------|------|
-| `solara`    | `>=1.40`           | 2026-12-01     |      |
+| `solara`    | `>=1.40`           | 2026-12-08     |      |
 | `anywidget` | `>=0.9`            | 2026-04-27     |      |
 
 ### `streamlit`
