@@ -1,4 +1,5 @@
 import math
+import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Callable, TypeVar
@@ -56,6 +57,7 @@ from tests.utils import (
     DataLike,
     SeriesConstructor,
     assert_frame_equal,
+    by_backend,
     cast_to_categorical,
     native_backend,
     older_than,
@@ -772,6 +774,7 @@ def test_eval_selector_polars_list_raises():
         ([True, False, True], {False: [1], True: [0, 2]}),
     ],
 )
+@with_narwhals_constructors
 def test_group_splits(
     frame_constructor: DataFrameConstructor, keys: list[Any], expected: dict[Any, list[int]]
 ):
@@ -781,6 +784,45 @@ def test_group_splits(
     assert splits == expected
     # A dict can't tell True from 1, and GT labels each group with `str()` of its key
     assert sorted(map(str, splits)) == sorted(map(str, expected))
+    assert [type(row) for rows in splits.values() for row in rows] == [int] * len(keys)
+
+
+@with_narwhals_constructors
+def test_group_splits_nan_keys(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"g": [1.5, math.nan, None, math.nan]})
+
+    splits = {str(key): rows for key, rows in group_splits(df, "g").items()}
+
+    # pandas counts NaN as missing; polars and pyarrow count it as a value, with one group
+    expected = by_backend(
+        df,
+        pandas={"1.5": [0], "None": [1, 2, 3]},
+        polars={"1.5": [0], "nan": [1, 3], "None": [2]},
+        pyarrow={"1.5": [0], "nan": [1, 3], "None": [2]},
+    )
+    assert splits == expected
+
+
+@pytest.mark.parametrize(
+    "make_frame",
+    [
+        # Built from Arrow: pandas' own constructors turn a NaN into a null
+        pytest.param(
+            lambda data: pa.table(data).to_pandas(types_mapper=pd.ArrowDtype), id="pandas-arrow"
+        ),
+        pytest.param(pl.DataFrame, id="polars"),
+        pytest.param(pa.table, id="pyarrow"),
+    ],
+)
+def test_render_nan_group_key(make_frame: Callable[[dict[str, list[Any]]], Any]):
+    # NaN is a value, not a null, in these columns: its rows get their own group
+    df = make_frame({"g": [1.5, math.nan, None, math.nan], "x": [1, 2, 3, 4]})
+
+    gt = GT(df, groupname_col="g")
+
+    html_labels = re.findall(r'<th class="gt_group_heading"[^>]*>([^<]*)</th>', gt.as_raw_html())
+    latex_labels = re.findall(r"\\multicolumn\{1\}\{l\}\{([^}]*)\}", gt.as_latex())
+    assert html_labels == latex_labels == ["1.5", "NaN", ""]
 
 
 @pytest.mark.parametrize(
@@ -791,6 +833,7 @@ def test_group_splits(
     ],
 )
 @pytest.mark.parametrize("categorical", [False, True])
+@with_narwhals_constructors
 def test_group_splits_null_keys(
     frame_constructor: DataFrameConstructor,
     keys: list[Any],
@@ -1419,6 +1462,10 @@ def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
 
 
+def test_group_splits_singledispatch_fallback(df: DataFrameLike):
+    assert group_splits.dispatch(object)(df, "col2") == {"a": [0], "b": [1], "c": [2]}
+
+
 def test_set_cell_singledispatch_fallback(df: DataFrameLike):
     res = _set_cell.dispatch(object)(df, 1, "col2", "x")
 
@@ -1436,6 +1483,7 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
         pytest.param(lambda data: _set_cell(data, 0, "x", "v"), id="_set_cell"),
         pytest.param(lambda data: _set_cells(data, "x", {0: "v"}), id="_set_cells"),
+        pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):

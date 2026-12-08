@@ -899,57 +899,23 @@ def _(data: PyArrowTable, rows: list[int], columns: list[str]) -> PyArrowTable:
 # group_splits ----
 @singledispatch
 def group_splits(data: DataFrameLike, group_key: str) -> dict[Any, list[int]]:
-    raise NotImplementedError(f"Unsupported data type: {type(data)}")  # pragma: no cover
+    """Map each value of column `group_key` to its row positions. A null key maps to None."""
+    return group_splits(_to_nw(data), group_key)
 
 
-@group_splits.register
-def _(data: PdDataFrame, group_key: str) -> dict[Any, list[int]]:
-    import pandas as pd
-
-    key = data[group_key]
-    # groupby(dropna=False).indices drops the NaN group of a categorical key, and pandas 2
-    # files the null rows of an Arrow dictionary key under another group
-    if isinstance(key.dtype, pd.CategoricalDtype) or str(key.dtype).startswith("dictionary<"):
-        key = key.astype(object)
-    g_df = data.groupby(key, dropna=False)
-    # pandas spells the missing key NaN or NA; polars and pyarrow spell it None
-    return {None if is_na(data, k) else k: list(v) for k, v in g_df.indices.items()}
-
-
-@group_splits.register
-def _(data: PlDataFrame, group_key: str) -> dict[Any, list[int]]:
-    # TODO: should ensure row count name isn't already in data
-    import polars as pl
-
-    groups = data.with_row_index("__row_count__").group_by(group_key).agg(pl.col("__row_count__"))
-
-    res = dict(zip(groups[group_key].to_list(), groups["__row_count__"].to_list()))
-    return res
-
-
-@group_splits.register
-def _(data: PyArrowTable, group_key: str) -> dict[Any, list[int]]:
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    group_col = data.column(group_key)
-    dtype = group_col.type
-    if pa.types.is_dictionary(dtype):
-        # NOTE: If a column is already dictionary-typed, dictionary_encode() returns it unchanged and
-        # ignores null_encoding so its nulls would stay null indices and their rows would be dropped
-        group_col = _decode_arrow_dictionary(group_col)
-    if _is_arrow_string_view(group_col.type):
-        # (PyArrow encodes a string_view's null as "", which would merge it with an empty string)
-        group_col = group_col.cast(pa.large_string())
-
-    # The default null_encoding="mask" drops the rows with a null key; polars groups them under None
-    encoded = group_col.dictionary_encode(null_encoding="encode").combine_chunks()
-
-    d = {}
-    for idx, key in enumerate(encoded.dictionary):
-        mask = pc.equal(encoded.indices, idx)
-        d[key.as_py()] = pc.indices_nonzero(mask).to_pylist()
-    return d
+@group_splits.register(NwDataFrame)
+def _(data: NwDataFrame, group_key: str) -> dict[Any, list[int]]:
+    keys = data[group_key]
+    splits: dict[Any, list[int]] = {}
+    for row, (key, is_null) in enumerate(zip(keys.to_list(), keys.is_null().to_list())):
+        if is_null:
+            key = None
+        elif isinstance(key, float) and math.isnan(key):
+            # NaN != NaN, so each NaN would start its own group; one shared `math.nan` also lets
+            # the stub look the group up by identity
+            key = math.nan
+        splits.setdefault(key, []).append(row)
+    return splits
 
 
 # eval_select ----
