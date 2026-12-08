@@ -4,7 +4,7 @@ Merge data from two or more columns into a single column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1445-L1648)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1445-L1651)
 
 ``` python
 GT.cols_merge(
@@ -19,7 +19,7 @@ Values that belong together are often stored in separate columns: the low and hi
 
 The first column in `columns=` is the target, the one whose cells get the merged text, and the others supply values to it. In `pattern=`, `{0}` stands for the value of the first column, `{1}` for the second, and so on, in the order of `columns=`. So with the columns `["v", "lo", "hi"]`, the pattern `"{0} ({1}-{2})"` turns the values `38.2`, `3` and `8` into `"38.2 (3-8)"`. Without a pattern, the values are joined with spaces (`"38.2 3 8"`). Merging happens after formatting, so each value appears as its own column's formatting made it (with [`fmt_number()`](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) and `decimals=2` on `v`, the result starts with `"38.20"`). Since the order of columns matters, a list of names is preferred over a selector here.
 
-By default, every column other than the target is hidden once its values are merged in; use `hide_columns=` to hide only some of them, or `False` to keep all of them in view. The `rows=` argument limits the merge to some rows, and the target cells of the other rows keep their own value. A missing value appears as `NA` in the merged text, so the pattern can wrap any part that should disappear with a missing value in `<<` and `>>`, as described in the section on patterns below. The pattern's own text is used as is in every output, so an HTML entity like `&mdash;` only works in HTML; typing the character itself (`--`) works everywhere.
+By default, every column other than the target is hidden once its values are merged in; use `hide_columns=` to hide only some of them, or `False` to keep all of them in view. The `rows=` argument limits the merge to some rows, and the target cells of the other rows keep their own value. A missing value appears as `NA` in the merged text, so the pattern can wrap any part that should disappear with a missing value in `<<` and `>>`, as described in the section on patterns below. The pattern's own text goes into HTML output as is, so an HTML entity like `&mdash;` only works there; typing the character itself (`--`) works everywhere. In LaTeX output, the special characters in the pattern's text (like `&`, `%` or `_`) are escaped, while the `{n}` placeholders and the `<<`/`>>` markers are left as is, so a pattern can't hold raw LaTeX commands.
 
 For common pairings, there are methods that take care of the pattern and of missing values for you: [`cols_merge_uncert()`](../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert) for a value and its uncertainty, [`cols_merge_range()`](../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range) for a range, and [`cols_merge_n_pct()`](../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) for a count and a percentage. The User Guide has more on all of them in [Merging Columns](../user-guide/merging-columns.md#merging-with-a-pattern).
 

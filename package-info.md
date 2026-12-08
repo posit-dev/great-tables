@@ -7,7 +7,7 @@
 | `multimark` | `>=0.1.3`          | 2026-11-16     |      |
 | `nokap`     | `>=0.1.0`          | 2026-11-17     |      |
 | `Babel`     | `>=2.13.1`         | 2026-11-24     |      |
-| `narwhals`  | `>=2.11`           | 2026-11-30     |      |
+| `narwhals`  | `>=2.11`           | 2026-12-08     |      |
 
 ## Optional Dependencies
 
@@ -28,7 +28,7 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 | Package                  | Version Constraint | Last Published | PyPI |
 |--------------------------|--------------------|----------------|------|
 | `ibis-framework[duckdb]` | --                  | 2026-02-07     |      |
-| `sqlglot`                | `!=30.34.0`        | 2026-12-04     |      |
+| `sqlglot`                | `!=30.34.0`        | 2026-12-08     |      |
 | `pandas`                 | `>=2.1.0`          | 2026-11-30     |      |
 | `plotnine`               | --                  | 2026-11-03     |      |
 | `numpy`                  | `>=1.22.4`         | 2026-11-15     |      |
@@ -50,7 +50,7 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 | `duckdb`     | --                  | 2026-11-20     |      |
 | `jupyter`    | --                  | 2024-08-30     |      |
 | `gt-extras`  | `>=0.0.7`          | 2025-08-18     |      |
-| `hypothesis` | --                  | 2026-12-07     |      |
+| `hypothesis` | --                  | 2026-12-08     |      |
 | `jsonschema` | --                  | 2026-01-07     |      |
 | `polars`     | `>=0.20.31`        | 2026-11-24     |      |
 | `pre-commit` | `>=3.2.0`          | 2026-10-12     |      |

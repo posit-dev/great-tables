@@ -4,7 +4,7 @@ Merge columns to a value-with-uncertainty column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1651-L1808)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1654-L1811)
 
 ``` python
 GT.cols_merge_uncert(

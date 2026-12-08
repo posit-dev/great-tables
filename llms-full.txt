@@ -11248,8 +11248,11 @@ By default, every column other than the target is hidden once its values are mer
 argument limits the merge to some rows, and the target cells of the other rows keep their own
 value. A missing value appears as `NA` in the merged text, so the pattern can wrap any part
 that should disappear with a missing value in `<<` and `>>`, as described in the section on
-patterns below. The pattern's own text is used as is in every output, so an HTML entity like
-`&mdash;` only works in HTML; typing the character itself (`—`) works everywhere.
+patterns below. The pattern's own text goes into HTML output as is, so an HTML entity like
+`&mdash;` only works there; typing the character itself (`—`) works everywhere. In LaTeX
+output, the special characters in the pattern's text (like `&`, `%` or `_`) are escaped, while
+the `{n}` placeholders and the `<<`/`>>` markers are left as is, so a pattern can't hold raw
+LaTeX commands.
 
 For common pairings, there are methods that take care of the pattern and of missing values for
 you: [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`) for a value and its

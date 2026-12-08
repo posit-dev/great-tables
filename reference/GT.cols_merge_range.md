@@ -4,7 +4,7 @@ Merge two columns to a value range column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1811-L1965)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1814-L1968)
 
 ``` python
 GT.cols_merge_range(
