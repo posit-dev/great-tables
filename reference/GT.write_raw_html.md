@@ -4,7 +4,7 @@ Write the table to an HTML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L706-L816)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L707-L817)
 
 ```python
 GT.write_raw_html(
@@ -51,7 +51,7 @@ File](../user-guide/exporting-and-saving.md#writing-html-to-a-file).
   - The newline character to use when writing the file. Defaults to `os.linesep`.
 * `make_page: bool = False`
   - If `True`, the table is wrapped in a complete HTML page, with `<html>`, `<head>` and
-    `<body>` tags.
+    `<body>` tags. The page's `lang` is the table's locale, or `"en"` for a table without one.
 * `all_important: bool = False`
   - If `True`, all CSS declarations are marked with `!important`.
 * `runtime: Literal["inline", "none"] = "inline"`

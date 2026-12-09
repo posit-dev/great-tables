@@ -226,9 +226,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="ocemwluezs" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="rnkgiazgrp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#ocemwluezs table {
+#rnkgiazgrp table {
           font
 ```
 
@@ -261,7 +261,9 @@ full_page = gt_tbl.as_raw_html(make_page=True)
 ```
 
 This wraps the table in a complete HTML document that can be opened directly in any browser without
-additional scaffolding.
+additional scaffolding. The page's language (its `lang`, which screen readers and translation tools
+go by) is the table's locale, so a table made with `GT(df, locale="fr")` gives `<html lang="fr">`.
+A table without a locale gives `"en"`.
 
 ## Writing HTML to a File
 

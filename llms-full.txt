@@ -20014,7 +20014,8 @@ leaves the CSS that every table has to the page.
 
 :   If `True`, the table will be wrapped in a complete HTML page with proper `<html>`, `<head>`,
     and `<body>` tags. This is useful when you want to display the table in a web browser or
-    save it as a standalone HTML file.
+    save it as a standalone HTML file. The page's `lang` is the table's locale (see
+    [`with_locale()`](`great_tables.GT.with_locale`)), or `"en"` for a table without one.
 
 `<code>`{=html}[all\_important]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
@@ -20146,7 +20147,7 @@ File](../user-guide/exporting-and-saving.qmd#writing-html-to-a-file).
 `<code>`{=html}[make\_page]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
 :   If `True`, the table is wrapped in a complete HTML page, with `<html>`, `<head>` and
-    `<body>` tags.
+    `<body>` tags. The page's `lang` is the table's locale, or `"en"` for a table without one.
 
 `<code>`{=html}[all\_important]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [bool]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
@@ -31407,7 +31408,9 @@ full_page = gt_tbl.as_raw_html(make_page=True)
 ```
 
 This wraps the table in a complete HTML document that can be opened directly in any browser without
-additional scaffolding.
+additional scaffolding. The page's language (its `lang`, which screen readers and translation tools
+go by) is the table's locale, so a table made with `GT(df, locale="fr")` gives `<html lang="fr">`.
+A table without a locale gives `"en"`.
 
 ### Writing HTML to a File
 
