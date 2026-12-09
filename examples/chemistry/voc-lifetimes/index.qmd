@@ -33,7 +33,7 @@ The table uses Polars.
 1. **A dictionary picks the compounds and groups them.** Its keys are names in the dataset and
    its values are the group labels, so the same dictionary filters the rows, orders them (by
    casting to a Polars `Enum`) and builds the `group` column for `groupname_col=`.
-2. **The lifetimes are computed in Polars**, one column per oxidant, as 1 / (k [X]) in
+2. **The lifetimes are computed in Polars**, one column per oxidant, as 1 / (k \[X\]) in
    seconds. A list comprehension writes the three expressions from the `oxidants` dictionary.
    Lifetimes beyond a year are set to null, because the oxidant plays no real part then.
 3. **Seconds become durations.** `~~GT.fmt_duration()` with `input_units="seconds"` writes
