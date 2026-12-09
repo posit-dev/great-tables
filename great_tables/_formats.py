@@ -4685,7 +4685,7 @@ def fmt_bytes(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    standard: str = "decimal",
+    standard: Literal["decimal", "binary"] = "decimal",
     decimals: int = 1,
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = True,

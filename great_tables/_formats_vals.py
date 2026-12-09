@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from functools import partial, wraps
-from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeAlias, overload
+from typing import TYPE_CHECKING, Any, Concatenate, Literal, ParamSpec, TypeAlias, overload
 
 # TODO: these imports make it so that vals.fmt_integer does not require pandas
 # as part of broader work to remove the pandas dependency from val functions.
@@ -1843,7 +1843,7 @@ def val_fmt_email(
 @expressive
 def val_fmt_bytes(
     x: X,
-    standard: str = "decimal",
+    standard: Literal["decimal", "binary"] = "decimal",
     decimals: int = 1,
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = True,
