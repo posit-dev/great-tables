@@ -1016,8 +1016,8 @@ decimal degrees.
 stations located at borders, the grouping of locations will be presented as a comma-separated
 series.
 - `passengers`: The total number of Metro station entries during 2021, the last year that the RATP
-published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12, and
-14) don't have this data, thus they show as missing values.
+published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12,
+and 14) don't have this data, thus they show as missing values.
 
 Preview
 -------

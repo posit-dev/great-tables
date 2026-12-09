@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 from typing import Literal
 
+from .quarto import is_quarto_render
+
 IDE_ENV_FLAGS = {
     "default": {"make_page": False, "all_important": False},
     "quarto": {"make_page": False, "all_important": False},
@@ -18,7 +20,7 @@ def infer_render_env() -> Literal[
 ]:
     # Check if we are rendering in the Quarto environment
     _env = os.environ
-    if "QUARTO_BIN_PATH" in _env:
+    if is_quarto_render():
         return "quarto"
     elif "DATABRICKS_RUNTIME_VERSION" in _env:
         return "databricks"

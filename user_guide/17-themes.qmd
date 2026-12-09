@@ -78,11 +78,13 @@ There are six styles available, each emphasizing different table parts. The `sty
 numbered from `1` to `6`:
 
 ```{=html}
+<div>
 <style>
 .shrink-example table {
     zoom: 60%;
 }
 </style>
+</div>
 ```
 
 ```{python}
@@ -98,7 +100,7 @@ for ii in range(1, 7):
     print(
         ":::{.g-col-lg-4 .g-col-12 .shrink-example}",
         f"<div style='text-align:center;'>{ii}</div>",
-        gt_html,
+        "```{=html}\n" + gt_html + "\n```",
         ":::",
         sep="\n\n"
     )

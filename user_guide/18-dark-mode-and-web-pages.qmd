@@ -128,12 +128,14 @@ anything the Python code left alone. The page below sets a border color and tigh
 table inside `.tight`.
 
 ```{=html}
+<div>
 <style>
 .tight {
     --gt-color-border: #C0392B;
     --gt-data-row-padding: 2px;
 }
 </style>
+</div>
 ```
 
 ::: {.tight}
@@ -167,12 +169,14 @@ should set the text color with it. `--gt-color-foreground` is the text color, in
 part whose background was not set from Python. The page below makes every table inside `.ink` dark.
 
 ```{=html}
+<div>
 <style>
 .ink {
     --gt-color-background: #101418;
     --gt-color-foreground: #E6E6E6;
 }
 </style>
+</div>
 ```
 
 ::: {.ink}
