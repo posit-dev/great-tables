@@ -27,9 +27,7 @@ This is a dataset with 321 rows and 11 columns.
 - `connect_other`: Other connections with transportation infrastructure such as regional, intercity, night, and high-speed trains (typically at railway stations), a funicular, a cable car, and an airport shuttle.
 - `latitude`, `longitude`: The location of the station, given as latitude and longitude values in decimal degrees.
 - `location`: The arrondissement of Paris or municipality in which the station resides. For some stations located at borders, the grouping of locations will be presented as a comma-separated series.
-- `passengers`: The total number of Metro station entries during 2021, the last year that the RATP published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12, and
-
-14) don't have this data, thus they show as missing values.
+- `passengers`: The total number of Metro station entries during 2021, the last year that the RATP published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12, and 14) don't have this data, thus they show as missing values.
 
 ## Preview
 

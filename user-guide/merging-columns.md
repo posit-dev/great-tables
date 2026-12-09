@@ -81,7 +81,7 @@ Sometimes a column value may be missing, and you want the merged text to adapt g
 
 In this example, Trial 4 has missing values for both columns. The conditional section `<< ± {1}>>` is dropped when `uncertainty` is missing, producing a cleaner result than showing placeholder text.
 
-Handling missing values gracefully matters because real-world data is rarely complete: not every row will have values for every field. Without the `<<>>` syntax, the merged cell might display awkward artifacts like " ± " with nothing around it. Conditional sections let the pattern degrade naturally, showing only the parts that have actual data behind them.
+Handling missing values gracefully matters because real-world data is rarely complete: not every row will have values for every field. Without the `<<>>` syntax, the merged cell might display awkward artifacts like `" ± "` with nothing around it. Conditional sections let the pattern degrade naturally, showing only the parts that have actual data behind them.
 
 ## Merging Value and Uncertainty
 

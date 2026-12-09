@@ -194,9 +194,6 @@ Each column is as wide as its content needs, and it's aligned by the type of its
 )
 ```
 
-    /home/runner/work/great-tables/great-tables/great_tables/_render_checks.py:37: RenderWarning: Rendering table with .cols_width() in Quarto may result in unexpected behavior. This is because Quarto performs custom table processing. Either use all percentage widths, or set .tab_options(quarto_disable_processing=True) to disable Quarto table processing.
-      warnings.warn(
-
 | date       | time  | temp | humidity | wind_speed | pressure |
 |------------|-------|------|----------|------------|----------|
 | 2023-05-01 | 00:20 | 18.9 | 0.68     | 6.7        | 1015.2   |

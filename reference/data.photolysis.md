@@ -28,9 +28,6 @@ This is a dataset with 34 rows and 10 columns.
 
 Here is the dataset as an interactive table. Each column has its dtype and a profile of its values, and the rows can be sorted, searched, and filtered by any column. The `wavelength_nm` and `sigma_298_cm2` columns hold long lists of values, so they're cut short; widen either column to see more of them.
 
-    /home/runner/work/great-tables/great-tables/great_tables/_render_checks.py:37: RenderWarning: Rendering table with .cols_width() in Quarto may result in unexpected behavior. This is because Quarto performs custom table processing. Either use all percentage widths, or set .tab_options(quarto_disable_processing=True) to disable Quarto table processing.
-      warnings.warn(
-
 | cmpd_name | cmpd_formula | products | type | l | m | n | quantum_yield | wavelength_nm | sigma_298_cm2 |
 |----|----|----|----|----|----|----|----|----|----|
 | ozone | O3 | -\> O(^1D) + O2 | inorganic reactions | 6.073E-05 | 1.743 | 0.474 | None | 290,291,292,293,294,295,296,297,298,299,300,301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349 | 1.43E-18,1.27E-18,1.11E-18,9.94E-19,8.68E-19,7.69E-19,6.70E-19,5.90E-19,5.12E-19,4.50E-19,3.93E-19,3.44E-19,3.03E-19,2.63E-19,2.34E-19,2.01E-19,1.79E-19,1.55E-19,1.35E-19,1.21E-19,1.01E-19,9.23E-20,7.95E-20,6.92E-20,6.19E-20,5.26E-20,4.78E-20,4.12E-20,3.63E-20,2.93E-20,3.03E-20,2.12E-20,2.23E-20,1.88E-20,1.29E-20,1.56E-20,1.13E-20,8.71E-21,1.10E-20,6.79E-21,5.50E-21,7.54E-21,4.55E-21,3.67E-21,4.47E-21,2.36E-21,2.08E-21,3.08E-21,2.20E-21,1.40E-21,1.85E-21,1.20E-21,7.53E-22,8.82E-22,1.17E-21,7.39E-22,6.13E-22,4.73E-22,3.89E-22,3.17E-22 |

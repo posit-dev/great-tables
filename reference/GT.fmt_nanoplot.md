@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10081-L10555)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10081-L10556)
 
 ``` python
 GT.fmt_nanoplot(
@@ -58,9 +58,7 @@ If missing values are encountered within the input data, there are four strategi
 Using `autoscale=True` will ensure that the bounds of all nanoplots produced are based on the limits of data combined from all input rows. This will result in a shared scale across all of the nanoplots (for *y*- and *x*-axis data), which is useful in those cases where the nanoplot data should be compared across rows. Box plots always share a scale.
 
 `reference_line: str | float | None = None`  
-A reference line requires a single input to define the line. It could be a numeric value, applied to all nanoplots generated. Or, the input can be one of the following for generating the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`,
-
-5)  `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`) are interpolated between data values, as with the default method of R's `quantile()`.
+A reference line requires a single input to define the line. It could be a numeric value, applied to all nanoplots generated. Or, the input can be one of the following for generating the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`) are interpolated between data values, as with the default method of R's `quantile()`.
 
 `reference_area: list[Any] | None = None`  
 A reference area requires a list of two values for defining bottom and top boundaries (in the *y* direction) for a rectangular area. The types of values supplied are the same as those expected for `reference_line=`, which is either a numeric value or one of the following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can either be a list or a tuple with two elements.

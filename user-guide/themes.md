@@ -97,363 +97,93 @@ There are six styles available, each emphasizing different table parts. The `sty
 
 1
 
-Data listing from exibble
-
-This is a Great Tables dataset.
-
-row
-
-num
-
-char
-
-currency
-
-grp_a
-
-row_1
-
-0.11
-
-apricot
-
-\$49.95
-
-row_2
-
-2.22
-
-banana
-
-\$17.95
-
-row_3
-
-33.33
-
-coconut
-
-\$1.39
-
-row_4
-
-444.40
-
-durian
-
-\$65,100.00
-
-grp_b
-
-row_5
-
-5,550.00
-
-None
-
-\$1,325.81
-
-This is only a portion of the dataset.
+| Data listing from exibble              |          |         |             |
+|----------------------------------------|----------|---------|-------------|
+| This is a **Great Tables** dataset.    |          |         |             |
+| row                                    | num      | char    | currency    |
+| grp_a                                  |          |         |             |
+| row_1                                  | 0.11     | apricot | \$49.95     |
+| row_2                                  | 2.22     | banana  | \$17.95     |
+| row_3                                  | 33.33    | coconut | \$1.39      |
+| row_4                                  | 444.40   | durian  | \$65,100.00 |
+| grp_b                                  |          |         |             |
+| row_5                                  | 5,550.00 | None    | \$1,325.81  |
+| This is only a portion of the dataset. |          |         |             |
 
 2
 
-Data listing from exibble
-
-This is a Great Tables dataset.
-
-row
-
-num
-
-char
-
-currency
-
-grp_a
-
-row_1
-
-0.11
-
-apricot
-
-\$49.95
-
-row_2
-
-2.22
-
-banana
-
-\$17.95
-
-row_3
-
-33.33
-
-coconut
-
-\$1.39
-
-row_4
-
-444.40
-
-durian
-
-\$65,100.00
-
-grp_b
-
-row_5
-
-5,550.00
-
-None
-
-\$1,325.81
-
-This is only a portion of the dataset.
+| Data listing from exibble              |          |         |             |
+|----------------------------------------|----------|---------|-------------|
+| This is a **Great Tables** dataset.    |          |         |             |
+| row                                    | num      | char    | currency    |
+| grp_a                                  |          |         |             |
+| row_1                                  | 0.11     | apricot | \$49.95     |
+| row_2                                  | 2.22     | banana  | \$17.95     |
+| row_3                                  | 33.33    | coconut | \$1.39      |
+| row_4                                  | 444.40   | durian  | \$65,100.00 |
+| grp_b                                  |          |         |             |
+| row_5                                  | 5,550.00 | None    | \$1,325.81  |
+| This is only a portion of the dataset. |          |         |             |
 
 3
 
-Data listing from exibble
-
-This is a Great Tables dataset.
-
-row
-
-num
-
-char
-
-currency
-
-grp_a
-
-row_1
-
-0.11
-
-apricot
-
-\$49.95
-
-row_2
-
-2.22
-
-banana
-
-\$17.95
-
-row_3
-
-33.33
-
-coconut
-
-\$1.39
-
-row_4
-
-444.40
-
-durian
-
-\$65,100.00
-
-grp_b
-
-row_5
-
-5,550.00
-
-None
-
-\$1,325.81
-
-This is only a portion of the dataset.
+| Data listing from exibble              |          |         |             |
+|----------------------------------------|----------|---------|-------------|
+| This is a **Great Tables** dataset.    |          |         |             |
+| row                                    | num      | char    | currency    |
+| grp_a                                  |          |         |             |
+| row_1                                  | 0.11     | apricot | \$49.95     |
+| row_2                                  | 2.22     | banana  | \$17.95     |
+| row_3                                  | 33.33    | coconut | \$1.39      |
+| row_4                                  | 444.40   | durian  | \$65,100.00 |
+| grp_b                                  |          |         |             |
+| row_5                                  | 5,550.00 | None    | \$1,325.81  |
+| This is only a portion of the dataset. |          |         |             |
 
 4
 
-Data listing from exibble
-
-This is a Great Tables dataset.
-
-row
-
-num
-
-char
-
-currency
-
-grp_a
-
-row_1
-
-0.11
-
-apricot
-
-\$49.95
-
-row_2
-
-2.22
-
-banana
-
-\$17.95
-
-row_3
-
-33.33
-
-coconut
-
-\$1.39
-
-row_4
-
-444.40
-
-durian
-
-\$65,100.00
-
-grp_b
-
-row_5
-
-5,550.00
-
-None
-
-\$1,325.81
-
-This is only a portion of the dataset.
+| Data listing from exibble              |          |         |             |
+|----------------------------------------|----------|---------|-------------|
+| This is a **Great Tables** dataset.    |          |         |             |
+| row                                    | num      | char    | currency    |
+| grp_a                                  |          |         |             |
+| row_1                                  | 0.11     | apricot | \$49.95     |
+| row_2                                  | 2.22     | banana  | \$17.95     |
+| row_3                                  | 33.33    | coconut | \$1.39      |
+| row_4                                  | 444.40   | durian  | \$65,100.00 |
+| grp_b                                  |          |         |             |
+| row_5                                  | 5,550.00 | None    | \$1,325.81  |
+| This is only a portion of the dataset. |          |         |             |
 
 5
 
-Data listing from exibble
-
-This is a Great Tables dataset.
-
-row
-
-num
-
-char
-
-currency
-
-grp_a
-
-row_1
-
-0.11
-
-apricot
-
-\$49.95
-
-row_2
-
-2.22
-
-banana
-
-\$17.95
-
-row_3
-
-33.33
-
-coconut
-
-\$1.39
-
-row_4
-
-444.40
-
-durian
-
-\$65,100.00
-
-grp_b
-
-row_5
-
-5,550.00
-
-None
-
-\$1,325.81
-
-This is only a portion of the dataset.
+| Data listing from exibble              |          |         |             |
+|----------------------------------------|----------|---------|-------------|
+| This is a **Great Tables** dataset.    |          |         |             |
+| row                                    | num      | char    | currency    |
+| grp_a                                  |          |         |             |
+| row_1                                  | 0.11     | apricot | \$49.95     |
+| row_2                                  | 2.22     | banana  | \$17.95     |
+| row_3                                  | 33.33    | coconut | \$1.39      |
+| row_4                                  | 444.40   | durian  | \$65,100.00 |
+| grp_b                                  |          |         |             |
+| row_5                                  | 5,550.00 | None    | \$1,325.81  |
+| This is only a portion of the dataset. |          |         |             |
 
 6
 
-Data listing from exibble
-
-This is a Great Tables dataset.
-
-row
-
-num
-
-char
-
-currency
-
-grp_a
-
-row_1
-
-0.11
-
-apricot
-
-\$49.95
-
-row_2
-
-2.22
-
-banana
-
-\$17.95
-
-row_3
-
-33.33
-
-coconut
-
-\$1.39
-
-row_4
-
-444.40
-
-durian
-
-\$65,100.00
-
-grp_b
-
-row_5
-
-5,550.00
-
-None
-
-\$1,325.81
-
-This is only a portion of the dataset.
+| Data listing from exibble              |          |         |             |
+|----------------------------------------|----------|---------|-------------|
+| This is a **Great Tables** dataset.    |          |         |             |
+| row                                    | num      | char    | currency    |
+| grp_a                                  |          |         |             |
+| row_1                                  | 0.11     | apricot | \$49.95     |
+| row_2                                  | 2.22     | banana  | \$17.95     |
+| row_3                                  | 33.33    | coconut | \$1.39      |
+| row_4                                  | 444.40   | durian  | \$65,100.00 |
+| grp_b                                  |          |         |             |
+| row_5                                  | 5,550.00 | None    | \$1,325.81  |
+| This is only a portion of the dataset. |          |         |             |
 
 When choosing a style, consider your audience and context. Styles 2, 4, and 5 draw vertical lines between the columns and an outline around the table, giving a gridded look, while styles 1, 3, and 6 leave those out for a more open layout (style 3 separates its rows with dashed lines). Every style but the first puts a solid fill behind the column labels, and the stub is filled with the theme color in styles 1 and 6, with gray in styles 3, 4, and 5, and not at all in style 2. Heavier styling works well for standalone presentations, while lighter styling is better suited for tables embedded in text-heavy reports where the table should complement rather than dominate the page. By default, each style also stripes the body rows (turn this off with `add_row_striping=False`).
 

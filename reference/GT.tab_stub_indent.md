@@ -99,9 +99,6 @@ constants_mini = (
 )
 ```
 
-    /home/runner/work/great-tables/great-tables/great_tables/_render_checks.py:37: RenderWarning: Rendering table with .cols_width() in Quarto may result in unexpected behavior. This is because Quarto performs custom table processing. Either use all percentage widths, or set .tab_options(quarto_disable_processing=True) to disable Quarto table processing.
-      warnings.warn(
-
 | Physical Constant             | Value        | Uncertainty  | Units   |
 |-------------------------------|--------------|--------------|---------|
 | atomic mass constant          | 1.66 × 10⁻²⁷ | 5.00 × 10⁻³⁷ | kg      |

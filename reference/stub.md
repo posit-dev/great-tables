@@ -20,9 +20,6 @@ GT(exibble[["row", "num", "char"]], rowname_col="row").cols_width(
 )
 ```
 
-    /home/runner/work/great-tables/great-tables/great_tables/_render_checks.py:37: RenderWarning: Rendering table with .cols_width() in Quarto may result in unexpected behavior. This is because Quarto performs custom table processing. Either use all percentage widths, or set .tab_options(quarto_disable_processing=True) to disable Quarto table processing.
-      warnings.warn(
-
 |       | num       | char       |
 |-------|-----------|------------|
 | row_1 | 0.1111    | apricot    |
@@ -41,9 +38,6 @@ GT(exibble[["group", "row", "num"]].head(4), rowname_col=["group", "row"]).cols_
     cases={stub(2): "120px", stub(1): "80px"}
 )
 ```
-
-    /home/runner/work/great-tables/great-tables/great_tables/_render_checks.py:37: RenderWarning: Rendering table with .cols_width() in Quarto may result in unexpected behavior. This is because Quarto performs custom table processing. Either use all percentage widths, or set .tab_options(quarto_disable_processing=True) to disable Quarto table processing.
-      warnings.warn(
 
 |       |       | num    |
 |-------|-------|--------|
