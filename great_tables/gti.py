@@ -2425,7 +2425,8 @@ class GTI(GT):
             block (and its script, which email clients don't run).
         make_page
             If `True`, the table will be wrapped in a complete HTML page with proper `<html>`,
-            `<head>`, and `<body>` tags.
+            `<head>`, and `<body>` tags. The page's `lang` is the table's locale, or `"en"` for a
+            table without one.
         all_important
             If `True`, the table's CSS declarations are marked with `!important` to ensure they
             take precedence over other styles that might be present in the document.

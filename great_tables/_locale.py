@@ -3,11 +3,14 @@ from __future__ import annotations
 import sys
 from csv import DictReader
 from functools import cache
+from html import escape
 from importlib.resources import files
 from io import TextIOWrapper
 from typing import TYPE_CHECKING, TypedDict, TypeVar, cast
 
 if TYPE_CHECKING:
+    from ._gt_data import GTData
+
     if sys.version_info >= (3, 11):
         from importlib.resources.abc import Traversable
     else:
@@ -31,6 +34,15 @@ def read_csv(fname: Traversable, row_type: type[T_Row]) -> list[T_Row]:
     if missing:
         raise RuntimeError(f"Internal Error, {fname.name} lacks the columns {sorted(missing)}.")
     return cast("list[T_Row]", rows)
+
+
+def page_lang(data: GTData) -> str:
+    """
+    The `lang` of a table's page: the table's locale (`GT(locale=)`) as a language tag, as the
+    gridwell IR has it, or `"en"` for a table without one.
+    """
+    locale = data._locale._locale if data._locale is not None else None
+    return escape(locale.replace("_", "-")) if locale else "en"
 
 
 class Locale:

@@ -56,6 +56,16 @@ def test_html_string_generated_inline_css_make_page(gt_tbl_small: GT, snapshot: 
     assert snapshot == gt_tbl_small.as_raw_html(inline_css=True, make_page=True)
 
 
+@pytest.mark.parametrize(
+    "locale, lang", [(None, "en"), ("fr", "fr"), ("ar_EG", "ar-EG"), ('x"y', "x&quot;y")]
+)
+@pytest.mark.parametrize("inline_css", [False, True])
+def test_html_page_lang_is_the_table_locale(locale: str | None, lang: str, inline_css: bool):
+    html = GT(exibble.head(2), locale=locale).as_raw_html(make_page=True, inline_css=inline_css)
+    assert f'<html lang="{lang}"' in html
+    assert "dir=" not in html
+
+
 def test_html_string_generated_all_important(gt_tbl_small: GT):
     assert "!important;" in gt_tbl_small.as_raw_html(inline_css=False, all_important=True)
     assert "!important;" in gt_tbl_small.as_raw_html(inline_css=True, all_important=True)

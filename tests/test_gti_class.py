@@ -2236,6 +2236,11 @@ def test_as_raw_html_make_page():
     assert html.endswith("</body>\n</html>\n")
 
 
+def test_as_raw_html_make_page_lang():
+    html = GTI(DF, locale="de_CH").as_raw_html(make_page=True)
+    assert html.startswith('<!DOCTYPE html>\n<html lang="de-CH" ')
+
+
 def test_as_raw_html_all_important():
     assert "!important" not in GTI(DF, id="t").as_raw_html().split("<style>\n", 2)[1]
     html = GTI(DF, id="t").as_raw_html(all_important=True)
