@@ -13,6 +13,7 @@ _Absolutely Delightful Table-making in Python_
 [![Codecov branch](https://img.shields.io/codecov/c/github/posit-dev/great-tables/main.svg)](https://codecov.io/gh/posit-dev/great-tables)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Documentation](https://img.shields.io/badge/docs-project_website-blue.svg)](https://posit-dev.github.io/great-tables/)
+[![Great Tables Book](https://img.shields.io/badge/book-Great_Tables_Book-blue.svg)](https://rich-iannone.github.io/great-tables-the-book/)
 [![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue.svg)](https://deepwiki.com/posit-dev/great-tables)
 
 [![Contributors](https://img.shields.io/github/contributors/posit-dev/great-tables)](https://github.com/posit-dev/great-tables/graphs/contributors)
@@ -159,6 +160,10 @@ All of this tabular data is great for experimenting with the functionality avail
 Beyond the methods shown here, there are many possible ways to create super-customized tables. Check out the [documentation website](https://posit-dev.github.io/great-tables/) to get started via the [User Guide](https://posit-dev.github.io/great-tables/user-guide/introduction.html), and see the [Examples](https://posit-dev.github.io/great-tables/examples/) for complete tables made with **Great Tables**. There's a handy [_Reference_](https://posit-dev.github.io/great-tables/reference/) section that has detailed help for every method and function in the package.
 
 [![Documentation Site](https://img.shields.io/badge/Project%20Website-Documentation%20and%20Reference-blue?style=social)](https://posit-dev.github.io/great-tables/)
+
+For a longer read, there's [_The Great Tables Book_](https://rich-iannone.github.io/great-tables-the-book/). Its chapters work through the package from start to finish, from the parts of a table to formatting, styling, nanoplots, interactive tables and saving in other formats.
+
+[![The Great Tables Book](https://img.shields.io/badge/The%20Great%20Tables%20Book-Read%20it%20online-blue?style=social)](https://rich-iannone.github.io/great-tables-the-book/)
 
 ## Community
 
