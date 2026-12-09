@@ -50,6 +50,7 @@ from ._gridwell import as_gridwell
 from ._gt_data import GTData
 from ._heading import tab_header
 from ._helpers import random_id
+from ._locale import page_lang
 from ._locations import (
     LocBody,
     LocColumnLabels,
@@ -751,9 +752,12 @@ class GT(
             # Declare which color schemes the page supports, so that its own chrome follows suit
             color_scheme = color_scheme_style_attr(self, variables)
 
+            # Declare the table's language (from its locale), for screen readers and translators
+            lang = page_lang(self)
+
             # Create an HTML page and place the table within it
             finalized_table = f"""<!DOCTYPE html>
-<html lang="en"{color_scheme}>
+<html lang="{lang}"{color_scheme}>
 <head>
 <meta charset="utf-8"/>
 </head>
