@@ -48,11 +48,16 @@ T = TypeVar("T")
 # Frame Data ----
 # this is a reduced form of GTData, with just the DataFrame-like object
 class PFrameData(Protocol):
-    _tbl_data: TblData | Agnostic
+    @property
+    def _tbl_data(self) -> TblData | Agnostic: ...
 
 
 class FramelessData:
-    _tbl_data: Agnostic = Agnostic()
+    """A stand-in for a table, for formatting values outside of one (as `vals.fmt_*()` do)."""
+
+    def __init__(self, tbl_data: TblData | Agnostic | None = None):
+        # The formatters only use a table's data to tell which values are missing
+        self._tbl_data: TblData | Agnostic = Agnostic() if tbl_data is None else tbl_data
 
 
 # GT Data ----
