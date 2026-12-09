@@ -78,11 +78,13 @@ There are six styles available, each emphasizing different table parts. The `sty
 numbered from `1` to `6`:
 
 ```{=html}
+<div>
 <style>
 .shrink-example table {
     zoom: 60%;
 }
 </style>
+</div>
 ```
 
 ```{python}

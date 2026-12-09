@@ -377,6 +377,7 @@ stacks = (
 ```
 
 ```{=html}
+<div>
 <script>
 // Name the font of each stack that this device uses: the first font that it has installed
 document.fonts.ready.then(() => {
@@ -405,6 +406,7 @@ document.fonts.ready.then(() => {
   }
 });
 </script>
+</div>
 ```
 
 ### Each Stack in a Table
@@ -414,6 +416,7 @@ that stack. Opening a stack closes the one that was open, so you can go through 
 a time.
 
 ```{=html}
+<div>
 <style>
 /* A closed stack inside an open group keeps the closed look (great-docs styles it as open) */
 .gd-details:not([open]) > .gd-details-summary .gd-details-chevron::before {
@@ -423,6 +426,7 @@ a time.
   border-bottom: none;
 }
 </style>
+</div>
 ```
 
 :::: {.details summary="Sans-serif stacks" icon="type" gradient="sky"}

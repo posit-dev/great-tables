@@ -86,6 +86,7 @@ no order. The viridis palettes are sequential too, made to change evenly in ligh
 to see its hexadecimal code.
 
 ```{=html}
+<div>
 <style>
 .palette-group {
     font-weight: 600;
@@ -162,6 +163,7 @@ to see its hexadecimal code.
     color: #212529;
 }
 </style>
+</div>
 ```
 
 ```{python}
