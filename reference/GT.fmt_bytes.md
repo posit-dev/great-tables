@@ -4,7 +4,7 @@ Format values as bytes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4684-L4890)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4684-L4893)
 
 ```python
 GT.fmt_bytes(
@@ -67,7 +67,7 @@ the **User Guide** has more examples.
     formatting. The default is all rows, resulting in all rows in targeted columns being
     formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
     DataFrames) a Polars expression such as `pl.col("x") > 0`.
-* `standard: str = "decimal"`
+* `standard: Literal["decimal", "binary"] = "decimal"`
   - The form of expressing large byte sizes is divided between: (1) decimal units (powers of
     1000; e.g., `"kB"` and `"MB"`), and (2) binary units (powers of 1024; e.g., `"KiB"` and
     `"MiB"`). The default is to use decimal units with the `"decimal"` option. The alternative

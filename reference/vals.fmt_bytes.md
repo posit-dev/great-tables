@@ -64,7 +64,7 @@ Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 * `x: X`
   - A list of values to be formatted.
-* `standard: str = "decimal"`
+* `standard: Literal["decimal", "binary"] = "decimal"`
   - The form of expressing large byte sizes is divided between: (1) decimal units (powers of
     1000; e.g., `"kB"` and `"MB"`), and (2) binary units (powers of 1024; e.g., `"KiB"` and
     `"MiB"`). The default is to use decimal units with the `"decimal"` option. The alternative

@@ -5485,7 +5485,7 @@ Button-styled email links are also supported.
 )
 ```
 
-fmt_bytes(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, standard: str = 'decimal', decimals: int = 1, n_sigfig: int | None = None, drop_trailing_zeros: bool = True, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> GTSelf
+fmt_bytes(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, standard: Literal['decimal', 'binary'] = 'decimal', decimals: int = 1, n_sigfig: int | None = None, drop_trailing_zeros: bool = True, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> GTSelf
 
 Format values as bytes.
 
@@ -5536,7 +5536,7 @@ the **User Guide** has more examples.
     formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
     DataFrames) a Polars expression such as `pl.col("x") > 0`.
 
-`<code>`{=html}[standard]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;decimal&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[standard]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;decimal&quot;]{.st}, [&quot;binary&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;decimal&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The form of expressing large byte sizes is divided between: (1) decimal units (powers of
     1000; e.g., `"kB"` and `"MB"`), and (2) binary units (powers of 1024; e.g., `"KiB"` and
@@ -22166,7 +22166,7 @@ vals.fmt_email(
 )
 ```
 
-fmt_bytes(x: X, standard: str = 'decimal', decimals: int = 1, n_sigfig: int | None = None, drop_trailing_zeros: bool = True, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> list[str]
+fmt_bytes(x: X, standard: Literal['decimal', 'binary'] = 'decimal', decimals: int = 1, n_sigfig: int | None = None, drop_trailing_zeros: bool = True, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> list[str]
 
 Format values as bytes.
 
@@ -22213,7 +22213,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
 :   A list of values to be formatted.
 
-`<code>`{=html}[standard]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;decimal&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[standard]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;decimal&quot;]{.st}, [&quot;binary&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;decimal&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The form of expressing large byte sizes is divided between: (1) decimal units (powers of
     1000; e.g., `"kB"` and `"MB"`), and (2) binary units (powers of 1024; e.g., `"KiB"` and
