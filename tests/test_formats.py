@@ -2705,6 +2705,15 @@ def test_fmt_bytes_case(fmt_bytes_kwargs: dict[str, Any], x_in: list[float], x_o
     assert x == x_out
 
 
+def test_fmt_bytes_bad_standard_raises():
+    df = pd.DataFrame({"x": [2048]})
+
+    with pytest.raises(ValueError) as exc_info:
+        GT(df).fmt_bytes(columns="x", standard="si")
+
+    assert "The `standard` argument must be either 'decimal' or 'binary'" in exc_info.value.args[0]
+
+
 @pytest.mark.parametrize(
     "fmt_bytes_kwargs,x_in,x_out",
     [
