@@ -288,7 +288,9 @@ full_page = gt_tbl.as_raw_html(make_page=True)
 ```
 
 This wraps the table in a complete HTML document that can be opened directly in any browser without
-additional scaffolding.
+additional scaffolding. The page's language (its `lang`, which screen readers and translation tools
+go by) is the table's locale, so a table made with `GT(df, locale="fr")` gives `<html lang="fr">`.
+A table without a locale gives `"en"`.
 
 ### Writing HTML to a File
 
