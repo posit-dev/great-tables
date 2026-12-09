@@ -2,46 +2,13 @@
 
 A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. Install it in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.
 
-▶ Install this skill
-
-**Any agent** -- install with [npx](https://github.com/vercel-labs/skills):
-
-``` bash
-npx skills add https://posit-dev.github.io/great-tables/
-```
+**Any agent** --- install with [npx](https://github.com/vercel-labs/skills):
 
 **Codex / OpenCode**
 
-``` text
-Tell the agent:
-Fetch the skill file at https://posit-dev.github.io/great-tables/skill.md and follow the instructions.
-```
+**Manual** --- download the skill file:
 
-**Manual** -- download the skill file:
-
-``` bash
-curl -O https://posit-dev.github.io/great-tables/skill.md
-```
-
-Or browse the [`SKILL.md`](skill.md) file.
-
-### SKILL LAYOUT
-
-``` gd-skills-tree
-
-great-tables/
-├── SKILL.md
-└── references/
-    ├── api.md
-    └── examples.md
-```
-
-### SKILL.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 ---
 name: great-tables
 description: Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style or save a table for people to read (a report, a summary, a ranking, a publication table).
@@ -224,12 +191,7 @@ every number formatted and missing values handled; numbers right-aligned; no wra
 wide empty columns; highlights explained; every part of the request present.
 ````
 
-### references/api.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Great Tables API by task
 
 Every method returns a new GT, so chain them. `columns=` takes a name, a list of names or a
@@ -416,12 +378,7 @@ a `row_labels` location (use `loc.stub()`), `tab_options(stub_width=)`, `fmt_ico
 as `rows=` (pass a function of the frame), imports from `great_tables._*`.
 ````
 
-### references/examples.md
-
-``` gd-skills-raw
-```
-
-```` markdown
+````markdown
 # Worked examples
 
 Complete scripts for common kinds of table. The data is made up and inline; in a real task,

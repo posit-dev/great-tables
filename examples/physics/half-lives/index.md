@@ -1,30 +1,44 @@
 # From Yoctoseconds to Septillions of Years
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-------------------------------------------------------------------------
+# About the data
 
-## About the data
+The [nuclides](../../../reference/data.nuclides.md#great_tables.data.nuclides) dataset gives the half-life of each radioactive nuclide in seconds. That's one
+unit for a range no single unit suits: hydrogen-5 lasts 10`<sup>`{=html}-22`</sup>`{=html} seconds and
+tellurium-128 about 10`<sup>`{=html}32`</sup>`{=html}. The fifteen nuclides here are spread across that range,
+and most are known for something outside the lab.
 
-The [nuclides](../../../reference/data.nuclides.md#great_tables.data.nuclides) dataset gives the half-life of each radioactive nuclide in seconds. That's one unit for a range no single unit suits: hydrogen-5 lasts 10-22 seconds and tellurium-128 about 1032. The fifteen nuclides here are spread across that range, and most are known for something outside the lab.
-
-## How it's built
+# How it's built
 
 The table uses Polars.
 
-1.  **The rows are picked by key.** A key like `C14` is built from `element` and the mass number, and the `known_for` dictionary both chooses the rows and supplies their descriptions. Sorting by `half_life` turns the table into a scale from shortest to longest.
-2.  **One column gets four formatters**, each on its own range of rows, chosen with a Polars expression in `rows=`:
-    - under a minute, [fmt_number_si()](../../../reference/GT.fmt_number_si.md#great_tables.GT.fmt_number_si) with `unit="s"` picks the SI prefix: 86.1 ys (yoctoseconds), 294 ns;
-    - up to a year, [fmt_duration()](../../../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) writes days, hours and minutes, keeping the two largest units with `max_output_units=2`;
-    - up to a trillion years, [fmt_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with `compact=True` and `scale_by=` converts to years and writes 5.70K;
-    - beyond that, [fmt_scientific()](../../../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific) takes over.
-3.  **The color follows the logarithm.** On a linear scale, every half-life but the last would be the same color. [data_color()](../../../reference/GT.data_color.md#great_tables.GT.data_color) accepts a function in `fn=`, so the code takes the log of each value and hands it to a [col_numeric()](../../../reference/col_numeric.md#great_tables.col_numeric) color scale with a domain from 10-23 to 1033 seconds. The column keeps its raw seconds, so the formatters above still work on them.
-4.  **The exact values stay in view.** The `seconds` column is a copy of `half_life`, formatted with [fmt_scientific()](../../../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific), so the exponent shows the order of magnitude directly.
-5.  **The decay codes become symbols.** The dataset writes `B-` and `A`. [text_case_match()](../../../reference/GT.text_case_match.md#great_tables.GT.text_case_match) swaps each whole value for its symbol (β⁻, α), and `locations=` limits that to the decay column. A source note spells the symbols out.
+1.  **The rows are picked by key.** A key like `C14` is built from `element` and the mass
+    number, and the `known_for` dictionary both chooses the rows and supplies their
+    descriptions. Sorting by `half_life` turns the table into a scale from shortest to longest.
+2.  **One column gets four formatters**, each on its own range of rows, chosen with a Polars
+    expression in `rows=`:
+    * under a minute, [fmt\_number\_si()](../../../reference/GT.fmt_number_si.md#great_tables.GT.fmt_number_si) with `unit="s"` picks the SI prefix: 86.1 ys
+      (yoctoseconds), 294 ns;
+    * up to a year, [fmt\_duration()](../../../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration) writes days, hours and minutes, keeping the two
+      largest units with `max_output_units=2`;
+    * up to a trillion years, [fmt\_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number) with `compact=True` and `scale_by=` converts
+      to years and writes 5.70K;
+    * beyond that, [fmt\_scientific()](../../../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific) takes over.
+3.  **The color follows the logarithm.** On a linear scale, every half-life but the last would
+    be the same color. [data\_color()](../../../reference/GT.data_color.md#great_tables.GT.data_color) accepts a function in `fn=`, so the code takes the
+    log of each value and hands it to a [col\_numeric()](../../../reference/col_numeric.md#great_tables.col_numeric) color scale with a domain from
+    10`<sup>`{=html}-23`</sup>`{=html} to 10`<sup>`{=html}33`</sup>`{=html} seconds. The column keeps its raw seconds, so the
+    formatters above still work on them.
+4.  **The exact values stay in view.** The `seconds` column is a copy of `half_life`, formatted
+    with [fmt\_scientific()](../../../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific), so the exponent shows the order of magnitude directly.
+5.  **The decay codes become symbols.** The dataset writes `B-` and `A`. [text\_case\_match()](../../../reference/GT.text_case_match.md#great_tables.GT.text_case_match)
+    swaps each whole value for its symbol (β⁻, α), and `locations=` limits that to the decay
+    column. A source note spells the symbols out.
 
-## The code
+# The code
 
-``` python
+```python
 import math
 
 import polars as pl
@@ -119,11 +133,14 @@ half_lives_table = (
 half_lives_table
 ```
 
-## API used
+# API used
 
-- [tab_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [cols_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [cols_align()](../../../reference/GT.cols_align.md#great_tables.GT.cols_align), [tab_source_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
-- [fmt_chem()](../../../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem), [fmt_number_si()](../../../reference/GT.fmt_number_si.md#great_tables.GT.fmt_number_si), [fmt_duration()](../../../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration), [fmt_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [fmt_scientific()](../../../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific)
-- [data_color()](../../../reference/GT.data_color.md#great_tables.GT.data_color) with [col_numeric()](../../../reference/col_numeric.md#great_tables.col_numeric)
-- [text_case_match()](../../../reference/GT.text_case_match.md#great_tables.GT.text_case_match)
+* [tab\_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [cols\_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [cols\_align()](../../../reference/GT.cols_align.md#great_tables.GT.cols_align), [tab\_source\_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
+* [fmt\_chem()](../../../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem), [fmt\_number\_si()](../../../reference/GT.fmt_number_si.md#great_tables.GT.fmt_number_si), [fmt\_duration()](../../../reference/GT.fmt_duration.md#great_tables.GT.fmt_duration), [fmt\_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number),
+  [fmt\_scientific()](../../../reference/GT.fmt_scientific.md#great_tables.GT.fmt_scientific)
+* [data\_color()](../../../reference/GT.data_color.md#great_tables.GT.data_color) with [col\_numeric()](../../../reference/col_numeric.md#great_tables.col_numeric)
+* [text\_case\_match()](../../../reference/GT.text_case_match.md#great_tables.GT.text_case_match)
 
-See also the User Guide on [colorizing with data](../../../user-guide/colorizing-with-data.md), [more formatting](../../../user-guide/more-formatting.md) and [text transforms](../../../user-guide/text-transforms.md).
+See also the User Guide on [colorizing with data](../../../user-guide/colorizing-with-data.md),
+[more formatting](../../../user-guide/more-formatting.md) and
+[text transforms](../../../user-guide/text-transforms.md).

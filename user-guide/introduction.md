@@ -1,41 +1,54 @@
 # Introduction
 
-The **Great Tables** package is all about making it simple to produce nice-looking display tables. Display tables? Well yes, we are trying to distinguish between data tables (i.e., DataFrames) and those tables you'd find in a web page, a journal article, or in a magazine. Such tables can likewise be called presentation tables, summary tables, or just tables really. Here are some examples, ripped straight from the web:
+The **Great Tables** package is all about making it simple to produce nice-looking display tables.
+Display tables? Well yes, we are trying to distinguish between data tables (i.e., DataFrames) and
+those tables you'd find in a web page, a journal article, or in a magazine. Such tables can likewise
+be called presentation tables, summary tables, or just tables really. Here are some examples, ripped
+straight from the web:
 
-![A collage of display tables taken from web pages, articles, and magazines.](../assets/tables_from_the_web.png)
+![A collage of display tables taken from web pages, articles, and magazines.](../assets/tables_from_the_web.png){.img-fluid}
 
-A collage of display tables taken from web pages, articles, and magazines.
+Display tables exist because raw DataFrames are working artifacts, not communication tools. When you
+share findings with colleagues, stakeholders, or readers, the formatting of your table directly
+affects how well your message lands. Good structure and styling reduce cognitive load, draw
+attention to what matters, and help your audience reach the right conclusions faster. A well-built
+table is an act of respect for your reader's time.
 
-Display tables exist because raw DataFrames are working artifacts, not communication tools. When you share findings with colleagues, stakeholders, or readers, the formatting of your table directly affects how well your message lands. Good structure and styling reduce cognitive load, draw attention to what matters, and help your audience reach the right conclusions faster. A well-built table is an act of respect for your reader's time.
+We can think of display tables as output only, where we'd not want to use them as input ever again.
+Other features include annotations, table element styling, and text transformations that serve to
+communicate the subject matter more clearly.
 
-We can think of display tables as output only, where we'd not want to use them as input ever again. Other features include annotations, table element styling, and text transformations that serve to communicate the subject matter more clearly.
-
-## Let's Install
+# Let's Install
 
 The installation really couldn't be much easier. Use this:
 
-``` bash
+```bash
 pip install great_tables
 ```
 
 Once installed, you are ready to build your first table.
 
-Great Tables makes tables from Pandas and Polars DataFrames and PyArrow Tables, and installs [Narwhals](https://narwhals-dev.github.io/narwhals/) to work with them. It doesn't install the DataFrame libraries themselves. These are the oldest versions it supports:
+Great Tables makes tables from Pandas and Polars DataFrames and PyArrow Tables, and installs
+[Narwhals](https://narwhals-dev.github.io/narwhals/) to work with them. It doesn't install the
+DataFrame libraries themselves. These are the oldest versions it supports:
 
 | Library  | Minimum version |
-|----------|-----------------|
+| -------- | --------------- |
 | Narwhals | 2.11.0          |
 | Pandas   | 2.1.0           |
 | Polars   | 0.20.31         |
 | PyArrow  | 14.0.0          |
 
-An interactive table ([GTI](../reference/GTI.md#great_tables.GTI)) of a Polars LazyFrame needs Polars 1.20, or Polars 1.30 if it's given an `order_by=`. With Pandas 2, the Narwhals code that an interactive table exports for a negated text filter needs Narwhals 2.25.
+An interactive table ([GTI](../reference/GTI.md#great_tables.GTI)) of a Polars LazyFrame needs Polars 1.20, or Polars 1.30 if it's
+given an `order_by=`. With Pandas 2, the Narwhals code that an interactive table exports for a
+negated text filter needs Narwhals 2.25.
 
-## A Basic Table using **Great Tables**
+# A Basic Table using **Great Tables**
 
-Let's use a subset of the [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops) dataset available within `great_tables.data`, keeping the ten most populous countries in 2025:
+Let's use a subset of the [countrypops](../reference/data.countrypops.md#great_tables.data.countrypops) dataset available within `great_tables.data`, keeping the
+ten most populous countries in 2025:
 
-``` python
+```{.python .cell-code}
 import polars as pl
 from great_tables import GT, data
 
@@ -47,9 +60,11 @@ countries_mini = (
 )
 ```
 
-The `countries_mini` data is a simple **Polars** DataFrame with 2 columns and that'll serve as a great start. Speaking of which, the main entry point into the **Great Tables** API is the [GT](../reference/GT.md#great_tables.GT) class. Let's use that to make a presentable table:
+The `countries_mini` data is a simple **Polars** DataFrame with 2 columns and that'll serve as a
+great start. Speaking of which, the main entry point into the **Great Tables** API is the [GT](../reference/GT.md#great_tables.GT) class.
+Let's use that to make a presentable table:
 
-``` python
+```{.python .cell-code}
 # Create a display table showing the ten most populous countries
 gt_tbl = GT(countries_mini)
 
@@ -57,32 +72,34 @@ gt_tbl = GT(countries_mini)
 gt_tbl
 ```
 
-| country_name       | population |
-|--------------------|------------|
-| India              | 1463865525 |
-| China              | 1406585000 |
-| United States      | 341784857  |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Nigeria            | 237527782  |
-| Brazil             | 212812405  |
-| Bangladesh         | 175686899  |
-| Russian Federation | 143513328  |
-| Ethiopia           | 135472051  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-That doesn't look too bad! Sure, it's basic but we really didn't ask for much. We did receive a proper table with column labels and the data. Even this minimal output is an improvement over a raw DataFrame: you get proper HTML rendering, consistent spacing, and a clean visual structure that works in notebooks, reports, and web pages alike. But the real power of Great Tables comes from layering on the structural components described next. Oftentimes, you'll want a bit more: a **Table Header**, a **Stub**, and sometimes *source notes* in the **Table Footer** component.
+That doesn't look too bad! Sure, it's basic but we really didn't ask for much. We did receive
+a proper table with column labels and the data. Even this minimal output is an improvement over a raw
+DataFrame: you get proper HTML rendering, consistent spacing, and a clean visual structure that works
+in notebooks, reports, and web pages alike. But the real power of Great Tables comes from layering on
+the structural components described next. Oftentimes, you'll want a bit more: a **Table Header**, a
+**Stub**, and sometimes *source notes* in the **Table Footer** component.
 
-> **Note**
->
-> Typically we use Great Tables in a notebook environment or within a Quarto document. Tables won't print to the console, but using the [show()](../reference/GT.show.md#great_tables.GT.show) method on a table object while in the console will open the HTML table in your default browser.
+`<i class="callout-icon"></i>`{=html}
 
-## **Polars**, **Pandas**, and **PyArrow** support
+Note
 
-[GT](../reference/GT.md#great_tables.GT) accepts **Polars** and **Pandas** DataFrames, as well as **PyArrow** tables, and none of these libraries is a hard requirement: install whichever one you already use. Supporting several backends matters because teams often have mixed workflows, and you shouldn't have to rewrite your table code just because a project uses a different DataFrame library. This User Guide mostly uses **Polars**, but the table-building code is the same whichever DataFrame you start from.
+Typically we use Great Tables in a notebook environment or within a Quarto document. Tables won't
+print to the console, but using the [show()](../reference/GT.show.md#great_tables.GT.show) method on a table object while in the console will
+open the HTML table in your default browser.
+
+# **Polars**, **Pandas**, and **PyArrow** support
+
+[GT](../reference/GT.md#great_tables.GT) accepts **Polars** and **Pandas** DataFrames, as well as **PyArrow** tables, and none of these
+libraries is a hard requirement: install whichever one you already use. Supporting several backends
+matters because teams often have mixed workflows, and you shouldn't have to rewrite your table code
+just because a project uses a different DataFrame library. This User Guide mostly uses **Polars**,
+but the table-building code is the same whichever DataFrame you start from.
 
 A **Polars** DataFrame can also be turned into a table through its `DataFrame.style` property:
 
-``` python
+```{.python .cell-code}
 # Approach 1: call GT ----
 GT(countries_mini)
 
@@ -90,49 +107,35 @@ GT(countries_mini)
 countries_mini.style
 ```
 
-| country_name       | population |
-|--------------------|------------|
-| India              | 1463865525 |
-| China              | 1406585000 |
-| United States      | 341784857  |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Nigeria            | 237527782  |
-| Brazil             | 212812405  |
-| Bangladesh         | 175686899  |
-| Russian Federation | 143513328  |
-| Ethiopia           | 135472051  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-> **Note**
->
-> The `polars.DataFrame.style` property is currently considered [unstable](https://docs.pola.rs/api/python/stable/reference/dataframe/style.html#polars.DataFrame.style), and may change in the future. Using [GT](../reference/GT.md#great_tables.GT) on a **Polars** DataFrame will always work.
+`<i class="callout-icon"></i>`{=html}
 
-What `.style` gives you is a [GT](../reference/GT.md#great_tables.GT) table, so anything you'd do to a [GT](../reference/GT.md#great_tables.GT) table can follow it. That includes making it interactive: [GTI.from_gt()](../reference/GTI.from_gt.md#great_tables.GTI.from_gt) turns it into a [GTI](../reference/GTI.md#great_tables.GTI) table, which readers can sort, search, and page through (see [Interactive Tables](interactive-tables.md)).
+Note
 
-``` python
+The `polars.DataFrame.style` property is currently considered
+[unstable](https://docs.pola.rs/api/python/stable/reference/dataframe/style.html#polars.DataFrame.style),
+and may change in the future. Using [GT](../reference/GT.md#great_tables.GT) on a **Polars** DataFrame will always work.
+
+What `.style` gives you is a [GT](../reference/GT.md#great_tables.GT) table, so anything you'd do to a [GT](../reference/GT.md#great_tables.GT) table can follow it. That
+includes making it interactive: [GTI.from\_gt()](../reference/GTI.from_gt.md#great_tables.GTI.from_gt) turns it into a [GTI](../reference/GTI.md#great_tables.GTI) table, which readers can sort,
+search, and page through (see [Interactive Tables](interactive-tables.md)).
+
+```{.python .cell-code}
 from great_tables import GTI
 
 GTI.from_gt(countries_mini.style.fmt_integer(columns="population"))
 ```
 
-| country_name       | population    |
-|--------------------|---------------|
-| India              | 1,463,865,525 |
-| China              | 1,406,585,000 |
-| United States      | 341,784,857   |
-| Indonesia          | 285,721,236   |
-| Pakistan           | 255,219,554   |
-| Nigeria            | 237,527,782   |
-| Brazil             | 212,812,405   |
-| Bangladesh         | 175,686,899   |
-| Russian Federation | 143,513,328   |
-| Ethiopia           | 135,472,051   |
+*\[Rich HTML output --- view on the documentation site\]*
 
-## Some Beautiful Examples
+# Some Beautiful Examples
 
-In the following pages we'll use **Great Tables** to turn DataFrames into beautiful tables, like the ones below.
+In the following pages we'll use **Great Tables** to turn DataFrames into beautiful tables, like the
+ones below.
 
-``` python
+```{.python .cell-code}
+
 import polars as pl
 from great_tables import GT, data, md
 
@@ -160,24 +163,10 @@ countries_mini = (
 )
 ```
 
-| The World's Most Populous Countries |  |
-|----|----|
-| The top ten in 2025 are presented |  |
-| country | population |
-| India | 1,463,865,525 |
-| China | 1,406,585,000 |
-| United States | 341,784,857 |
-| Indonesia | 285,721,236 |
-| Pakistan | 255,219,554 |
-| Nigeria | 237,527,782 |
-| Brazil | 212,812,405 |
-| Bangladesh | 175,686,899 |
-| Russian Federation | 143,513,328 |
-| Ethiopia | 135,472,051 |
-| Total population counts all residents regardless of legal status or citizenship. |  |
-| Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL). |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-``` python
+```{.python .cell-code}
+
 from great_tables import GT, data, html
 
 gibraltar_m = data.pl.gibraltar.head(10).select(
@@ -206,30 +195,47 @@ gt_gibraltar = (
 gt_gibraltar
 ```
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-These examples show just a glimpse of what's possible with **Great Tables**. The rest of this User Guide will walk you through each capability in detail, from structuring your table with headers, stubs, and column labels, to formatting values, adding visual styles, and embedding nanoplots directly in your cells.
+These examples show just a glimpse of what's possible with **Great Tables**. The rest of this User
+Guide will walk you through each capability in detail, from structuring your table with headers,
+stubs, and column labels, to formatting values, adding visual styles, and embedding nanoplots
+directly in your cells.
 
-## The Anatomy of a Table
+# The Anatomy of a Table
 
-Every table produced by **Great Tables** is composed of a set of structural components. Understanding these components and how they relate to each other is key to building effective presentation tables.
+Every table produced by **Great Tables** is composed of a set of structural components.
+Understanding these components and how they relate to each other is key to building effective
+presentation tables.
 
-The **Great Tables** package makes it relatively easy to add components so that the resulting output table better conveys the information you want to present. These table components work well together and the possible variations in arrangement can handle even the most demanding table presentation needs. The previous output table we showed had only two components: the **Column Labels** and the **Table Body**. The next few examples will show all of the other table parts that are available.
+The **Great Tables** package makes it relatively easy to add components so that the resulting output
+table better conveys the information you want to present. These table components work well together
+and the possible variations in arrangement can handle even the most demanding table presentation
+needs. The previous output table we showed had only two components: the **Column Labels** and the
+**Table Body**. The next few examples will show all of the other table parts that are available.
 
 This is the way the main parts of a table (and their subparts) fit together:
 
-![A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.](../assets/gt_parts_of_a_table.svg)
+![A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.](../assets/gt_parts_of_a_table.svg){.img-fluid}
 
-A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.
+The following list describes each major component of a **Great Tables** output, ordered from top to
+bottom:
 
-The following list describes each major component of a **Great Tables** output, ordered from top to bottom:
+* the **Table Header** (optional, with a **title** and possibly a **subtitle**)
+* the **Stub** and the **Stub Head** (optional, contains *row labels*, optionally within
+  *row groups* having *row group labels*)
+* the **Column Labels** (contains *column labels*, optionally under *spanner labels*)
+* the **Table Body** (contains *columns* and *rows* of *cells*)
+* the **Table Footer** (optional, possibly with one or more **source notes**)
 
-- the **Table Header** (optional, with a **title** and possibly a **subtitle**)
-- the **Stub** and the **Stub Head** (optional, contains *row labels*, optionally within *row groups* having *row group labels*)
-- the **Column Labels** (contains *column labels*, optionally under *spanner labels*)
-- the **Table Body** (contains *columns* and *rows* of *cells*)
-- the **Table Footer** (optional, possibly with one or more **source notes**)
+Not every table needs every component. A simple table may only require column labels and a body, and
+that is perfectly fine. The components listed above are opt-in: you add whichever ones help your
+reader understand the data, and leave the rest out. A title might be essential for a published
+report but unnecessary in an exploratory notebook. Source notes matter when provenance is important
+but can be skipped for internal dashboards. Let the context guide your choices.
 
-Not every table needs every component. A simple table may only require column labels and a body, and that is perfectly fine. The components listed above are opt-in: you add whichever ones help your reader understand the data, and leave the rest out. A title might be essential for a published report but unnecessary in an exploratory notebook. Source notes matter when provenance is important but can be skipped for internal dashboards. Let the context guide your choices.
-
-Each of these parts is covered in detail throughout the rest of this User Guide. The pages that follow will show you how to add a header and footer, create a stub with row labels and groupings, organize your column labels with spanners, format cell values, and apply styling to any part of the table. The next page, [Working with Datasets](datasets.md), introduces the datasets that come with the package, which the examples in this guide use.
+Each of these parts is covered in detail throughout the rest of this User Guide. The pages that
+follow will show you how to add a header and footer, create a stub with row labels and groupings,
+organize your column labels with spanners, format cell values, and apply styling to any part of the
+table. The next page, [Working with Datasets](datasets.md), introduces the datasets that come
+with the package, which the examples in this guide use.

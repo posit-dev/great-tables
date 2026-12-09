@@ -1,27 +1,40 @@
 # The Stable Isotopes, Hydrogen to Oxygen
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-------------------------------------------------------------------------
+# About the data
 
-## About the data
+The [nuclides](../../../reference/data.nuclides.md#great_tables.data.nuclides) dataset describes all 3,383 known nuclides, the stable and the radioactive. Only 16
+of the nuclides of the first eight elements are stable, and they're the ones this table shows.
+Most elements are dominated by a single isotope, and the binding energy shows why helium-4 is
+so common: it's bound far more tightly than its neighbors.
 
-The [nuclides](../../../reference/data.nuclides.md#great_tables.data.nuclides) dataset describes all 3,383 known nuclides, the stable and the radioactive. Only 16 of the nuclides of the first eight elements are stable, and they're the ones this table shows. Most elements are dominated by a single isotope, and the binding energy shows why helium-4 is so common: it's bound far more tightly than its neighbors.
-
-## How it's built
+# How it's built
 
 The table uses Polars.
 
-1.  **The isotope notation is built in Polars** as a string like `^{12}_{6}C`, with the mass number after `^` and the atomic number after `_`. [fmt_chem()](../../../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem) reads that notation and stacks the two numbers before the symbol, as in a textbook.
-2.  **Each element is a row group.** A dictionary maps the symbols in `element` to names, and `groupname_col="element"` turns the names into group labels. Sorting by `z` and `n` first puts the groups and the isotopes inside them in order.
-3.  **A column is computed from the data.** The binding energy per nucleon is the mass lost when the protons and neutrons come together, converted to energy and divided by the mass number. It's one Polars expression, using constants defined at the top of the code.
-4.  **Units go in the column labels.** [cols_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label) reads units notation inside `{ }`, so `"Charge radius, {{fm}}"` sets the unit apart from the label. The same notation handles exponents and subscripts when a unit needs them.
-5.  **The trace isotopes stay readable.** Helium-3 makes up about 0.0002% of helium, which would round to 0.00. [sub_small_vals()](../../../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals) shows it as \<0.01 instead, so it doesn't look absent.
-6.  **Each uncertainty sits beside its value.** [cols_merge_uncert()](../../../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert) folds `radius_uncert` into `radius` as `0.8783 ± 0.0086` and drops the uncertainty column. Both columns are formatted first with [fmt_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), so the merge combines formatted values.
+1.  **The isotope notation is built in Polars** as a string like `^{12}_{6}C`, with the mass
+    number after `^` and the atomic number after `_`. [fmt\_chem()](../../../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem) reads that notation and
+    stacks the two numbers before the symbol, as in a textbook.
+2.  **Each element is a row group.** A dictionary maps the symbols in `element` to names, and
+    `groupname_col="element"` turns the names into group labels. Sorting by `z` and `n` first
+    puts the groups and the isotopes inside them in order.
+3.  **A column is computed from the data.** The binding energy per nucleon is the mass lost when
+    the protons and neutrons come together, converted to energy and divided by the mass number.
+    It's one Polars expression, using constants defined at the top of the code.
+4.  **Units go in the column labels.** [cols\_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label) reads units notation inside `{ }`,
+    so `"Charge radius, {{fm}}"` sets the unit apart from the label. The same notation
+    handles exponents and subscripts when a unit needs them.
+5.  **The trace isotopes stay readable.** Helium-3 makes up about 0.0002% of helium, which
+    would round to 0.00. [sub\_small\_vals()](../../../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals) shows it as \<0.01 instead, so it doesn't look
+    absent.
+6.  **Each uncertainty sits beside its value.** [cols\_merge\_uncert()](../../../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert) folds
+    `radius_uncert` into `radius` as `0.8783 ± 0.0086` and drops the uncertainty column. Both
+    columns are formatted first with [fmt\_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), so the merge combines formatted values.
 
-## The code
+# The code
 
-``` python
+```python
 import polars as pl
 
 from great_tables import GT, data
@@ -87,10 +100,12 @@ isotopes_table = (
 isotopes_table
 ```
 
-## API used
+# API used
 
-- [tab_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [tab_stubhead()](../../../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead), [cols_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [tab_source_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
-- [fmt_chem()](../../../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem), [fmt_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [sub_small_vals()](../../../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals)
-- [cols_merge_uncert()](../../../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert)
+* [tab\_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [tab\_stubhead()](../../../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead), [cols\_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [tab\_source\_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
+* [fmt\_chem()](../../../reference/GT.fmt_chem.md#great_tables.GT.fmt_chem), [fmt\_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [sub\_small\_vals()](../../../reference/GT.sub_small_vals.md#great_tables.GT.sub_small_vals)
+* [cols\_merge\_uncert()](../../../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert)
 
-See also the User Guide on [merging columns](../../../user-guide/merging-columns.md), [column labels](../../../user-guide/column-labels.md) and [more formatting](../../../user-guide/more-formatting.md).
+See also the User Guide on [merging columns](../../../user-guide/merging-columns.md),
+[column labels](../../../user-guide/column-labels.md) and
+[more formatting](../../../user-guide/more-formatting.md).

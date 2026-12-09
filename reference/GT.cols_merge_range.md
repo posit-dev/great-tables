@@ -1,4 +1,4 @@
-# GT.cols_merge_range()
+# GT.cols\_merge\_range()
 
 Merge two columns to a value range column.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1814-L1968)
 
-``` python
+```python
 GT.cols_merge_range(
     col_begin,
     col_end,
@@ -17,50 +17,80 @@ GT.cols_merge_range(
 )
 ```
 
-A range is often stored as two columns, like the low and high temperatures of a day or the city and highway fuel economy of a car, but it reads best as a single value such as `28-35`. The [cols_merge_range()](../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range) method merges the two columns into one, so you don't need to write a pattern for [`cols_merge()`](../reference/GT.cols_merge.md#great_tables.GT.cols_merge) or handle its missing values yourself.
+A range is often stored as two columns, like the low and high temperatures of a day or the city
+and highway fuel economy of a car, but it reads best as a single value such as `28-35`. The
+[cols\_merge\_range()](GT.cols_merge_range.md#great_tables.GT.cols_merge_range) method merges the two columns into one, so you don't need to write a
+pattern for [`cols_merge()`](GT.cols_merge.md#great_tables.GT.cols_merge) or handle its missing values
+yourself.
 
-The merged text goes into the `col_begin=` column, with the `col_end=` value after it and an en dash (`-`) between them, so `28` and `35` become `"28-35"`. Use `sep="---"` for an em dash (`"28--35"`), or any other text, like `sep=" to "` (`"28 to 35"`). Formatting is kept, so format both columns first to control how the values look. When one side of the range is missing, the other value is shown on its own, without a separator; when both are missing, the cell is empty.
+The merged text goes into the `col_begin=` column, with the `col_end=` value after it and an
+en dash (`-`) between them, so `28` and `35` become `"28-35"`. Use `sep="---"` for an em dash
+(`"28--35"`), or any other text, like `sep=" to "` (`"28 to 35"`). Formatting is kept, so format
+both columns first to control how the values look. When one side of the range is missing, the
+other value is shown on its own, without a separator; when both are missing, the cell is empty.
 
-The `col_end=` column is hidden once merged, unless `autohide=False` is set. For a value with its uncertainty or a count with a percentage, see [`cols_merge_uncert()`](../reference/GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert) and [`cols_merge_n_pct()`](../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct). The User Guide has more on this in [Merging a Range](../user-guide/merging-columns.md#merging-a-range).
+The `col_end=` column is hidden once merged, unless `autohide=False` is set. For a value with
+its uncertainty or a count with a percentage, see
+[`cols_merge_uncert()`](GT.cols_merge_uncert.md#great_tables.GT.cols_merge_uncert) and
+[`cols_merge_n_pct()`](GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct). The User Guide has more on this in
+[Merging a Range](../user-guide/merging-columns.md#merging-a-range).
 
 ## Parameters
 
-`col_begin: SelectExpr`  
-The column that contains values for the start of the range. While column selection expressions can be used, it's recommended that a single column name be used to ensure that exactly one column is provided here.
+::: {.definition-list}
 
-`col_end: SelectExpr`  
-The column that contains values for the end of the range. While column selection expressions can be used, it's recommended that a single column name be used to ensure that exactly one column is provided here.
+* `col_begin: SelectExpr`
+  - The column that contains values for the start of the range. While column selection
+    expressions can be used, it's recommended that a single column name be used to ensure that
+    exactly one column is provided here.
+* `col_end: SelectExpr`
+  - The column that contains values for the end of the range. While column selection
+    expressions can be used, it's recommended that a single column name be used to ensure that
+    exactly one column is provided here.
+* `rows: RowSelectExpr = None`
+  - In conjunction with `col_begin`, we can specify which rows should participate in the merging
+    process. The default is all rows. Alternatively, we can supply a row index, a list of row
+    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+* `sep: str | None = None`
+  - The separator text that indicates the values are ranged. If not provided, an en dash
+    (`"-"`) will be used. You can use `"--"` for an en dash or `"---"` for an em dash.
+* `autohide: bool = True`
+  - An option to automatically hide the column specified as `col_end`. Any columns with their
+    state changed to hidden will behave the same as before, they just won't be displayed in
+    the finalized table. Defaults to `True`.
+* `locale: str | None = None`
+  - An optional locale identifier that can be used for applying a separator pattern specific to
+    a locale's rules. Currently reserved for future use.
 
-`rows: RowSelectExpr = None`  
-In conjunction with `col_begin`, we can specify which rows should participate in the merging process. The default is all rows. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
-
-`sep: str | None = None`  
-The separator text that indicates the values are ranged. If not provided, an en dash (`"-"`) will be used. You can use `"--"` for an en dash or `"---"` for an em dash.
-
-`autohide: bool = True`  
-An option to automatically hide the column specified as `col_end`. Any columns with their state changed to hidden will behave the same as before, they just won't be displayed in the finalized table. Defaults to `True`.
-
-`locale: str | None = None`  
-An optional locale identifier that can be used for applying a separator pattern specific to a locale's rules. Currently reserved for future use.
+:::
 
 ## Returns
 
-`GT`  
-The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+::: {.definition-list}
+
+* `GT`
+  - The GT object is returned. This is the same object that the method is called on so that we
+    can facilitate method chaining.
+
+:::
 
 ## How Missing Values Are Handled
 
-This method handles missing values differently from the generic [cols_merge()](../reference/GT.cols_merge.md#great_tables.GT.cols_merge):
+This method handles missing values differently from the generic [cols\_merge()](GT.cols_merge.md#great_tables.GT.cols_merge):
 
-1.  Missing values in `col_begin` (but not `col_end`) result in a display of only the `col_end` value
-2.  Missing values in `col_end` (but not `col_begin`) result in a display of only the `col_begin` value
-3.  Missing values in both `col_begin` and `col_end` result in missing values for the merged column
+1.  Missing values in `col_begin` (but not `col_end`) result in a display of only the
+    `col_end` value
+2.  Missing values in `col_end` (but not `col_begin`) result in a display of only the
+    `col_begin` value
+3.  Missing values in both `col_begin` and `col_end` result in missing values for the merged
+    column
 
 ## Examples
 
-Use a subset of the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) dataset to create a table. Merge the `mpg_c` and `mpg_h` columns together as a range.
+Use a subset of the [gtcars](data.gtcars.md#great_tables.data.gtcars) dataset to create a table. Merge the `mpg_c` and `mpg_h` columns
+together as a range.
 
-``` python
+```{.python .cell-code}
 from great_tables import GT, data
 import polars as pl
 
@@ -77,20 +107,13 @@ gtcars_mini = (
 )
 ```
 
-| model        | MPG       |
-|--------------|-----------|
-| GT           | 11.0-18.0 |
-| 458 Speciale | 13.0-17.0 |
-| 458 Spider   | 13.0-17.0 |
-| 458 Italia   | 13.0-17.0 |
-| 488 GTB      | 15.0-22.0 |
-| California   | 16.0-23.0 |
-| GTC4Lusso    | 12.0-17.0 |
-| FF           | 11.0-16.0 |
+*\[Rich HTML output --- view on the documentation site\]*
 
-When there are missing values, the merged result gracefully degrades: if only one side is missing, the other value is shown alone (without a separator). A custom separator can be provided via the `sep=` argument.
+When there are missing values, the merged result gracefully degrades: if only one side is
+missing, the other value is shown alone (without a separator). A custom separator can be
+provided via the `sep=` argument.
 
-``` python
+```{.python .cell-code}
 df = pl.DataFrame({
     "city": ["NYC", "LA", "CHI", "HOU"],
     "temp_low": [28, 55, None, 45],
@@ -104,9 +127,4 @@ df = pl.DataFrame({
 )
 ```
 
-| city | Temp. Range (°F) |
-|------|------------------|
-| NYC  | 28 to 35         |
-| LA   | 55               |
-| CHI  | 50               |
-| HOU  | 45 to 60         |
+*\[Rich HTML output --- view on the documentation site\]*

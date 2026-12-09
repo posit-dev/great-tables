@@ -1,4 +1,4 @@
-# system_fonts()
+# system\_fonts()
 
 Get a themed font stack that works well across systems.
 
@@ -6,153 +6,219 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L622-L850)
 
-``` python
+```python
 system_fonts(name="system-ui")
 ```
 
-A font named in CSS is used only if the reader's system has it, so a table's font is given as a stack: a list of fonts, of which the first one the system has is used. Choosing fonts that look alike across Windows, macOS, Linux, Android and iOS takes some research, which [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) has done. It gives a stack by name, as a list of font names, so that `system_fonts("old-style")` starts with `'Iowan Old Style'` and `'Palatino Linotype'`.
+A font named in CSS is used only if the reader's system has it, so a table's font is given as
+a stack: a list of fonts, of which the first one the system has is used. Choosing fonts that
+look alike across Windows, macOS, Linux, Android and iOS takes some research, which
+[system\_fonts()](system_fonts.md#great_tables.system_fonts) has done. It gives a stack by name, as a list of font names, so that
+`system_fonts("old-style")` starts with `'Iowan Old Style'` and `'Palatino Linotype'`.
 
-There are 15 stacks, each with a theme (described below): `"system-ui"` (the default), `"transitional"`, `"old-style"` and so on. Each ends with a generic family (like `serif` or `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that systems come with, with nothing to download. Any other name raises a `ValueError`.
+There are 15 stacks, each with a theme (described below): `"system-ui"` (the default),
+`"transitional"`, `"old-style"` and so on. Each ends with a generic family (like `serif` or
+`monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that
+systems come with, with nothing to download. Any other name raises a `ValueError`.
 
-The stack is for `stack=` in [`opt_table_font()`](../reference/GT.opt_table_font.md#great_tables.GT.opt_table_font), where it becomes the table's fonts (and `font=` there can put another font in front of it). To see every stack drawn with the fonts on your own device, along with an example table in each one, see the [*Themed Font Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
+The stack is for `stack=` in [`opt_table_font()`](GT.opt_table_font.md#great_tables.GT.opt_table_font), where it
+becomes the table's fonts (and `font=` there can put another font in front of it). To see
+every stack drawn with the fonts on your own
+device, along with an example table in each one, see the [*Themed Font
+Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
 
 ## Parameters
 
-`name: FontStackName = "system-ui"`  
-The name of a font stack. Must be drawn from the set of `"system-ui"` (the default), `"transitional"`, `"old-style"`, `"humanist"`, `"geometric-humanist"`, `"classical-humanist"`, `"neo-grotesque"`, `"monospace-slab-serif"`, `"monospace-code"`, `"industrial"`, `"rounded-sans"`, `"slab-serif"`, `"antique"`, `"didone"`, and `"handwritten"`.
+::: {.definition-list}
+
+* `name: FontStackName = "system-ui"`
+  - The name of a font stack. Must be drawn from the set of `"system-ui"` (the default),
+    `"transitional"`, `"old-style"`, `"humanist"`, `"geometric-humanist"`,
+    `"classical-humanist"`, `"neo-grotesque"`, `"monospace-slab-serif"`, `"monospace-code"`,
+    `"industrial"`, `"rounded-sans"`, `"slab-serif"`, `"antique"`, `"didone"`, and
+    `"handwritten"`.
+
+:::
 
 ## Returns
 
-`list[str]`  
-A list of font names that make up the font stack.
+::: {.definition-list}
+
+* `list[str]`
+  - A list of font names that make up the font stack.
+
+:::
 
 ## The Font Stacks And The Individual Fonts Used By Platform
 
 ### System UI (`"system-ui"`)
 
-``` css
+```css
 font-family: system-ui, sans-serif;
 ```
 
-The operating system interface's default typefaces are known as system UI fonts. They contain a variety of font weights, are quite readable at small sizes, and are perfect for UI elements. These typefaces serve as a great starting point for text in data tables and so this font stack is the default for **Great Tables**.
+The operating system interface's default typefaces are known as system UI fonts. They contain a
+variety of font weights, are quite readable at small sizes, and are perfect for UI elements.
+These typefaces serve as a great starting point for text in data tables and so this font stack
+is the default for **Great Tables**.
 
 ### Transitional (`"transitional"`)
 
-``` css
+```css
 font-family: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
 ```
 
-The Enlightenment saw the development of transitional typefaces, which combine Old Style and Modern typefaces. *Times New Roman*, a transitional typeface created for the Times of London newspaper, is among the most well-known instances of this style.
+The Enlightenment saw the development of transitional typefaces, which combine Old Style and
+Modern typefaces. *Times New Roman*, a transitional typeface created for the Times of London
+newspaper, is among the most well-known instances of this style.
 
 ### Old Style (`"old-style"`)
 
-``` css
+```css
 font-family: 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
 ```
 
-Old style typefaces were created during the Renaissance and are distinguished by diagonal stress, a lack of contrast between thick and thin strokes, and rounded serifs. *Garamond* is among the most well-known instances of an antique typeface.
+Old style typefaces were created during the Renaissance and are distinguished by diagonal
+stress, a lack of contrast between thick and thin strokes, and rounded serifs. *Garamond* is
+among the most well-known instances of an antique typeface.
 
 ### Humanist (`"humanist"`)
 
-``` css
+```css
 font-family: Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', source-sans-pro, sans-serif;
 ```
 
-Low contrast between thick and thin strokes and organic, calligraphic forms are traits of humanist typefaces. These typefaces, which draw their inspiration from Renaissance calligraphy, are frequently regarded as being more readable and easier to read than other sans serif typefaces.
+Low contrast between thick and thin strokes and organic, calligraphic forms are traits of
+humanist typefaces. These typefaces, which draw their inspiration from Renaissance calligraphy,
+are frequently regarded as being more readable and easier to read than other sans serif
+typefaces.
 
 ### Geometric Humanist (`"geometric-humanist"`)
 
-``` css
+```css
 font-family: Avenir, Montserrat, Corbel, 'URW Gothic', source-sans-pro, sans-serif;
 ```
 
-Clean, geometric forms and consistent stroke widths are characteristics of geometric humanist typefaces. These typefaces, which are frequently used for headlines and other display purposes, are frequently thought to be contemporary and slick in appearance. A well-known example of this classification is *Futura*.
+Clean, geometric forms and consistent stroke widths are characteristics of geometric humanist
+typefaces. These typefaces, which are frequently used for headlines and other display purposes,
+are frequently thought to be contemporary and slick in appearance. A well-known example of this
+classification is *Futura*.
 
 ### Classical Humanist (`"classical-humanist"`)
 
-``` css
+```css
 font-family: Optima, Candara, 'Noto Sans', source-sans-pro, sans-serif;
 ```
 
-The way the strokes gradually widen as they approach the stroke terminals without ending in a serif is what distinguishes classical humanist typefaces. The stone carving on Renaissance-era tombstones and classical Roman capitals served as inspiration for these typefaces.
+The way the strokes gradually widen as they approach the stroke terminals without ending in a
+serif is what distinguishes classical humanist typefaces. The stone carving on Renaissance-era
+tombstones and classical Roman capitals served as inspiration for these typefaces.
 
 ### Neo-Grotesque (`"neo-grotesque"`)
 
-``` css
+```css
 font-family: Inter, Roboto, 'Helvetica Neue', 'Arial Nova', 'Nimbus Sans', Arial, sans-serif;
 ```
 
-Neo-grotesque typefaces are a form of sans serif that originated in the late 19th and early 20th centuries. They are distinguished by their crisp, geometric shapes and regular stroke widths. *Helvetica* is among the most well-known examples of a Neo-grotesque typeface.
+Neo-grotesque typefaces are a form of sans serif that originated in the late 19th and early 20th
+centuries. They are distinguished by their crisp, geometric shapes and regular stroke widths.
+*Helvetica* is among the most well-known examples of a Neo-grotesque typeface.
 
 ### Monospace Slab Serif (`"monospace-slab-serif"`)
 
-``` css
+```css
 font-family: 'Nimbus Mono PS', 'Courier New', monospace;
 ```
 
-Monospace slab serif typefaces are distinguished by their fixed-width letters, which are the same width irrespective of their shape, and their straightforward, geometric forms. For reports, tabular work, and technical documentation, this technique is used to simulate typewriter output.
+Monospace slab serif typefaces are distinguished by their fixed-width letters, which are the
+same width irrespective of their shape, and their straightforward, geometric forms. For reports,
+tabular work, and technical documentation, this technique is used to simulate typewriter output.
 
 ### Monospace Code (`"monospace-code"`)
 
-``` css
+```css
 font-family: ui-monospace, 'Cascadia Code', 'Source Code Pro', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
 ```
 
-Specifically created for use in programming and other technical applications, monospace code typefaces are used in these fields. These typefaces are distinguished by their clear, readable forms and monospaced design, which ensures that all letters and characters are the same width.
+Specifically created for use in programming and other technical applications, monospace code
+typefaces are used in these fields. These typefaces are distinguished by their clear, readable
+forms and monospaced design, which ensures that all letters and characters are the same width.
 
 ### Industrial (`"industrial"`)
 
-``` css
+```css
 font-family: Bahnschrift, 'DIN Alternate', 'Franklin Gothic Medium', 'Nimbus Sans Narrow', sans-serif-condensed, sans-serif;
 ```
 
-The development of industrial typefaces began in the late 19th century and was greatly influenced by the industrial and technological advancements of the time. Industrial typefaces are distinguished by their strong sans serif letterforms, straightforward appearance, and use of geometric shapes and straight lines.
+The development of industrial typefaces began in the late 19th century and was greatly
+influenced by the industrial and technological advancements of the time. Industrial typefaces
+are distinguished by their strong sans serif letterforms, straightforward appearance, and use of
+geometric shapes and straight lines.
 
 ### Rounded Sans (`"rounded-sans"`)
 
-``` css
+```css
 font-family: ui-rounded, 'Hiragino Maru Gothic ProN', Quicksand, Comfortaa, Manjari, 'Arial Rounded MT', 'Arial Rounded MT Bold', Calibri, source-sans-pro, sans-serif;
 ```
 
-The rounded, curved letterforms that define rounded typefaces give them a softer, friendlier appearance. The typeface's rounded edges give it a more natural and playful feel, making it appropriate for use in casual or kid-friendly designs. Since the 1950s, the rounded sans-serif design has gained popularity and is still frequently used in branding, graphic design, and other fields.
+The rounded, curved letterforms that define rounded typefaces give them a softer, friendlier
+appearance. The typeface's rounded edges give it a more natural and playful feel, making it
+appropriate for use in casual or kid-friendly designs. Since the 1950s, the rounded sans-serif
+design has gained popularity and is still frequently used in branding, graphic design, and other
+fields.
 
 ### Slab Serif (`"slab-serif"`)
 
-``` css
+```css
 font-family: Rockwell, 'Rockwell Nova', 'Roboto Slab', 'DejaVu Serif', 'Sitka Small', serif;
 ```
 
-Slab Serif typefaces are distinguished by the thick, block-like serifs that appear at the ends of each letterform. Typically, these serifs are unbracketed, which means that they do not have any curved or tapered transitions to the letter's main stroke.
+Slab Serif typefaces are distinguished by the thick, block-like serifs that appear at the ends
+of each letterform. Typically, these serifs are unbracketed, which means that they do not have
+any curved or tapered transitions to the letter's main stroke.
 
 ### Antique (`"antique"`)
 
-``` css
+```css
 font-family: Superclarendon, 'Bookman Old Style', 'URW Bookman', 'URW Bookman L', 'Georgia Pro', Georgia, serif;
 ```
 
-Serif typefaces that were popular in the 19th century include antique typefaces, also referred to as Egyptians. They are distinguished by their thick, uniform stroke weight and block-like serifs. The typeface *Clarendon* is a highly regarded example of this style and *Superclarendon* is a modern take on that revered typeface.
+Serif typefaces that were popular in the 19th century include antique typefaces, also referred
+to as Egyptians. They are distinguished by their thick, uniform stroke weight and block-like
+serifs. The typeface *Clarendon* is a highly regarded example of this style and *Superclarendon*
+is a modern take on that revered typeface.
 
 ### Didone (`"didone"`)
 
-``` css
+```css
 font-family: Didot, 'Bodoni MT', 'Noto Serif Display', 'URW Palladio L', P052, Sylfaen, serif;
 ```
 
-Didone typefaces, also referred to as Modern typefaces, are distinguished by their vertical stress, sharp contrast between thick and thin strokes, and hairline serifs without bracketing. The Didone style first appeared in the late 18th century and became well-known in the early 19th century. *Bodoni* and *Didot* are two of the most well-known typefaces in this category.
+Didone typefaces, also referred to as Modern typefaces, are distinguished by their vertical
+stress, sharp contrast between thick and thin strokes, and hairline serifs without bracketing.
+The Didone style first appeared in the late 18th century and became well-known in the early
+19th century. *Bodoni* and *Didot* are two of the most well-known typefaces in this category.
 
 ### Handwritten (`"handwritten"`)
 
-``` css
+```css
 font-family: 'Segoe Print', 'Bradley Hand', Chilanka, TSCu_Comic, casual, cursive;
 ```
 
-The appearance and feel of handwriting are replicated by handwritten typefaces. Although there are a wide variety of handwriting styles, this font stack tends to use a more casual and commonplace style. In regards to these types of fonts in tables, one can say that any table having a handwritten font will evoke a feeling of gleefulness.
+The appearance and feel of handwriting are replicated by handwritten typefaces. Although there
+are a wide variety of handwriting styles, this font stack tends to use a more casual and
+commonplace style. In regards to these types of fonts in tables, one can say that any table
+having a handwritten font will evoke a feeling of gleefulness.
 
 ## Examples
 
-Using select columns from the [exibble](../reference/data.exibble.md#great_tables.data.exibble) dataset, let's create a table with a number of components added. Following that, we'll set a font for the entire table using the [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) method with the `table_font_names` parameter. Instead of passing a list of font names, we'll use the [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) helper function to get a font stack. In this case, we'll use the `"industrial"` font stack.
+Using select columns from the [exibble](data.exibble.md#great_tables.data.exibble) dataset, let's create a table with a number of
+components added. Following that, we'll set a font for the entire table using the
+[tab\_options()](GT.tab_options.md#great_tables.GT.tab_options) method with the `table_font_names` parameter. Instead of passing a list of font
+names, we'll use the [system\_fonts()](system_fonts.md#great_tables.system_fonts) helper function to get a font stack. In this case, we'll
+use the `"industrial"` font stack.
 
-``` python
+```{.python .cell-code}
 from great_tables import GT, exibble, md, system_fonts
 
 (
@@ -173,20 +239,8 @@ from great_tables import GT, exibble, md, system_fonts
 )
 ```
 
-| Data listing from **exibble** |  |  |  |
-|----|----|----|----|
-| `exibble` is a **Great Tables** dataset. |  |  |  |
-|  | num | char | currency |
-| grp_a |  |  |  |
-| row_1 | 0.11 | apricot | \$49.95 |
-| row_2 | 2.22 | banana | \$17.95 |
-| row_3 | 33.33 | coconut | \$1.39 |
-| row_4 | 444.40 | durian | \$65,100.00 |
-| grp_b |  |  |  |
-| row_5 | 5,550.00 | None | \$1,325.81 |
-| row_6 | None | fig | \$13.26 |
-| row_7 | 777,000.00 | grapefruit | None |
-| row_8 | 8,880,000.00 | honeydew | \$0.44 |
-| This is only a subset of the dataset. |  |  |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Invoking the [system_fonts()](../reference/system_fonts.md#great_tables.system_fonts) helper function with the `"industrial"` argument will return a list of font names that make up the font stack. This is exactly the type of input that the `table_font_names` parameter requires.
+Invoking the [system\_fonts()](system_fonts.md#great_tables.system_fonts) helper function with the `"industrial"` argument will return a
+list of font names that make up the font stack. This is exactly the type of input that the
+`table_font_names` parameter requires.

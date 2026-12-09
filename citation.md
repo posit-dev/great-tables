@@ -2,17 +2,17 @@
 
 To cite great-tables in publications, please use the following citation.
 
-## Authors
+# Authors
 
 Richard Iannone. Maintainer.
 
-## Citation
+# Citation
 
 **Source:** [`CITATION.cff`](https://github.com/posit-dev/great-tables/blob/main/CITATION.cff)
 
-### BibTeX
+## BibTeX
 
-``` bibtex
+```bibtex
 @Manual{,
   title = {great-tables: Make awesome display tables using Python.},
   author = {Richard Iannone},
@@ -22,13 +22,13 @@ Richard Iannone. Maintainer.
 }
 ```
 
-### APA
+## APA
 
 Iannone, R. (2026). *great-tables: Make awesome display tables using Python.* (Version 1.2.0) \[Computer software\]. https://posit-dev.github.io/great-tables/
 
-### RIS
+## RIS
 
-``` ris
+```ris
 TY  - COMP
 TI  - great-tables: Make awesome display tables using Python.
 AU  - Iannone, Richard

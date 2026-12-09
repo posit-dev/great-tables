@@ -1,23 +1,6 @@
 # License
 
-▶ License features -- MIT License
-
-#### Permissions
-
-Commercial use Modification Distribution Private use
-
-#### Conditions
-
-License and copyright notice
-
-#### Limitations
-
-Liability Warranty
-
-``` gd-skills-raw
-```
-
-``` markdown
+```markdown
 MIT License
 
 Copyright (c) 2022-2026 Posit Software, PBC
@@ -39,4 +22,5 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
 ```

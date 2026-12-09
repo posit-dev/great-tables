@@ -1,336 +1,33 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51-nightly.20261209">
 <meta name="description" content="Tables made with Great Tables, grouped by the field their data comes from, each with its complete code.">
-
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/index.html">
 <title>Examples | Great Tables</title>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-</style>
-
-
-<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
-<link href="../favicon.ico" rel="icon">
-<script src="../site_libs/quarto-listing/list.min.js"></script>
-<script src="../site_libs/quarto-listing/quarto-listing.js"></script>
-<script src="../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../site_libs/quarto-html/popper.min.js"></script>
-<script src="../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
-<script>
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-physics .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-physics'] = new List('listing-physics', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-chemistry .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-chemistry'] = new List('listing-chemistry', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-earth .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-earth'] = new List('listing-earth', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-medicine .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-medicine'] = new List('listing-medicine', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-finance .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-finance'] = new List('listing-finance', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-business .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-business'] = new List('listing-business', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-social .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-social'] = new List('listing-social', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-engineering .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-engineering'] = new List('listing-engineering', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-computing .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-computing'] = new List('listing-computing', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-arts .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-arts'] = new List('listing-arts', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  
-
-  window.document.addEventListener("DOMContentLoaded", function (_event) {
-    const listingTargetEl = window.document.querySelector('#listing-interactive .list');
-    if (!listingTargetEl) {
-      // No listing discovered, do not attach.
-      return; 
-    }
-
-    const options = {
-      valueNames: ['listing-image','listing-title','listing-description',{ data: ['index'] },{ data: ['categories'] },{ data: ['listing-date-sort'] },{ data: ['listing-file-modified-sort'] }],
-      
-      searchColumns: ["listing-title","listing-author","listing-image","listing-description"],
-    };
-
-    window['quarto-listings'] = window['quarto-listings'] || {};
-    window['quarto-listings']['listing-interactive'] = new List('listing-interactive', options);
-
-    if (window['quarto-listing-loaded']) {
-      window['quarto-listing-loaded']();
-    }
-  });
-  </script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/listing/list.min.js"></script>
+<script src="../site_libs/listing/quarto-listing.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../gd-lightbox.css">
-<script defer="" src="../gd-lightbox.js"></script>
+<script defer src="../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-compare.css">
-<script defer="" src="../gd-lightbox-compare.js"></script>
+<script defer src="../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../gd-lightbox-annotate.css">
-<script defer="" src="../gd-lightbox-annotate.js"></script>
+<script defer src="../gd-lightbox-annotate.js"></script>
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/great-tables/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/great-tables/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/great-tables/favicon-32x32.png">
@@ -340,1080 +37,789 @@ ul.task-list li input[type="checkbox"] {
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../theme-init.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
-<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*='width: 100%'])&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-12-08">
+<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*=&#x27;width: 100%&#x27;])&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-12-08">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/">
-<meta property="og:url" content="https://posit-dev.github.io/great-tables/examples/">
-<link rel="alternate" type="text/markdown" href="index.md">
-
-  <script>window.backupDefine = window.define; window.define = undefined;</script><script src="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.js"></script>
-  <script>document.addEventListener("DOMContentLoaded", function () {
- var mathElements = document.getElementsByClassName("math");
- var macros = [];
- for (var i = 0; i < mathElements.length; i++) {
-  var texText = mathElements[i].firstChild;
-  if (mathElements[i].tagName == "SPAN") {
-   katex.render(texText.data, mathElements[i], {
-    displayMode: mathElements[i].classList.contains('display'),
-    throwOnError: false,
-    macros: macros,
-    fleqn: false
-   });
-}}});
-  </script>
-  <script>window.define = window.backupDefine; window.backupDefine = undefined;</script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@latest/dist/katex.min.css">
-
-<script type="text/javascript">
-const typesetMath = (el) => {
-  if (window.MathJax) {
-    // MathJax Typeset
-    window.MathJax.typeset([el]);
-  } else if (window.katex) {
-    // KaTeX Render
-    var mathElements = el.getElementsByClassName("math");
-    var macros = [];
-    for (var i = 0; i < mathElements.length; i++) {
-      var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
-        window.katex.render(texText.data, mathElements[i], {
-          displayMode: mathElements[i].classList.contains('display'),
-          throwOnError: false,
-          macros: macros,
-          fleqn: false
-        });
-      }
-    }
-  }
-}
-window.Quarto = {
-  typesetMath
-};
-</script>
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="Examples | Great Tables">
 <meta property="og:description" content="Tables made with Great Tables, grouped by the field their data comes from, each with its complete code.">
-<meta property="og:image" content="https://posit-dev.github.io/great-tables/examples/physics/si-constants/thumbnail.webp">
 <meta property="og:site_name" content="Great Tables">
 <meta name="twitter:title" content="Examples | Great Tables">
 <meta name="twitter:description" content="Tables made with Great Tables, grouped by the field their data comes from, each with its complete code.">
-<meta name="twitter:image" content="https://posit-dev.github.io/great-tables/examples/physics/si-constants/thumbnail.webp">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:card" content="summary">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/">
+<meta property="og:url" content="https://posit-dev.github.io/great-tables/examples/">
+<link rel="alternate" type="text/markdown" href="index.md">
 </head>
-
-<body class="nav-fixed gd-blog-index fullcontent quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="gd-blog-index fullcontent nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../GT_mark.svg" alt="Great Tables" class="navbar-logo light-content">
-    <img src="../GT_mark.svg" alt="Great Tables" class="navbar-logo dark-content">
-    </a>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../GT_mark.svg" alt="Great Tables" class="navbar-logo"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/introduction.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Examples</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../reference/index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2932" data-forks="163"></span></span></a></li>
+      </ul>
+    </div>
   </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../user-guide/introduction.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link active" href="../examples/index.html" aria-current="page"> 
-<span class="menu-text">Examples</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/great-tables"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2932" data-forks="162"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
+</nav>
 </header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-<!-- margin-sidebar -->
-    
-<!-- main -->
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Examples</h1>
 </div>
-
 <div>
-  <div class="description">
-    Tables made with Great Tables, grouped by the field their data comes from, each with its complete code.
-  </div>
+<div class="description">
+Tables made with Great Tables, grouped by the field their data comes from, each with its complete code.
 </div>
-
-
+</div>
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
 <div style="display: flow-root">
-<script src="../assets/tabblen.js" defer=""></script>
+<script src="../assets/tabblen.js" defer></script>
 <style>
 /* Each card shows the start of its table: its title and its first columns and rows */
 .quarto-grid-item .card-img { object-position: left top; }
 </style>
-<gt-tabblen float="right" arms="point rest" cell-trick="heatmap" intro="[[&quot;mood&quot;, &quot;wink&quot;], [&quot;say&quot;, &quot;Pick a table, any table!&quot;], [&quot;mood&quot;, &quot;happy&quot;]]"></gt-tabblen>
-<p>Here are tables made with <strong>Great Tables</strong>, grouped by the field their data comes from. Each one has a page of its own with the complete code and a walk through the decisions behind it: which methods did what, and why. Every example uses a dataset that ships with the package, so the code runs as it is. Borrow whatever you like for tables of your own.</p>
+<gt-tabblen float="right" arms="point rest" cell-trick="heatmap" intro='[["mood", "wink"], ["say", "Pick a table, any table!"], ["mood", "happy"]]'></gt-tabblen>
+<p>Here are tables made with <strong>Great Tables</strong>, grouped by the field their data comes from. Each one
+has a page of its own with the complete code and a walk through the decisions behind it: which
+methods did what, and why. Every example uses a dataset that ships with the package, so the code
+runs as it is. Borrow whatever you like for tables of your own.</p>
 </div>
-<section id="physics" class="level1">
+<section id="physics" class="section level1">
 <h1>Physics</h1>
-<div id="listing-physics" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="UGh5c2ljcyUyQ3NjaWVudGlmaWMlMjBub3RhdGlvbiUyQ3VuaXRzJTJDZm9vdG5vdGVzJTJDcm93JTIwZ3JvdXBz" data-listing-file-modified-sort="1796777697257" data-listing-reading-time-sort="4" data-listing-word-count-sort="730">
-<a href="../examples/physics/si-constants/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/physics/si-constants/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-physics" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="UGh5c2ljcyUyQ3NjaWVudGlmaWMlMjBub3RhdGlvbiUyQ3VuaXRzJTJDZm9vdG5vdGVzJTJDcm93JTIwZ3JvdXBz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="345">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="physics/si-constants/index.html" class="no-external"><img src="physics/si-constants/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="physics">
-The Constants Behind the SI
-</h5>
-<div class="card-text listing-description">
-<p>Thirteen physical constants, exact and measured, each to its published number of significant figures.</p>
+<h5 id="the-constants-behind-the-si" class="anchored"><a href="physics/si-constants/index.html" class="no-anchor no-external card-title listing-title">The Constants Behind the SI</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="physics/si-constants/index.html" class="no-external">Thirteen physical constants, exact and measured, each to its published number of significant figures.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="UGh5c2ljcyUyQ2NoZW1pY2FsJTIwbm90YXRpb24lMkNyb3clMjBncm91cHMlMkNtZXJnaW5n" data-listing-file-modified-sort="1796777697258" data-listing-reading-time-sort="4" data-listing-word-count-sort="741">
-<a href="../examples/physics/stable-isotopes/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/physics/stable-isotopes/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="UGh5c2ljcyUyQ2NoZW1pY2FsJTIwbm90YXRpb24lMkNyb3clMjBncm91cHMlMkNtZXJnaW5n" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="314">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="physics/stable-isotopes/index.html" class="no-external"><img src="physics/stable-isotopes/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-The Stable Isotopes, Hydrogen to Oxygen
-</h5>
-<div class="card-text listing-description">
-<p>Sixteen nuclei in isotope notation, grouped by element, with a quantity computed from the data.</p>
+<h5 id="the-stable-isotopes-hydrogen-to-oxygen" class="anchored"><a href="physics/stable-isotopes/index.html" class="no-anchor no-external card-title listing-title">The Stable Isotopes, Hydrogen to Oxygen</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="physics/stable-isotopes/index.html" class="no-external">Sixteen nuclei in isotope notation, grouped by element, with a quantity computed from the data.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="2" data-categories="UGh5c2ljcyUyQ2R1cmF0aW9ucyUyQ2NvbG9ycyUyQ3RleHQlMjB0cmFuc2Zvcm1z" data-listing-file-modified-sort="1796777697256" data-listing-reading-time-sort="5" data-listing-word-count-sort="999">
-<a href="../examples/physics/half-lives/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/physics/half-lives/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="2" data-categories="UGh5c2ljcyUyQ2R1cmF0aW9ucyUyQ2NvbG9ycyUyQ3RleHQlMjB0cmFuc2Zvcm1z" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="330">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="physics/half-lives/index.html" class="no-external"><img src="physics/half-lives/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-From Yoctoseconds to Septillions of Years
-</h5>
-<div class="card-text listing-description">
-<p>Fifteen half-lives across 55 orders of magnitude, each range in the format that reads best, colored on a log scale.</p>
+<h5 id="from-yoctoseconds-to-septillions-of-years" class="anchored"><a href="physics/half-lives/index.html" class="no-anchor no-external card-title listing-title">From Yoctoseconds to Septillions of Years</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="physics/half-lives/index.html" class="no-external">Fifteen half-lives across 55 orders of magnitude, each range in the format that reads best, colored on a log scale.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="3" data-categories="UGh5c2ljcyUyQ2NvbG9ycyUyQ3Bpdm90aW5nJTJDZm9vdG5vdGVz" data-listing-file-modified-sort="1796777697257" data-listing-reading-time-sort="3" data-listing-word-count-sort="567">
-<a href="../examples/physics/solar-zenith-angles/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/physics/solar-zenith-angles/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="3" data-categories="UGh5c2ljcyUyQ2NvbG9ycyUyQ3Bpdm90aW5nJTJDZm9vdG5vdGVz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="306">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="physics/solar-zenith-angles/index.html" class="no-external"><img src="physics/solar-zenith-angles/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-How High the Sun Climbs at 40°N
-</h5>
-<div class="card-text listing-description">
-<p>A heatmap of the sun’s angle through the morning of every month, from long data pivoted wide.</p>
+<h5 id="how-high-the-sun-climbs-at-40n" class="anchored"><a href="physics/solar-zenith-angles/index.html" class="no-anchor no-external card-title listing-title">How High the Sun Climbs at 40°N</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="physics/solar-zenith-angles/index.html" class="no-external">A heatmap of the sun’s angle through the morning of every month, from long data pivoted wide.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-physics");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-physics"] = new List("listing-physics", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="chemistry" class="level1">
+<section id="chemistry" class="section level1">
 <h1>Chemistry</h1>
-<div id="listing-chemistry" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="Q2hlbWlzdHJ5JTJDZHVyYXRpb25zJTJDY2hlbWljYWwlMjBub3RhdGlvbiUyQ3N0eWxpbmclMkNyb3clMjBncm91cHM=" data-listing-file-modified-sort="1796777697246" data-listing-reading-time-sort="5" data-listing-word-count-sort="815">
-<a href="../examples/chemistry/voc-lifetimes/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/chemistry/voc-lifetimes/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-chemistry" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="Q2hlbWlzdHJ5JTJDZHVyYXRpb25zJTJDY2hlbWljYWwlMjBub3RhdGlvbiUyQ3N0eWxpbmclMkNyb3clMjBncm91cHM=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="351">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="chemistry/voc-lifetimes/index.html" class="no-external"><img src="chemistry/voc-lifetimes/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="chemistry">
-How Long Pollutants Last in the Air
-</h5>
-<div class="card-text listing-description">
-<p>Atmospheric lifetimes computed from rate constants, written as durations, with each compound’s fastest sink in bold.</p>
+<h5 id="how-long-pollutants-last-in-the-air" class="anchored"><a href="chemistry/voc-lifetimes/index.html" class="no-anchor no-external card-title listing-title">How Long Pollutants Last in the Air</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="chemistry/voc-lifetimes/index.html" class="no-external">Atmospheric lifetimes computed from rate constants, written as durations, with each compound’s fastest sink in bold.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="Q2hlbWlzdHJ5JTJDc3Bhbm5lcnMlMkNtZXJnaW5nJTJDdW5pdHMlMkNmb290bm90ZXM=" data-listing-file-modified-sort="1796777697245" data-listing-reading-time-sort="5" data-listing-word-count-sort="986">
-<a href="../examples/chemistry/arrhenius-parameters/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/chemistry/arrhenius-parameters/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="Q2hlbWlzdHJ5JTJDc3Bhbm5lcnMlMkNtZXJnaW5nJTJDdW5pdHMlMkNmb290bm90ZXM=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="376">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="chemistry/arrhenius-parameters/index.html" class="no-external"><img src="chemistry/arrhenius-parameters/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Which Reactions Speed Up in the Heat?
-</h5>
-<div class="card-text listing-description">
-<p>Activation energies and rate changes computed from Arrhenius parameters, with spanners built from the column names.</p>
+<h5 id="which-reactions-speed-up-in-the-heat" class="anchored"><a href="chemistry/arrhenius-parameters/index.html" class="no-anchor no-external card-title listing-title">Which Reactions Speed Up in the Heat?</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="chemistry/arrhenius-parameters/index.html" class="no-external">Activation energies and rate changes computed from Arrhenius parameters, with spanners built from the column names.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="2" data-categories="Q2hlbWlzdHJ5JTJDbmFub3Bsb3RzJTJDY2hlbWljYWwlMjBub3RhdGlvbiUyQ2R1cmF0aW9ucyUyQ3JvdyUyMGdyb3Vwcw==" data-listing-file-modified-sort="1796777697245" data-listing-reading-time-sort="5" data-listing-word-count-sort="957">
-<a href="../examples/chemistry/photolysis-spectra/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/chemistry/photolysis-spectra/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="2" data-categories="Q2hlbWlzdHJ5JTJDbmFub3Bsb3RzJTJDY2hlbWljYWwlMjBub3RhdGlvbiUyQ2R1cmF0aW9ucyUyQ3JvdyUyMGdyb3Vwcw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="363">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="chemistry/photolysis-spectra/index.html" class="no-external"><img src="chemistry/photolysis-spectra/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-How Fast Sunlight Breaks Molecules Apart
-</h5>
-<div class="card-text listing-description">
-<p>Absorption spectra drawn as nanoplots on a shared wavelength axis, beside photolysis lifetimes computed from the data.</p>
+<h5 id="how-fast-sunlight-breaks-molecules-apart" class="anchored"><a href="chemistry/photolysis-spectra/index.html" class="no-anchor no-external card-title listing-title">How Fast Sunlight Breaks Molecules Apart</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="chemistry/photolysis-spectra/index.html" class="no-external">Absorption spectra drawn as nanoplots on a shared wavelength axis, beside photolysis lifetimes computed from the data.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-chemistry");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-chemistry"] = new List("listing-chemistry", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="earth-sciences" class="level1">
+<section id="earth-sciences" class="section level1">
 <h1>Earth Sciences</h1>
-<div id="listing-earth" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="RWFydGglMjBTY2llbmNlcyUyQ2ljb25zJTJDbmFub3Bsb3RzJTJDbWVyZ2luZyUyQ2Zvb3Rub3Rlcw==" data-listing-file-modified-sort="1796777697248" data-listing-reading-time-sort="6" data-listing-word-count-sort="1014">
-<a href="../examples/earth/gibraltar-week/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/earth/gibraltar-week/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-earth" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="RWFydGglMjBTY2llbmNlcyUyQ2ljb25zJTJDbmFub3Bsb3RzJTJDbWVyZ2luZyUyQ2Zvb3Rub3Rlcw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="359">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="earth/gibraltar-week/index.html" class="no-external"><img src="earth/gibraltar-week/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="earth-sciences">
-A Stormy Week at Gibraltar
-</h5>
-<div class="card-text listing-description">
-<p>Half-hourly weather observations summarized by day, with icons for the conditions and each day’s temperatures as a nanoplot.</p>
+<h5 id="a-stormy-week-at-gibraltar" class="anchored"><a href="earth/gibraltar-week/index.html" class="no-anchor no-external card-title listing-title">A Stormy Week at Gibraltar</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="earth/gibraltar-week/index.html" class="no-external">Half-hourly weather observations summarized by day, with icons for the conditions and each day’s temperatures as a nanoplot.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-earth");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-earth"] = new List("listing-earth", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="medicine" class="level1">
+<section id="medicine" class="section level1">
 <h1>Medicine</h1>
-<div id="listing-medicine" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="TWVkaWNpbmUlMkNuYW5vcGxvdHMlMkNzdHlsaW5nJTJDdW5pdHMlMkNyb3clMjBncm91cHM=" data-listing-file-modified-sort="1796777697255" data-listing-reading-time-sort="5" data-listing-word-count-sort="938">
-<a href="../examples/medicine/lab-results/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/medicine/lab-results/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-medicine" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="TWVkaWNpbmUlMkNuYW5vcGxvdHMlMkNzdHlsaW5nJTJDdW5pdHMlMkNyb3clMjBncm91cHM=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="313">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="medicine/lab-results/index.html" class="no-external"><img src="medicine/lab-results/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="medicine">
-A Week of Lab Results
-</h5>
-<div class="card-text listing-description">
-<p>One patient’s tests with out-of-range values flagged, and a nanoplot per test shaded with its own normal range.</p>
+<h5 id="a-week-of-lab-results" class="anchored"><a href="medicine/lab-results/index.html" class="no-anchor no-external card-title listing-title">A Week of Lab Results</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="medicine/lab-results/index.html" class="no-external">One patient’s tests with out-of-range values flagged, and a nanoplot per test shaded with its own normal range.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="TWVkaWNpbmUlMkNtZXJnaW5nJTJDaW5kZW50YXRpb24lMkNyb3clMjBzZWxlY3Rpb24=" data-listing-file-modified-sort="1796777697255" data-listing-reading-time-sort="5" data-listing-word-count-sort="971">
-<a href="../examples/medicine/cohort-characteristics/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/medicine/cohort-characteristics/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="TWVkaWNpbmUlMkNtZXJnaW5nJTJDaW5kZW50YXRpb24lMkNyb3clMjBzZWxlY3Rpb24=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="364">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="medicine/cohort-characteristics/index.html" class="no-external"><img src="medicine/cohort-characteristics/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Who Is in the Study?
-</h5>
-<div class="card-text listing-description">
-<p>A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.</p>
+<h5 id="who-is-in-the-study" class="anchored"><a href="medicine/cohort-characteristics/index.html" class="no-anchor no-external card-title listing-title">Who Is in the Study?</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="medicine/cohort-characteristics/index.html" class="no-external">A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-medicine");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-medicine"] = new List("listing-medicine", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="finance" class="level1">
+<section id="finance" class="section level1">
 <h1>Finance</h1>
-<div id="listing-finance" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="RmluYW5jZSUyQ2NvbG9ycyUyQ3Bpdm90aW5nJTJDc3R5bGluZw==" data-listing-file-modified-sort="1796777697251" data-listing-reading-time-sort="4" data-listing-word-count-sort="702">
-<a href="../examples/finance/sp500-calendar/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/finance/sp500-calendar/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-finance" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="RmluYW5jZSUyQ2NvbG9ycyUyQ3Bpdm90aW5nJTJDc3R5bGluZw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="320">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="finance/sp500-calendar/index.html" class="no-external"><img src="finance/sp500-calendar/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="finance">
-Ten Years of the S&amp;P 500, Month by Month
-</h5>
-<div class="card-text listing-description">
-<p>A calendar of monthly returns made in Polars, with gains and losses on a diverging palette and the year’s return set apart by a rule.</p>
+<h5 id="ten-years-of-the-sp-500-month-by-month" class="anchored"><a href="finance/sp500-calendar/index.html" class="no-anchor no-external card-title listing-title">Ten Years of the S&amp;P 500, Month by Month</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="finance/sp500-calendar/index.html" class="no-external">A calendar of monthly returns made in Polars, with gains and losses on a diverging palette and the year’s return set apart by a rule.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="RmluYW5jZSUyQ25hbm9wbG90cyUyQ21lcmdpbmclMkNmb290bm90ZXMlMkNzcGFubmVycw==" data-listing-file-modified-sort="1796777697252" data-listing-reading-time-sort="6" data-listing-word-count-sort="1020">
-<a href="../examples/finance/sp500-decades/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/finance/sp500-decades/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="RmluYW5jZSUyQ25hbm9wbG90cyUyQ21lcmdpbmclMkNmb290bm90ZXMlMkNzcGFubmVycw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="346">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="finance/sp500-decades/index.html" class="no-external"><img src="finance/sp500-decades/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Eight Decades of the S&amp;P 500
-</h5>
-<div class="card-text listing-description">
-<p>Each decade of the index made in Pandas, with its growth a year, its biggest days and a line of its monthly closes.</p>
+<h5 id="eight-decades-of-the-sp-500" class="anchored"><a href="finance/sp500-decades/index.html" class="no-anchor no-external card-title listing-title">Eight Decades of the S&amp;P 500</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="finance/sp500-decades/index.html" class="no-external">Each decade of the index made in Pandas, with its growth a year, its biggest days and a line of its monthly closes.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-finance");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-finance"] = new List("listing-finance", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="business" class="level1">
+<section id="business" class="section level1">
 <h1>Business</h1>
-<div id="listing-business" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="QnVzaW5lc3MlMkNuYW5vcGxvdHMlMkNzdW1tYXJ5JTIwcm93cw==" data-listing-file-modified-sort="1796777697244" data-listing-reading-time-sort="4" data-listing-word-count-sort="767">
-<a href="../examples/business/pizza-week/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/business/pizza-week/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-business" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="QnVzaW5lc3MlMkNuYW5vcGxvdHMlMkNzdW1tYXJ5JTIwcm93cw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="286">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="business/pizza-week/index.html" class="no-external"><img src="business/pizza-week/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="business">
-When a Pizza Place Is Busiest
-</h5>
-<div class="card-text listing-description">
-<p>A year of orders by the day of the week made in Polars, with an hour-by-hour bar plot in each row and the year’s totals.</p>
+<h5 id="when-a-pizza-place-is-busiest" class="anchored"><a href="business/pizza-week/index.html" class="no-anchor no-external card-title listing-title">When a Pizza Place Is Busiest</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="business/pizza-week/index.html" class="no-external">A year of orders by the day of the week made in Polars, with an hour-by-hour bar plot in each row and the year’s totals.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="QnVzaW5lc3MlMkNtZXJnaW5nJTJDcm93JTIwZ3JvdXBzJTJDc3R5bGluZw==" data-listing-file-modified-sort="1796777697243" data-listing-reading-time-sort="4" data-listing-word-count-sort="792">
-<a href="../examples/business/pizza-sizes/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/business/pizza-sizes/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="QnVzaW5lc3MlMkNtZXJnaW5nJTJDcm93JTIwZ3JvdXBzJTJDc3R5bGluZw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="303">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="business/pizza-sizes/index.html" class="no-external"><img src="business/pizza-sizes/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-The Pizza Place’s Best Sellers
-</h5>
-<div class="card-text listing-description">
-<p>The top pizzas of each kind made in Pandas, with counts and shares merged into one cell, price ranges, and the best-selling size in bold.</p>
+<h5 id="the-pizza-places-best-sellers" class="anchored"><a href="business/pizza-sizes/index.html" class="no-anchor no-external card-title listing-title">The Pizza Place’s Best Sellers</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="business/pizza-sizes/index.html" class="no-external">The top pizzas of each kind made in Pandas, with counts and shares merged into one cell, price ranges, and the best-selling size in bold.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-business");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-business"] = new List("listing-business", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="social-sciences" class="level1">
+<section id="social-sciences" class="section level1">
 <h1>Social Sciences</h1>
-<div id="listing-social" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="U29jaWFsJTIwU2NpZW5jZXMlMkNmbGFncyUyQ25hbm9wbG90cyUyQ21lcmdpbmc=" data-listing-file-modified-sort="1796777697259" data-listing-reading-time-sort="4" data-listing-word-count-sort="702">
-<a href="../examples/social/most-populous-countries/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/social/most-populous-countries/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-social" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="U29jaWFsJTIwU2NpZW5jZXMlMkNmbGFncyUyQ25hbm9wbG90cyUyQ21lcmdpbmc=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="269">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="social/most-populous-countries/index.html" class="no-external"><img src="social/most-populous-countries/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="social-sciences">
-The World’s Most Populous Countries
-</h5>
-<div class="card-text listing-description">
-<p>The ten largest countries made in Pandas, with flags, compact numbers, and their growth since 1960 drawn on one shared scale.</p>
+<h5 id="the-worlds-most-populous-countries" class="anchored"><a href="social/most-populous-countries/index.html" class="no-anchor no-external card-title listing-title">The World’s Most Populous Countries</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="social/most-populous-countries/index.html" class="no-external">The ten largest countries made in Pandas, with flags, compact numbers, and their growth since 1960 drawn on one shared scale.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="U29jaWFsJTIwU2NpZW5jZXMlMkNyb3clMjBncm91cHMlMkNzdW1tYXJ5JTIwcm93cyUyQ3NwYW5uZXJz" data-listing-file-modified-sort="1796777697259" data-listing-reading-time-sort="3" data-listing-word-count-sort="571">
-<a href="../examples/social/oceania-populations/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/social/oceania-populations/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="U29jaWFsJTIwU2NpZW5jZXMlMkNyb3clMjBncm91cHMlMkNzdW1tYXJ5JTIwcm93cyUyQ3NwYW5uZXJz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="278">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="social/oceania-populations/index.html" class="no-external"><img src="social/oceania-populations/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-The Populations of Oceania
-</h5>
-<div class="card-text listing-description">
-<p>Long data pivoted to one column per year, with the countries grouped by region and a total for each.</p>
+<h5 id="the-populations-of-oceania" class="anchored"><a href="social/oceania-populations/index.html" class="no-anchor no-external card-title listing-title">The Populations of Oceania</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="social/oceania-populations/index.html" class="no-external">Long data pivoted to one column per year, with the countries grouped by region and a total for each.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="2" data-categories="U29jaWFsJTIwU2NpZW5jZXMlMkNsaW5rcyUyQ3VuaXRzJTJDY29sb3Jz" data-listing-file-modified-sort="1796777697260" data-listing-reading-time-sort="4" data-listing-word-count-sort="637">
-<a href="../examples/social/ontario-municipalities/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/social/ontario-municipalities/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="2" data-categories="U29jaWFsJTIwU2NpZW5jZXMlMkNsaW5rcyUyQ3VuaXRzJTJDY29sb3Jz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="243">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="social/ontario-municipalities/index.html" class="no-external"><img src="social/ontario-municipalities/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-Ontario’s Most Crowded Places
-</h5>
-<div class="card-text listing-description">
-<p>The densest municipalities in Ontario made in Pandas, with linked websites, units in the labels and the growth shaded by size.</p>
+<h5 id="ontarios-most-crowded-places" class="anchored"><a href="social/ontario-municipalities/index.html" class="no-anchor no-external card-title listing-title">Ontario’s Most Crowded Places</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="social/ontario-municipalities/index.html" class="no-external">The densest municipalities in Ontario made in Pandas, with linked websites, units in the labels and the growth shaded by size.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-social");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-social"] = new List("listing-social", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="engineering" class="level1">
+<section id="engineering" class="section level1">
 <h1>Engineering</h1>
-<div id="listing-engineering" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="RW5naW5lZXJpbmclMkNtZXJnaW5nJTJDcm93JTIwZ3JvdXBz" data-listing-file-modified-sort="1796777697250" data-listing-reading-time-sort="4" data-listing-word-count-sort="675">
-<a href="../examples/engineering/supercar-specs/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/engineering/supercar-specs/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-engineering" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="RW5naW5lZXJpbmclMkNtZXJnaW5nJTJDcm93JTIwZ3JvdXBz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="258">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="engineering/supercar-specs/index.html" class="no-external"><img src="engineering/supercar-specs/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="engineering">
-The Most Powerful Cars From Each Country
-</h5>
-<div class="card-text listing-description">
-<p>A spec sheet made in Polars, with each figure and the engine speed it peaks at merged into one two-line cell, grouped by country.</p>
+<h5 id="the-most-powerful-cars-from-each-country" class="anchored"><a href="engineering/supercar-specs/index.html" class="no-anchor no-external card-title listing-title">The Most Powerful Cars From Each Country</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="engineering/supercar-specs/index.html" class="no-external">A spec sheet made in Polars, with each figure and the engine speed it peaks at merged into one two-line cell, grouped by country.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="RW5naW5lZXJpbmclMkNjb2xvcnMlMkNyb3RhdGVkJTIwbGFiZWxz" data-listing-file-modified-sort="1796777697250" data-listing-reading-time-sort="3" data-listing-word-count-sort="537">
-<a href="../examples/engineering/spec-correlations/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/engineering/spec-correlations/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="RW5naW5lZXJpbmclMkNjb2xvcnMlMkNyb3RhdGVkJTIwbGFiZWxz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="287">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="engineering/spec-correlations/index.html" class="no-external"><img src="engineering/spec-correlations/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-What Goes with What in a Supercar?
-</h5>
-<div class="card-text listing-description">
-<p>A correlation matrix made in Pandas, with only the lower triangle, rotated labels and a diverging palette.</p>
+<h5 id="what-goes-with-what-in-a-supercar" class="anchored"><a href="engineering/spec-correlations/index.html" class="no-anchor no-external card-title listing-title">What Goes with What in a Supercar?</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="engineering/spec-correlations/index.html" class="no-external">A correlation matrix made in Pandas, with only the lower triangle, rotated labels and a diverging palette.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="2" data-categories="RW5naW5lZXJpbmclMkNpbWFnZXMlMkNzcGFubmVycw==" data-listing-file-modified-sort="1796777697249" data-listing-reading-time-sort="4" data-listing-word-count-sort="633">
-<a href="../examples/engineering/paris-metro/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/engineering/paris-metro/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="2" data-categories="RW5naW5lZXJpbmclMkNpbWFnZXMlMkNzcGFubmVycw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="254">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="engineering/paris-metro/index.html" class="no-external"><img src="engineering/paris-metro/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-The Busiest Stations of the Paris Métro
-</h5>
-<div class="card-text listing-description">
-<p>The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts.</p>
+<h5 id="the-busiest-stations-of-the-paris-métro" class="anchored"><a href="engineering/paris-metro/index.html" class="no-anchor no-external card-title listing-title">The Busiest Stations of the Paris Métro</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="engineering/paris-metro/index.html" class="no-external">The ten busiest stations made in Pandas, with the logos of the lines each one meets and compact passenger counts.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-engineering");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-engineering"] = new List("listing-engineering", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="computing" class="level1">
+<section id="computing" class="section level1">
 <h1>Computing</h1>
-<div id="listing-computing" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="Q29tcHV0aW5nJTJDbG9jYWxlcyUyQ2ZsYWdz" data-listing-file-modified-sort="1796777697248" data-listing-reading-time-sort="4" data-listing-word-count-sort="629">
-<a href="../examples/computing/every-locale/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/computing/every-locale/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-computing" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="Q29tcHV0aW5nJTJDbG9jYWxlcyUyQ2ZsYWdz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="261">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="computing/every-locale/index.html" class="no-external"><img src="computing/every-locale/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="computing">
-One Number and One Date, in Twelve Locales
-</h5>
-<div class="card-text listing-description">
-<p>The same number and date formatted in twelve locales made in Polars, row by row, with each country’s flag.</p>
+<h5 id="one-number-and-one-date-in-twelve-locales" class="anchored"><a href="computing/every-locale/index.html" class="no-anchor no-external card-title listing-title">One Number and One Date, in Twelve Locales</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="computing/every-locale/index.html" class="no-external">The same number and date formatted in twelve locales made in Polars, row by row, with each country’s flag.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="Q29tcHV0aW5nJTJDbmFub3Bsb3RzJTJDbGlua3MlMkNzcGFubmVycw==" data-listing-file-modified-sort="1796777697247" data-listing-reading-time-sort="4" data-listing-word-count-sort="764">
-<a href="../examples/computing/datasets/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/computing/datasets/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="Q29tcHV0aW5nJTJDbmFub3Bsb3RzJTJDbGlua3MlMkNzcGFubmVycw==" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="269">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="computing/datasets/index.html" class="no-external"><img src="computing/datasets/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-The Datasets That Come With Great Tables
-</h5>
-<div class="card-text listing-description">
-<p>The package’s own datasets described in Polars, with links to their reference pages, bars of their missing values and their file sizes.</p>
+<h5 id="the-datasets-that-come-with-great-tables" class="anchored"><a href="computing/datasets/index.html" class="no-anchor no-external card-title listing-title">The Datasets That Come With Great Tables</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="computing/datasets/index.html" class="no-external">The package’s own datasets described in Polars, with links to their reference pages, bars of their missing values and their file sizes.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-computing");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-computing"] = new List("listing-computing", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="arts-and-media" class="level1">
+<section id="arts-and-media" class="section level1">
 <h1>Arts and Media</h1>
-<div id="listing-arts" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="QXJ0cyUyMGFuZCUyME1lZGlhJTJDZmxhZ3MlMkNsaW5rcyUyQ3JvdyUyMGdyb3VwcyUyQ21lcmdpbmc=" data-listing-file-modified-sort="1796777697243" data-listing-reading-time-sort="4" data-listing-word-count-sort="746">
-<a href="../examples/arts/cannes-directors/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/arts/cannes-directors/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-arts" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="QXJ0cyUyMGFuZCUyME1lZGlhJTJDZmxhZ3MlMkNsaW5rcyUyQ3JvdyUyMGdyb3VwcyUyQ21lcmdpbmc=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="294">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="arts/cannes-directors/index.html" class="no-external"><img src="arts/cannes-directors/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="arts-and-media">
-The Regulars of Cannes
-</h5>
-<div class="card-text listing-description">
-<p>The directors with the most films in competition made in Polars, grouped by the decade of their first, with flags, languages and a link to their latest film.</p>
+<h5 id="the-regulars-of-cannes" class="anchored"><a href="arts/cannes-directors/index.html" class="no-anchor no-external card-title listing-title">The Regulars of Cannes</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="arts/cannes-directors/index.html" class="no-external">The directors with the most films in competition made in Polars, grouped by the decade of their first, with flags, languages and a link to their latest film.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
+</div>
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-arts");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-arts"] = new List("listing-arts", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
 </div>
 </section>
-<section id="interactive-tables" class="level1">
+<section id="interactive-tables" class="section level1">
 <h1>Interactive Tables</h1>
-<div id="listing-interactive" class="quarto-listing quarto-listing-container-grid">
-<div class="list grid quarto-listing-cols-3">
-<div class="g-col-1" data-index="0" data-categories="SW50ZXJhY3RpdmUlMjBUYWJsZXMlMkNpbnRlcmFjdGl2ZSUyQ2xpbmtz" data-listing-file-modified-sort="1796777697253" data-listing-reading-time-sort="3" data-listing-word-count-sort="588">
-<a href="../examples/interactive/cannes-films/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../examples/interactive/cannes-films/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+<div id="listing-interactive" class="quarto-listing quarto-listing-container-grid" data-listing-rendered="1">
+<div class="list grid quarto-listing-grid quarto-listing-cols-3">
+<div class="g-col-1" data-index="0" data-categories="SW50ZXJhY3RpdmUlMjBUYWJsZXMlMkNpbnRlcmFjdGl2ZSUyQ2xpbmtz" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="307">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="interactive/cannes-films/index.html" class="no-external"><img src="interactive/cannes-films/thumbnail.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title" data-anchor-id="interactive-tables">
-Every Film in Competition at Cannes
-</h5>
-<div class="card-text listing-description">
-<p>All 1,895 films in an interactive table made in Polars, to search, filter by year and running time, sort and page through.</p>
+<h5 id="every-film-in-competition-at-cannes" class="anchored"><a href="interactive/cannes-films/index.html" class="no-anchor no-external card-title listing-title">Every Film in Competition at Cannes</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="interactive/cannes-films/index.html" class="no-external">All 1,895 films in an interactive table made in Polars, to search, filter by year and running time, sort and page through.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
-<div class="g-col-1" data-index="1" data-categories="SW50ZXJhY3RpdmUlMjBUYWJsZXMlMkNpbnRlcmFjdGl2ZSUyQ2FwcHM=" data-listing-file-modified-sort="1796777697254" data-listing-reading-time-sort="2" data-listing-word-count-sort="361">
-<a href="../examples/interactive/gti-in-apps/index.html" class="quarto-grid-link no-external-icon">
-<div class="quarto-grid-item card h-100 card-left">
-<p class="card-img-top">
-<img loading="lazy" src="../assets/demos/streamlit.webp" class="thumbnail-image card-img" style="height: 150px;">
-</p>
+</div>
+<div class="g-col-1" data-index="1" data-categories="SW50ZXJhY3RpdmUlMjBUYWJsZXMlMkNpbnRlcmFjdGl2ZSUyQ2FwcHM=" data-listing-date-modified-sort="1796774400000" data-listing-file-modified-sort="1796774400000" data-listing-reading-time-sort="2" data-listing-word-count-sort="312">
+<div class="quarto-grid-item card h-100">
+<div class="card-img-top">
+<p><a href="interactive/gti-in-apps/index.html" class="no-external"><img src="../assets/demos/streamlit.webp" class="thumbnail-image card-img" style="height: 150px;" alt="" loading="lazy"></a></p>
+</div>
 <div class="card-body post-contents">
-<h5 class="no-anchor card-title listing-title">
-GTI in Apps
-</h5>
-<div class="card-text listing-description">
-<p>One interactive table of cars in a notebook, in marimo, and in Streamlit and Panel apps, each run in the browser.</p>
+<h5 id="gti-in-apps" class="anchored"><a href="interactive/gti-in-apps/index.html" class="no-anchor no-external card-title listing-title">GTI in Apps</a></h5>
+<div class="card-text listing-description delink">
+<p><a href="interactive/gti-in-apps/index.html" class="no-external">One interactive table of cars in a notebook, in marimo, and in Streamlit and Panel apps, each run in the browser.</a></p>
+</div>
+<div class="card-attribution card-text-small">
 </div>
 </div>
-</div></a>
 </div>
 </div>
-<div class="listing-no-matching d-none">No matching items</div>
 </div>
-
-
-
+<div class="listing-no-matching d-none">
+<p>No matching items</p>
+</div>
+<script>
+window.document.addEventListener("DOMContentLoaded", function (_event) {
+  const listingEl = window.document.getElementById("listing-interactive");
+  if (!listingEl || !listingEl.querySelector(".list")) {
+    // No listing discovered, do not attach.
+    return;
+  }
+  const options = {"searchColumns":["listing-image","listing-title","listing-description"],"valueNames":["listing-image","listing-title","listing-description",{"data":["index"]},{"data":["categories"]},{"data":["listing-date-sort"]},{"data":["listing-file-modified-sort"]}]};
+  window['quarto-listings'] = window['quarto-listings'] || {};
+  window['quarto-listings']["listing-interactive"] = new List("listing-interactive", options);
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+window.addEventListener('hashchange', () => {
+  if (window['quarto-listing-loaded']) {
+    window['quarto-listing-loaded']();
+  }
+});
+</script>
+</div>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/great-tables\/");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../repository-widget.js"></script>
 <script src="../copy-page.js"></script>
 <script src="../sidebar-wrap.js"></script>
@@ -1436,8 +842,25 @@ GTI in Apps
 <script src="../responsive-tables.js"></script>
 <script src="../video-embed.js"></script>
 <script src="../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

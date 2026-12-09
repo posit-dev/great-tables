@@ -1,129 +1,32 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
-
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
-<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
-<meta name="generator" content="quarto-1.11.9">
-
-<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.51-nightly.20261209">
 <meta name="description" content="A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.">
-
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/index.html">
 <title>Who Is in the Study? | Great Tables</title>
-<meta property="og:type" content="website">
-<style>
-/* Default styles provided by pandoc.
-** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
-*/
-span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: 1.5em;}
-div.column{flex: auto;}
-@media screen {
-div.columns{gap: min(4vw, 1.5em);}
-div.column{overflow-x: auto;}
-}
-div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
-ul.task-list{list-style: none;}
-ul.task-list li input[type="checkbox"] {
-  width: 0.8em;
-  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
-  vertical-align: middle;
-}
-/* CSS for syntax highlighting */
-html { -webkit-text-size-adjust: 100%; }
-pre > code.sourceCode { white-space: pre; position: relative; }
-pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
-pre > code.sourceCode > span:empty { height: 1.2em; }
-.sourceCode { overflow: visible; }
-code.sourceCode > span { color: inherit; text-decoration: inherit; }
-div.sourceCode { margin: 1em 0; }
-pre.sourceCode { margin: 0; }
-@media screen {
-div.sourceCode { overflow: auto; }
-}
-@media print {
-pre > code.sourceCode { white-space: pre-wrap; }
-pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
-}
-pre.numberSource code
-  { counter-reset: source-line 0; }
-pre.numberSource code > span
-  { position: relative; left: -4em; counter-increment: source-line; }
-pre.numberSource code > span > a:first-child::before
-  { content: counter(source-line);
-    position: relative; left: -1em; text-align: right; vertical-align: baseline;
-    border: none; display: inline-block;
-    -webkit-touch-callout: none; -webkit-user-select: none;
-    -khtml-user-select: none; -moz-user-select: none;
-    -ms-user-select: none; user-select: none;
-    padding: 0 4px; width: 4em;
-  }
-pre.numberSource { margin-left: 3em;  padding-left: 4px; }
-div.sourceCode
-  {   }
-@media screen {
-pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
-}
-</style>
-
-
-<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.min.js" integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2" crossorigin="anonymous"></script><script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
-<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
-<script src="../../../site_libs/clipboard/clipboard.min.js"></script>
-<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
-<script src="../../../site_libs/quarto-search/fuse.min.js"></script>
-<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<link rel="stylesheet" href="../../../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../../../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../../../">
-<link href="../../../favicon.ico" rel="icon">
-<script src="../../../site_libs/quarto-html/quarto.js" type="module"></script>
-<script src="../../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
-<script src="../../../site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
-<script src="../../../site_libs/quarto-html/popper.min.js"></script>
-<script src="../../../site_libs/quarto-html/tippy.umd.min.js"></script>
-<script src="../../../site_libs/quarto-html/anchor.min.js"></script>
-<link href="../../../site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="../../../site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
-<script src="../../../site_libs/bootstrap/bootstrap.min.js"></script>
-<link href="../../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../../site_libs/bootstrap/bootstrap-e4905e05cf270da7700f6a21dbb814dc.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
-<script id="quarto-search-options" type="application/json">{
-  "location": "navbar",
-  "copy-button": false,
-  "collapse-after": 3,
-  "panel-placement": "end",
-  "type": "overlay",
-  "limit": 50,
-  "keyboard-shortcut": [
-    "f",
-    "/",
-    "s"
-  ],
-  "show-item-context": false,
-  "language": {
-    "search-no-results-text": "No results",
-    "search-matching-documents-text": "matching documents",
-    "search-copy-link-title": "Copy link to search",
-    "search-hide-matches-text": "Hide additional matches",
-    "search-more-match-text": "more match in this document",
-    "search-more-matches-text": "more matches in this document",
-    "search-clear-button-title": "Clear",
-    "search-text-placeholder": "",
-    "search-detached-cancel-button-title": "Cancel",
-    "search-submit-button-title": "Submit",
-    "search-label": "Search"
-  }
-}</script>
-<script src="https://cdn.jsdelivr.net/npm/requirejs@2.3.6/require.min.js" integrity="sha384-c9c+LnTbwQ3aujuU7ULEPVvgLs+Fn6fJUvIGTsuu1ZcCf11fiEubah0ttpca4ntM sha384-6V1/AdqZRWk1KAlWbKBlGhN7VG4iE/yAZcO6NZPMF8od0vukrvr0tg4qY6NSrItx" crossorigin="anonymous"></script>
-
-<script type="application/javascript">define('jquery', [],function() {return window.jQuery;})</script>
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../../../site_libs/anchor/anchor.min.js"></script>
+<script src="../../../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../../../site_libs/quarto/code-annotations.js"></script>
+<script src="../../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../../../site_libs/quarto/tabsets.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="../../../gd-lightbox.css">
-<script defer="" src="../../../gd-lightbox.js"></script>
+<script defer src="../../../gd-lightbox.js"></script>
 <link rel="stylesheet" href="../../../gd-lightbox-compare.css">
-<script defer="" src="../../../gd-lightbox-compare.js"></script>
+<script defer src="../../../gd-lightbox-compare.js"></script>
 <link rel="stylesheet" href="../../../gd-lightbox-annotate.css">
-<script defer="" src="../../../gd-lightbox-annotate.js"></script>
+<script defer src="../../../gd-lightbox-annotate.js"></script>
 <link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/great-tables/favicon.ico" sizes="48x48">
 <link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/great-tables/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/great-tables/favicon-32x32.png">
@@ -133,135 +36,117 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
 <script src="../../../theme-init.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
-<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*='width: 100%'])&quot;]">
-<meta name="gd-logo-tooltip" content="<code>v1.3.0</code><br>Released 2026-12-08">
+<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*=&#x27;width: 100%&#x27;])&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-12-08">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
-<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/">
-<meta property="og:url" content="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/">
-<link rel="alternate" type="text/markdown" href="index.md">
-
-
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../../../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="Who Is in the Study? | Great Tables">
 <meta property="og:description" content="A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.">
 <meta property="og:image" content="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/thumbnail.webp">
 <meta property="og:site_name" content="Great Tables">
+<meta property="og:image:height" content="500">
+<meta property="og:image:width" content="800">
 <meta name="twitter:title" content="Who Is in the Study? | Great Tables">
 <meta name="twitter:description" content="A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.">
 <meta name="twitter:image" content="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/thumbnail.webp">
 <meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/">
+<meta property="og:url" content="https://posit-dev.github.io/great-tables/examples/medicine/cohort-characteristics/">
+<link rel="alternate" type="text/markdown" href="index.md">
 </head>
-
-<body class="nav-fixed quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
-
+<body class="nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 <div id="quarto-search-results"></div>
-  <header id="quarto-header" class="headroom fixed-top">
-    <nav class="navbar navbar-expand-lg " data-bs-theme="dark" aria-label="Site">
-      <div class="navbar-container container-fluid">
-      <div class="navbar-brand-container mx-auto">
-    <a href="../../../index.html" class="navbar-brand navbar-brand-logo">
-    <img src="../../../GT_mark.svg" alt="Great Tables" class="navbar-logo light-content">
-    <img src="../../../GT_mark.svg" alt="Great Tables" class="navbar-logo dark-content">
-    </a>
-  </div>
-          <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
-  <span class="navbar-toggler-icon"></span>
-</button>
-          <div class="collapse navbar-collapse" id="navbarCollapse">
-            <ul class="navbar-nav navbar-nav-scroll me-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="../../../user-guide/introduction.html"> 
-<span class="menu-text">User Guide</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../../examples/index.html"> 
-<span class="menu-text">Examples</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../../blog/index.html"> 
-<span class="menu-text">Blog</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../../reference/index.html"> 
-<span class="menu-text">Reference</span></a>
-  </li>  
-  <li class="nav-item">
-    <a class="nav-link" href="../../../changelog.html"> 
-<span class="menu-text">Changelog</span></a>
-  </li>  
-</ul>
-            <ul class="navbar-nav navbar-nav-scroll ms-auto">
-  <li class="nav-item">
-    <a class="nav-link" href="https://github.com/posit-dev/great-tables"> 
-<span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2932" data-forks="162"></span></span></a>
-  </li>  
-</ul>
-          </div> <!-- /navcollapse -->
-            <div class="quarto-navbar-tools">
-</div>
-            <div id="quarto-search" class="" title="Search"></div>
-      </div> <!-- /container-fluid -->
-    </nav>
-</header>
-<!-- content -->
-<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
-<!-- sidebar -->
-<!-- margin-sidebar -->
-    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
-    <h2 id="toc-title">On this page</h2>
-   
-  <ul class="collapse">
-  <li><a href="#about-the-data" id="toc-about-the-data" class="nav-link active" data-scroll-target="#about-the-data">About the data</a></li>
-  <li><a href="#how-its-built" id="toc-how-its-built" class="nav-link" data-scroll-target="#how-its-built">How it’s built</a></li>
-  <li><a href="#the-code" id="toc-the-code" class="nav-link" data-scroll-target="#the-code">The code</a></li>
-  <li><a href="#api-used" id="toc-api-used" class="nav-link" data-scroll-target="#api-used">API used</a></li>
-  </ul>
-</nav>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../../../" class="navbar-brand navbar-brand-logo"><img src="../../../GT_mark.svg" alt="Great Tables" class="navbar-logo"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../../../user-guide/introduction.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="../../index.html" class="nav-link"><span class="menu-text">Examples</span></a></li>
+    <li class="nav-item"><a href="../../../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../../../reference/index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../../../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2932" data-forks="163"></span></span></a></li>
+      </ul>
     </div>
-<!-- main -->
+  </div>
+</nav>
+</header>
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#about-the-data" class="nav-link active" data-scroll-target="#about-the-data">
+About the data
+</a>
+</li>
+<li>
+<a href="#how-its-built" class="nav-link" data-scroll-target="#how-its-built">
+How it’s built
+</a>
+</li>
+<li>
+<a href="#the-code" class="nav-link" data-scroll-target="#the-code">
+The code
+</a>
+</li>
+<li>
+<a href="#api-used" class="nav-link" data-scroll-target="#api-used">
+API used
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
 <main class="content" id="quarto-document-content" tabindex="-1">
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
 <h1 class="title">Who Is in the Study?</h1>
-  <div class="quarto-categories">
-    <div class="quarto-category">Medicine</div>
-    <div class="quarto-category">merging</div>
-    <div class="quarto-category">indentation</div>
-    <div class="quarto-category">row selection</div>
-  </div>
-  </div>
-
-<div>
-  <div class="description">
-    A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.
-  </div>
+<div class="quarto-categories">
+<div class="quarto-category">Medicine</div>
+<div class="quarto-category">merging</div>
+<div class="quarto-category">indentation</div>
+<div class="quarto-category">row selection</div>
 </div>
-
-
+</div>
+<div>
+<div class="description">
+A study’s Table 1 made in Pandas, with each cell’s two statistics merged by a pattern that depends on the row.
+</div>
+</div>
 <div class="quarto-title-meta">
-
-    
-  
-    
-  </div>
-  
-
+</div>
 
 </header>
 
 
-<div id="c47a8607" class="cell" data-execution_count="1">
-<div class="cell-output cell-output-display" data-execution_count="1">
-<div id="dxikjmzymi" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div class="cell">
+<div class="cell-output cell-output-display">
+<div id="tsdljzseih" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#dxikjmzymi table {
+#tsdljzseih table {
           font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
           -webkit-font-smoothing: antialiased;
           -moz-osx-font-smoothing: grayscale;
         }
 
-#dxikjmzymi {
+#tsdljzseih {
   --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
   --_gt-border: var(--gt-color-border, #D3D3D3);
   --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
@@ -287,7 +172,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 }
 
 @supports (color: light-dark(#000, #fff)) {
-  #dxikjmzymi {
+  #tsdljzseih {
     --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
     --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
     --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
@@ -309,90 +194,90 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 }
 
 @layer {
-  body[data-jp-theme-light="false"] #dxikjmzymi,
-  body.vscode-dark #dxikjmzymi,
-  body.vscode-high-contrast:not(.vscode-high-contrast-light) #dxikjmzymi,
-  body.quarto-dark #dxikjmzymi,
-  [data-bs-theme="dark"] #dxikjmzymi,
-  body.dark-theme[data-theme="dark"] #dxikjmzymi {
+  body[data-jp-theme-light="false"] #tsdljzseih,
+  body.vscode-dark #tsdljzseih,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #tsdljzseih,
+  body.quarto-dark #tsdljzseih,
+  [data-bs-theme="dark"] #tsdljzseih,
+  body.dark-theme[data-theme="dark"] #tsdljzseih {
     color-scheme: dark;
   }
-  body[data-jp-theme-light="true"] #dxikjmzymi,
-  body.vscode-light #dxikjmzymi,
-  body.vscode-high-contrast-light #dxikjmzymi,
-  body.quarto-light #dxikjmzymi,
-  [data-bs-theme="light"] #dxikjmzymi,
-  body.light-theme[data-theme="light"] #dxikjmzymi {
+  body[data-jp-theme-light="true"] #tsdljzseih,
+  body.vscode-light #tsdljzseih,
+  body.vscode-high-contrast-light #tsdljzseih,
+  body.quarto-light #tsdljzseih,
+  [data-bs-theme="light"] #tsdljzseih,
+  body.light-theme[data-theme="light"] #tsdljzseih {
     color-scheme: light;
   }
 }
 
 @scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
-  #dxikjmzymi {
+  #tsdljzseih {
     color-scheme: dark;
   }
 }
 
 @scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
-  #dxikjmzymi {
+  #tsdljzseih {
     color-scheme: light;
   }
 }
 
-#dxikjmzymi thead, #dxikjmzymi tbody, #dxikjmzymi tfoot, #dxikjmzymi tr, #dxikjmzymi td, #dxikjmzymi th { border-style: none; }
-#dxikjmzymi tr { background-color: transparent; }
-#dxikjmzymi p { margin: 0; padding: 0; }
- #dxikjmzymi .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
- #dxikjmzymi .gt_caption { padding-top: 4px; padding-bottom: 4px; }
- #dxikjmzymi .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
- #dxikjmzymi .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
- #dxikjmzymi .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
- #dxikjmzymi .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
- #dxikjmzymi .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
- #dxikjmzymi .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
- #dxikjmzymi .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
- #dxikjmzymi .gt_column_spanner_outer:first-child { padding-left: 0; }
- #dxikjmzymi .gt_column_spanner_outer:last-child { padding-right: 0; }
- #dxikjmzymi .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
- #dxikjmzymi .gt_spanner_row { border-bottom-style: hidden; }
- #dxikjmzymi .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
- #dxikjmzymi .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
- #dxikjmzymi .gt_from_md> :first-child { margin-top: 0; }
- #dxikjmzymi .gt_from_md> :last-child { margin-bottom: 0; }
- #dxikjmzymi .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
- #dxikjmzymi .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
- #dxikjmzymi .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
- #dxikjmzymi .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
- #dxikjmzymi .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
- #dxikjmzymi .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
- #dxikjmzymi .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
- #dxikjmzymi .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
- #dxikjmzymi .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
- #dxikjmzymi .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
- #dxikjmzymi .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
- #dxikjmzymi .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
- #dxikjmzymi .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
- #dxikjmzymi .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
- #dxikjmzymi .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
- #dxikjmzymi .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
- #dxikjmzymi .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
- #dxikjmzymi .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
- #dxikjmzymi .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
- #dxikjmzymi .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
- #dxikjmzymi .gt_left { text-align: left; }
- #dxikjmzymi .gt_center { text-align: center; }
- #dxikjmzymi .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
- #dxikjmzymi .gt_font_normal { font-weight: normal; }
- #dxikjmzymi .gt_font_bold { font-weight: bold; }
- #dxikjmzymi .gt_font_italic { font-style: italic; }
- #dxikjmzymi .gt_super { font-size: 65%; }
- #dxikjmzymi .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
- #dxikjmzymi .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
- #dxikjmzymi .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
- #dxikjmzymi .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
- #dxikjmzymi .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
- #dxikjmzymi .gt_asterisk { font-size: 100%; vertical-align: 0; }
- #dxikjmzymi .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+#tsdljzseih thead, #tsdljzseih tbody, #tsdljzseih tfoot, #tsdljzseih tr, #tsdljzseih td, #tsdljzseih th { border-style: none; }
+#tsdljzseih tr { background-color: transparent; }
+#tsdljzseih p { margin: 0; padding: 0; }
+ #tsdljzseih .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #tsdljzseih .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #tsdljzseih .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #tsdljzseih .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #tsdljzseih .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #tsdljzseih .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #tsdljzseih .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #tsdljzseih .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #tsdljzseih .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #tsdljzseih .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #tsdljzseih .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #tsdljzseih .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #tsdljzseih .gt_spanner_row { border-bottom-style: hidden; }
+ #tsdljzseih .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #tsdljzseih .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #tsdljzseih .gt_from_md> :first-child { margin-top: 0; }
+ #tsdljzseih .gt_from_md> :last-child { margin-bottom: 0; }
+ #tsdljzseih .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #tsdljzseih .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #tsdljzseih .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #tsdljzseih .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #tsdljzseih .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #tsdljzseih .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #tsdljzseih .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #tsdljzseih .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #tsdljzseih .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #tsdljzseih .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #tsdljzseih .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #tsdljzseih .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #tsdljzseih .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #tsdljzseih .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #tsdljzseih .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #tsdljzseih .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #tsdljzseih .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #tsdljzseih .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #tsdljzseih .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #tsdljzseih .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #tsdljzseih .gt_left { text-align: left; }
+ #tsdljzseih .gt_center { text-align: center; }
+ #tsdljzseih .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #tsdljzseih .gt_font_normal { font-weight: normal; }
+ #tsdljzseih .gt_font_bold { font-weight: bold; }
+ #tsdljzseih .gt_font_italic { font-style: italic; }
+ #tsdljzseih .gt_super { font-size: 65%; }
+ #tsdljzseih .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #tsdljzseih .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #tsdljzseih .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #tsdljzseih .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #tsdljzseih .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #tsdljzseih .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #tsdljzseih .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
 
 </style>
 <table class="gt_table" aria-labelledby="title" aria-describedby="subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
@@ -495,567 +380,158 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 </table>
 
 </div>
+
 </div>
 </div>
 <hr class="gd-hr gd-hr--fade">
-<section id="about-the-data" class="level1">
+<section id="about-the-data" class="section level1">
 <h1>About the data</h1>
-<p>The <a href="../../../reference/data.peeps.html#great_tables.data.peeps" class="gdls-link gdls-code">peeps</a> dataset is a synthesized list of 100 people, ten from each of ten countries, with a date of birth, a height and a weight for each. That’s enough for the first table of nearly every medical paper, which describes who took part: a column for each group, a row for each characteristic, and a summary statistic in each cell. Here the groups are the sexes, and the cohort’s men are taller, heavier and older than its women.</p>
+<p>The <a href="../../../reference/data.peeps.html#great_tables.data.peeps" class="gdls-link gdls-code">peeps</a> dataset is a synthesized list of 100 people, ten from each of ten countries, with a
+date of birth, a height and a weight for each. That’s enough for the first table of nearly every
+medical paper, which describes who took part: a column for each group, a row for each
+characteristic, and a summary statistic in each cell. Here the groups are the sexes, and the
+cohort’s men are taller, heavier and older than its women.</p>
 </section>
-<section id="how-its-built" class="level1">
+<section id="how-its-built" class="section level1">
 <h1>How it’s built</h1>
 <p>The table uses Pandas.</p>
 <ol type="1">
-<li><strong>The new variables are made with <code>assign()</code>.</strong> Age is the time from the date of birth to a fixed day, so the table doesn’t change when it’s run again. BMI is the weight over the height squared, and <code>pd.cut()</code> puts it into the four standard categories.</li>
-<li><strong>The statistics are computed before the table is made.</strong> A loop over the measurements gives each row a mean and a standard deviation for every cohort, and a loop over the categories gives a count and a share. Both go in the same pair of columns, <code>female_stat</code> and <code>female_spread</code> for instance, and a <code>kind</code> column records which a row holds.</li>
-<li><strong>Functions choose the rows.</strong> <code>is_measurement()</code> and <code>is_category()</code> take the DataFrame and return a boolean Series, which <code>rows=</code> accepts for a Pandas table. The formatters use them to give the means one decimal place, the counts none, and the shares a percent sign.</li>
-<li><strong>The pairs are merged differently by row.</strong> For each cohort, <a href="../../../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a> joins the measurement rows with the pattern <code>"{0} ({1})"</code>, and <a href="../../../reference/GT.cols_merge_n_pct.html#great_tables.GT.cols_merge_n_pct" class="gdls-link gdls-code">cols_merge_n_pct()</a> joins the category rows as <code>47 (84%)</code>. A count of zero shows as <code>0</code>, with no percentage.</li>
-<li><strong>The levels are indented under their headings.</strong> The heading rows have no values, which <a href="../../../reference/GT.sub_missing.html#great_tables.GT.sub_missing" class="gdls-link gdls-code">sub_missing()</a> leaves blank, and <a href="../../../reference/GT.tab_stub_indent.html#great_tables.GT.tab_stub_indent" class="gdls-link gdls-code">tab_stub_indent()</a> moves the levels in, so the whole table stays one list of rows rather than splitting into row groups.</li>
-<li><strong>The labels carry the group sizes.</strong> <a href="../../../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a> puts each cohort’s N on a second line under its name.</li>
+<li><strong>The new variables are made with <code>assign()</code>.</strong> Age is the time from the date of birth to a
+fixed day, so the table doesn’t change when it’s run again. BMI is the weight over the height
+squared, and <code>pd.cut()</code> puts it into the four standard categories.</li>
+<li><strong>The statistics are computed before the table is made.</strong> A loop over the measurements gives
+each row a mean and a standard deviation for every cohort, and a loop over the categories
+gives a count and a share. Both go in the same pair of columns, <code>female_stat</code> and
+<code>female_spread</code> for instance, and a <code>kind</code> column records which a row holds.</li>
+<li><strong>Functions choose the rows.</strong> <code>is_measurement()</code> and <code>is_category()</code> take the DataFrame and
+return a boolean Series, which <code>rows=</code> accepts for a Pandas table. The formatters use them to
+give the means one decimal place, the counts none, and the shares a percent sign.</li>
+<li><strong>The pairs are merged differently by row.</strong> For each cohort, <a href="../../../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a> joins the
+measurement rows with the pattern <code>&quot;{0} ({1})&quot;</code>, and <a href="../../../reference/GT.cols_merge_n_pct.html#great_tables.GT.cols_merge_n_pct" class="gdls-link gdls-code">cols_merge_n_pct()</a> joins the
+category rows as <code>47 (84%)</code>. A count of zero shows as <code>0</code>, with no percentage.</li>
+<li><strong>The levels are indented under their headings.</strong> The heading rows have no values, which
+<a href="../../../reference/GT.sub_missing.html#great_tables.GT.sub_missing" class="gdls-link gdls-code">sub_missing()</a> leaves blank, and <a href="../../../reference/GT.tab_stub_indent.html#great_tables.GT.tab_stub_indent" class="gdls-link gdls-code">tab_stub_indent()</a> moves the levels in, so the
+whole table stays one list of rows rather than splitting into row groups.</li>
+<li><strong>The labels carry the group sizes.</strong> <a href="../../../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a> puts each cohort’s N on a second line under
+its name.</li>
 </ol>
 </section>
-<section id="the-code" class="level1">
+<section id="the-code" class="section level1">
 <h1>The code</h1>
-<div class="sourceCode" id="cb1"><pre class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
-<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> great_tables <span class="im">import</span> GT, data, md</span>
-<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># The regions outside Europe, where the other six countries are</span></span>
-<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>regions <span class="op">=</span> {<span class="st">"CAN"</span>: <span class="st">"North America"</span>, <span class="st">"USA"</span>: <span class="st">"North America"</span>, <span class="st">"AUS"</span>: <span class="st">"Oceania"</span>, <span class="st">"NZL"</span>: <span class="st">"Oceania"</span>}</span>
-<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>peeps <span class="op">=</span> data.pd.peeps.assign(</span>
-<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    age<span class="op">=</span><span class="kw">lambda</span> df: (pd.Timestamp(<span class="st">"2025-01-01"</span>) <span class="op">-</span> pd.to_datetime(df[<span class="st">"dob"</span>])).dt.days <span class="op">/</span> <span class="fl">365.25</span>,</span>
-<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    bmi<span class="op">=</span><span class="kw">lambda</span> df: df[<span class="st">"weight_kg"</span>] <span class="op">/</span> (df[<span class="st">"height_cm"</span>] <span class="op">/</span> <span class="dv">100</span>) <span class="op">**</span> <span class="dv">2</span>,</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    bmi_category<span class="op">=</span><span class="kw">lambda</span> df: pd.cut(</span>
-<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>        df[<span class="st">"bmi"</span>],</span>
-<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        bins<span class="op">=</span>[<span class="dv">0</span>, <span class="fl">18.5</span>, <span class="dv">25</span>, <span class="dv">30</span>, <span class="bu">float</span>(<span class="st">"inf"</span>)],</span>
-<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        labels<span class="op">=</span>[<span class="st">"Underweight"</span>, <span class="st">"Healthy weight"</span>, <span class="st">"Overweight"</span>, <span class="st">"Obesity"</span>],</span>
-<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>        right<span class="op">=</span><span class="va">False</span>,</span>
-<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    ),</span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    region<span class="op">=</span><span class="kw">lambda</span> df: df[<span class="st">"country"</span>].<span class="bu">map</span>(regions).fillna(<span class="st">"Europe"</span>),</span>
-<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="co"># The columns of the table: each sex, then everyone</span></span>
-<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>cohorts <span class="op">=</span> {</span>
-<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">"female"</span>: peeps[peeps[<span class="st">"gender"</span>] <span class="op">==</span> <span class="st">"female"</span>],</span>
-<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>    <span class="st">"male"</span>: peeps[peeps[<span class="st">"gender"</span>] <span class="op">==</span> <span class="st">"male"</span>],</span>
-<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>    <span class="st">"all"</span>: peeps,</span>
-<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>}</span>
-<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="co"># One row per measurement, with its mean and standard deviation in each cohort</span></span>
-<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>rows <span class="op">=</span> []</span>
-<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> label, col <span class="kw">in</span> [</span>
-<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Age, years"</span>, <span class="st">"age"</span>),</span>
-<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Height, cm"</span>, <span class="st">"height_cm"</span>),</span>
-<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"Weight, kg"</span>, <span class="st">"weight_kg"</span>),</span>
-<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>    (<span class="st">"BMI, kg/m²"</span>, <span class="st">"bmi"</span>),</span>
-<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>]:</span>
-<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>    row <span class="op">=</span> {<span class="st">"label"</span>: label, <span class="st">"kind"</span>: <span class="st">"measurement"</span>}</span>
-<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> name, df <span class="kw">in</span> cohorts.items():</span>
-<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>        row[<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_stat"</span>] <span class="op">=</span> df[col].mean()</span>
-<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>        row[<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_spread"</span>] <span class="op">=</span> df[col].std()</span>
-<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>    rows.append(row)</span>
-<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a><span class="co"># A heading for each category, then one row per level with its count and share in each cohort</span></span>
-<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> heading, col <span class="kw">in</span> [(<span class="st">"BMI category"</span>, <span class="st">"bmi_category"</span>), (<span class="st">"Region"</span>, <span class="st">"region"</span>)]:</span>
-<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a>    rows.append({<span class="st">"label"</span>: heading, <span class="st">"kind"</span>: <span class="st">"heading"</span>})</span>
-<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>    <span class="co"># (The BMI categories keep the order of their bins, and the regions are sorted)</span></span>
-<span id="cb1-45"><a href="#cb1-45" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> level <span class="kw">in</span> peeps[col].astype(<span class="st">"category"</span>).cat.categories:</span>
-<span id="cb1-46"><a href="#cb1-46" aria-hidden="true" tabindex="-1"></a>        row <span class="op">=</span> {<span class="st">"label"</span>: level, <span class="st">"kind"</span>: <span class="st">"category"</span>}</span>
-<span id="cb1-47"><a href="#cb1-47" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> name, df <span class="kw">in</span> cohorts.items():</span>
-<span id="cb1-48"><a href="#cb1-48" aria-hidden="true" tabindex="-1"></a>            row[<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_stat"</span>] <span class="op">=</span> (df[col] <span class="op">==</span> level).<span class="bu">sum</span>()</span>
-<span id="cb1-49"><a href="#cb1-49" aria-hidden="true" tabindex="-1"></a>            row[<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_spread"</span>] <span class="op">=</span> (df[col] <span class="op">==</span> level).mean()</span>
-<span id="cb1-50"><a href="#cb1-50" aria-hidden="true" tabindex="-1"></a>        rows.append(row)</span>
-<span id="cb1-51"><a href="#cb1-51" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-52"><a href="#cb1-52" aria-hidden="true" tabindex="-1"></a>characteristics <span class="op">=</span> pd.DataFrame(rows)</span>
-<span id="cb1-53"><a href="#cb1-53" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-54"><a href="#cb1-54" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-55"><a href="#cb1-55" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_measurement(df):</span>
-<span id="cb1-56"><a href="#cb1-56" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> df[<span class="st">"kind"</span>] <span class="op">==</span> <span class="st">"measurement"</span></span>
-<span id="cb1-57"><a href="#cb1-57" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-58"><a href="#cb1-58" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-59"><a href="#cb1-59" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> is_category(df):</span>
-<span id="cb1-60"><a href="#cb1-60" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> df[<span class="st">"kind"</span>] <span class="op">==</span> <span class="st">"category"</span></span>
-<span id="cb1-61"><a href="#cb1-61" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-62"><a href="#cb1-62" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-63"><a href="#cb1-63" aria-hidden="true" tabindex="-1"></a>cohort_table <span class="op">=</span> (</span>
-<span id="cb1-64"><a href="#cb1-64" aria-hidden="true" tabindex="-1"></a>    GT(characteristics, rowname_col<span class="op">=</span><span class="st">"label"</span>)</span>
-<span id="cb1-65"><a href="#cb1-65" aria-hidden="true" tabindex="-1"></a>    .tab_header(</span>
-<span id="cb1-66"><a href="#cb1-66" aria-hidden="true" tabindex="-1"></a>        title<span class="op">=</span><span class="st">"Who Is in the Study?"</span>,</span>
-<span id="cb1-67"><a href="#cb1-67" aria-hidden="true" tabindex="-1"></a>        subtitle<span class="op">=</span><span class="st">"The characteristics of 100 participants, by sex"</span>,</span>
-<span id="cb1-68"><a href="#cb1-68" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb1-69"><a href="#cb1-69" aria-hidden="true" tabindex="-1"></a>    .tab_stubhead(label<span class="op">=</span><span class="st">"Characteristic"</span>)</span>
-<span id="cb1-70"><a href="#cb1-70" aria-hidden="true" tabindex="-1"></a>    .cols_hide(columns<span class="op">=</span><span class="st">"kind"</span>)</span>
-<span id="cb1-71"><a href="#cb1-71" aria-hidden="true" tabindex="-1"></a>    .cols_label(</span>
-<span id="cb1-72"><a href="#cb1-72" aria-hidden="true" tabindex="-1"></a>        female_stat<span class="op">=</span>md(<span class="ss">f"**Female**&lt;br&gt;N = </span><span class="sc">{</span><span class="bu">len</span>(cohorts[<span class="st">'female'</span>])<span class="sc">}</span><span class="ss">"</span>),</span>
-<span id="cb1-73"><a href="#cb1-73" aria-hidden="true" tabindex="-1"></a>        male_stat<span class="op">=</span>md(<span class="ss">f"**Male**&lt;br&gt;N = </span><span class="sc">{</span><span class="bu">len</span>(cohorts[<span class="st">'male'</span>])<span class="sc">}</span><span class="ss">"</span>),</span>
-<span id="cb1-74"><a href="#cb1-74" aria-hidden="true" tabindex="-1"></a>        all_stat<span class="op">=</span>md(<span class="ss">f"**All**&lt;br&gt;N = </span><span class="sc">{</span><span class="bu">len</span>(cohorts[<span class="st">'all'</span>])<span class="sc">}</span><span class="ss">"</span>),</span>
-<span id="cb1-75"><a href="#cb1-75" aria-hidden="true" tabindex="-1"></a>    )</span>
-<span id="cb1-76"><a href="#cb1-76" aria-hidden="true" tabindex="-1"></a>    .fmt_number(columns<span class="op">=</span><span class="kw">lambda</span> name: name.endswith(<span class="st">"_stat"</span>), rows<span class="op">=</span>is_measurement, decimals<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb1-77"><a href="#cb1-77" aria-hidden="true" tabindex="-1"></a>    .fmt_number(columns<span class="op">=</span><span class="kw">lambda</span> name: name.endswith(<span class="st">"_spread"</span>), rows<span class="op">=</span>is_measurement, decimals<span class="op">=</span><span class="dv">1</span>)</span>
-<span id="cb1-78"><a href="#cb1-78" aria-hidden="true" tabindex="-1"></a>    .fmt_integer(columns<span class="op">=</span><span class="kw">lambda</span> name: name.endswith(<span class="st">"_stat"</span>), rows<span class="op">=</span>is_category)</span>
-<span id="cb1-79"><a href="#cb1-79" aria-hidden="true" tabindex="-1"></a>    .fmt_percent(columns<span class="op">=</span><span class="kw">lambda</span> name: name.endswith(<span class="st">"_spread"</span>), rows<span class="op">=</span>is_category, decimals<span class="op">=</span><span class="dv">0</span>)</span>
-<span id="cb1-80"><a href="#cb1-80" aria-hidden="true" tabindex="-1"></a>    .sub_missing(missing_text<span class="op">=</span><span class="st">""</span>)</span>
-<span id="cb1-81"><a href="#cb1-81" aria-hidden="true" tabindex="-1"></a>    .tab_stub_indent(rows<span class="op">=</span>is_category, indent<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb1-82"><a href="#cb1-82" aria-hidden="true" tabindex="-1"></a>    .opt_horizontal_padding(scale<span class="op">=</span><span class="dv">2</span>)</span>
-<span id="cb1-83"><a href="#cb1-83" aria-hidden="true" tabindex="-1"></a>    .tab_source_note(source_note<span class="op">=</span><span class="st">"Measurements: mean (standard deviation)."</span>)</span>
-<span id="cb1-84"><a href="#cb1-84" aria-hidden="true" tabindex="-1"></a>    .tab_source_note(source_note<span class="op">=</span><span class="st">"Categories: number of participants (percent of the column)."</span>)</span>
-<span id="cb1-85"><a href="#cb1-85" aria-hidden="true" tabindex="-1"></a>    .tab_source_note(source_note<span class="op">=</span><span class="st">"Ages are on 1 January 2025."</span>)</span>
-<span id="cb1-86"><a href="#cb1-86" aria-hidden="true" tabindex="-1"></a>    .tab_source_note(source_note<span class="op">=</span><span class="st">"Source: the peeps dataset (synthesized data)."</span>)</span>
-<span id="cb1-87"><a href="#cb1-87" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb1-88"><a href="#cb1-88" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-89"><a href="#cb1-89" aria-hidden="true" tabindex="-1"></a><span class="co"># Join each cohort's pair of columns into one, with a pattern that depends on the row</span></span>
-<span id="cb1-90"><a href="#cb1-90" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> name <span class="kw">in</span> cohorts:</span>
-<span id="cb1-91"><a href="#cb1-91" aria-hidden="true" tabindex="-1"></a>    cohort_table <span class="op">=</span> cohort_table.cols_merge(</span>
-<span id="cb1-92"><a href="#cb1-92" aria-hidden="true" tabindex="-1"></a>        columns<span class="op">=</span>[<span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_stat"</span>, <span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_spread"</span>],</span>
-<span id="cb1-93"><a href="#cb1-93" aria-hidden="true" tabindex="-1"></a>        rows<span class="op">=</span>is_measurement,</span>
-<span id="cb1-94"><a href="#cb1-94" aria-hidden="true" tabindex="-1"></a>        pattern<span class="op">=</span><span class="st">"</span><span class="sc">{0}</span><span class="st"> (</span><span class="sc">{1}</span><span class="st">)"</span>,</span>
-<span id="cb1-95"><a href="#cb1-95" aria-hidden="true" tabindex="-1"></a>    ).cols_merge_n_pct(col_n<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_stat"</span>, col_pct<span class="op">=</span><span class="ss">f"</span><span class="sc">{</span>name<span class="sc">}</span><span class="ss">_spread"</span>, rows<span class="op">=</span>is_category)</span>
-<span id="cb1-96"><a href="#cb1-96" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-97"><a href="#cb1-97" aria-hidden="true" tabindex="-1"></a>cohort_table</span></code></pre></div>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">pandas</span> <span class="hl-keyword">as</span> <span class="hl-variable">pd</span>
+
+<span class="hl-keyword">from</span> <span class="hl-variable">great_tables</span> <span class="hl-keyword">import</span> <span class="hl-constant">GT</span>, <span class="hl-variable">data</span>, <span class="hl-variable">md</span>
+
+<span class="hl-comment"># The regions outside Europe, where the other six countries are</span>
+<span class="hl-variable">regions</span> <span class="hl-operator">=</span> {<span class="hl-string">&quot;CAN&quot;</span>: <span class="hl-string">&quot;North America&quot;</span>, <span class="hl-string">&quot;USA&quot;</span>: <span class="hl-string">&quot;North America&quot;</span>, <span class="hl-string">&quot;AUS&quot;</span>: <span class="hl-string">&quot;Oceania&quot;</span>, <span class="hl-string">&quot;NZL&quot;</span>: <span class="hl-string">&quot;Oceania&quot;</span>}
+
+<span class="hl-variable">peeps</span> <span class="hl-operator">=</span> <span class="hl-variable">data</span>.<span class="hl-property">pd</span>.<span class="hl-property">peeps</span>.<span class="hl-property">assign</span>(
+    <span class="hl-variable">age</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">df</span>: (<span class="hl-variable">pd</span>.<span class="hl-property">Timestamp</span>(<span class="hl-string">&quot;2025-01-01&quot;</span>) <span class="hl-operator">-</span> <span class="hl-variable">pd</span>.<span class="hl-property">to_datetime</span>(<span class="hl-variable">df</span>[<span class="hl-string">&quot;dob&quot;</span>])).<span class="hl-property">dt</span>.<span class="hl-property">days</span> <span class="hl-operator">/</span> <span class="hl-number">365.25</span>,
+    <span class="hl-variable">bmi</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">df</span>: <span class="hl-variable">df</span>[<span class="hl-string">&quot;weight_kg&quot;</span>] <span class="hl-operator">/</span> (<span class="hl-variable">df</span>[<span class="hl-string">&quot;height_cm&quot;</span>] <span class="hl-operator">/</span> <span class="hl-number">100</span>) <span class="hl-operator">**</span> <span class="hl-number">2</span>,
+    <span class="hl-variable">bmi_category</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">df</span>: <span class="hl-variable">pd</span>.<span class="hl-property">cut</span>(
+        <span class="hl-variable">df</span>[<span class="hl-string">&quot;bmi&quot;</span>],
+        <span class="hl-variable">bins</span><span class="hl-operator">=</span>[<span class="hl-number">0</span>, <span class="hl-number">18.5</span>, <span class="hl-number">25</span>, <span class="hl-number">30</span>, <span class="hl-function-builtin">float</span>(<span class="hl-string">&quot;inf&quot;</span>)],
+        <span class="hl-variable">labels</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;Underweight&quot;</span>, <span class="hl-string">&quot;Healthy weight&quot;</span>, <span class="hl-string">&quot;Overweight&quot;</span>, <span class="hl-string">&quot;Obesity&quot;</span>],
+        <span class="hl-variable">right</span><span class="hl-operator">=</span><span class="hl-constant-builtin">False</span>,
+    ),
+    <span class="hl-variable">region</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">df</span>: <span class="hl-variable">df</span>[<span class="hl-string">&quot;country&quot;</span>].<span class="hl-property">map</span>(<span class="hl-variable">regions</span>).<span class="hl-property">fillna</span>(<span class="hl-string">&quot;Europe&quot;</span>),
+)
+
+<span class="hl-comment"># The columns of the table: each sex, then everyone</span>
+<span class="hl-variable">cohorts</span> <span class="hl-operator">=</span> {
+    <span class="hl-string">&quot;female&quot;</span>: <span class="hl-variable">peeps</span>[<span class="hl-variable">peeps</span>[<span class="hl-string">&quot;gender&quot;</span>] <span class="hl-operator">==</span> <span class="hl-string">&quot;female&quot;</span>],
+    <span class="hl-string">&quot;male&quot;</span>: <span class="hl-variable">peeps</span>[<span class="hl-variable">peeps</span>[<span class="hl-string">&quot;gender&quot;</span>] <span class="hl-operator">==</span> <span class="hl-string">&quot;male&quot;</span>],
+    <span class="hl-string">&quot;all&quot;</span>: <span class="hl-variable">peeps</span>,
+}
+
+<span class="hl-comment"># One row per measurement, with its mean and standard deviation in each cohort</span>
+<span class="hl-variable">rows</span> <span class="hl-operator">=</span> []
+<span class="hl-keyword">for</span> <span class="hl-variable">label</span>, <span class="hl-variable">col</span> <span class="hl-operator">in</span> [
+    (<span class="hl-string">&quot;Age, years&quot;</span>, <span class="hl-string">&quot;age&quot;</span>),
+    (<span class="hl-string">&quot;Height, cm&quot;</span>, <span class="hl-string">&quot;height_cm&quot;</span>),
+    (<span class="hl-string">&quot;Weight, kg&quot;</span>, <span class="hl-string">&quot;weight_kg&quot;</span>),
+    (<span class="hl-string">&quot;BMI, kg/m²&quot;</span>, <span class="hl-string">&quot;bmi&quot;</span>),
+]:
+    <span class="hl-variable">row</span> <span class="hl-operator">=</span> {<span class="hl-string">&quot;label&quot;</span>: <span class="hl-variable">label</span>, <span class="hl-string">&quot;kind&quot;</span>: <span class="hl-string">&quot;measurement&quot;</span>}
+    <span class="hl-keyword">for</span> <span class="hl-variable">name</span>, <span class="hl-variable">df</span> <span class="hl-operator">in</span> <span class="hl-variable">cohorts</span>.<span class="hl-property">items</span>():
+        <span class="hl-variable">row</span>[<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_stat&quot;</span>] <span class="hl-operator">=</span> <span class="hl-variable">df</span>[<span class="hl-variable">col</span>].<span class="hl-property">mean</span>()
+        <span class="hl-variable">row</span>[<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_spread&quot;</span>] <span class="hl-operator">=</span> <span class="hl-variable">df</span>[<span class="hl-variable">col</span>].<span class="hl-property">std</span>()
+    <span class="hl-variable">rows</span>.<span class="hl-property">append</span>(<span class="hl-variable">row</span>)
+
+<span class="hl-comment"># A heading for each category, then one row per level with its count and share in each cohort</span>
+<span class="hl-keyword">for</span> <span class="hl-variable">heading</span>, <span class="hl-variable">col</span> <span class="hl-operator">in</span> [(<span class="hl-string">&quot;BMI category&quot;</span>, <span class="hl-string">&quot;bmi_category&quot;</span>), (<span class="hl-string">&quot;Region&quot;</span>, <span class="hl-string">&quot;region&quot;</span>)]:
+    <span class="hl-variable">rows</span>.<span class="hl-property">append</span>({<span class="hl-string">&quot;label&quot;</span>: <span class="hl-variable">heading</span>, <span class="hl-string">&quot;kind&quot;</span>: <span class="hl-string">&quot;heading&quot;</span>})
+    <span class="hl-comment"># (The BMI categories keep the order of their bins, and the regions are sorted)</span>
+    <span class="hl-keyword">for</span> <span class="hl-variable">level</span> <span class="hl-operator">in</span> <span class="hl-variable">peeps</span>[<span class="hl-variable">col</span>].<span class="hl-property">astype</span>(<span class="hl-string">&quot;category&quot;</span>).<span class="hl-property">cat</span>.<span class="hl-property">categories</span>:
+        <span class="hl-variable">row</span> <span class="hl-operator">=</span> {<span class="hl-string">&quot;label&quot;</span>: <span class="hl-variable">level</span>, <span class="hl-string">&quot;kind&quot;</span>: <span class="hl-string">&quot;category&quot;</span>}
+        <span class="hl-keyword">for</span> <span class="hl-variable">name</span>, <span class="hl-variable">df</span> <span class="hl-operator">in</span> <span class="hl-variable">cohorts</span>.<span class="hl-property">items</span>():
+            <span class="hl-variable">row</span>[<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_stat&quot;</span>] <span class="hl-operator">=</span> (<span class="hl-variable">df</span>[<span class="hl-variable">col</span>] <span class="hl-operator">==</span> <span class="hl-variable">level</span>).<span class="hl-property">sum</span>()
+            <span class="hl-variable">row</span>[<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_spread&quot;</span>] <span class="hl-operator">=</span> (<span class="hl-variable">df</span>[<span class="hl-variable">col</span>] <span class="hl-operator">==</span> <span class="hl-variable">level</span>).<span class="hl-property">mean</span>()
+        <span class="hl-variable">rows</span>.<span class="hl-property">append</span>(<span class="hl-variable">row</span>)
+
+<span class="hl-variable">characteristics</span> <span class="hl-operator">=</span> <span class="hl-variable">pd</span>.<span class="hl-property">DataFrame</span>(<span class="hl-variable">rows</span>)
+
+
+<span class="hl-keyword">def</span> <span class="hl-function">is_measurement</span>(<span class="hl-variable">df</span>):
+    <span class="hl-keyword">return</span> <span class="hl-variable">df</span>[<span class="hl-string">&quot;kind&quot;</span>] <span class="hl-operator">==</span> <span class="hl-string">&quot;measurement&quot;</span>
+
+
+<span class="hl-keyword">def</span> <span class="hl-function">is_category</span>(<span class="hl-variable">df</span>):
+    <span class="hl-keyword">return</span> <span class="hl-variable">df</span>[<span class="hl-string">&quot;kind&quot;</span>] <span class="hl-operator">==</span> <span class="hl-string">&quot;category&quot;</span>
+
+
+<span class="hl-variable">cohort_table</span> <span class="hl-operator">=</span> (
+    <span class="hl-function">GT</span>(<span class="hl-variable">characteristics</span>, <span class="hl-variable">rowname_col</span><span class="hl-operator">=</span><span class="hl-string">&quot;label&quot;</span>)
+    .<span class="hl-property">tab_header</span>(
+        <span class="hl-variable">title</span><span class="hl-operator">=</span><span class="hl-string">&quot;Who Is in the Study?&quot;</span>,
+        <span class="hl-variable">subtitle</span><span class="hl-operator">=</span><span class="hl-string">&quot;The characteristics of 100 participants, by sex&quot;</span>,
+    )
+    .<span class="hl-property">tab_stubhead</span>(<span class="hl-variable">label</span><span class="hl-operator">=</span><span class="hl-string">&quot;Characteristic&quot;</span>)
+    .<span class="hl-property">cols_hide</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;kind&quot;</span>)
+    .<span class="hl-property">cols_label</span>(
+        <span class="hl-variable">female_stat</span><span class="hl-operator">=</span><span class="hl-function">md</span>(<span class="hl-string">f&quot;**Female**&lt;br&gt;N = </span><span class="hl-punctuation-special">{</span><span class="hl-function-builtin">len</span><span class="hl-embedded">(</span><span class="hl-variable">cohorts</span><span class="hl-embedded">[</span><span class="hl-string">&#39;female&#39;</span><span class="hl-embedded">])</span><span class="hl-punctuation-special">}</span><span class="hl-string">&quot;</span>),
+        <span class="hl-variable">male_stat</span><span class="hl-operator">=</span><span class="hl-function">md</span>(<span class="hl-string">f&quot;**Male**&lt;br&gt;N = </span><span class="hl-punctuation-special">{</span><span class="hl-function-builtin">len</span><span class="hl-embedded">(</span><span class="hl-variable">cohorts</span><span class="hl-embedded">[</span><span class="hl-string">&#39;male&#39;</span><span class="hl-embedded">])</span><span class="hl-punctuation-special">}</span><span class="hl-string">&quot;</span>),
+        <span class="hl-variable">all_stat</span><span class="hl-operator">=</span><span class="hl-function">md</span>(<span class="hl-string">f&quot;**All**&lt;br&gt;N = </span><span class="hl-punctuation-special">{</span><span class="hl-function-builtin">len</span><span class="hl-embedded">(</span><span class="hl-variable">cohorts</span><span class="hl-embedded">[</span><span class="hl-string">&#39;all&#39;</span><span class="hl-embedded">])</span><span class="hl-punctuation-special">}</span><span class="hl-string">&quot;</span>),
+    )
+    .<span class="hl-property">fmt_number</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">name</span>: <span class="hl-variable">name</span>.<span class="hl-property">endswith</span>(<span class="hl-string">&quot;_stat&quot;</span>), <span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_measurement</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">1</span>)
+    .<span class="hl-property">fmt_number</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">name</span>: <span class="hl-variable">name</span>.<span class="hl-property">endswith</span>(<span class="hl-string">&quot;_spread&quot;</span>), <span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_measurement</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">1</span>)
+    .<span class="hl-property">fmt_integer</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">name</span>: <span class="hl-variable">name</span>.<span class="hl-property">endswith</span>(<span class="hl-string">&quot;_stat&quot;</span>), <span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_category</span>)
+    .<span class="hl-property">fmt_percent</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-keyword">lambda</span> <span class="hl-variable">name</span>: <span class="hl-variable">name</span>.<span class="hl-property">endswith</span>(<span class="hl-string">&quot;_spread&quot;</span>), <span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_category</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">0</span>)
+    .<span class="hl-property">sub_missing</span>(<span class="hl-variable">missing_text</span><span class="hl-operator">=</span><span class="hl-string">&quot;&quot;</span>)
+    .<span class="hl-property">tab_stub_indent</span>(<span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_category</span>, <span class="hl-variable">indent</span><span class="hl-operator">=</span><span class="hl-number">2</span>)
+    .<span class="hl-property">opt_horizontal_padding</span>(<span class="hl-variable">scale</span><span class="hl-operator">=</span><span class="hl-number">2</span>)
+    .<span class="hl-property">tab_source_note</span>(<span class="hl-variable">source_note</span><span class="hl-operator">=</span><span class="hl-string">&quot;Measurements: mean (standard deviation).&quot;</span>)
+    .<span class="hl-property">tab_source_note</span>(<span class="hl-variable">source_note</span><span class="hl-operator">=</span><span class="hl-string">&quot;Categories: number of participants (percent of the column).&quot;</span>)
+    .<span class="hl-property">tab_source_note</span>(<span class="hl-variable">source_note</span><span class="hl-operator">=</span><span class="hl-string">&quot;Ages are on 1 January 2025.&quot;</span>)
+    .<span class="hl-property">tab_source_note</span>(<span class="hl-variable">source_note</span><span class="hl-operator">=</span><span class="hl-string">&quot;Source: the peeps dataset (synthesized data).&quot;</span>)
+)
+
+<span class="hl-comment"># Join each cohort&#39;s pair of columns into one, with a pattern that depends on the row</span>
+<span class="hl-keyword">for</span> <span class="hl-variable">name</span> <span class="hl-operator">in</span> <span class="hl-variable">cohorts</span>:
+    <span class="hl-variable">cohort_table</span> <span class="hl-operator">=</span> <span class="hl-variable">cohort_table</span>.<span class="hl-property">cols_merge</span>(
+        <span class="hl-variable">columns</span><span class="hl-operator">=</span>[<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_stat&quot;</span>, <span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_spread&quot;</span>],
+        <span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_measurement</span>,
+        <span class="hl-variable">pattern</span><span class="hl-operator">=</span><span class="hl-string">&quot;{0} ({1})&quot;</span>,
+    ).<span class="hl-property">cols_merge_n_pct</span>(<span class="hl-variable">col_n</span><span class="hl-operator">=</span><span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_stat&quot;</span>, <span class="hl-variable">col_pct</span><span class="hl-operator">=</span><span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">name</span><span class="hl-punctuation-special">}</span><span class="hl-string">_spread&quot;</span>, <span class="hl-variable">rows</span><span class="hl-operator">=</span><span class="hl-variable">is_category</span>)
+
+<span class="hl-variable">cohort_table</span></code></pre></div>
 </section>
-<section id="api-used" class="level1">
+<section id="api-used" class="section level1">
 <h1>API used</h1>
 <ul>
-<li><a href="../../../reference/GT.tab_header.html#great_tables.GT.tab_header" class="gdls-link gdls-code">tab_header()</a>, <a href="../../../reference/GT.tab_stubhead.html#great_tables.GT.tab_stubhead" class="gdls-link gdls-code">tab_stubhead()</a>, <a href="../../../reference/GT.cols_label.html#great_tables.GT.cols_label" class="gdls-link gdls-code">cols_label()</a> with <a href="../../../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a>, <a href="../../../reference/GT.tab_source_note.html#great_tables.GT.tab_source_note" class="gdls-link gdls-code">tab_source_note()</a></li>
+<li><a href="../../../reference/GT.tab_header.html#great_tables.GT.tab_header" class="gdls-link gdls-code">tab_header()</a>, <a href="../../../reference/GT.tab_stubhead.html#great_tables.GT.tab_stubhead" class="gdls-link gdls-code">tab_stubhead()</a>, <a href="../../../reference/GT.cols_label.html#great_tables.GT.cols_label" class="gdls-link gdls-code">cols_label()</a> with <a href="../../../reference/md.html#great_tables.md" class="gdls-link gdls-code">md()</a>,
+<a href="../../../reference/GT.tab_source_note.html#great_tables.GT.tab_source_note" class="gdls-link gdls-code">tab_source_note()</a></li>
 <li><a href="../../../reference/GT.fmt_number.html#great_tables.GT.fmt_number" class="gdls-link gdls-code">fmt_number()</a>, <a href="../../../reference/GT.fmt_integer.html#great_tables.GT.fmt_integer" class="gdls-link gdls-code">fmt_integer()</a>, <a href="../../../reference/GT.fmt_percent.html#great_tables.GT.fmt_percent" class="gdls-link gdls-code">fmt_percent()</a>, <a href="../../../reference/GT.sub_missing.html#great_tables.GT.sub_missing" class="gdls-link gdls-code">sub_missing()</a></li>
 <li><a href="../../../reference/GT.cols_merge.html#great_tables.GT.cols_merge" class="gdls-link gdls-code">cols_merge()</a>, <a href="../../../reference/GT.cols_merge_n_pct.html#great_tables.GT.cols_merge_n_pct" class="gdls-link gdls-code">cols_merge_n_pct()</a>, <a href="../../../reference/GT.cols_hide.html#great_tables.GT.cols_hide" class="gdls-link gdls-code">cols_hide()</a></li>
 <li><a href="../../../reference/GT.tab_stub_indent.html#great_tables.GT.tab_stub_indent" class="gdls-link gdls-code">tab_stub_indent()</a>, <a href="../../../reference/GT.opt_horizontal_padding.html#great_tables.GT.opt_horizontal_padding" class="gdls-link gdls-code">opt_horizontal_padding()</a></li>
 </ul>
-<p>See also the User Guide on <a href="../../../user-guide/merging-columns.html">merging columns</a>, <a href="../../../user-guide/row-selection.html">row selection</a> and <a href="../../../user-guide/substituting-values.html">substituting values</a>.</p>
-
-
+<p>See also the User Guide on <a href="../../../user-guide/merging-columns.html">merging columns</a>,
+<a href="../../../user-guide/row-selection.html">row selection</a> and
+<a href="../../../user-guide/substituting-values.html">substituting values</a>.</p>
 </section>
 
-</main> <!-- /main -->
-<script id="quarto-html-after-body" type="application/javascript">
-  window.document.addEventListener("DOMContentLoaded", function (event) {
-    const icon = "";
-    const anchorJS = new window.AnchorJS();
-    anchorJS.options = {
-      placement: 'right',
-      icon: icon
-    };
-    anchorJS.add('.anchored');
-      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
-      var mailtoRegex = new RegExp(/^mailto:/);
-        var filterRegex = new RegExp("https:\/\/posit-dev\.github\.io\/great-tables\/");
-      var isInternal = (href) => {
-          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
-      }
-      // Inspect non-navigation links and adorn them if external
-      window.quartoDecorateExternalLinks = function (root) {
-     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
-      for (var i=0; i<links.length; i++) {
-        const link = links[i];
-        if (!isInternal(link.href)) {
-          // undo the damage that might have been done by quarto-nav.js in the case of
-          // links that we want to consider external
-          if (link.dataset.originalHref !== undefined) {
-            link.href = link.dataset.originalHref;
-          }
-          if (!link.classList.contains('no-external-icon')) {
-          }
-        }
-      }
-      };
-      window.quartoDecorateExternalLinks(window.document);
-    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
-    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
-    const hideOnEscAndFocusOut = {
-      name: 'hideOnEscAndFocusOut',
-      defaultValue: true,
-      fn(instance) {
-        const dismiss = () => {
-          // A show scheduled by the trigger delay would otherwise reopen it
-          instance.clearDelayTimeouts();
-          instance.hide();
-        };
-        const onKeyDown = (event) => {
-          if (event.key !== 'Escape') {
-            return;
-          }
-          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
-          // except an open reveal.js slide menu, which Esc should close too.
-          // The menu handles keys only when its keyboard option is on.
-          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
-            window.Reveal.getConfig().menu?.keyboard !== false;
-          if (!menuHandlesEsc) {
-            event.stopPropagation();
-          }
-          if (instance.popper.contains(window.document.activeElement)) {
-            // Disabled while refocusing so the focus trigger does not reopen it
-            instance.disable();
-            instance.reference.focus();
-            instance.enable();
-          }
-          dismiss();
-        };
-        const onFocusOut = (event) => {
-          const target = event.relatedTarget;
-          if (target && !instance.reference.contains(target) &&
-              !instance.popper.contains(target)) {
-            dismiss();
-          }
-        };
-        // On the trigger too: a click trigger (code-annotations: select) has no
-        // blur handling. Attached for the instance's lifetime so leaving the
-        // trigger also cancels a show still pending on the trigger delay.
-        instance.reference.addEventListener('focusout', onFocusOut);
-        return {
-          onShow() {
-            window.document.addEventListener('keydown', onKeyDown, true);
-            instance.popper.addEventListener('focusout', onFocusOut);
-          },
-          onHide() {
-            window.document.removeEventListener('keydown', onKeyDown, true);
-            instance.popper.removeEventListener('focusout', onFocusOut);
-          },
-          onDestroy() {
-            instance.reference.removeEventListener('focusout', onFocusOut);
-          },
-        };
-      },
-    };
-    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
-      const config = {
-        allowHTML: true,
-        maxWidth: 500,
-        delay: 100,
-        arrow: false,
-        appendTo: function(el) {
-            return el.parentElement;
-        },
-        interactive: true,
-        interactiveBorder: 10,
-        theme: 'quarto',
-        placement: 'bottom-start',
-        plugins: [hideOnEscAndFocusOut],
-      };
-      if (contentFn) {
-        config.content = contentFn;
-      }
-      if (onTriggerFn) {
-        config.onTrigger = onTriggerFn;
-      }
-      if (onUntriggerFn) {
-        config.onUntrigger = onUntriggerFn;
-      }
-      window.tippy(el, config); 
-    }
-    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
-    for (var i=0; i<noterefs.length; i++) {
-      const ref = noterefs[i];
-      tippyHover(ref, function() {
-        // use id or data attribute instead here
-        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
-        try { href = new URL(href).hash; } catch {}
-        const id = href.replace(/^#\/?/, "");
-        const note = window.document.getElementById(id);
-        if (note) {
-          return note.innerHTML;
-        } else {
-          return "";
-        }
-      });
-    }
-    const xrefs = window.document.querySelectorAll('a.quarto-xref');
-    const processXRef = (id, note) => {
-      // Strip column container classes
-      const stripColumnClz = (el) => {
-        el.classList.remove("page-full", "page-columns");
-        if (el.children) {
-          for (const child of el.children) {
-            stripColumnClz(child);
-          }
-        }
-      }
-      stripColumnClz(note)
-      if (id === null || id.startsWith('sec-')) {
-        // Special case sections, only their first couple elements
-        const container = document.createElement("div");
-        if (note.children && note.children.length > 2) {
-          container.appendChild(note.children[0].cloneNode(true));
-          for (let i = 1; i < note.children.length; i++) {
-            const child = note.children[i];
-            if (child.tagName === "P" && child.innerText === "") {
-              continue;
-            } else {
-              container.appendChild(child.cloneNode(true));
-              break;
-            }
-          }
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(container);
-          }
-          return container.innerHTML
-        } else {
-          if (window.Quarto?.typesetMath) {
-            window.Quarto.typesetMath(note);
-          }
-          return note.innerHTML;
-        }
-      } else {
-        // Remove any anchor links if they are present
-        const anchorLink = note.querySelector('a.anchorjs-link');
-        if (anchorLink) {
-          anchorLink.remove();
-        }
-        if (window.Quarto?.typesetMath) {
-          window.Quarto.typesetMath(note);
-        }
-        if (note.classList.contains("callout")) {
-          return note.outerHTML;
-        } else {
-          return note.innerHTML;
-        }
-      }
-    }
-    for (var i=0; i<xrefs.length; i++) {
-      const xref = xrefs[i];
-      tippyHover(xref, undefined, function(instance) {
-        instance.disable();
-        let url = xref.getAttribute('href');
-        let hash = undefined; 
-        if (url.startsWith('#')) {
-          hash = url;
-        } else {
-          try { hash = new URL(url).hash; } catch {}
-        }
-        if (hash) {
-          const id = hash.replace(/^#\/?/, "");
-          const note = window.document.getElementById(id);
-          if (note !== null) {
-            try {
-              const html = processXRef(id, note.cloneNode(true));
-              instance.setContent(html);
-            } finally {
-              instance.enable();
-              instance.show();
-            }
-          } else {
-            // See if we can fetch this
-            fetch(url.split('#')[0])
-            .then(res => res.text())
-            .then(html => {
-              const parser = new DOMParser();
-              const htmlDoc = parser.parseFromString(html, "text/html");
-              const note = htmlDoc.getElementById(id);
-              if (note !== null) {
-                const html = processXRef(id, note);
-                instance.setContent(html);
-              } 
-            }).finally(() => {
-              instance.enable();
-              instance.show();
-            });
-          }
-        } else {
-          // See if we can fetch a full url (with no hash to target)
-          // This is a special case and we should probably do some content thinning / targeting
-          fetch(url)
-          .then(res => res.text())
-          .then(html => {
-            const parser = new DOMParser();
-            const htmlDoc = parser.parseFromString(html, "text/html");
-            const note = htmlDoc.querySelector('main.content');
-            if (note !== null) {
-              // This should only happen for chapter cross references
-              // (since there is no id in the URL)
-              // remove the first header
-              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
-                note.children[0].remove();
-              }
-              const html = processXRef(null, note);
-              instance.setContent(html);
-            } 
-          }).finally(() => {
-            instance.enable();
-            instance.show();
-          });
-        }
-      }, function(instance) {
-      });
-    }
-        let selectedAnnoteEl;
-        const selectorForAnnotation = ( cell, annotation) => {
-          let cellAttr = 'data-code-cell="' + cell + '"';
-          let lineAttr = 'data-code-annotation="' +  annotation + '"';
-          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
-          return selector;
-        }
-        const selectCodeLines = (annoteEl) => {
-          const doc = window.document;
-          const targetCell = annoteEl.getAttribute("data-target-cell");
-          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
-          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
-          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
-          const lineIds = lines.map((line) => {
-            return targetCell + "-" + line;
-          })
-          // Each band is positioned against its own containing block, which is
-          // not the offsetParent of the lines, so place it from client rects.
-          const placeBand = (band, firstEl, lastEl, codeBlock) => {
-            const container = band.offsetParent;
-            if (container === null) {
-              return;
-            }
-            const containerRect = container.getBoundingClientRect();
-            // Reveal.js scales slides with a transform, so convert client
-            // pixels back to the CSS pixels of the container.
-            const scale = containerRect.height / container.offsetHeight || 1;
-            const firstRect = firstEl.getBoundingClientRect();
-            const lastRect = lastEl.getBoundingClientRect();
-            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
-            const height = (lastRect.bottom - firstRect.top) / scale;
-            band.style.top = top - 2 + "px";
-            band.style.height = height + 4 + "px";
-            if (codeBlock) {
-              // Without the copy button wrapper, the containing block is wider
-              // than the code block, so span the code block explicitly.
-              const blockRect = codeBlock.getBoundingClientRect();
-              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
-              band.style.width = blockRect.width / scale + "px";
-            }
-          };
-          if (lineIds.length > 0) {
-            const el = window.document.getElementById(lineIds[0]);
-            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-            const parent = el.parentElement.parentElement;
-            // cook up a div (if necessary) and position it
-            let div = window.document.getElementById("code-annotation-line-highlight");
-            if (div === null) {
-              div = window.document.createElement("div");
-              div.setAttribute("id", "code-annotation-line-highlight");
-              div.style.position = 'absolute';
-              parent.appendChild(div);
-            }
-            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
-            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-            if (gutterDiv === null) {
-              gutterDiv = window.document.createElement("div");
-              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-              gutterDiv.style.position = 'absolute';
-              const codeCell = window.document.getElementById(targetCell);
-              const gutter = codeCell.querySelector('.code-annotation-gutter');
-              gutter.appendChild(gutterDiv);
-            }
-            placeBand(gutterDiv, el, lastEl);
-            selectedAnnoteEl = annoteEl;
-          }
-        };
-        const unselectCodeLines = () => {
-          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
-          elementsIds.forEach((elId) => {
-            const div = window.document.getElementById(elId);
-            if (div) {
-              div.remove();
-            }
-          });
-          selectedAnnoteEl = undefined;
-        };
-          // Handle positioning of the toggle
-      window.addEventListener(
-        "resize",
-        throttle(() => {
-          elRect = undefined;
-          if (selectedAnnoteEl) {
-            selectCodeLines(selectedAnnoteEl);
-          }
-        }, 10)
-      );
-      function throttle(fn, ms) {
-      let throttle = false;
-      let timer;
-        return (...args) => {
-          if(!throttle) { // first call gets through
-              fn.apply(this, args);
-              throttle = true;
-          } else { // all the others get throttled
-              if(timer) clearTimeout(timer); // cancel #2
-              timer = setTimeout(() => {
-                fn.apply(this, args);
-                timer = throttle = false;
-              }, ms);
-          }
-        };
-      }
-        // Attach click handler to the DT
-        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
-        for (const annoteDlNode of annoteDls) {
-          annoteDlNode.addEventListener('click', (event) => {
-            const clickedEl = event.target;
-            if (clickedEl !== selectedAnnoteEl) {
-              unselectCodeLines();
-              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
-              if (activeEl) {
-                activeEl.classList.remove('code-annotation-active');
-              }
-              selectCodeLines(clickedEl);
-              clickedEl.classList.add('code-annotation-active');
-            } else {
-              // Unselect the line
-              unselectCodeLines();
-              clickedEl.classList.remove('code-annotation-active');
-            }
-          });
-        }
-    const findCites = (el) => {
-      const parentEl = el.parentElement;
-      if (parentEl) {
-        const cites = parentEl.dataset.cites;
-        if (cites) {
-          return {
-            el,
-            cites: cites.split(' ')
-          };
-        } else {
-          return findCites(el.parentElement)
-        }
-      } else {
-        return undefined;
-      }
-    };
-    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
-    for (var i=0; i<bibliorefs.length; i++) {
-      const ref = bibliorefs[i];
-      const citeInfo = findCites(ref);
-      if (citeInfo) {
-        tippyHover(citeInfo.el, function() {
-          var popup = window.document.createElement('div');
-          citeInfo.cites.forEach(function(cite) {
-            var citeDiv = window.document.createElement('div');
-            citeDiv.classList.add('hanging-indent');
-            citeDiv.classList.add('csl-entry');
-            var biblioDiv = window.document.getElementById('ref-' + cite);
-            if (biblioDiv) {
-              citeDiv.innerHTML = biblioDiv.innerHTML;
-            }
-            popup.appendChild(citeDiv);
-          });
-          return popup.innerHTML;
-        });
-      }
-    }
-  });
-  </script>
-  <script type="application/javascript">
-  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
-  </script>
-</div> <!-- /content -->
-<footer class="footer">
-  <div class="nav-footer">
-    <div class="nav-footer-left">
-      &nbsp;
-    </div>   
-    <div class="nav-footer-center">
-<p>Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</p>
+</main>
 </div>
-    <div class="nav-footer-right">
-      &nbsp;
-    </div>
-  </div>
-</footer>
 <script src="../../../repository-widget.js"></script>
 <script src="../../../copy-page.js"></script>
 <script src="../../../sidebar-wrap.js"></script>
@@ -1078,8 +554,25 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <script src="../../../responsive-tables.js"></script>
 <script src="../../../video-embed.js"></script>
 <script src="../../../navbar-widgets.js"></script>
-
-
-
-
-</body></html>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

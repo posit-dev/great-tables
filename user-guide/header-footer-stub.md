@@ -1,14 +1,21 @@
 # Header, Footer, and Stub
 
-Three structural components frame the data in your table: the **Table Header** introduces it with a title and optional subtitle, the **Table Footer** anchors it with source notes or other supplementary information, and the **Stub** provides a left-hand column of row identifiers. All three are added using the `tab_*()` family of methods.
+Three structural components frame the data in your table: the **Table Header** introduces it with a
+title and optional subtitle, the **Table Footer** anchors it with source notes or other supplementary
+information, and the **Stub** provides a left-hand column of row identifiers. All three are added
+using the `tab_*()` family of methods.
 
-A well-structured frame transforms a bare data grid into something self-explanatory. Without these components, your reader has to look outside the table for context: what is this data? Where did it come from? What do the rows represent? Adding a header, footer, and stub answers those questions inside the table itself, so it can stand on its own in a report, slide deck, or web page.
+A well-structured frame transforms a bare data grid into something self-explanatory. Without these
+components, your reader has to look outside the table for context: what is this data? Where did it
+come from? What do the rows represent? Adding a header, footer, and stub answers those questions
+inside the table itself, so it can stand on its own in a report, slide deck, or web page.
 
-## Adding a Table Header
+# Adding a Table Header
 
-A **Table Header** is easy to add with the [tab_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) method. Let's see how a basic table looks with a *title* and a *subtitle*:
+A **Table Header** is easy to add with the [tab\_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) method. Let's see how a basic table
+looks with a *title* and a *subtitle*:
 
-``` python
+```{.python .cell-code}
 import polars as pl
 from great_tables import GT, data, md
 
@@ -31,26 +38,18 @@ countries_mini = (
 )
 ```
 
-| The World's Most Populous Countries |            |
-|-------------------------------------|------------|
-| The top ten in 2025 are presented   |            |
-| country_name                        | population |
-| India                               | 1463865525 |
-| China                               | 1406585000 |
-| United States                       | 341784857  |
-| Indonesia                           | 285721236  |
-| Pakistan                            | 255219554  |
-| Nigeria                             | 237527782  |
-| Brazil                              | 212812405  |
-| Bangladesh                          | 175686899  |
-| Russian Federation                  | 143513328  |
-| Ethiopia                            | 135472051  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-As a rule of thumb, any table that will be seen outside your own notebook benefits from a title. It also immediately orients the reader as to what the table's all about.
+As a rule of thumb, any table that will be seen outside your own notebook benefits from a title. It
+also immediately orients the reader as to what the table's all about.
 
-The **Header** provides an opportunity to describe the data that's presented. Using `subtitle=` allows us to insert a subtitle, which is an optional part of the **Header**. We may also style the `title=` and `subtitle=` using Markdown! We do this by wrapping the values passed to `title=` or `subtitle=` with the [md()](../reference/md.md#great_tables.md) helper function (we may also use [html()](../reference/html.md#great_tables.md) in a similar fashion). Here is an example with the table data truncated for brevity:
+The **Header** provides an opportunity to describe the data that's presented. Using `subtitle=`
+allows us to insert a subtitle, which is an optional part of the **Header**. We may also style the
+`title=` and `subtitle=` using Markdown! We do this by wrapping the values passed to `title=` or
+`subtitle=` with the [md()](../reference/md.md#great_tables.md) helper function (we may also use [html()](../reference/html.md#great_tables.md) in a similar fashion). Here is
+an example with the table data truncated for brevity:
 
-``` python
+```{.python .cell-code}
 # Make a display table with the `countries_mini` table and
 # put a heading just above the column labels
 gt_tbl = (
@@ -64,20 +63,18 @@ gt_tbl = (
 gt_tbl
 ```
 
-| The *World's* Most Populous Countries 🌐 |            |
-|------------------------------------------|------------|
-| The top **ten** in 2025 are presented    |            |
-| country_name                             | population |
-| India                                    | 1463865525 |
-| China                                    | 1406585000 |
+*\[Rich HTML output --- view on the documentation site\]*
 
-With a title and subtitle in place, the reader immediately knows what the table is about before looking at any data.
+With a title and subtitle in place, the reader immediately knows what the table is about before
+looking at any data.
 
-## Adding Source Notes
+# Adding Source Notes
 
-A *source note* can be added to the table's **Footer** through use of the [tab_source_note()](../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note) method. It works in the same way as [tab_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) (it also allows for Markdown inputs) except it can be called multiple times. Each invocation results in the addition of a source note.
+A *source note* can be added to the table's **Footer** through use of the [tab\_source\_note()](../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
+method. It works in the same way as [tab\_header()](../reference/GT.tab_header.md#great_tables.GT.tab_header) (it also allows for Markdown inputs) except
+it can be called multiple times. Each invocation results in the addition of a source note.
 
-``` python
+```{.python .cell-code}
 # Display the `countries_mini` data with a heading and two source notes
 (
     gt_tbl
@@ -90,47 +87,46 @@ A *source note* can be added to the table's **Footer** through use of the [tab_s
 )
 ```
 
-| The *World's* Most Populous Countries 🌐 |  |
-|----|----|
-| The top **ten** in 2025 are presented |  |
-| country_name | population |
-| India | 1463865525 |
-| China | 1406585000 |
-| Total population counts all residents regardless of legal status or citizenship. |  |
-| Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL). |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Source notes are pretty valuable because they provide provenance and credibility. Academic and business audiences might expect to know where data comes from. Including that information directly in the table saves readers from hunting through surrounding text. Source notes are also a good place for methodological caveats or disclaimers that apply to the entire table.
+Source notes are pretty valuable because they provide provenance and credibility. Academic and
+business audiences might expect to know where data comes from. Including that information directly
+in the table saves readers from hunting through surrounding text. Source notes are also a good place
+for methodological caveats or disclaimers that apply to the entire table.
 
-With just a few method calls, we have added essential context to the table. The title and subtitle tell the reader what data is being presented, and the source notes provide attribution. Together, these components frame the table body and help your audience understand the data at a glance.
+With just a few method calls, we have added essential context to the table. The title and subtitle
+tell the reader what data is being presented, and the source notes provide attribution. Together,
+these components frame the table body and help your audience understand the data at a glance.
 
-## The Stub: Row Labels
+# The Stub: Row Labels
 
-The **Stub** is good to have whenever the first column of your data serves as an identifier rather than a measured value. Moving identifiers into the stub visually separates "what this row is about" from "what was measured", making the table easier to scan. If your rows represent people, places, time periods, or categories, those labels would go nicely in the stub.
+The **Stub** is good to have whenever the first column of your data serves as an identifier rather
+than a measured value. Moving identifiers into the stub visually separates "what this row is about"
+from "what was measured", making the table easier to scan. If your rows represent people, places,
+time periods, or categories, those labels would go nicely in the stub.
 
-The **Stub** is the area to the left of the table body that typically contains *row labels* and may also contain *row group labels*. Those subparts can be grouped in a sequence of *row groups*. The **Stub Head** provides a location for a label that describes the **Stub** (and could also be used to describe the column labels). The **Stub** is optional since there are cases where it wouldn't be useful (the display tables presented earlier looked just fine without one).
+The **Stub** is the area to the left of the table body that typically contains *row labels* and may
+also contain *row group labels*. Those subparts can be grouped in a sequence of *row groups*. The
+**Stub Head** provides a location for a label that describes the **Stub** (and could also be used to
+describe the column labels). The **Stub** is optional since there are cases where it wouldn't be
+useful (the display tables presented earlier looked just fine without one).
 
-An easy way to generate a **Stub** part is by naming a stub column with the `rowname_col=` argument of the [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) method. This will signal to **Great Tables** that the named column should be used as the stub, using the contents of that column to make *row labels*. Let's add a stub to our `countries_mini` table:
+An easy way to generate a **Stub** part is by naming a stub column with the `rowname_col=` argument
+of the [tab\_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) method. This will signal to **Great Tables** that the named column should
+be used as the stub, using the contents of that column to make *row labels*. Let's add a stub to our
+`countries_mini` table:
 
-``` python
+```{.python .cell-code}
 GT(countries_mini).tab_stub(rowname_col="country_name")
 ```
 
-|                    | population |
-|--------------------|------------|
-| India              | 1463865525 |
-| China              | 1406585000 |
-| United States      | 341784857  |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Nigeria            | 237527782  |
-| Brazil             | 212812405  |
-| Bangladesh         | 175686899  |
-| Russian Federation | 143513328  |
-| Ethiopia           | 135472051  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Notice that the country names are now placed to the left? That's the **Stub**. Notably, there is a prominent border to the right of it but there's no label above the **Stub**. We can change this and apply what's known as a *stubhead label* through use of the [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) method:
+Notice that the country names are now placed to the left? That's the **Stub**. Notably, there is a
+prominent border to the right of it but there's no label above the **Stub**. We can change this and
+apply what's known as a *stubhead label* through use of the [tab\_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) method:
 
-``` python
+```{.python .cell-code}
 (
     GT(countries_mini)
     .tab_stub(rowname_col="country_name")
@@ -138,28 +134,25 @@ Notice that the country names are now placed to the left? That's the **Stub**. N
 )
 ```
 
-| country            | population |
-|--------------------|------------|
-| India              | 1463865525 |
-| China              | 1406585000 |
-| United States      | 341784857  |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Nigeria            | 237527782  |
-| Brazil             | 212812405  |
-| Bangladesh         | 175686899  |
-| Russian Federation | 143513328  |
-| Ethiopia           | 135472051  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-A very important thing to note here is that the table now has one column. Before, when there was no **Stub**, two columns were present (with the **Column Labels** of `"country_name"` and `"population"`) but now column number `1` (the only column remaining) is `population`.
+A very important thing to note here is that the table now has one column. Before, when there was no
+**Stub**, two columns were present (with the **Column Labels** of `"country_name"` and
+`"population"`) but now column number `1` (the only column remaining) is `population`.
 
-## Row Groups
+# Row Groups
 
-Grouping is most useful when your data has a natural categorical structure and you want readers to compare within and across categories. Rather than forcing the reader to mentally sort the rows, row groups do that work up front.
+Grouping is most useful when your data has a natural categorical structure and you want readers to
+compare within and across categories. Rather than forcing the reader to mentally sort the rows, row
+groups do that work up front.
 
-Let's incorporate row groups into the display table. This divides rows into groups, creating *row groups*, and results in a display of *row group labels* right above each group. This can be easily done with a table containing row labels and the key is to use the `groupname_col=` argument of [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub). Here we will create four row groups (with row group labels `"Asia"`, `"Americas"`, `"Africa"`, and `"Europe"`) to have a grouping of rows.
+Let's incorporate row groups into the display table. This divides rows into groups, creating
+*row groups*, and results in a display of *row group labels* right above each group. This can be
+easily done with a table containing row labels and the key is to use the `groupname_col=` argument
+of [tab\_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub). Here we will create four row groups (with row group labels `"Asia"`,
+`"Americas"`, `"Africa"`, and `"Europe"`) to have a grouping of rows.
 
-``` python
+```{.python .cell-code}
 regions = {
     "India": "Asia", "China": "Asia", "Indonesia": "Asia", "Pakistan": "Asia",
     "Bangladesh": "Asia", "United States": "Americas", "Brazil": "Americas",
@@ -177,30 +170,18 @@ country_groups = countries_mini.with_columns(
 )
 ```
 
-| country            | population |
-|--------------------|------------|
-| Asia               |            |
-| India              | 1463865525 |
-| China              | 1406585000 |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Bangladesh         | 175686899  |
-| Americas           |            |
-| United States      | 341784857  |
-| Brazil             | 212812405  |
-| Africa             |            |
-| Nigeria            | 237527782  |
-| Ethiopia           | 135472051  |
-| Europe             |            |
-| Russian Federation | 143513328  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The table now groups its rows by region, with labels appearing above each group. Row groups make it much easier for readers to scan and compare related entries.
+The table now groups its rows by region, with labels appearing above each group. Row groups make it
+much easier for readers to scan and compare related entries.
 
-### Ordering Row Groups
+## Ordering Row Groups
 
-The groups appear in the order of their first rows in the data. Here that puts `"Asia"` first, since the data is sorted by population. [row_group_order()](../reference/GT.row_group_order.md#great_tables.GT.row_group_order) takes a list of the groups in the order you want, without sorting the data itself.
+The groups appear in the order of their first rows in the data. Here that puts `"Asia"` first, since
+the data is sorted by population. [row\_group\_order()](../reference/GT.row_group_order.md#great_tables.GT.row_group_order) takes a list of the groups in the order
+you want, without sorting the data itself.
 
-``` python
+```{.python .cell-code}
 (
     GT(country_groups)
     .tab_stub(rowname_col="country_name", groupname_col="region")
@@ -208,30 +189,19 @@ The groups appear in the order of their first rows in the data. Here that puts `
 )
 ```
 
-|                    | population |
-|--------------------|------------|
-| Africa             |            |
-| Nigeria            | 237527782  |
-| Ethiopia           | 135472051  |
-| Americas           |            |
-| United States      | 341784857  |
-| Brazil             | 212812405  |
-| Asia               |            |
-| India              | 1463865525 |
-| China              | 1406585000 |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Bangladesh         | 175686899  |
-| Europe             |            |
-| Russian Federation | 143513328  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Groups left out of the list follow the listed ones, in the order they had before, so `row_group_order(["Europe"])` would move `"Europe"` to the top and leave the rest as they were.
+Groups left out of the list follow the listed ones, in the order they had before, so
+`row_group_order(["Europe"])` would move `"Europe"` to the top and leave the rest as they were.
 
-### Indenting Row Labels
+## Indenting Row Labels
 
-Row groups are one way to show that rows belong together. Another is to keep everything in the stub and indent the rows that belong under others, as the parts of a total do. [tab_stub_indent()](../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent) indents the rows you select by one level, or to the level you give it (from `0` to `5`). Below, each region's total comes before its countries, and the countries are indented beneath it.
+Row groups are one way to show that rows belong together. Another is to keep everything in the stub
+and indent the rows that belong under others, as the parts of a total do. [tab\_stub\_indent()](../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent)
+indents the rows you select by one level, or to the level you give it (from `0` to `5`). Below, each
+region's total comes before its countries, and the countries are indented beneath it.
 
-``` python
+```{.python .cell-code}
 population_tree = pl.concat(
     pl.concat([
         group.select(pl.col("region").first().alias("country_name"), pl.col("population").sum()),
@@ -248,49 +218,25 @@ population_tree = pl.concat(
 )
 ```
 
-| The Top Ten Countries, by Region |               |
-|----------------------------------|---------------|
-|                                  | population    |
-| Asia                             | 3,587,078,214 |
-| India                            | 1,463,865,525 |
-| China                            | 1,406,585,000 |
-| Indonesia                        | 285,721,236   |
-| Pakistan                         | 255,219,554   |
-| Bangladesh                       | 175,686,899   |
-| Americas                         | 554,597,262   |
-| United States                    | 341,784,857   |
-| Brazil                           | 212,812,405   |
-| Africa                           | 372,999,833   |
-| Nigeria                          | 237,527,782   |
-| Ethiopia                         | 135,472,051   |
-| Europe                           | 143,513,328   |
-| Russian Federation               | 143,513,328   |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Calling it again with `indent="increase"` (the default) or `indent="decrease"` moves the selected labels one level in or out from where they are.
+Calling it again with `indent="increase"` (the default) or `indent="decrease"` moves the selected
+labels one level in or out from where they are.
 
-## GT Convenience Arguments
+# GT Convenience Arguments
 
-Rather than using the [tab_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) method, the `GT(rowname_col=..., groupname_col=...)` arguments provide a quick way to specify row names and groups.
+Rather than using the [tab\_stub()](../reference/GT.tab_stub.md#great_tables.GT.tab_stub) method, the `GT(rowname_col=..., groupname_col=...)`
+arguments provide a quick way to specify row names and groups.
 
-``` python
+```{.python .cell-code}
 GT(country_groups, rowname_col="country_name", groupname_col="region")
 ```
 
-|                    | population |
-|--------------------|------------|
-| Asia               |            |
-| India              | 1463865525 |
-| China              | 1406585000 |
-| Indonesia          | 285721236  |
-| Pakistan           | 255219554  |
-| Bangladesh         | 175686899  |
-| Americas           |            |
-| United States      | 341784857  |
-| Brazil             | 212812405  |
-| Africa             |            |
-| Nigeria            | 237527782  |
-| Ethiopia           | 135472051  |
-| Europe             |            |
-| Russian Federation | 143513328  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The stub provides a clear organizational framework for your data by separating identifiers from values. Whether you simply need named rows or a fully grouped hierarchy, the combination of `rowname_col=`, `groupname_col=`, and [tab_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) gives you precise control over how readers navigate your table. The next page, [Column Labels](column-labels.md), turns to the labels above the columns: relabeling them, grouping them under spanners, and setting their widths and alignment.
+The stub provides a clear organizational framework for your data by separating identifiers from
+values. Whether you simply need named rows or a fully grouped hierarchy, the combination of
+`rowname_col=`, `groupname_col=`, and [tab\_stubhead()](../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead) gives you precise control over how
+readers navigate your table. The next page, [Column Labels](column-labels.md), turns to the
+labels above the columns: relabeling them, grouping them under spanners, and setting their widths
+and alignment.

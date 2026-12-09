@@ -6,39 +6,58 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L304-L353)
 
-``` python
+```python
 pct(x)
 ```
 
-Some sizes are best given relative to something else: a table as wide as 60% of the page, or text at 80% of the size it would otherwise have. The [pct()](../reference/pct.md#great_tables.pct) helper writes a number as a CSS percentage, so that `pct(80)` is `"80%"` and `pct(12.5)` is `"12.5%"`, for arguments that take a CSS length as a string.
+Some sizes are best given relative to something else: a table as wide as 60% of the page, or
+text at 80% of the size it would otherwise have. The [pct()](pct.md#great_tables.pct) helper writes a number as a CSS
+percentage, so that `pct(80)` is `"80%"` and `pct(12.5)` is `"12.5%"`, for arguments that take
+a CSS length as a string.
 
-What a percentage is relative to depends on the property: for a font size (as in [`style.text()`](../reference/style.text.md#great_tables.style.text)) it's the size of the surrounding text, and for a width (as in `table_width=` of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options)) it's the width of the container. For a fixed size, use the analogous [`px()`](../reference/px.md#great_tables.px) helper.
+What a percentage is relative to depends on the property: for a font size (as in
+[`style.text()`](style.text.md#great_tables.style.text)) it's the size of the surrounding text, and for a
+width (as in `table_width=` of [`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options)) it's the
+width of the container. For a fixed size, use the analogous [`px()`](px.md#great_tables.px)
+helper.
 
 ## Parameters
 
-`x: float`  
-The integer or float value to format as a string-based percentage value for some arguments that can take percentage values.
+::: {.definition-list}
+
+* `x: float`
+  - The integer or float value to format as a string-based percentage value for some arguments
+    that can take percentage values.
+
+:::
 
 ## Returns
 
-`str`  
-The value as a CSS percentage (e.g., `"80%"`).
+::: {.definition-list}
+
+* `str`
+  - The value as a CSS percentage (e.g., `"80%"`).
+
+:::
 
 ## Examples
 
-The [pct()](../reference/pct.md#great_tables.pct) helper turns a number into a CSS percentage.
+The [pct()](pct.md#great_tables.pct) helper turns a number into a CSS percentage.
 
-``` python
+```{.python .cell-code}
 from great_tables import pct
 
 pct(80)
 ```
 
-    '80%'
+```
+'80%'
+```
 
-Here, [pct()](../reference/pct.md#great_tables.pct) sets the table's width to 60% of the width of its container, and the font size of the `char` column's values to 80% of the size they'd otherwise have.
+Here, [pct()](pct.md#great_tables.pct) sets the table's width to 60% of the width of its container, and the font size of
+the `char` column's values to 80% of the size they'd otherwise have.
 
-``` python
+```{.python .cell-code}
 from great_tables import GT, exibble, loc, style
 
 (
@@ -48,8 +67,4 @@ from great_tables import GT, exibble, loc, style
 )
 ```
 
-| num    | char    |
-|--------|---------|
-| 0.1111 | apricot |
-| 2.222  | banana  |
-| 33.33  | coconut |
+*\[Rich HTML output --- view on the documentation site\]*

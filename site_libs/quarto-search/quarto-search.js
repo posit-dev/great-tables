@@ -1,3 +1,38 @@
+/*
+ * quarto-search.js
+ * Copyright (c) 2026 Posit, PBC
+ *
+ * Website search UI for Quarto 2 (bd-eip0naf4).
+ *
+ * A port of Quarto 1's quarto-search.js (quarto-cli
+ * src/resources/projects/website/search/quarto-search.js) with the
+ * engine swapped: Quarto 1 fetched the whole search.json and scanned it
+ * with Fuse.js; this file lazily imports the Pagefind runtime from the
+ * bundle `q2 render` wrote next to the index and lets it fetch only the
+ * chunks a query touches. Everything the reader sees — the Algolia
+ * Autocomplete widget, grouping by document with `collapse-after`,
+ * crumbs, the keyboard shortcut, the copy button, `?q=` highlighting on
+ * the target page and the tabset handling that goes with it — is kept
+ * from Quarto 1.
+ *
+ * Deviations from Quarto 1, each deliberate:
+ * - `readSearchData` / `fuseSearch` / the Fuse sub-index workaround are
+ *   gone; `pagefindSearch` replaces them. Pagefind's excerpts (already
+ *   highlighted with <mark>) replace `highlightMatch` for the Pagefind
+ *   path; `highlightMatch` is kept for the Algolia path.
+ * - `offsetURL` passes absolute and root-relative URLs through: Pagefind
+ *   result URLs are absolute (built from the site root), and federated
+ *   results point at other sites.
+ * - Federated search (`federate` in the options): other sites' indexes
+ *   are merged with Pagefind's `mergeIndex` after a manifest check, and
+ *   each result card can show which site it came from.
+ * - The `file://` alert became an error card in the results panel.
+ * - The copy button falls back to `navigator.clipboard` when
+ *   ClipboardJS is not on the page.
+ * - `positionPanel` only sets `top`; Quarto 1 also assigned `left` /
+ *   `right` from properties that do not exist on DOM elements (a no-op).
+ */
+
 const kQueryArg = "q";
 const kResultsArg = "show-results";
 
@@ -26,7 +61,12 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   var searchEl = window.document.getElementById("quarto-search");
   if (!searchEl) return;
 
-  const { autocomplete } = window["@algolia/autocomplete-js"];
+  const autocompleteLib = window["@algolia/autocomplete-js"];
+  if (!autocompleteLib) {
+    console.error("quarto-search: the autocomplete widget did not load");
+    return;
+  }
+  const { autocomplete } = autocompleteLib;
 
   let quartoSearchOptions = {};
   let language = {};
@@ -36,7 +76,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
   if (searchOptionEl) {
     const jsonStr = searchOptionEl.textContent;
     quartoSearchOptions = JSON.parse(jsonStr);
-    language = quartoSearchOptions.language;
+    language = quartoSearchOptions.language || {};
   }
 
   // note the search mode
@@ -61,18 +101,22 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     // tabsets.js registers its pageshow handler during module execution (before
     // DOMContentLoaded). By registering ours during DOMContentLoaded, listener
     // ordering guarantees we run after tabsets.js — so search activation wins.
-    window.addEventListener("pageshow", function (event) {
-      if (!event.persisted) {
-        for (const mark of mainEl.querySelectorAll("mark")) {
-          openAllTabsetsContainingEl(mark);
+    window.addEventListener(
+      "pageshow",
+      function (event) {
+        if (!event.persisted) {
+          for (const mark of mainEl.querySelectorAll("mark")) {
+            openAllTabsetsContainingEl(mark);
+          }
+          // Only scroll to first match when there's no hash fragment.
+          // With a hash, the browser already scrolled to the target section.
+          if (!currentUrl.hash) {
+            requestAnimationFrame(() => scrollToFirstVisibleMatch(mainEl));
+          }
         }
-        // Only scroll to first match when there's no hash fragment.
-        // With a hash, the browser already scrolled to the target section.
-        if (!currentUrl.hash) {
-          requestAnimationFrame(() => scrollToFirstVisibleMatch(mainEl));
-        }
-      }
-    }, { once: true });
+      },
+      { once: true }
+    );
   }
 
   // function to clear highlighting on the page when the search query changes
@@ -121,8 +165,6 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
       return item.href;
     },
     onStateChange({ state }) {
-      // If this is a file URL, note that
-
       // Perhaps reset highlighting
       resetHighlighting(state.query);
 
@@ -298,17 +340,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
             if (quartoSearchOptions.algolia) {
               return algoliaSearch(query, limit, quartoSearchOptions.algolia);
             } else {
-              // Fuse search options
-              const fuseSearchOptions = {
-                isCaseSensitive: false,
-                shouldSort: true,
-                minMatchCharLength: 2,
-                limit: limit,
-              };
-
-              return readSearchData().then(function (fuse) {
-                return fuseSearch(query, fuse, fuseSearchOptions);
-              });
+              return pagefindSearch(query, limit, quartoSearchOptions);
             }
           },
           templates: {
@@ -318,8 +350,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
               return createElement(
                 "div",
                 {
-                  class: `quarto-search-no-results${hasQuery ? "" : " no-query"
-                    }`,
+                  class: `quarto-search-no-results${hasQuery ? "" : " no-query"}`,
                 },
                 language["search-no-results-text"]
               );
@@ -365,10 +396,11 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
             },
 
             item({ item, createElement }) {
-              if (item.text && item.href && !item.href.includes('?q=')) {
-                const [main, hash] = item.href.split('#')
-                const hashAppend = hash ? '#' + hash : ''
-                item.href = main + '?q=' + encodeURIComponent(state.query) + hashAppend
+              if (item.text && item.href && !item.href.includes("?q=")) {
+                const [main, hash] = item.href.split("#");
+                const hashAppend = hash ? "#" + hash : "";
+                item.href =
+                  main + "?q=" + encodeURIComponent(state.query) + hashAppend;
               }
 
               return renderItem(
@@ -459,6 +491,18 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
     setIsOpen(true);
     focusSearchInput();
   }
+
+  // Warm the engine when the reader shows intent, so the first keystroke
+  // does not pay for the module + wasm + metadata fetches.
+  searchEl.addEventListener(
+    "focusin",
+    () => {
+      if (!quartoSearchOptions.algolia) {
+        loadPagefind(quartoSearchOptions).catch(() => {});
+      }
+    },
+    { once: true }
+  );
 });
 
 function configurePlugins(quartoSearchOptions) {
@@ -482,12 +526,15 @@ function configurePlugins(quartoSearchOptions) {
         window["@algolia/autocomplete-plugin-algolia-insights"]
       ) {
         // Check if cookie consent is enabled from search options
-        const cookieConsentEnabled = algoliaOptions["cookie-consent-enabled"] || false;
+        const cookieConsentEnabled =
+          algoliaOptions["cookie-consent-enabled"] || false;
 
         // Generate random session token only when cookies are disabled
-        const userToken = cookieConsentEnabled ? undefined : Array.from(Array(20), () =>
-          Math.floor(Math.random() * 36).toString(36)
-        ).join("");
+        const userToken = cookieConsentEnabled
+          ? undefined
+          : Array.from(Array(20), () =>
+              Math.floor(Math.random() * 36).toString(36)
+            ).join("");
 
         window.aa("init", {
           appId,
@@ -597,13 +644,16 @@ function validateItems(items) {
   if (items.length > 0) {
     const item = items[0];
     const missingFields = [];
+    if (item.type === kItemTypeError) {
+      return;
+    }
     if (item.href == undefined) {
       missingFields.push("href");
     }
-    if (!item.title == undefined) {
+    if (item.title == undefined) {
       missingFields.push("title");
     }
-    if (!item.text == undefined) {
+    if (item.text == undefined) {
       missingFields.push("text");
     }
 
@@ -659,29 +709,40 @@ function showCopyLink(query, options) {
       copyButtonEl.appendChild(shareIconEl);
       inputSuffixEl.prepend(copyButtonEl);
 
-      const clipboard = new window.ClipboardJS(".aa-CopyButton", {
-        text: function (_trigger) {
-          const copyUrl = new URL(window.location);
-          copyUrl.searchParams.set(kQueryArg, lastQuery);
-          copyUrl.searchParams.set(kResultsArg, "1");
-          return copyUrl.toString();
-        },
-      });
-      clipboard.on("success", function (e) {
-        // Focus the input
-
-        // button target
-        const button = e.trigger;
+      const copyUrlText = () => {
+        const copyUrl = new URL(window.location);
+        copyUrl.searchParams.set(kQueryArg, lastQuery);
+        copyUrl.searchParams.set(kResultsArg, "1");
+        return copyUrl.toString();
+      };
+      const flashCopied = (button) => {
         const icon = button.querySelector("i.bi");
-
-        // flash "checked"
         icon.classList.add(checkIcon);
         icon.classList.remove(linkIcon);
         setTimeout(function () {
           icon.classList.remove(checkIcon);
           icon.classList.add(linkIcon);
         }, 1000);
-      });
+      };
+
+      if (window.ClipboardJS) {
+        const clipboard = new window.ClipboardJS(".aa-CopyButton", {
+          text: copyUrlText,
+        });
+        clipboard.on("success", function (e) {
+          flashCopied(e.trigger);
+        });
+      } else {
+        copyButtonEl.addEventListener("click", () => {
+          const button = copyButtonEl;
+          if (navigator.clipboard) {
+            navigator.clipboard
+              .writeText(copyUrlText())
+              .then(() => flashCopied(button))
+              .catch(() => {});
+          }
+        });
+      }
     }
 
     // If there is a query, show the link icon
@@ -695,54 +756,201 @@ function showCopyLink(query, options) {
   }
 }
 
-/* Search Index Handling */
-// create the index
-var fuseIndex = undefined;
-var shownWarning = false;
+/* Search engine: Pagefind */
 
-// fuse index options
-const kFuseIndexOptions = {
-  keys: [
-    { name: "title", weight: 20 },
-    { name: "section", weight: 20 },
-    { name: "text", weight: 10 },
-  ],
-  ignoreLocation: true,
-  threshold: 0.1,
-};
+// One Pagefind instance per page, created on first use (or on focus,
+// to warm it). This is the single construction site: `basePath` and
+// `baseUrl` are always explicit — Pagefind's defaults assume the
+// bundle lives at `/pagefind/`, which it does not here — and federated
+// indexes are merged right after init so every search sees them.
+let pagefindPromise = undefined;
+// Sites merged into the instance, by their result URL prefix, so a
+// result can say where it came from.
+const federatedSites = [];
 
-async function readSearchData() {
-  // Initialize the search index on demand
-  if (fuseIndex === undefined) {
-    if (window.location.protocol === "file:" && !shownWarning) {
-      window.alert(
-        "Search requires JavaScript features disabled when running in file://... URLs. In order to use search, please run this document in a web server."
-      );
-      shownWarning = true;
-      return;
-    }
-    const fuse = new window.Fuse([], kFuseIndexOptions);
+function loadPagefind(options) {
+  if (pagefindPromise === undefined) {
+    pagefindPromise = initPagefind(options).catch((error) => {
+      // Let the next search try again rather than caching a failure.
+      pagefindPromise = undefined;
+      throw error;
+    });
+  }
+  return pagefindPromise;
+}
 
-    // fetch the main search.json
-    const response = await fetch(offsetURL("search.json"));
-    if (response.status == 200) {
-      return response.json().then(function (searchDocs) {
-        searchDocs.forEach(function (searchDoc) {
-          fuse.add(searchDoc);
-        });
-        fuseIndex = fuse;
-        return fuseIndex;
-      });
-    } else {
-      return Promise.reject(
-        new Error(
-          "Unexpected status from search index request: " + response.status
-        )
-      );
+async function initPagefind(options) {
+  if (window.location.protocol === "file:") {
+    throw {
+      name: "Search requires a web server",
+      message:
+        "Search cannot run from a <code>file://</code> URL. Serve the site with <code>quarto preview</code> or any web server.",
+    };
+  }
+  const siteRoot = new URL(offsetURL(""), window.location.href);
+  const bundleUrl = new URL(options.bundle, siteRoot);
+  const pagefind = await import(new URL("pagefind.js", bundleUrl).href);
+  await pagefind.options({
+    basePath: bundleUrl.href,
+    baseUrl: siteRoot.href,
+    excerptLength: 30,
+  });
+  await pagefind.init();
+
+  const sites = Array.isArray(options.federate) ? options.federate : [];
+  if (sites.length > 0) {
+    const ownManifest = await fetchManifest(
+      new URL("../manifest.json", bundleUrl)
+    );
+    for (const site of sites) {
+      await mergeFederatedSite(pagefind, site, ownManifest, siteRoot);
     }
   }
+  return pagefind;
+}
 
-  return fuseIndex;
+async function fetchManifest(url) {
+  try {
+    const response = await fetch(url);
+    if (!response.ok) return undefined;
+    return await response.json();
+  } catch (_error) {
+    return undefined;
+  }
+}
+
+// Merge another site's index (plan: "Federated search across sites").
+// A q2 site is found through its fixed `site_libs/quarto-search/`
+// location and its manifest is checked for the same Pagefind version:
+// merged indexes are decoded by this page's runtime, so a different
+// version would fail at decode time rather than loudly. A non-q2 site
+// gives an explicit `bundle` path and no manifest check is possible.
+async function mergeFederatedSite(pagefind, site, ownManifest, siteRoot) {
+  let siteUrl;
+  try {
+    siteUrl = new URL(site.url, siteRoot);
+  } catch (_error) {
+    console.warn(`quarto-search: ignoring federated site with bad url: ${site.url}`);
+    return;
+  }
+  if (!siteUrl.pathname.endsWith("/")) {
+    siteUrl.pathname = siteUrl.pathname + "/";
+  }
+  let title = site.title;
+  let bundlePath;
+  if (site.bundle) {
+    bundlePath = new URL(site.bundle, siteUrl);
+  } else {
+    const manifestUrl = new URL("site_libs/quarto-search/manifest.json", siteUrl);
+    const manifest = await fetchManifest(manifestUrl);
+    if (!manifest) {
+      console.warn(
+        `quarto-search: federated site ${siteUrl.href} has no search manifest; skipping`
+      );
+      return;
+    }
+    if (
+      ownManifest &&
+      manifest.pagefind &&
+      ownManifest.pagefind &&
+      manifest.pagefind !== ownManifest.pagefind
+    ) {
+      console.warn(
+        `quarto-search: federated site ${siteUrl.href} was indexed with Pagefind ${manifest.pagefind}; this site uses ${ownManifest.pagefind}. Skipping it until both are rendered with the same Quarto version.`
+      );
+      return;
+    }
+    title = title || manifest.title;
+    bundlePath = new URL(manifest.bundle || "pagefind/", manifestUrl);
+  }
+  if (!bundlePath.pathname.endsWith("/")) {
+    bundlePath.pathname = bundlePath.pathname + "/";
+  }
+  const mergeOptions = {
+    baseUrl: siteUrl.href,
+  };
+  if (typeof site.weight === "number") {
+    mergeOptions.indexWeight = site.weight;
+  }
+  if (title) {
+    mergeOptions.mergeFilter = { site: title };
+  }
+  try {
+    await pagefind.mergeIndex(bundlePath.href, mergeOptions);
+    federatedSites.push({ prefix: siteUrl.href, title: title || siteUrl.host });
+  } catch (error) {
+    console.warn(`quarto-search: could not merge ${bundlePath.href}: ${error}`);
+  }
+}
+
+function siteForUrl(url) {
+  for (const site of federatedSites) {
+    if (url.startsWith(site.prefix)) {
+      return site.title;
+    }
+  }
+  return undefined;
+}
+
+// Pagefind's excerpts mark matches with a bare <mark>; the stylesheet
+// (and Quarto 1's Algolia path) use `mark.search-match`.
+function classifyMarks(html) {
+  return html ? html.replace(/<mark>/g, "<mark class='search-match'>") : html;
+}
+
+function parseCrumbs(raw) {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : undefined;
+  } catch (_error) {
+    return undefined;
+  }
+}
+
+// Search with Pagefind and reshape its documents + sub-results into
+// Quarto 1's flat item list (one item per document, one per matching
+// section), which `reshape` above groups back by document. `limit`
+// caps items, as it did in Quarto 1.
+async function pagefindSearch(query, limit, options) {
+  const pagefind = await loadPagefind(options);
+  const response = await pagefind.search(query);
+  const max = typeof limit === "number" && limit > 0 ? limit : 50;
+  // Each document yields at least one item, so at most `max` documents
+  // can matter; load no more than that.
+  const results = response.results.slice(0, max);
+  const pages = await Promise.all(results.map((result) => result.data()));
+
+  const items = [];
+  for (const page of pages) {
+    const crumbs = parseCrumbs(page.meta && page.meta.crumbs);
+    const site = siteForUrl(page.url);
+    const title = (page.meta && page.meta.title) || page.url;
+    items.push({
+      title,
+      section: "",
+      href: page.url,
+      text: classifyMarks(page.excerpt),
+      crumbs,
+      site,
+    });
+    for (const sub of page.sub_results || []) {
+      // The first sub-result is the page itself (content before any
+      // heading); the document item already covers it.
+      if (!sub.url || sub.url === page.url || !sub.url.includes("#")) {
+        continue;
+      }
+      items.push({
+        title,
+        section: sub.title,
+        href: sub.url,
+        text: classifyMarks(sub.excerpt),
+        crumbs,
+        site,
+      });
+    }
+  }
+  return items.slice(0, max);
 }
 
 function inputElement() {
@@ -783,6 +991,7 @@ function renderItem(
         item.text,
         item.href,
         item.crumbs,
+        item.site,
         quartoSearchOptions
       );
     case kItemTypeMore:
@@ -816,6 +1025,7 @@ function createDocumentCard(
   text,
   href,
   crumbs,
+  site,
   quartoSearchOptions
 ) {
   const iconEl = createElement("i", {
@@ -823,6 +1033,12 @@ function createDocumentCard(
   });
   const titleEl = createElement("p", { class: "search-result-title" }, title);
   const titleContents = [iconEl, titleEl];
+  // Federated results say which site they come from.
+  if (site) {
+    titleContents.push(
+      createElement("p", { class: "search-result-site" }, site)
+    );
+  }
   const showParent = quartoSearchOptions["show-item-context"];
   if (crumbs && showParent) {
     let crumbsOut = undefined;
@@ -995,7 +1211,7 @@ function createErrorCard(createElement, title, text) {
   return errorEl;
 }
 
-function positionPanel(pos) {
+function positionPanel(_pos) {
   const panelEl = window.document.querySelector(
     "#quarto-search-results .aa-Panel"
   );
@@ -1005,11 +1221,6 @@ function positionPanel(pos) {
 
   if (panelEl && inputEl) {
     panelEl.style.top = `${Math.round(panelEl.offsetTop)}px`;
-    if (pos === "start") {
-      panelEl.style.left = `${Math.round(inputEl.left)}px`;
-    } else {
-      panelEl.style.right = `${Math.round(inputEl.offsetRight)}px`;
-    }
   }
 }
 
@@ -1135,11 +1346,11 @@ function getLeafNodes(root) {
   return leaves;
 }
 /** create and return `<mark>${txt}</mark>` */
-const markEl = txt => {
+const markEl = (txt) => {
   const el = document.createElement("mark");
   el.appendChild(document.createTextNode(txt));
-  return el
-}
+  return el;
+};
 /** get all ancestors of an element matching the given css selector */
 const matchAncestors = (el, selector) => {
   let ancestors = [];
@@ -1150,81 +1361,82 @@ const matchAncestors = (el, selector) => {
   return ancestors;
 };
 
-const isWhitespace = s => s.trim().length === 0
+const isWhitespace = (s) => s.trim().length === 0;
 // =================
 // MATCHING CODE
 // =================
 const initMatch = () => ({
   i: 0,
-  lohisByNode: new Map()
-})
-/** 
+  lohisByNode: new Map(),
+});
+/**
  * keeps track of the start (lo) and end (hi) index of the match per node (leaf)
  * note: mutates the contents of `matchContext`
  */
 const advanceMatch = (leaf, leafi, matchContext) => {
-  matchContext.i++
+  matchContext.i++;
 
-  const curLoHi = matchContext.lohisByNode.get(leaf)
+  const curLoHi = matchContext.lohisByNode.get(leaf);
 
-  matchContext.lohisByNode.set(leaf, { lo: curLoHi?.lo ?? leafi, hi: leafi })
-}
+  matchContext.lohisByNode.set(leaf, { lo: curLoHi?.lo ?? leafi, hi: leafi });
+};
 /**
- * Finds all non-overlapping matches for a search string in the document. 
+ * Finds all non-overlapping matches for a search string in the document.
  * The search string may be split between multiple consecutive leaf nodes.
- * 
+ *
  * Whitespace in the search string must be present in the document to match, but
  * there may be addititional whitespace in the document that is ignored.
- * 
+ *
  * e.g. searching for `dogs rock` would match `dogs  \n <span> rock</span>`,
- * and would contribute the match 
+ * and would contribute the match
  * `{ i:9, els: new Map([[textNode, {lo:0, hi:8}],[spanNode,{lo:0,hi:5}]]) }`
- * 
+ *
  * @returns {Map<HTMLElement,{lo:number,hi:number}>[]}
  */
 function searchMatches(inSearch, el) {
   // searchText has all sequences of whitespace replaced by a single space
-  const searchText = inSearch.toLowerCase().replace(/\s+/g, ' ')
-  const leafNodes = getLeafNodes(el)
+  const searchText = inSearch.toLowerCase().replace(/\s+/g, " ");
+  const leafNodes = getLeafNodes(el);
 
   /** @type {Map<HTMLElement,{lo:number,hi:number}>[]} */
-  const matches = []
+  const matches = [];
   /** @type {{i:number; els:Map<HTMLElement,{lo:number,hi:number}>}[]} */
-  let curMatchContext = initMatch()
+  let curMatchContext = initMatch();
 
   for (const leaf of leafNodes) {
-    const leafStr = leaf.textContent.toLowerCase()
+    const leafStr = leaf.textContent.toLowerCase();
     // for each character in this leaf's text:
     for (let leafi = 0; leafi < leafStr.length; leafi++) {
-
       if (isWhitespace(leafStr[leafi])) {
         // if there is at least one whitespace in the document
         // we advance over a search text whitespace.
-        if (isWhitespace(searchText[curMatchContext.i])) advanceMatch(leaf, leafi, curMatchContext)
+        if (isWhitespace(searchText[curMatchContext.i]))
+          advanceMatch(leaf, leafi, curMatchContext);
         // all sequences of whitespace are otherwise ignored.
       } else {
         if (searchText[curMatchContext.i] === leafStr[leafi]) {
-          advanceMatch(leaf, leafi, curMatchContext)
+          advanceMatch(leaf, leafi, curMatchContext);
         } else {
-          curMatchContext = initMatch()
+          curMatchContext = initMatch();
           // if current character in the document did not match at i in the search text,
           // reset the search and see if that character matches at 0 in the search text.
-          if (searchText[curMatchContext.i] === leafStr[leafi]) advanceMatch(leaf, leafi, curMatchContext)
+          if (searchText[curMatchContext.i] === leafStr[leafi])
+            advanceMatch(leaf, leafi, curMatchContext);
         }
       }
 
-      const isMatchComplete = curMatchContext.i === searchText.length
+      const isMatchComplete = curMatchContext.i === searchText.length;
       if (isMatchComplete) {
-        matches.push(curMatchContext.lohisByNode)
-        curMatchContext = initMatch()
+        matches.push(curMatchContext.lohisByNode);
+        curMatchContext = initMatch();
       }
     }
   }
 
-  return matches
+  return matches;
 }
 
-/** 
+/**
  * e.g. `markMatches(myTextNode, [[0,5],[12,15]])` would wrap the
  * character sequences in myTextNode from 0-5 and 12-15 in marks.
  * Its important to mark all sequences in a text node at once
@@ -1232,46 +1444,46 @@ function searchMatches(inSearch, el) {
  * other references to that text node will no longer be in the DOM.
  */
 function markMatches(node, lohis) {
-  const text = node.nodeValue
+  const text = node.nodeValue;
 
   const markFragment = document.createDocumentFragment();
 
-  let prevHi = 0
+  let prevHi = 0;
   for (const [lo, hi] of lohis) {
     markFragment.append(
       document.createTextNode(text.slice(prevHi, lo)),
       markEl(text.slice(lo, hi + 1))
-    )
-    prevHi = hi + 1
+    );
+    prevHi = hi + 1;
   }
   markFragment.append(
     document.createTextNode(text.slice(prevHi, text.length))
-  )
+  );
 
-  const parent = node.parentElement
-  parent?.replaceChild(markFragment, node)
-  return parent
+  const parent = node.parentElement;
+  parent?.replaceChild(markFragment, node);
+  return parent;
 }
 
 // Activate ancestor tabs so a search match inside an inactive pane becomes visible.
 // When multiple panes in the same tabset contain matches, avoid switching away from
 // the currently active pane — the user already sees a match there.
 function openAllTabsetsContainingEl(el) {
-  for (const pane of matchAncestors(el, '.tab-pane')) {
-    const tabContent = pane.closest('.tab-content');
+  for (const pane of matchAncestors(el, ".tab-pane")) {
+    const tabContent = pane.closest(".tab-content");
     if (!tabContent) continue;
-    const activePane = tabContent.querySelector(':scope > .tab-pane.active');
-    if (activePane?.querySelector('mark')) continue;
+    const activePane = tabContent.querySelector(":scope > .tab-pane.active");
+    if (activePane?.querySelector("mark")) continue;
     const tabButton = document.querySelector(`[data-bs-target="#${pane.id}"]`);
-    if (tabButton) new bootstrap.Tab(tabButton).show();
+    if (tabButton && window.bootstrap) new bootstrap.Tab(tabButton).show();
   }
 }
 
 function scrollToFirstVisibleMatch(mainEl) {
   for (const mark of mainEl.querySelectorAll("mark")) {
-    const isMarkVisible = matchAncestors(mark, '.tab-pane').every(markTabPane =>
-      markTabPane.classList.contains("active")
-    )
+    const isMarkVisible = matchAncestors(mark, ".tab-pane").every(
+      (markTabPane) => markTabPane.classList.contains("active")
+    );
     if (isMarkVisible) {
       mark.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -1286,39 +1498,44 @@ function scrollToFirstVisibleMatch(mainEl) {
  *
  * arrayMapPush(m, 'dog', 'Max')
  * console.log(m) // Map { dog->['Max'] }
- * 
+ *
  * arrayMapPush(m, 'dog', 'Samba')
  * arrayMapPush(m, 'cat', 'Scruffle')
  * console.log(m) // Map { dog->['Max', 'Samba'], cat->['Scruffle'] }
  * ```
  */
 const arrayMapPush = (map, key, item) => {
-  if (!map.has(key)) map.set(key, [])
-  map.set(key, [...map.get(key), item])
-}
+  if (!map.has(key)) map.set(key, []);
+  map.set(key, [...map.get(key), item]);
+};
 
 // copy&paste any string from a quarto page and
 // this should find that string in the page and highlight it.
 // exception: text that starts outside/inside a tabset and ends
-// inside/outside that tabset. 
+// inside/outside that tabset.
 function highlight(searchStr, el) {
   const matches = searchMatches(searchStr, el);
 
-  const matchesGroupedByNode = new Map()
+  const matchesGroupedByNode = new Map();
   for (const match of matches) {
     for (const [mel, { lo, hi }] of match) {
-      arrayMapPush(matchesGroupedByNode, mel, [lo, hi])
+      arrayMapPush(matchesGroupedByNode, mel, [lo, hi]);
     }
   }
 
   for (const [node, lohis] of matchesGroupedByNode) {
-    markMatches(node, lohis)
+    markMatches(node, lohis);
   }
 }
 
 /* Link Handling */
-// get the offset from this page for a given site root relative url
+// get the offset from this page for a given site root relative url.
+// Absolute URLs (Pagefind results, federated sites) and root-relative
+// URLs are returned unchanged.
 function offsetURL(url) {
+  if (/^(https?:)?\/\//.test(url) || url.startsWith("/")) {
+    return url;
+  }
   var offset = getMeta("quarto:offset");
   return offset ? offset + url : url;
 }
@@ -1393,65 +1610,4 @@ function algoliaSearch(query, limit, algoliaOptions) {
       }
     },
   });
-}
-
-let subSearchTerm = undefined;
-let subSearchFuse = undefined;
-const kFuseMaxWait = 125;
-
-async function fuseSearch(query, fuse, fuseOptions) {
-  let index = fuse;
-  // Fuse.js using the Bitap algorithm for text matching which runs in
-  // O(nm) time (no matter the structure of the text). In our case this
-  // means that long search terms mixed with large index gets very slow
-  //
-  // This injects a subIndex that will be used once the terms get long enough
-  // Usually making this subindex is cheap since there will typically be
-  // a subset of results matching the existing query
-  if (subSearchFuse !== undefined && query.startsWith(subSearchTerm)) {
-    // Use the existing subSearchFuse
-    index = subSearchFuse;
-  } else if (subSearchFuse !== undefined) {
-    // The term changed, discard the existing fuse
-    subSearchFuse = undefined;
-    subSearchTerm = undefined;
-  }
-
-  // Search using the active fuse
-  const then = performance.now();
-  const resultsRaw = await index.search(query, fuseOptions);
-  const now = performance.now();
-
-  const results = resultsRaw.map((result) => {
-    const addParam = (url, name, value) => {
-      const anchorParts = url.split("#");
-      const baseUrl = anchorParts[0];
-      const sep = baseUrl.search("\\?") > 0 ? "&" : "?";
-      anchorParts[0] = baseUrl + sep + name + "=" + value;
-      return anchorParts.join("#");
-    };
-
-    return {
-      title: result.item.title,
-      section: result.item.section,
-      href: addParam(result.item.href, kQueryArg, query),
-      text: highlightMatch(query, result.item.text),
-      crumbs: result.item.crumbs,
-    };
-  });
-
-  // If we don't have a subfuse and the query is long enough, go ahead
-  // and create a subfuse to use for subsequent queries
-  if (
-    now - then > kFuseMaxWait &&
-    subSearchFuse === undefined &&
-    resultsRaw.length < fuseOptions.limit
-  ) {
-    subSearchTerm = query;
-    subSearchFuse = new window.Fuse([], kFuseIndexOptions);
-    resultsRaw.forEach((rr) => {
-      subSearchFuse.add(rr.item);
-    });
-  }
-  return results;
 }

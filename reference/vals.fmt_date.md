@@ -1,4 +1,4 @@
-# vals.fmt_date()
+# vals.fmt\_date()
 
 Format values as dates.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2096-L2220)
 
-``` python
+```python
 vals.fmt_date(
     x,
     date_style="iso",
@@ -15,34 +15,51 @@ vals.fmt_date(
 )
 ```
 
-A date quoted in text, like the date of the data in a title, should be written the way readers expect, not as Python prints it. The [vals.fmt_date()](../reference/vals.fmt_date.md#great_tables.vals.fmt_date) function formats dates in a chosen style and gives them back as strings, so that `vals.fmt_date("2024-01-05", date_style="month_day_year")` is `["January 5, 2024"]`.
+A date quoted in text, like the date of the data in a title, should be written the way readers
+expect, not as Python prints it. The [vals.fmt\_date()](vals.fmt_date.md#great_tables.vals.fmt_date) function formats dates in a chosen style
+and gives them back as strings, so that `vals.fmt_date("2024-01-05", date_style="month_day_year")` is `["January 5, 2024"]`.
 
-Format input values to date values using one of 41 preset date styles. Input can be in the form of `date` type or as a ISO-8601 string (in the form of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`).
+Format input values to date values using one of 41 preset date styles. Input can be in the form
+of `date` type or as a ISO-8601 string (in the form of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`).
 
-Like the other `vals.fmt_*()` functions, [vals.fmt_date()](../reference/vals.fmt_date.md#great_tables.vals.fmt_date) takes a single value, a list of values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a Polars expression, it returns an expression that formats the values (as in `df.with_columns(vals.fmt_date(pl.col("x")))`).
+Like the other `vals.fmt_*()` functions, [vals.fmt\_date()](vals.fmt_date.md#great_tables.vals.fmt_date) takes a single value, a list of
+values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+Polars expression, it returns an expression that formats the values (as in
+`df.with_columns(vals.fmt_date(pl.col("x")))`).
 
-The [`fmt_date()`](../reference/GT.fmt_date.md#great_tables.GT.fmt_date) method formats the cells of a table's columns in the same way, and says more about the options. The User Guide has more on this in [Formatting Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
+The [`fmt_date()`](GT.fmt_date.md#great_tables.GT.fmt_date) method formats the cells of a table's columns in
+the same way, and says more about the options. The User Guide has more on this in [Formatting
+Values Outside a Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 
 ## Parameters
 
-`x: X`  
-A list of values to be formatted.
+::: {.definition-list}
 
-`date_style: DateStyle = "iso"`  
-The date style to use. By default this is the short name `"iso"` which corresponds to ISO 8601 date formatting. There are 41 date styles in total.
+* `x: X`
+  - A list of values to be formatted.
+* `date_style: DateStyle = "iso"`
+  - The date style to use. By default this is the short name `"iso"` which corresponds to
+    ISO 8601 date formatting. There are 41 date styles in total.
+* `pattern: str = "{x}"`
+  - A formatting pattern that allows for decoration of the formatted value. The formatted value
+    is represented by the `{x}` (which can be used multiple times, if needed) and all other
+    characters will be interpreted as string literals.
+* `locale: str | None = None`
+  - An optional locale identifier that can be used for formatting values according the locale's
+    rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
-`pattern: str = "{x}"`  
-A formatting pattern that allows for decoration of the formatted value. The formatted value is represented by the `{x}` (which can be used multiple times, if needed) and all other characters will be interpreted as string literals.
-
-`locale: str | None = None`  
-An optional locale identifier that can be used for formatting values according the locale's rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+:::
 
 ## Formatting With The `date_style` Argument
 
-We need to supply a preset date style to the `date_style` argument. The date styles are numerous and can handle localization to any supported locale. Those termed flexible adapt their output to any `locale=` provided, following the locale's conventions for the order of the fields, the punctuation, and which fields are abbreviated. The following table provides a listing of all date styles and their output values (corresponding to an input date of `2000-02-29`).
+We need to supply a preset date style to the `date_style` argument. The date styles are numerous
+and can handle localization to any supported locale. Those termed flexible adapt their output
+to any `locale=` provided, following the locale's conventions for the order of the fields, the
+punctuation, and which fields are abbreviated. The following table provides a listing of all
+date styles and their output values (corresponding to an input date of `2000-02-29`).
 
 |     | Date Style              | Output                         | Notes    |
-|-----|-------------------------|--------------------------------|----------|
+| --- | ----------------------- | ------------------------------ | -------- |
 | 1   | `"iso"`                 | `"2000-02-29"`                 | ISO 8601 |
 | 2   | `"wday_month_day_year"` | `"Tuesday, February 29, 2000"` |          |
 | 3   | `"wd_m_day_year"`       | `"Tue, Feb 29, 2000"`          |          |
@@ -85,19 +102,27 @@ We need to supply a preset date style to the `date_style` argument. The date sty
 | 40  | `"d"`                   | `"29"`                         | flexible |
 | 41  | `"Ed"`                  | `"29 Tue"`                     | flexible |
 
-The names of the flexible date styles are CLDR skeletons, where each letter stands for a field: `G` is the era, `y` the year, `Q` the quarter, `M` the month, `d` the day of the month, and `E` the day of the week. A longer run of `Q`, `M`, or `E` gives a longer form of that field.
+The names of the flexible date styles are CLDR skeletons, where each letter stands for a field:
+`G` is the era, `y` the year, `Q` the quarter, `M` the month, `d` the day of the month, and `E`
+the day of the week. A longer run of `Q`, `M`, or `E` gives a longer form of that field.
 
 ## Returns
 
-`list[str]`  
-A list of formatted values is returned.
+::: {.definition-list}
+
+* `list[str]`
+  - A list of formatted values is returned.
+
+:::
 
 ## Examples
 
-``` python
+```{.python .cell-code}
 from great_tables import vals
 
 vals.fmt_date(["2025-01-01", "2025-01-02"], date_style="month_day_year")
 ```
 
-    ['January 1, 2025', 'January 2, 2025']
+```
+['January 1, 2025', 'January 2, 2025']
+```

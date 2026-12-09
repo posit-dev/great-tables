@@ -1,38 +1,36 @@
 # When a Pizza Place Is Busiest
 
-| When a Pizza Place Is Busiest |  |  |  |  |  |  |
-|----|----|----|----|----|----|----|
-| A year of orders at a pizza place, by the day of the week, in 2015 |  |  |  |  |  |  |
-|  | Days open | Orders | Pizzas | Sales, \$ | Average order, \$ | Orders an hour, 11:00 to 23:00 |
-| Monday | 48 | 2,794 | 6,485 | 107,330 | 38.41 | 8.4204.718.296.903.874.005.156.606.314.903.702.911.71 |
-| Tuesday | 52 | 2,973 | 6,895 | 114,134 | 38.39 | 8.4203.628.107.134.003.755.676.065.795.274.282.732.08 |
-| Wednesday | 52 | 3,024 | 6,946 | 114,408 | 37.83 | 8.4204.628.087.333.944.124.986.606.444.583.782.842.06 |
-| Thursday | 52 | 3,239 | 7,478 | 123,528 | 38.14 | 8.4204.288.358.424.574.385.567.236.945.194.172.381.71 |
-| Friday | 50 | 3,538 | 8,242 | 136,074 | 38.46 | 8.4203.848.308.264.423.805.386.887.746.946.385.363.67 |
-| Saturday | 52 | 3,158 | 7,493 | 123,182 | 39.01 | 8.4202.184.355.004.414.525.656.257.467.136.315.203.00 |
-| Sunday | 52 | 2,624 | 6,035 | 99,204 | 37.81 | 8.4202.264.045.024.284.355.356.196.355.403.943.001.84 |
-| The year | 358 | 21,350 | 49,574 | 817,860 |  |  |
-| Each bar is the average number of orders in an hour, over the days of that kind the place was open. |  |  |  |  |  |  |
-| Source: the pizzaplace dataset. |  |  |  |  |  |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-------------------------------------------------------------------------
+# About the data
 
-## About the data
+The [pizzaplace](../../../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset has every pizza sold at a pizza place in 2015, nearly 50,000 of them,
+with the order each was part of, its time, its size and its price. Friday is the busiest day and
+Sunday the quietest, but an order comes to about \$38 whatever the day. On weekdays the orders
+peak at lunch, from 12:00 to 14:00, and again in the early evening. Weekends have no lunch rush,
+and on Fridays and Saturdays the evening runs late.
 
-The [pizzaplace](../../../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset has every pizza sold at a pizza place in 2015, nearly 50,000 of them, with the order each was part of, its time, its size and its price. Friday is the busiest day and Sunday the quietest, but an order comes to about \$38 whatever the day. On weekdays the orders peak at lunch, from 12:00 to 14:00, and again in the early evening. Weekends have no lunch rush, and on Fridays and Saturdays the evening runs late.
-
-## How it's built
+# How it's built
 
 The table uses Polars.
 
-1.  **Orders are counted, not pizzas.** The pizzas of one order share its `id`, so `n_unique()` on it counts the orders, while `len()` counts the pizzas. Dividing the sales by the orders gives the average order.
-2.  **Each day gets a list of hourly averages.** The orders in each hour of each weekday are divided by the number of those weekdays the place was open, then `pivot()` and `concat_list()` gather the twelve hours, from 11:00 to 23:00, into one list a row (an hour with no orders on that day of the week counts as 0).
-3.  **The bars share a scale.** [fmt_nanoplot()](../../../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) draws each list as bars, and `autoscale=True` puts every row on the same scale, so Friday evening's bars stand taller than Sunday's.
-4.  **A grand summary row adds up the year.** [grand_summary_rows()](../../../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows) sums the days, orders, pizzas and sales. The average order and the plots are left blank (with `missing_text=""`), since an average of the averages would be wrong, and [text()](../../../reference/style.text.md#great_tables.style.text) sets the row in bold.
+1.  **Orders are counted, not pizzas.** The pizzas of one order share its `id`, so
+    `n_unique()` on it counts the orders, while `len()` counts the pizzas. Dividing the sales by
+    the orders gives the average order.
+2.  **Each day gets a list of hourly averages.** The orders in each hour of each weekday are
+    divided by the number of those weekdays the place was open, then `pivot()` and
+    `concat_list()` gather the twelve hours, from 11:00 to 23:00, into one list a row (an hour
+    with no orders on that day of the week counts as 0).
+3.  **The bars share a scale.** [fmt\_nanoplot()](../../../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) draws each list as bars, and
+    `autoscale=True` puts every row on the same scale, so Friday evening's bars stand taller than
+    Sunday's.
+4.  **A grand summary row adds up the year.** [grand\_summary\_rows()](../../../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows) sums the days, orders,
+    pizzas and sales. The average order and the plots are left blank (with `missing_text=""`),
+    since an average of the averages would be wrong, and [text()](../../../reference/style.text.md#great_tables.style.text) sets the row in bold.
 
-## The code
+# The code
 
-``` python
+```python
 import polars as pl
 
 from great_tables import GT, data, loc, nanoplot_options, style, vals
@@ -108,12 +106,13 @@ week_table = (
 week_table
 ```
 
-## API used
+# API used
 
-- [tab_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [cols_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [tab_source_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
-- [fmt_integer()](../../../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), [fmt_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number)
-- [fmt_nanoplot()](../../../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) with [nanoplot_options()](../../../reference/nanoplot_options.md#great_tables.nanoplot_options)
-- [grand_summary_rows()](../../../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows) with [fmt_integer()](../../../reference/vals.fmt_integer.md#great_tables.vals.fmt_integer)
-- [tab_style()](../../../reference/GT.tab_style.md#great_tables.GT.tab_style) with [text()](../../../reference/style.text.md#great_tables.style.text), at [grand_summary()](../../../reference/loc.grand_summary.md#great_tables.loc.grand_summary)
+* [tab\_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [cols\_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [tab\_source\_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
+* [fmt\_integer()](../../../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), [fmt\_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number)
+* [fmt\_nanoplot()](../../../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) with [nanoplot\_options()](../../../reference/nanoplot_options.md#great_tables.nanoplot_options)
+* [grand\_summary\_rows()](../../../reference/GT.grand_summary_rows.md#great_tables.GT.grand_summary_rows) with [fmt\_integer()](../../../reference/vals.fmt_integer.md#great_tables.vals.fmt_integer)
+* [tab\_style()](../../../reference/GT.tab_style.md#great_tables.GT.tab_style) with [text()](../../../reference/style.text.md#great_tables.style.text), at [grand\_summary()](../../../reference/loc.grand_summary.md#great_tables.loc.grand_summary)
 
-See also the User Guide on [nanoplots](../../../user-guide/nanoplots.md) and [summary rows](../../../user-guide/summary-rows.md).
+See also the User Guide on [nanoplots](../../../user-guide/nanoplots.md) and
+[summary rows](../../../user-guide/summary-rows.md).

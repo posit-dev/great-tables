@@ -6,31 +6,56 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L399-L481)
 
-``` python
+```python
 style.fill(color)
 ```
 
-A background color draws the eye: it can mark the rows that matter, set a column apart, or show what a value means (red for a loss, say). The [style.fill()](../reference/style.fill.md#great_tables.style.fill) class gives targeted cells a background color, for use in the `style=` argument of [`tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style), with the cells chosen by its `locations=`.
+A background color draws the eye: it can mark the rows that matter, set a column apart, or
+show what a value means (red for a loss, say). The [style.fill()](style.fill.md#great_tables.style.fill) class gives targeted cells a
+background color, for use in the `style=` argument of
+[`tab_style()`](GT.tab_style.md#great_tables.GT.tab_style), with the cells chosen by its `locations=`.
 
-The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or an `rgb()` value), or the colors in a column of the data, with [`from_column()`](../reference/from_column.md#great_tables.from_column) or a Polars expression, so that each cell gets the color in its row. Unless a text color is also set for the cells (with [`style.text()`](../reference/style.text.md#great_tables.style.text)), the text is given a light or a dark color to stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
+The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or
+an `rgb()` value), or the colors in a column of the data, with
+[`from_column()`](from_column.md#great_tables.from_column) or a Polars expression, so that each cell gets
+the color in its row. Unless a text color is also set for the cells (with
+[`style.text()`](style.text.md#great_tables.style.text)), the text is given a light or a dark color to
+stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
 
-A fill can be combined with other styles by giving [tab_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) a list, as in `[style.fill("lightyellow"), style.text(weight="bold")]`. To color cells along a scale by their values, use [`data_color()`](../reference/GT.data_color.md#great_tables.GT.data_color) instead, and to color whole parts of the table (like the column labels), use the background options of [`tab_options()`](../reference/GT.tab_options.md#great_tables.GT.tab_options). The User Guide has more on this in [Styling the Table Body](../user-guide/styling-the-table-body.md).
+A fill can be combined with other styles by giving [tab\_style()](GT.tab_style.md#great_tables.GT.tab_style) a list, as in
+`[style.fill("lightyellow"), style.text(weight="bold")]`. To color cells along a scale by their
+values, use [`data_color()`](GT.data_color.md#great_tables.GT.data_color) instead, and to color whole parts
+of the table (like the column labels), use the background options of
+[`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options). The User Guide has more on this in [Styling
+the Table Body](../user-guide/styling-the-table-body.md).
 
 ## Parameters
 
-`color: str | ColumnExpr`  
-The color to use for the cell background fill. This can be any valid CSS color value, such as a hex code, a named color, or an RGB value. It can also take its values from a column, with [`from_column()`](../reference/from_column.md#great_tables.from_column) (or, for a Polars DataFrame, a Polars expression), so that each targeted cell gets the color in its row.
+::: {.definition-list}
+
+* `color: str | ColumnExpr`
+  - The color to use for the cell background fill. This can be any valid CSS color value, such
+    as a hex code, a named color, or an RGB value. It can also take its values from a column,
+    with [`from_column()`](from_column.md#great_tables.from_column) (or, for a Polars DataFrame, a Polars
+    expression), so that each targeted cell gets the color in its row.
+
+:::
 
 ## Returns
 
-`CellStyleFill`  
-A CellStyleFill object, which is used for a `style=` argument if specifying a cell fill value.
+::: {.definition-list}
+
+* `CellStyleFill`
+  - A CellStyleFill object, which is used for a `style=` argument if specifying a cell fill
+    value.
+
+:::
 
 ## Examples
 
-Here, [style.fill()](../reference/style.fill.md#great_tables.style.fill) gives the rows with a `num` value above `100` a light yellow background.
+Here, [style.fill()](style.fill.md#great_tables.style.fill) gives the rows with a `num` value above `100` a light yellow background.
 
-``` python
+```{.python .cell-code}
 from great_tables import GT, exibble, loc, style
 
 (
@@ -42,18 +67,13 @@ from great_tables import GT, exibble, loc, style
 )
 ```
 
-| num    | char    | fctr  |
-|--------|---------|-------|
-| 0.1111 | apricot | one   |
-| 2.222  | banana  | two   |
-| 33.33  | coconut | three |
-| 444.4  | durian  | four  |
-| 5550.0 | None    | five  |
-| None   | fig     | six   |
+*\[Rich HTML output --- view on the documentation site\]*
 
-The color can also come from a column of the data, with [`from_column()`](../reference/from_column.md#great_tables.from_column). Here, each `color` cell is filled with the color it names, and the `color` column is then hidden from the table.
+The color can also come from a column of the data, with
+[`from_column()`](from_column.md#great_tables.from_column). Here, each `color` cell is filled with the color
+it names, and the `color` column is then hidden from the table.
 
-``` python
+```{.python .cell-code}
 import polars as pl
 from great_tables import GT, from_column, loc, style
 
@@ -71,10 +91,6 @@ df = pl.DataFrame(
 )
 ```
 
-| fruit  |
-|--------|
-| apple  |
-| banana |
-| plum   |
+*\[Rich HTML output --- view on the documentation site\]*
 
-See [`GT.tab_style()`](../reference/GT.tab_style.md#great_tables.GT.tab_style) for more examples.
+See [`GT.tab_style()`](GT.tab_style.md#great_tables.GT.tab_style) for more examples.

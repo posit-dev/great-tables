@@ -1,20 +1,30 @@
 # Exporting and Saving Tables
 
-Once you have built a table, you need to get it into its final destination. That might be a notebook cell, a standalone HTML file, a LaTeX document, an image file, or a Word document, Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables** provides several export methods to cover these use cases, each with options to control the output format.
+Once you have built a table, you need to get it into its final destination. That might be a notebook
+cell, a standalone HTML file, a LaTeX document, an image file, or a Word document, Excel workbook,
+or PowerPoint slide for a report or presentation. **Great Tables** provides several export methods
+to cover these use cases, each with options to control the output format.
 
-The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be displayed interactively, saved as HTML, rendered as LaTeX, captured as an image, or saved as a document, a spreadsheet, or a slide. This means you don't need to maintain separate table-building code for different output formats. Your single chain of formatting, styling, and structural methods produces the canonical table, and the export step simply serializes it for the target medium.
+The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be
+displayed interactively, saved as HTML, rendered as LaTeX, captured as an image, or saved as a
+document, a spreadsheet, or a slide. This means you don't need to maintain separate table-building
+code for different output formats. Your single chain of formatting, styling, and structural methods
+produces the canonical table, and the export step simply serializes it for the target medium.
 
-Each route out of a table is a method, and the image and document files are both written by [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route):
+Each route out of a table is a method, and the image and document files are both written by
+[gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route):
 
-![](d2-a50a6d515e2e-light.svg)
+![](d2-a50a6d515e2e-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
 
-![](d2-a50a6d515e2e-dark.svg)
+![](d2-a50a6d515e2e-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
 
-## Displaying Tables
+# Displaying Tables
 
-In most notebook environments (Jupyter, Quarto, marimo), simply placing a [GT](../reference/GT.md#great_tables.GT) object as the last expression in a cell will render the table automatically. However, you can also use the [show()](../reference/GT.show.md#great_tables.GT.show) method for explicit control over where the table is displayed.
+In most notebook environments (Jupyter, Quarto, marimo), simply placing a [GT](../reference/GT.md#great_tables.GT) object as the last
+expression in a cell will render the table automatically. However, you can also use the
+[show()](../reference/GT.show.md#great_tables.GT.show) method for explicit control over where the table is displayed.
 
-``` python
+```{.python .cell-code}
 from great_tables import GT, data
 
 gt_tbl = (
@@ -27,36 +37,40 @@ gt_tbl = (
 gt_tbl.show()
 ```
 
-| Example Table         |         |          |
-|-----------------------|---------|----------|
-| A small demonstration |         |          |
-| num                   | char    | currency |
-| 0.11                  | apricot | \$49.95  |
-| 2.22                  | banana  | \$17.95  |
-| 33.33                 | coconut | \$1.39   |
+*\[Rich HTML output --- view on the documentation site\]*
 
 The `target=` argument controls the display destination. The available options are:
 
-- `"auto"` (the default): displays inline in a notebook if possible, otherwise opens a browser window.
-- `"notebook"`: forces inline notebook display.
-- `"browser"`: opens the table in your default web browser. This is particularly useful when working in the console or when you want to see the full styled output that some IDEs may suppress.
+* `"auto"` (the default): displays inline in a notebook if possible, otherwise opens a browser
+  window.
+* `"notebook"`: forces inline notebook display.
+* `"browser"`: opens the table in your default web browser. This is particularly useful when working
+  in the console or when you want to see the full styled output that some IDEs may suppress.
 
-``` python
+```python
 # Open in a browser window (useful when running from a script or console)
 gt_tbl.show(target="browser")
 ```
 
-## Saving as Word, Excel, PowerPoint, Typst, and SVG
+# Saving as Word, Excel, PowerPoint, Typst, and SVG
 
-The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method saves a table as a Word document, an Excel workbook, a PowerPoint presentation, Typst, RTF, or SVG. These files are written by [gridwell](https://github.com/rich-iannone/gridwell), which draws the same table, with its formatting and styles, in each format's own terms (as far as each format allows), with no browser involved. So each file has a real table of its format in it: a table that can be edited in Word or PowerPoint, cells of numbers in Excel, and a `#table()` in Typst. Install gridwell with the `gridwell` extra:
+The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method saves a table as a Word document, an Excel workbook, a PowerPoint
+presentation, Typst, RTF, or SVG. These files are written by
+[gridwell](https://github.com/rich-iannone/gridwell), which draws the same table, with its
+formatting and styles, in each format's own terms (as far as each format allows), with no browser
+involved. So each file has a real table of its format in it: a table that can be edited in Word or
+PowerPoint, cells of numbers in Excel, and a `#table()` in Typst. Install gridwell with the
+`gridwell` extra:
 
-``` bash
+```bash
 pip install "great_tables[gridwell]"
 ```
 
-Here's a table of the pizza sales of 2015, from the [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset, by type of pizza and quarter. It has a header, a spanner over the quarters, a column colored by its values, a grand summary row, and a source note:
+Here's a table of the pizza sales of 2015, from the [pizzaplace](../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset, by type of pizza and
+quarter. It has a header, a spanner over the quarters, a column colored by its values, a grand
+summary row, and a source note:
 
-``` python
+```{.python .cell-code}
 from functools import partial
 
 import polars as pl
@@ -91,21 +105,11 @@ pizza_tbl = (
 pizza_tbl
 ```
 
-| Pizza sales in 2015 |  |  |  |  |  |
-|----|----|----|----|----|----|
-| Revenue by type of pizza and quarter |  |  |  |  |  |
-| Type | Quarter |  |  |  | Total |
-|  | Jan-Mar | Apr-Jun | Jul-Sep | Oct-Dec |  |
-| Classic | \$54,072 | \$56,276 | \$56,308 | \$53,397 | \$220,053 |
-| Supreme | \$51,968 | \$54,056 | \$50,606 | \$51,566 | \$208,197 |
-| Chicken | \$49,282 | \$49,312 | \$49,394 | \$47,932 | \$195,920 |
-| Veggie | \$50,027 | \$48,726 | \$48,709 | \$46,229 | \$193,690 |
-| All types | \$205,350 | \$208,370 | \$205,016 | \$199,124 | \$817,860 |
-| Source: the pizzaplace dataset of Great Tables. |  |  |  |  |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
 The file's extension picks the format:
 
-``` python
+```python
 pizza_tbl.gtsave("pizza_sales.docx")  # Word
 pizza_tbl.gtsave("pizza_sales.xlsx")  # Excel
 pizza_tbl.gtsave("pizza_sales.pptx")  # PowerPoint
@@ -114,197 +118,261 @@ pizza_tbl.gtsave("pizza_sales.svg")   # SVG
 pizza_tbl.gtsave("pizza_sales.rtf")   # RTF
 ```
 
-Each of those files is shown below as it opens, with a link to download it so that you can open it yourself. (The pictures of the Word, Excel, and PowerPoint files were made with LibreOffice, and the one of the Typst file with the Typst compiler.)
+Each of those files is shown below as it opens, with a link to download it so that you can open it
+yourself. (The pictures of the Word, Excel, and PowerPoint files were made with LibreOffice, and
+the one of the Typst file with the Typst compiler.)
 
-### Word
+## Word
 
-![](../assets/formats/pizza_sales_word.webp)
+![](../assets/formats/pizza_sales_word.webp){.border .img-fluid fig-alt="The pizza sales table on a page of a Word document: the title and subtitle above a Word table with a full grid of borders, the colored Total column, the All types row, and the source note below it."}
 
-The table is a Word table, which can be edited like any other. The title, subtitle, footnotes, and source notes are paragraphs with styles of their own (*Title*, *Subtitle*, *footnote text*, and *Source Note*), so changing one of those styles in Word changes how each of the paragraphs with it looks. When a table runs over more than one page, its column labels are repeated at the top of each page.
+The table is a Word table, which can be edited like any other. The title, subtitle, footnotes, and
+source notes are paragraphs with styles of their own (*Title*, *Subtitle*, *footnote text*, and
+*Source Note*), so changing one of those styles in Word changes how each of the paragraphs with it
+looks. When a table runs over more than one page, its column labels are repeated at the top of each
+page.
 
 [Download `pizza_sales.docx`](../assets/formats/pizza_sales.docx)
 
-### Excel
+## Excel
 
-![](../assets/formats/pizza_sales_excel.webp)
+![](../assets/formats/pizza_sales_excel.webp){.border .img-fluid fig-alt="The pizza sales table on an Excel sheet, shown with the sheet's row and column headings: the title and subtitle in rows 1 and 2, the spanner and column labels in rows 3 and 4, the four types of pizza in rows 5 to 8, the All types row in row 9, and the source note below."}
 
-The table is laid out on a sheet, from the title in the first row to the source note in the last, and the sheet's gridlines are turned off. Each cell of the body holds a number, with a number format that shows it the way the table does (the cell showing `$54,072` holds `54072`, with the format `"$"#,##0`), so the values can still be summed, sorted, and charted. Dates and booleans are kept as dates and booleans in the same way. (The picture shows the sheet's row and column headings, as Excel does.)
+The table is laid out on a sheet, from the title in the first row to the source note in the last,
+and the sheet's gridlines are turned off. Each cell of the body holds a number, with a number
+format that shows it the way the table does (the cell showing `$54,072` holds `54072`, with the
+format `"$"#,##0`), so the values can still be summed, sorted, and charted. Dates and booleans are
+kept as dates and booleans in the same way. (The picture shows the sheet's row and column headings,
+as Excel does.)
 
 [Download `pizza_sales.xlsx`](../assets/formats/pizza_sales.xlsx)
 
-### PowerPoint
+## PowerPoint
 
-![](../assets/formats/pizza_sales_powerpoint.webp)
+![](../assets/formats/pizza_sales_powerpoint.webp){.border .img-fluid fig-alt="The pizza sales table on a PowerPoint slide: the title and subtitle above a PowerPoint table with the colored Total column and the All types row in bold, and the source note below it."}
 
-The presentation has a slide with the table on it as a PowerPoint table, which can be edited (or copied onto a slide of your own). The title and subtitle are above the table, and the notes below it.
+The presentation has a slide with the table on it as a PowerPoint table, which can be edited (or
+copied onto a slide of your own). The title and subtitle are above the table, and the notes below
+it.
 
 [Download `pizza_sales.pptx`](../assets/formats/pizza_sales.pptx)
 
-### Typst
+## Typst
 
-![](../assets/formats/pizza_sales_typst.webp)
+![](../assets/formats/pizza_sales_typst.webp){.border .img-fluid fig-alt="The pizza sales table on a page of a Typst document, set in Typst's default serif font, with rules under the column labels and above the All types row."}
 
-The `.typ` file is a fragment of [Typst](https://typst.app/) markup, built with Typst's `#table()` function, that's meant to be included in a Typst document:
+The `.typ` file is a fragment of [Typst](https://typst.app/) markup, built with Typst's `#table()`
+function, that's meant to be included in a Typst document:
 
-``` typst
+```typst
 #set page(width: 21cm, height: auto, margin: 2.5cm)
 #include "pizza_sales.typ"
 ```
 
-That's the document the picture was made from. A Quarto document rendered to PDF with Typst (`format: typst`) can include the table the same way, in a raw `{=typst}` block.
+That's the document the picture was made from. A Quarto document rendered to PDF with Typst
+(`format: typst`) can include the table the same way, in a raw `{=typst}` block.
 
 [Download `pizza_sales.typ`](../assets/formats/pizza_sales.typ)
 
-### SVG
+## SVG
 
-![](../assets/formats/pizza_sales.svg)
+![](../assets/formats/pizza_sales.svg){.border .img-fluid style="background: #fff; padding: 0.75rem" fig-alt="The pizza sales table as an SVG image, drawn the way the HTML table looks."}
 
-This is the SVG file itself, not a picture of it. An SVG table is a vector image, so it stays sharp at any size, and its text is kept as text. SVG output is experimental in gridwell for now: it is valid and has every cell, but its styling may change between gridwell releases. (For now, Safari draws a line of text that mixes styles, like a label with a footnote mark or a note with a word in bold, with its letters spread apart.)
+This is the SVG file itself, not a picture of it. An SVG table is a vector image, so it stays sharp
+at any size, and its text is kept as text. SVG output is experimental in gridwell for now: it is
+valid and has every cell, but its styling may change between gridwell releases. (For now, Safari
+draws a line of text that mixes styles, like a label with a footnote mark or a note with a word in
+bold, with its letters spread apart.)
 
 [Download `pizza_sales.svg`](../assets/formats/pizza_sales.svg)
 
-### RTF
+## RTF
 
-An RTF (Rich Text Format) file opens in Word and in most other word processors, and RTF is common in clinical reporting. The table in it looks like the one in the Word document.
+An RTF (Rich Text Format) file opens in Word and in most other word processors, and RTF is common
+in clinical reporting. The table in it looks like the one in the Word document.
 
 [Download `pizza_sales.rtf`](../assets/formats/pizza_sales.rtf)
 
-### Fitting the Page
+## Fitting the Page
 
-A Word or RTF page has no room to grow, so it helps to give the table's columns widths. A column without a width is 1.5 inches wide in Word and RTF, and a table with many such columns can run off the side of the page (PowerPoint sizes those columns to fit their contents). Percentages in [cols_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) are taken from the width of the text on the page in Word and RTF (6 inches, which fits both Letter and A4 paper) and from the width of the slide in PowerPoint (9 inches), so percentages that add up to 100% make the table fill the page or the slide. (In Typst, they're taken from the width of the text on the page, so the page needs a width, as Typst's pages have unless one is set to `auto`.) That's why the table above has them:
+A Word or RTF page has no room to grow, so it helps to give the table's columns widths. A column
+without a width is 1.5 inches wide in Word and RTF, and a table with many such columns can run off
+the side of the page (PowerPoint sizes those columns to fit their contents). Percentages in
+[cols\_width()](../reference/GT.cols_width.md#great_tables.GT.cols_width) are taken from the width of the text on the page in Word and RTF (6 inches,
+which fits both Letter and A4 paper) and from the width of the slide in PowerPoint (9 inches), so
+percentages that add up to 100% make the table fill the page or the slide. (In Typst, they're taken
+from the width of the text on the page, so the page needs a width, as Typst's pages have unless one
+is set to `auto`.) That's why the table above has them:
 
-``` python
+```python
 pizza_tbl.cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
 ```
 
 The image options of [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (`zoom=`, `expand=`, and the rest) don't apply to these formats.
 
-## Getting HTML as a String
+# Getting HTML as a String
 
-The [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) method returns the table as an HTML string. This is useful for embedding tables in web applications, email templates, or custom HTML documents. Body cells that have not been processed by a `fmt_*()` method are automatically HTML-escaped to prevent cross-site scripting (XSS) when rendering untrusted data. See the [Formatting Values](formatting-values.md) page for details on how to include raw HTML in cells using [html()](../reference/html.md#great_tables.md) and [fmt()](../reference/GT.fmt.md#great_tables.GT.fmt).
+The [as\_raw\_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) method returns the table as an HTML string. This is useful for embedding
+tables in web applications, email templates, or custom HTML documents. Body cells that have not been
+processed by a `fmt_*()` method are automatically HTML-escaped to prevent cross-site scripting (XSS)
+when rendering untrusted data. See the [Formatting Values](formatting-values.md) page for
+details on how to include raw HTML in cells using [html()](../reference/html.md#great_tables.md) and [fmt()](../reference/GT.fmt.md#great_tables.GT.fmt).
 
-``` python
+```{.python .cell-code}
 html_str = gt_tbl.as_raw_html()
 
 # Show the first 200 characters to see the structure
 print(html_str[:200])
 ```
 
-    <div id="xrwhfytibe" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
-    <style>
-    #xrwhfytibe table {
-              font
+```
+<div id="wzenkkiszl" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#wzenkkiszl table {
+          font
+```
 
 The method accepts several arguments that control the output format.
 
-### Inline CSS for Email
+## Inline CSS for Email
 
-Email clients typically strip `<style>` blocks, so you need inline CSS for the table to render correctly. Set `inline_css=True` to move all styles into `style` attributes.
+Email clients typically strip `<style>` blocks, so you need inline CSS for the table to render
+correctly. Set `inline_css=True` to move all styles into `style` attributes.
 
-``` python
+```python
 email_html = gt_tbl.as_raw_html(inline_css=True)
 ```
 
-With inline CSS, your table will render correctly in Gmail, Outlook, and other email clients that strip external stylesheets.
+With inline CSS, your table will render correctly in Gmail, Outlook, and other email clients that
+strip external stylesheets.
 
-This matters because most email clients aggressively strip `<style>` blocks and external CSS references for security reasons. Without inline CSS, your carefully styled table will appear as plain, unstyled HTML in the recipient's inbox. If you are sharing tables via email (whether through automated reports or one-off sends), `inline_css=True` is almost always what you want.
+This matters because most email clients aggressively strip `<style>` blocks and external CSS
+references for security reasons. Without inline CSS, your carefully styled table will appear as
+plain, unstyled HTML in the recipient's inbox. If you are sharing tables via email (whether through
+automated reports or one-off sends), `inline_css=True` is almost always what you want.
 
-### Complete HTML Page
+## Complete HTML Page
 
-If you need a self-contained HTML document (with `<html>`, `<head>`, and `<body>` tags), set `make_page=True`.
+If you need a self-contained HTML document (with `<html>`, `<head>`, and `<body>` tags), set
+`make_page=True`.
 
-``` python
+```python
 full_page = gt_tbl.as_raw_html(make_page=True)
 ```
 
-This wraps the table in a complete HTML document that can be opened directly in any browser without additional scaffolding.
+This wraps the table in a complete HTML document that can be opened directly in any browser without
+additional scaffolding.
 
-### Writing HTML to a File
+## Writing HTML to a File
 
-The [write_raw_html()](../reference/GT.write_raw_html.md#great_tables.GT.write_raw_html) method is a convenience wrapper that writes the HTML output directly to a file (with UTF-8 encoding by default).
+The [write\_raw\_html()](../reference/GT.write_raw_html.md#great_tables.GT.write_raw_html) method is a convenience wrapper that writes the HTML output directly to
+a file (with UTF-8 encoding by default).
 
-``` python
+```python
 gt_tbl.write_raw_html("my_table.html")
 ```
 
-It takes the same options as [as_raw_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) (`inline_css=`, `make_page=`, `all_important=`, and for an interactive table, `runtime=`), so the file can hold an email-ready fragment or a complete page.
+It takes the same options as [as\_raw\_html()](../reference/GT.as_raw_html.md#great_tables.GT.as_raw_html) (`inline_css=`, `make_page=`, `all_important=`, and
+for an interactive table, `runtime=`), so the file can hold an email-ready fragment or a complete
+page.
 
-## LaTeX Output
+# LaTeX Output
 
-For inclusion in LaTeX documents, the [as_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) method generates a LaTeX fragment containing the table.
+For inclusion in LaTeX documents, the [as\_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) method generates a LaTeX fragment containing
+the table.
 
-``` python
+```{.python .cell-code}
 latex_str = gt_tbl.as_latex()
 print(latex_str)
 ```
 
-    \begin{table}
-    \caption*{
-    {\large Example Table} \\
-    {\small A small demonstration}
-    } 
+```
+\begin{table}
+\caption*{
+{\large Example Table} \\
+{\small A small demonstration}
+} 
 
-    \fontsize{12.0pt}{14.4pt}\selectfont
+\fontsize{12.0pt}{14.4pt}\selectfont
 
-    \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlr}
-    \toprule
-    num & char & currency \\ 
-    \midrule\addlinespace[2.5pt]
-    0.11 & apricot & \$49.95 \\
-    2.22 & banana & \$17.95 \\
-    33.33 & coconut & \$1.39 \\
-    \bottomrule
-    \end{tabular*}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rlr}
+\toprule
+num & char & currency \\ 
+\midrule\addlinespace[2.5pt]
+0.11 & apricot & \$49.95 \\
+2.22 & banana & \$17.95 \\
+33.33 & coconut & \$1.39 \\
+\bottomrule
+\end{tabular*}
 
-    \end{table}
+\end{table}
+```
 
-The output uses a `tabular` environment by default. For tables that span multiple pages, you can switch to the `longtable` environment.
+The output uses a `tabular` environment by default. For tables that span multiple pages, you can
+switch to the `longtable` environment.
 
-``` python
+```python
 long_latex = gt_tbl.as_latex(use_longtable=True)
 ```
 
-The `tbl_pos=` argument controls the float placement when not using `longtable`. Valid options include `"!t"` (top), `"!b"` (bottom), `"!h"` (here), and `"!H"` (exactly here, requires the `float` package).
+The `tbl_pos=` argument controls the float placement when not using `longtable`. Valid options
+include `"!t"` (top), `"!b"` (bottom), `"!h"` (here), and `"!H"` (exactly here, requires the
+`float` package).
 
-``` python
+```python
 positioned_latex = gt_tbl.as_latex(tbl_pos="!h")
 ```
 
-> **Note**
->
-> LaTeX output is still experimental. Not all table features (such as certain styling options) are fully supported in the LaTeX renderer; the *Limitations* section of [as_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) lists them.
+`<i class="callout-icon"></i>`{=html}
 
-The LaTeX fragment relies on a few LaTeX packages, so load them in your document's preamble: `booktabs` is always needed, `longtable` is needed with `use_longtable=True`, and `hyperref` is needed for links from [fmt_url()](../reference/GT.fmt_url.md#great_tables.GT.fmt_url) or [fmt_email()](../reference/GT.fmt_email.md#great_tables.GT.fmt_email). Adding `anyfontsize` lets a font size set with [tab_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) be used exactly:
+Note
 
-``` latex
+LaTeX output is still experimental. Not all table features (such as certain styling options) are
+fully supported in the LaTeX renderer; the *Limitations* section of [as\_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) lists them.
+
+The LaTeX fragment relies on a few LaTeX packages, so load them in your document's preamble:
+`booktabs` is always needed, `longtable` is needed with `use_longtable=True`, and `hyperref` is
+needed for links from [fmt\_url()](../reference/GT.fmt_url.md#great_tables.GT.fmt_url) or [fmt\_email()](../reference/GT.fmt_email.md#great_tables.GT.fmt_email). Adding `anyfontsize` lets a font size
+set with [tab\_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) be used exactly:
+
+```latex
 \usepackage{booktabs}
 \usepackage{longtable}
 \usepackage{hyperref}
 \usepackage{anyfontsize}
 ```
 
-LaTeX output is the bridge between **Great Tables** and the world of academic publishing and typesetting. If you are writing papers in LaTeX or producing PDF reports via Quarto, this method lets you bring your Python-built tables into that workflow without manual conversion. You get the convenience of building tables programmatically in Python with the typographic quality of LaTeX's table rendering.
+LaTeX output is the bridge between **Great Tables** and the world of academic publishing and
+typesetting. If you are writing papers in LaTeX or producing PDF reports via Quarto, this method
+lets you bring your Python-built tables into that workflow without manual conversion. You get the
+convenience of building tables programmatically in Python with the typographic quality of LaTeX's
+table rendering.
 
-## Saving as an Image
+# Saving as an Image
 
-The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method also renders your table as a high-quality image file. It supports PNG, JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome browser for pixel-perfect rendering.
+The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method also renders your table as a high-quality image file. It supports PNG,
+JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome
+browser for pixel-perfect rendering.
 
-``` python
+```python
 gt_tbl.gtsave("my_table.png")
 ```
 
-The output format is determined by the file extension (a file name without one is saved as PNG). The supported formats are:
+The output format is determined by the file extension (a file name without one is saved as PNG).
+The supported formats are:
 
-- `.png` for lossless raster images (great for reports and presentations)
-- `.pdf` for vector output (ideal for print and LaTeX inclusion)
-- `.jpeg` or `.jpg` for compressed raster images
-- `.webp` for efficient web-optimized images
+* `.png` for lossless raster images (great for reports and presentations)
+* `.pdf` for vector output (ideal for print and LaTeX inclusion)
+* `.jpeg` or `.jpg` for compressed raster images
+* `.webp` for efficient web-optimized images
 
-### Controlling Image Quality
+## Controlling Image Quality
 
-The `zoom=` argument controls the resolution of raster outputs. The default value of `2.0` produces retina-quality images. Increase it for even higher resolution, or decrease it for smaller file sizes.
+The `zoom=` argument controls the resolution of raster outputs. The default value of `2.0` produces
+retina-quality images. Increase it for even higher resolution, or decrease it for smaller file
+sizes.
 
-``` python
+```python
 # High-resolution image for print
 gt_tbl.gtsave("high_res.png", zoom=4.0)
 
@@ -312,13 +380,17 @@ gt_tbl.gtsave("high_res.png", zoom=4.0)
 gt_tbl.gtsave("standard.png", zoom=1.0)
 ```
 
-A `zoom=4.0` value produces an image with twice the resolution of the default, which is ideal for print materials where crisp text is essential. The `zoom=` setting doesn't apply to PDF output, which is already vector-based.
+A `zoom=4.0` value produces an image with twice the resolution of the default, which is ideal for
+print materials where crisp text is essential. The `zoom=` setting doesn't apply to PDF output,
+which is already vector-based.
 
-### Padding Around the Table
+## Padding Around the Table
 
-The `expand=` argument adds padding (in pixels) around the captured table element (the default is `5`). You can provide a single integer for uniform padding or a tuple of four values for `(top, right, bottom, left)`.
+The `expand=` argument adds padding (in pixels) around the captured table element (the default is
+`5`). You can provide a single integer for uniform padding or a tuple of four values for
+`(top, right, bottom, left)`.
 
-``` python
+```python
 # Uniform padding
 gt_tbl.gtsave("padded.png", expand=20)
 
@@ -326,40 +398,46 @@ gt_tbl.gtsave("padded.png", expand=20)
 gt_tbl.gtsave("asymmetric.png", expand=(10, 20, 10, 20))
 ```
 
-Adding padding is especially useful when the saved image will be placed on a colored background or inside a slide layout where the table edge needs breathing room.
+Adding padding is especially useful when the saved image will be placed on a colored background or
+inside a slide layout where the table edge needs breathing room.
 
-### Viewport Dimensions
+## Viewport Dimensions
 
-The `vwidth=` and `vheight=` arguments set the virtual viewport size. This can affect how responsive table layouts are rendered (the defaults are `992` and `744` pixels).
+The `vwidth=` and `vheight=` arguments set the virtual viewport size. This can affect how responsive
+table layouts are rendered (the defaults are `992` and `744` pixels).
 
-``` python
+```python
 gt_tbl.gtsave("wide_viewport.png", vwidth=1200)
 ```
 
-A wider viewport can prevent the table from wrapping or truncating columns, while a narrower one can test how the table responds to constrained width.
+A wider viewport can prevent the table from wrapping or truncating columns, while a narrower one can
+test how the table responds to constrained width.
 
-### Rendering Delay
+## Rendering Delay
 
-Some tables with custom fonts or dynamic content may need a short delay after page load before the screenshot is taken. The `delay=` argument (in seconds, defaulting to `0.2`) controls this wait time.
+Some tables with custom fonts or dynamic content may need a short delay after page load before the
+screenshot is taken. The `delay=` argument (in seconds, defaulting to `0.2`) controls this wait
+time.
 
-``` python
+```python
 gt_tbl.gtsave("with_delay.png", delay=0.5)
 ```
 
-> **Note**
->
-> For images and PDF, the [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method requires the `nokap` package and a Chrome or Chromium browser to be installed on your system.
+`<i class="callout-icon"></i>`{=html}
 
-## Choosing the Right Export Method
+Note
+
+For images and PDF, the [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method requires the `nokap` package and a Chrome or Chromium
+browser to be installed on your system.
+
+# Choosing the Right Export Method
 
 The following table summarizes when to use each export approach:
 
-| Method | Use Case | Output |
-|----|----|----|
-| show() | Interactive display in notebooks or browser | Rendered display |
-| as_raw_html() | Embedding in web apps, emails, or HTML docs | HTML string |
-| as_latex() | Inclusion in LaTeX/PDF documents | LaTeX string |
-| gtsave() | Static image files for reports and slides | PNG/PDF/JPEG/WebP file |
-| gtsave() with gridwell | Office documents, vector graphics, and Typst | SVG/DOCX/XLSX/PPTX/RTF/Typst file |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Each export method preserves the styling, formatting, and structural components you have built into your table. Choose the method that matches your final output medium, and your carefully crafted table will look great wherever it lands. The next page, [Extending Great Tables](extensions.md), shows how to write functions of your own that add to what a table can do.
+Each export method preserves the styling, formatting, and structural components you have built into
+your table. Choose the method that matches your final output medium, and your carefully crafted
+table will look great wherever it lands. The next page,
+[Extending Great Tables](extensions.md), shows how to write functions of your own that add to
+what a table can do.

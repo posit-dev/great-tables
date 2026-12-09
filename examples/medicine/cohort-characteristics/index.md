@@ -1,27 +1,41 @@
 # Who Is in the Study?
 
-[TABLE]
+*\[Rich HTML output --- view on the documentation site\]*
 
-------------------------------------------------------------------------
+# About the data
 
-## About the data
+The [peeps](../../../reference/data.peeps.md#great_tables.data.peeps) dataset is a synthesized list of 100 people, ten from each of ten countries, with a
+date of birth, a height and a weight for each. That's enough for the first table of nearly every
+medical paper, which describes who took part: a column for each group, a row for each
+characteristic, and a summary statistic in each cell. Here the groups are the sexes, and the
+cohort's men are taller, heavier and older than its women.
 
-The [peeps](../../../reference/data.peeps.md#great_tables.data.peeps) dataset is a synthesized list of 100 people, ten from each of ten countries, with a date of birth, a height and a weight for each. That's enough for the first table of nearly every medical paper, which describes who took part: a column for each group, a row for each characteristic, and a summary statistic in each cell. Here the groups are the sexes, and the cohort's men are taller, heavier and older than its women.
-
-## How it's built
+# How it's built
 
 The table uses Pandas.
 
-1.  **The new variables are made with `assign()`.** Age is the time from the date of birth to a fixed day, so the table doesn't change when it's run again. BMI is the weight over the height squared, and `pd.cut()` puts it into the four standard categories.
-2.  **The statistics are computed before the table is made.** A loop over the measurements gives each row a mean and a standard deviation for every cohort, and a loop over the categories gives a count and a share. Both go in the same pair of columns, `female_stat` and `female_spread` for instance, and a `kind` column records which a row holds.
-3.  **Functions choose the rows.** `is_measurement()` and `is_category()` take the DataFrame and return a boolean Series, which `rows=` accepts for a Pandas table. The formatters use them to give the means one decimal place, the counts none, and the shares a percent sign.
-4.  **The pairs are merged differently by row.** For each cohort, [cols_merge()](../../../reference/GT.cols_merge.md#great_tables.GT.cols_merge) joins the measurement rows with the pattern `"{0} ({1})"`, and [cols_merge_n_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) joins the category rows as `47 (84%)`. A count of zero shows as `0`, with no percentage.
-5.  **The levels are indented under their headings.** The heading rows have no values, which [sub_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing) leaves blank, and [tab_stub_indent()](../../../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent) moves the levels in, so the whole table stays one list of rows rather than splitting into row groups.
-6.  **The labels carry the group sizes.** [md()](../../../reference/md.md#great_tables.md) puts each cohort's N on a second line under its name.
+1.  **The new variables are made with `assign()`.** Age is the time from the date of birth to a
+    fixed day, so the table doesn't change when it's run again. BMI is the weight over the height
+    squared, and `pd.cut()` puts it into the four standard categories.
+2.  **The statistics are computed before the table is made.** A loop over the measurements gives
+    each row a mean and a standard deviation for every cohort, and a loop over the categories
+    gives a count and a share. Both go in the same pair of columns, `female_stat` and
+    `female_spread` for instance, and a `kind` column records which a row holds.
+3.  **Functions choose the rows.** `is_measurement()` and `is_category()` take the DataFrame and
+    return a boolean Series, which `rows=` accepts for a Pandas table. The formatters use them to
+    give the means one decimal place, the counts none, and the shares a percent sign.
+4.  **The pairs are merged differently by row.** For each cohort, [cols\_merge()](../../../reference/GT.cols_merge.md#great_tables.GT.cols_merge) joins the
+    measurement rows with the pattern `"{0} ({1})"`, and [cols\_merge\_n\_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) joins the
+    category rows as `47 (84%)`. A count of zero shows as `0`, with no percentage.
+5.  **The levels are indented under their headings.** The heading rows have no values, which
+    [sub\_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing) leaves blank, and [tab\_stub\_indent()](../../../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent) moves the levels in, so the
+    whole table stays one list of rows rather than splitting into row groups.
+6.  **The labels carry the group sizes.** [md()](../../../reference/md.md#great_tables.md) puts each cohort's N on a second line under
+    its name.
 
-## The code
+# The code
 
-``` python
+```python
 import pandas as pd
 
 from great_tables import GT, data, md
@@ -121,11 +135,14 @@ for name in cohorts:
 cohort_table
 ```
 
-## API used
+# API used
 
-- [tab_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [tab_stubhead()](../../../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead), [cols_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label) with [md()](../../../reference/md.md#great_tables.md), [tab_source_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
-- [fmt_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [fmt_integer()](../../../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), [fmt_percent()](../../../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent), [sub_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing)
-- [cols_merge()](../../../reference/GT.cols_merge.md#great_tables.GT.cols_merge), [cols_merge_n_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct), [cols_hide()](../../../reference/GT.cols_hide.md#great_tables.GT.cols_hide)
-- [tab_stub_indent()](../../../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent), [opt_horizontal_padding()](../../../reference/GT.opt_horizontal_padding.md#great_tables.GT.opt_horizontal_padding)
+* [tab\_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [tab\_stubhead()](../../../reference/GT.tab_stubhead.md#great_tables.GT.tab_stubhead), [cols\_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label) with [md()](../../../reference/md.md#great_tables.md),
+  [tab\_source\_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
+* [fmt\_number()](../../../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [fmt\_integer()](../../../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), [fmt\_percent()](../../../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent), [sub\_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing)
+* [cols\_merge()](../../../reference/GT.cols_merge.md#great_tables.GT.cols_merge), [cols\_merge\_n\_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct), [cols\_hide()](../../../reference/GT.cols_hide.md#great_tables.GT.cols_hide)
+* [tab\_stub\_indent()](../../../reference/GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent), [opt\_horizontal\_padding()](../../../reference/GT.opt_horizontal_padding.md#great_tables.GT.opt_horizontal_padding)
 
-See also the User Guide on [merging columns](../../../user-guide/merging-columns.md), [row selection](../../../user-guide/row-selection.md) and [substituting values](../../../user-guide/substituting-values.md).
+See also the User Guide on [merging columns](../../../user-guide/merging-columns.md),
+[row selection](../../../user-guide/row-selection.md) and
+[substituting values](../../../user-guide/substituting-values.md).

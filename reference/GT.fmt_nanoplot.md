@@ -1,4 +1,4 @@
-# GT.fmt_nanoplot()
+# GT.fmt\_nanoplot()
 
 Format data for nanoplot visualizations.
 
@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10081-L10556)
 
-``` python
+```python
 GT.fmt_nanoplot(
     columns=None,
     rows=None,
@@ -23,92 +23,186 @@ GT.fmt_nanoplot(
 )
 ```
 
-A table can show many values per row, like a year of monthly sales or a series of measurements, but a long run of numbers is hard to read, while a small plot shows its shape at a glance. The [`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) method draws a nanoplot (a small plot that fits in a table cell) from the values in each cell of a column.
+A table can show many values per row, like a year of monthly sales or a series of measurements,
+but a long run of numbers is hard to read, while a small plot shows its shape at a glance. The
+[`fmt_nanoplot()`](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) method draws a nanoplot (a small plot that
+fits in a table cell) from the values in each cell of a column.
 
-With `plot_type=`, a nanoplot can be a line plot (`"line"`, the default), a bar plot (`"bar"`), or a box plot that summarizes the distribution of the values (`"boxplot"`). The values in a cell can be a list (as in a list column of a Polars DataFrame) or a string of numbers separated by spaces or commas (like `"20 23 6 7 37"`), and a dictionary of `"x"` and `"y"` lists gives a line plot with paired *x* and *y* values. A column with a single number per cell gives horizontal bars or lines that are all on one scale, so the cells can be compared like the bars of a bar chart.
+With `plot_type=`, a nanoplot can be a line plot (`"line"`, the default), a bar plot (`"bar"`),
+or a box plot that summarizes the distribution of the values (`"boxplot"`). The values in a cell
+can be a list (as in a list column of a Polars DataFrame) or a string of numbers separated by
+spaces or commas (like `"20 23 6 7 37"`), and a dictionary of `"x"` and `"y"` lists gives a line
+plot with paired *x* and *y* values. A column with a single number per cell gives horizontal
+bars or lines that are all on one scale, so the cells can be compared like the bars of a bar
+chart.
 
-Each nanoplot can have a reference line or a reference area, set from a number or from a statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`), and with `autoscale=True` every nanoplot in the column shares one scale. Missing values can be shown as gaps (the default), as markers, as zeros, or be removed, as chosen in `missing_vals=`, and the size, colors, and layers of the nanoplots can be changed through the [`nanoplot_options()`](../reference/nanoplot_options.md#great_tables.nanoplot_options) helper function.
+Each nanoplot can have a reference line or a reference area, set from a number or from a
+statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`), and
+with `autoscale=True` every nanoplot in the column shares one scale. Missing values can be shown
+as gaps (the default), as markers, as zeros, or be removed, as chosen in `missing_vals=`, and
+the size, colors, and layers of the nanoplots can be changed through the
+[`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options) helper function.
 
-In HTML output, hovering over a nanoplot shows its values, which are formatted compactly, and every nanoplot has alternative text for screen readers, which describes its values by default (as in `"Line plot of 10 values from 4.00 to 37.0, ending at 16.0"`) and which can be set with `alt=`.
+In HTML output, hovering over a nanoplot shows its values, which are formatted compactly, and
+every nanoplot has alternative text for screen readers, which describes its values by default
+(as in `"Line plot of 10 values from 4.00 to 37.0, ending at 16.0"`) and which can be set with
+`alt=`.
 
-The [*Nanoplots*](../user-guide/nanoplots.md) page of the **User Guide** goes through all of the plot types and options of this method, and the [*Images, Icons, Flags, and Nanoplots*](../user-guide/accessibility.md#images-icons-flags-and-nanoplots) section covers their alternative text.
+The [*Nanoplots*](../user-guide/nanoplots.md) page of the **User Guide** goes through all of
+the plot types and options of this method, and the [*Images, Icons, Flags,
+and Nanoplots*](../user-guide/accessibility.md#images-icons-flags-and-nanoplots)
+section covers their alternative text.
 
-> **Warning**
->
-> [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) is still experimental.
+`<i class="callout-icon"></i>`{=html}
+
+Warning
+
+[fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) is still experimental.
 
 ## Parameters
 
-`columns: str | None = None`  
-The column to target. Currently, this needs to be a single column name.
+::: {.definition-list}
 
-`rows: RowSelectExpr = None`  
-In conjunction with `columns=`, we can specify which of their rows should undergo formatting. The default is all rows, resulting in all rows in targeted columns being formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+* `columns: str | None = None`
+  - The column to target. Currently, this needs to be a single column name.
+* `rows: RowSelectExpr = None`
+  - In conjunction with `columns=`, we can specify which of their rows should undergo
+    formatting. The default is all rows, resulting in all rows in targeted columns being
+    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
+    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+* `plot_type: PlotType = "line"`
+  - Nanoplots can either take the form of a line plot (using `"line"`), a bar plot (with
+    `"bar"`), or a box plot (with `"boxplot"`). A line plot, by default, contains layers for a
+    data line, data points, and a data area. With a bar plot, the always visible layer is that
+    of the data bars. A box plot summarizes the distribution of each row's values (see the Box
+    plots section below); like bar plots, box plots don't use *x* values.
+* `plot_height: str = "2em"`
+  - The height of the nanoplots. The default here is a sensible value of `"2em"`.
+* `missing_vals: MissingVals = "gap"`
+  - If missing values are encountered within the input data, there are four strategies
+    available for their handling: (1) `"gap"` will show data gaps at the sites of missing data,
+    where data lines will have discontinuities and bar plots will have missing bars; (2)
+    `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data
+    locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"`
+    will remove any incoming missing values. Box plots leave missing values out, unless
+    `"zero"` is used.
+* `autoscale: bool = False`
+  - Using `autoscale=True` will ensure that the bounds of all nanoplots produced are based on
+    the limits of data combined from all input rows. This will result in a shared scale across
+    all of the nanoplots (for *y*- and *x*-axis data), which is useful in those cases where the
+    nanoplot data should be compared across rows. Box plots always share a scale.
+* `reference_line: str | float | None = None`
+  - A reference line requires a single input to define the line. It could be a numeric value,
+    applied to all nanoplots generated. Or, the input can be one of the following for generating
+    the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4)
+    `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"`
+    and `"q3"`) are interpolated between data values, as with the default method of R's
+    `quantile()`.
+* `reference_area: list[Any] | None = None`
+  - A reference area requires a list of two values for defining bottom and top boundaries (in
+    the *y* direction) for a rectangular area. The types of values supplied are the same as
+    those expected for `reference_line=`, which is either a numeric value or one of the
+    following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3)
+    `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can
+    either be a list or a tuple with two elements.
+* `expand_x: list[int] | list[float] | list[int | float] | None = None`
+  - Should you need to have plots expand in the *x* direction, provide one or more values to
+    `expand_x=`. Any values provided that are outside of the range of *x*-value data provided to
+    the plot will result in a *x*-scale expansion.
+* `expand_y: list[int] | list[float] | list[int | float] | None = None`
+  - Similar to `expand_x=`, one can have plots expand in the *y* direction. To make this happen,
+    provide one or more values to `expand_y=`. If any of the provided values are outside of the
+    range of *y*-value data provided, the plot will result in a *y*-scale expansion.
+* `options: dict[str, Any] | None = None`
+  - By using the [`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options) helper function here,
+    you can alter the layout and styling of the nanoplots in the new column.
+* `alt: str | FromColumn | None = None`
+  - Alternative text for the nanoplots, which screen readers announce in place of the plot. By
+    default, each nanoplot is described by a summary of its values (e.g., `"Line plot of 8 values from 12.0 to 47.0, ending at 30.0"`). A string replaces that summary, with any `{x}`
+    replaced by it (e.g., `"Weekly sales: {x}"`), and
+    [`from_column()`](from_column.md#great_tables.from_column) takes each row's text from a column.
 
-`plot_type: PlotType = "line"`  
-Nanoplots can either take the form of a line plot (using `"line"`), a bar plot (with `"bar"`), or a box plot (with `"boxplot"`). A line plot, by default, contains layers for a data line, data points, and a data area. With a bar plot, the always visible layer is that of the data bars. A box plot summarizes the distribution of each row's values (see the Box plots section below); like bar plots, box plots don't use *x* values.
-
-`plot_height: str = "2em"`  
-The height of the nanoplots. The default here is a sensible value of `"2em"`.
-
-`missing_vals: MissingVals = "gap"`  
-If missing values are encountered within the input data, there are four strategies available for their handling: (1) `"gap"` will show data gaps at the sites of missing data, where data lines will have discontinuities and bar plots will have missing bars; (2) `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"` will remove any incoming missing values. Box plots leave missing values out, unless `"zero"` is used.
-
-`autoscale: bool = False`  
-Using `autoscale=True` will ensure that the bounds of all nanoplots produced are based on the limits of data combined from all input rows. This will result in a shared scale across all of the nanoplots (for *y*- and *x*-axis data), which is useful in those cases where the nanoplot data should be compared across rows. Box plots always share a scale.
-
-`reference_line: str | float | None = None`  
-A reference line requires a single input to define the line. It could be a numeric value, applied to all nanoplots generated. Or, the input can be one of the following for generating the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`) are interpolated between data values, as with the default method of R's `quantile()`.
-
-`reference_area: list[Any] | None = None`  
-A reference area requires a list of two values for defining bottom and top boundaries (in the *y* direction) for a rectangular area. The types of values supplied are the same as those expected for `reference_line=`, which is either a numeric value or one of the following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can either be a list or a tuple with two elements.
-
-`expand_x: list[int] | list[float] | list[int | float] | None = None`  
-Should you need to have plots expand in the *x* direction, provide one or more values to `expand_x=`. Any values provided that are outside of the range of *x*-value data provided to the plot will result in a *x*-scale expansion.
-
-`expand_y: list[int] | list[float] | list[int | float] | None = None`  
-Similar to `expand_x=`, one can have plots expand in the *y* direction. To make this happen, provide one or more values to `expand_y=`. If any of the provided values are outside of the range of *y*-value data provided, the plot will result in a *y*-scale expansion.
-
-`options: dict[str, Any] | None = None`  
-By using the [`nanoplot_options()`](../reference/nanoplot_options.md#great_tables.nanoplot_options) helper function here, you can alter the layout and styling of the nanoplots in the new column.
-
-`alt: str | FromColumn | None = None`  
-Alternative text for the nanoplots, which screen readers announce in place of the plot. By default, each nanoplot is described by a summary of its values (e.g., `"Line plot of 8 values from 12.0 to 47.0, ending at 30.0"`). A string replaces that summary, with any `{x}` replaced by it (e.g., `"Weekly sales: {x}"`), and [`from_column()`](../reference/from_column.md#great_tables.from_column) takes each row's text from a column.
+:::
 
 ## Returns
 
-`GT`  
-The GT object is returned. This is the same object that the method is called on so that we can facilitate method chaining.
+::: {.definition-list}
+
+* `GT`
+  - The GT object is returned. This is the same object that the method is called on so that we
+    can facilitate method chaining.
+
+:::
 
 ## Compatibility Of Formatting Function With Data Values
 
-[`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) is compatible with body cells that hold numbers, lists of numbers (as found in the list columns of Pandas and Polars DataFrames), strings of numbers separated by spaces or commas, and dictionaries of `"x"` and `"y"` lists. A string with values that aren't numbers (other than `"NA"` for a missing value) raises an error. Any other types of body cells are ignored during formatting. This is to say that cells of incompatible data types may be targeted, but there will be no attempt to format them, so a boolean value like `True` is left as it is.
+[`fmt_nanoplot()`](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) is compatible with body cells that hold
+numbers, lists of numbers (as found in the list columns of Pandas and Polars DataFrames),
+strings of numbers separated by spaces or commas, and dictionaries of `"x"` and `"y"` lists. A
+string with values that aren't numbers (other than `"NA"` for a missing value) raises an error.
+Any other types of body cells are ignored during formatting. This is to say that cells of
+incompatible data types may be targeted, but there will be no attempt to format them, so a
+boolean value like `True` is left as it is.
 
-An ignored cell keeps the output of any formatter applied to it earlier, which means that a column with mixed types can be formatted by several formatters in turn. A missing cell is left unformatted as well, and it can be replaced with [`sub_missing()`](../reference/GT.sub_missing.md#great_tables.GT.sub_missing), while missing values within a cell are handled as set in `missing_vals=`. Nanoplots are only available in HTML output, and rendering a table with them as LaTeX raises an error.
+An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+column with mixed types can be formatted by several formatters in turn. A missing cell is left
+unformatted as well, and it can be replaced with
+[`sub_missing()`](GT.sub_missing.md#great_tables.GT.sub_missing), while missing values within a cell are handled
+as set in `missing_vals=`. Nanoplots are only available in HTML output, and rendering a table
+with them as LaTeX raises an error.
 
 ## Compatibility Of Arguments With The `from_column()` Helper Function
 
-[`from_column()`](../reference/from_column.md#great_tables.from_column) can be used with the `alt=` argument of [`fmt_nanoplot()`](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) to obtain the alternative text of each row from a column in the table, so that every nanoplot can be described in its own way (perhaps to state a trend that the default description doesn't capture). The column needs to hold strings (or values that can be converted to strings), and the `fn=` argument of [`from_column()`](../reference/from_column.md#great_tables.from_column) can transform them first.
+[`from_column()`](from_column.md#great_tables.from_column) can be used with the `alt=` argument of
+[`fmt_nanoplot()`](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) to obtain the alternative text of each row
+from a column in the table, so that every nanoplot can be described in its own way (perhaps to
+state a trend that the default description doesn't capture). The column needs to hold strings
+(or values that can be converted to strings), and the `fn=` argument of
+[`from_column()`](from_column.md#great_tables.from_column) can transform them first.
 
-A missing value in the column gives that row's nanoplot its default description. The column with the alternative text can be hidden from the final display with [`cols_hide()`](../reference/GT.cols_hide.md#great_tables.GT.cols_hide). The other arguments of this method don't support [`from_column()`](../reference/from_column.md#great_tables.from_column), and Polars expressions (like `pl.col("name")`) can't be used in place of it.
+A missing value in the column gives that row's nanoplot its default description. The column with
+the alternative text can be hidden from the final display with
+[`cols_hide()`](GT.cols_hide.md#great_tables.GT.cols_hide). The other arguments of this method don't support
+[`from_column()`](from_column.md#great_tables.from_column), and Polars expressions (like `pl.col("name")`)
+can't be used in place of it.
 
 ## Details
 
-Nanoplots try to show individual data with reasonably good visibility. Interactivity is included as a basic feature so one can hover over the data points and vertical guides will display the value ascribed to each data point. Because **Great Tables** knows all about numeric formatting, values will be compactly formatted so as to not take up valuable real estate.
+Nanoplots try to show individual data with reasonably good visibility. Interactivity is included
+as a basic feature so one can hover over the data points and vertical guides will display the
+value ascribed to each data point. Because **Great Tables** knows all about numeric formatting,
+values will be compactly formatted so as to not take up valuable real estate.
 
-While basic customization options are present in [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot), many more opportunities for customizing nanoplots on a more granular level are possible with the aforementioned [`nanoplot_options()`](../reference/nanoplot_options.md#great_tables.nanoplot_options) helper function. With that, layers of the nanoplots can be selectively removed and the aesthetics of the remaining plot components can be modified.
+While basic customization options are present in [fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot), many more opportunities for
+customizing nanoplots on a more granular level are possible with the aforementioned
+[`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options) helper function. With that, layers of
+the nanoplots can be selectively removed and the aesthetics of the remaining plot components can
+be modified.
 
 ## Box Plots
 
-With `plot_type="boxplot"`, each row's values are summarized as a horizontal box-and-whisker diagram. The box spans the first to the third quartile (with a line at the median), and the whiskers extend to the most extreme values within 1.5 times the interquartile range of the box; any values beyond the whiskers are outliers. Rows with fewer than 20 values show every value as a faint point, and rows with more show only their outliers. All of the box plots share a scale, so they can be compared across rows, and hovering over a box shows its statistics.
+With `plot_type="boxplot"`, each row's values are summarized as a horizontal box-and-whisker
+diagram. The box spans the first to the third quartile (with a line at the median), and the
+whiskers extend to the most extreme values within 1.5 times the interquartile range of the box;
+any values beyond the whiskers are outliers. Rows with fewer than 20 values show every value as
+a faint point, and rows with more show only their outliers. All of the box plots share a scale,
+so they can be compared across rows, and hovering over a box shows its statistics.
 
-A reference line or area is drawn vertically, with keywords (e.g., `"mean"`) computed from each row's values, and `expand_y=` extends the (horizontal) scale. In [`nanoplot_options()`](../reference/nanoplot_options.md#great_tables.nanoplot_options), `data_bar_stroke_color=` and `data_bar_stroke_width=` style the box and whiskers, `data_point_radius=` sets the box's thickness (six times the radius), `show_data_points=False` hides the points, and `y_val_fmt_fn=` formats the statistics.
+A reference line or area is drawn vertically, with keywords (e.g., `"mean"`) computed from each
+row's values, and `expand_y=` extends the (horizontal) scale. In
+[`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options), `data_bar_stroke_color=` and
+`data_bar_stroke_width=` style the box and whiskers, `data_point_radius=` sets the box's
+thickness (six times the radius), `show_data_points=False` hides the points, and
+`y_val_fmt_fn=` formats the statistics.
 
 ## Examples
 
-Let's create a nanoplot from a Polars DataFrame containing multiple numbers per cell. The numbers are represented here as strings, where spaces separate the values, and the same values are present in two columns: `lines` and `bars`. We will use the [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) method twice to create a line plot and a bar plot from the data in their respective columns.
+Let's create a nanoplot from a Polars DataFrame containing multiple numbers per cell. The
+numbers are represented here as strings, where spaces separate the values, and the same values
+are present in two columns: `lines` and `bars`. We will use the [fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) method twice
+to create a line plot and a bar plot from the data in their respective columns.
 
-``` python
+```{.python .cell-code}
 from great_tables import GT
 import polars as pl
 
@@ -131,16 +225,14 @@ random_numbers_df = pl.DataFrame(
 )
 ```
 
-|  | lines | bars |
-|----|----|----|
-| 1 | 3742023673723214716 | 3702023673723214716 |
-| 2 | 12.12.302.306.809.202.423.5012.15.303.607.203.74 | 12.102.306.809.202.423.5012.15.303.607.203.74 |
-| 3 | 8.00−12.0−12.0−5.006.003.7008.00−7.40 | 8.00−12.0−12.0−5.006.003.7008.00−7.40 |
-| 4 | 2402015781012417136 | 2402015781012417136 |
+*\[Rich HTML output --- view on the documentation site\]*
 
-We can always represent the input DataFrame in a different way (with list columns) and [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) will still work. While the input data is the same as in the previous example, we'll take the opportunity here to add a reference line and a reference area to the line plot and also to the bar plot.
+We can always represent the input DataFrame in a different way (with list columns) and
+[fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) will still work. While the input data is the same as in the previous example,
+we'll take the opportunity here to add a reference line and a reference area to the line plot
+and also to the bar plot.
 
-``` python
+```{.python .cell-code}
 random_numbers_df = pl.DataFrame(
     {
         "i": range(1, 5),
@@ -168,16 +260,12 @@ random_numbers_df = pl.DataFrame(
 )
 ```
 
-|  | lines | bars |
-|----|----|----|
-| 1 | 16.43742023673723214716 | 37.03742023673723214716 |
-| 2 | 5.6212.12.302.306.809.202.423.5012.15.303.607.203.74 | 12.112.12.302.306.809.202.423.5012.15.303.607.203.74 |
-| 3 | −0.968.00−12.0−12.0−5.006.003.7008.00−7.40 | 8.008.00−12.0−12.0−5.006.003.7008.00−7.40 |
-| 4 | 9.362402015781012417136 | 24.02402015781012417136 |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Here's an example to adjust some of the options using [`nanoplot_options()`](../reference/nanoplot_options.md#great_tables.nanoplot_options).
+Here's an example to adjust some of the options using
+[`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options).
 
-``` python
+```{.python .cell-code}
 from great_tables import nanoplot_options
 
 (
@@ -218,16 +306,16 @@ from great_tables import nanoplot_options
 )
 ```
 
-|  | lines | bars |
-|----|----|----|
-| 1 | 16.43742023673723214716 | 37.03742023673723214716 |
-| 2 | 5.6212.12.302.306.809.202.423.5012.15.303.607.203.74 | 12.112.12.302.306.809.202.423.5012.15.303.607.203.74 |
-| 3 | −0.968.00−12.0−12.0−5.006.003.7008.00−7.40 | 8.008.00−12.0−12.0−5.006.003.7008.00−7.40 |
-| 4 | 9.362402015781012417136 | 24.02402015781012417136 |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Single-value bar plots and line plots can be made with [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot). These run in the horizontal direction, which is ideal for tabular presentation. The key thing here is that [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) expects a column of numeric values. These plots are meant for comparison across rows so the method automatically scales the horizontal bars to facilitate this type of display. The following example shows how [fmt_nanoplot()](../reference/GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) can be used to create single-value bar and line plots.
+Single-value bar plots and line plots can be made with [fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot). These run in the
+horizontal direction, which is ideal for tabular presentation. The key thing here is that
+[fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) expects a column of numeric values. These plots are meant for comparison
+across rows so the method automatically scales the horizontal bars to facilitate this type of
+display. The following example shows how [fmt\_nanoplot()](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) can be used to create single-value bar
+and line plots.
 
-``` python
+```{.python .cell-code}
 single_vals_df = pl.DataFrame(
     {
         "i": range(1, 6),
@@ -242,17 +330,13 @@ single_vals_df = pl.DataFrame(
 )
 ```
 
-|     | bars  | lines |
-|-----|-------|-------|
-| 1   | 4.10  | 12.4  |
-| 2   | 1.30  | 6.34  |
-| 3   | −5.30 | 5.20  |
-| 4   | 0     | −8.20 |
-| 5   | 8.20  | 9.23  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-Box plots are a good way to compare distributions across rows. Here, we collect the horsepower ratings of the cars in the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) dataset by body style and show each group as a box plot (all of them on the same scale). Hover over any box to see its quartiles and whiskers.
+Box plots are a good way to compare distributions across rows. Here, we collect the horsepower
+ratings of the cars in the [gtcars](data.gtcars.md#great_tables.data.gtcars) dataset by body style and show each group as a box plot (all
+of them on the same scale). Hover over any box to see its quartiles and whiskers.
 
-``` python
+```{.python .cell-code}
 from great_tables import data
 
 hp_by_body_style = (
@@ -269,9 +353,4 @@ hp_by_body_style = (
 )
 ```
 
-|             | Cars | Horsepower      |
-|-------------|------|-----------------|
-| convertible | 5    | 300329553562563 |
-| coupe       | 32   | 300430565646949 |
-| hatchback   | 2    | 450478505532560 |
-| sedan       | 8    | 259336427528560 |
+*\[Rich HTML output --- view on the documentation site\]*

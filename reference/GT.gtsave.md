@@ -6,7 +6,7 @@ Usage
 
 [Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L834-L993)
 
-``` python
+```python
 GT.gtsave(
     file,
     selector="table",
@@ -18,47 +18,77 @@ GT.gtsave(
 )
 ```
 
-A table is made in Python but is often needed elsewhere: as an image in a slide deck or a social media post, as a PDF to print, or as a table in a Word document or an Excel workbook that others edit. The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method saves the table as a file in any of these formats, chosen by the file's extension, so that `gtsave("table.png")` makes an image and `gtsave("table.docx")` a Word document.
+A table is made in Python but is often needed elsewhere: as an image in a slide deck or a
+social media post, as a PDF to print, or as a table in a Word document or an Excel workbook
+that others edit. The [gtsave()](GT.gtsave.md#great_tables.GT.gtsave) method saves the table as a file in any of these formats,
+chosen by the file's extension, so that `gtsave("table.png")` makes an image and
+`gtsave("table.docx")` a Word document.
 
-For images and PDF, the method renders the table to an image or PDF using a headless Chrome browser via the `nokap` package. This provides a reliable way to produce high-resolution image files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed on the system for these formats. The image is of the table as its HTML draws it, with all of its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=` arguments set what's captured and how.
+For images and PDF, the method renders the table to an image or PDF using a headless Chrome
+browser via the `nokap` package. This provides a reliable way to produce high-resolution image
+files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
+on the system for these formats. The image is of the table as its HTML draws it, with all of
+its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
+arguments set what's captured and how.
 
-The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see [`as_gridwell()`](../reference/GT.as_gridwell.md#great_tables.GT.as_gridwell)), with no browser needed. Install gridwell with `pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its styling may change between gridwell releases.
+The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
+[gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
+[`as_gridwell()`](GT.as_gridwell.md#great_tables.GT.as_gridwell)), with no browser needed. Install gridwell with
+`pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its
+styling may change between gridwell releases.
 
-For an HTML file, use [`write_raw_html()`](../reference/GT.write_raw_html.md#great_tables.GT.write_raw_html), and for LaTeX, [`as_latex()`](../reference/GT.as_latex.md#great_tables.GT.as_latex). The User Guide has more on this in [Saving as an Image](../user-guide/exporting-and-saving.md#saving-as-an-image) and [Saving as Word, Excel, PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.md#saving-documents).
+For an HTML file, use [`write_raw_html()`](GT.write_raw_html.md#great_tables.GT.write_raw_html), and for LaTeX,
+[`as_latex()`](GT.as_latex.md#great_tables.GT.as_latex). The User Guide has more on this in [Saving as an
+Image](../user-guide/exporting-and-saving.md#saving-as-an-image) and [Saving as Word, Excel,
+PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.md#saving-documents).
 
 ## Parameters
 
-`file: Path | str`  
-The file path to write the output to. The format is determined by the file extension: `.png`, `.jpg`/`.jpeg`, `.webp` for images; `.pdf` for PDF; and, with gridwell, `.svg` for SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for RTF, and `.typ` for Typst. If no extension is provided, `.png` is assumed. The other arguments apply to images and PDF only.
+::: {.definition-list}
 
-`selector: str = "table"`  
-A CSS selector targeting the element to capture. Defaults to `"table"`, which captures just the table element with tight bounds.
+* `file: Path | str`
+  - The file path to write the output to. The format is determined by the file extension:
+    `.png`, `.jpg`/`.jpeg`, `.webp` for images; `.pdf` for PDF; and, with gridwell, `.svg` for
+    SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for RTF, and
+    `.typ` for Typst. If no extension is provided, `.png` is assumed. The other arguments
+    apply to images and PDF only.
+* `selector: str = "table"`
+  - A CSS selector targeting the element to capture. Defaults to `"table"`, which captures just
+    the table element with tight bounds.
+* `expand: int | tuple[int, int, int, int] = 5`
+  - Padding (in pixels) to add around the captured element. A single integer applies equal
+    padding on all sides. A 4-tuple specifies `(top, right, bottom, left)` padding individually.
+    Defaults to `5`.
+* `zoom: float = 2.0`
+  - The scale factor for raster image output. Higher values produce higher resolution images.
+    For example, `zoom=2` produces a retina-quality (2x) image. Defaults to `2.0`. Ignored for
+    PDF output.
+* `delay: float = 0.2`
+  - Seconds to wait after page load before capturing. This is useful for ensuring that any
+    web fonts or dynamic content have fully rendered. Defaults to `0.2`.
+* `vwidth: int = 992`
+  - Viewport width in pixels. This controls the layout width of the page and may affect how the
+    table is rendered (e.g., responsive layouts). Defaults to `992`.
+* `vheight: int = 744`
+  - Viewport height in pixels. Defaults to `744`.
 
-`expand: int | tuple[int, int, int, int] = 5`  
-Padding (in pixels) to add around the captured element. A single integer applies equal padding on all sides. A 4-tuple specifies `(top, right, bottom, left)` padding individually. Defaults to `5`.
-
-`zoom: float = 2.0`  
-The scale factor for raster image output. Higher values produce higher resolution images. For example, `zoom=2` produces a retina-quality (2x) image. Defaults to `2.0`. Ignored for PDF output.
-
-`delay: float = 0.2`  
-Seconds to wait after page load before capturing. This is useful for ensuring that any web fonts or dynamic content have fully rendered. Defaults to `0.2`.
-
-`vwidth: int = 992`  
-Viewport width in pixels. This controls the layout width of the page and may affect how the table is rendered (e.g., responsive layouts). Defaults to `992`.
-
-`vheight: int = 744`  
-Viewport height in pixels. Defaults to `744`.
+:::
 
 ## Returns
 
-`GT`  
-The GT object is returned (the same object the method is called on), facilitating method chaining.
+::: {.definition-list}
+
+* `GT`
+  - The GT object is returned (the same object the method is called on), facilitating method
+    chaining.
+
+:::
 
 ## Examples
 
-Using a small subset of the [gtcars](../reference/data.gtcars.md#great_tables.data.gtcars) dataset, let's create a table and save it to a PNG file.
+Using a small subset of the [gtcars](data.gtcars.md#great_tables.data.gtcars) dataset, let's create a table and save it to a PNG file.
 
-``` python
+```python
 from great_tables import GT, data
 from great_tables.data import gtcars
 import polars as pl
@@ -79,7 +109,7 @@ gtcars_mini = (
 
 Save a table as a high-resolution retina image with extra padding.
 
-``` python
+```python
 (
     GT(gtcars_mini)
     .fmt_currency(columns="msrp")
@@ -89,7 +119,7 @@ Save a table as a high-resolution retina image with extra padding.
 
 Save a table as a PDF.
 
-``` python
+```python
 (
     GT(gtcars_mini)
     .fmt_currency(columns="msrp")
@@ -99,7 +129,7 @@ Save a table as a PDF.
 
 With gridwell installed, save the same table as SVG, or as a Word document.
 
-``` python
+```python
 GT(gtcars_mini).fmt_currency(columns="msrp").gtsave("my_table.svg")
 GT(gtcars_mini).fmt_currency(columns="msrp").gtsave("my_table.docx")
 ```

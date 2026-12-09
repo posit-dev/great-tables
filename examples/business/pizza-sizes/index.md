@@ -1,49 +1,36 @@
 # The Pizza Place's Best Sellers
 
-| The Pizza Place's Best Sellers |  |  |  |  |  |
-|----|----|----|----|----|----|
-| The top three pizzas of each kind in 2015, and the sizes they were sold in |  |  |  |  |  |
-|  | Sold | Sold in each size |  |  | Price, smallest to largest |
-|  |  | Small | Medium | Large |  |
-| Chicken |  |  |  |  |  |
-| BBQ Chicken | 2,432 | 484 (20%) | 956 (39%) | 992 (41%) | \$12.75-\$20.75 |
-| Thai Chicken | 2,371 | 480 (20%) | 481 (20%) | 1,410 (59%) | \$12.75-\$20.75 |
-| California Chicken | 2,370 | 499 (21%) | 944 (40%) | 927 (39%) | \$12.75-\$20.75 |
-| Classic |  |  |  |  |  |
-| Classic Deluxe | 2,453 | 799 (33%) | 1,181 (48%) | 473 (19%) | \$12.00-\$20.50 |
-| Hawaiian | 2,422 | 1,020 (42%) | 483 (20%) | 919 (38%) | \$10.50-\$16.50 |
-| Pepperoni | 2,418 | 751 (31%) | 939 (39%) | 728 (30%) | \$9.75-\$15.25 |
-| Supreme |  |  |  |  |  |
-| Sicilian | 1,938 | 751 (39%) | 574 (30%) | 613 (32%) | \$12.25-\$20.25 |
-| Spicy Italian | 1,924 | 407 (21%) | 408 (21%) | 1,109 (58%) | \$12.50-\$20.75 |
-| Italian Supreme | 1,884 | 196 (10%) | 941 (50%) | 747 (40%) | \$12.50-\$20.75 |
-| Veggie |  |  |  |  |  |
-| Four Cheese | 1,902 | -- | 586 (31%) | 1,316 (69%) | \$14.75-\$17.95 |
-| Veggie Vegetables | 1,526 | 464 (30%) | 635 (42%) | 427 (28%) | \$12.00-\$20.25 |
-| Mexicana | 1,484 | 162 (11%) | 455 (31%) | 867 (58%) | \$12.00-\$20.25 |
-| Bold marks the size each pizza sold the most in. |  |  |  |  |  |
-| Source: the pizzaplace dataset. |  |  |  |  |  |
+*\[Rich HTML output --- view on the documentation site\]*
 
-------------------------------------------------------------------------
+# About the data
 
-## About the data
+The [pizzaplace](../../../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset has every pizza sold at a pizza place in 2015, each with its name, its
+kind (classic, chicken, supreme or veggie), its size and its price. The best sellers don't share a
+favorite size: the Hawaiian sold best as a small, the Thai Chicken and the Mexicana mostly as
+larges, and the Four Cheese wasn't sold as a small at all.
 
-The [pizzaplace](../../../reference/data.pizzaplace.md#great_tables.data.pizzaplace) dataset has every pizza sold at a pizza place in 2015, each with its name, its kind (classic, chicken, supreme or veggie), its size and its price. The best sellers don't share a favorite size: the Hawaiian sold best as a small, the Thai Chicken and the Mexicana mostly as larges, and the Four Cheese wasn't sold as a small at all.
-
-## How it's built
+# How it's built
 
 The table uses Pandas.
 
-1.  **The best sellers are picked in two steps.** `groupby().size()` counts each pizza's sales, and sorting them before `groupby("type").head(3)` keeps the top three of each kind.
-2.  **The sizes are pivoted into columns.** `pivot_table()` counts the sales of each pizza in each size, and dividing each row by its total gives the shares. Both are joined on with a prefix, as `n_S` and `pct_S`, so the columns of each size can be found by name.
-3.  **The counts and shares are merged.** [cols_merge_n_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) puts each count and its share in one cell, like `992 (41%)`, so there's one column for each size rather than two.
-4.  **The best size is in bold, not in a color.** `idxmax()` finds the size each pizza sold the most in, and a [tab_style()](../../../reference/GT.tab_style.md#great_tables.GT.tab_style) for each size, with [text()](../../../reference/style.text.md#great_tables.style.text), bolds those rows' cells in that size's column. A source note says what the bold means.
-5.  **The prices become a range.** [fmt_currency()](../../../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) formats the cheapest and the dearest price, and [cols_merge_range()](../../../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range) joins them with a dash, like `$12.75-$20.75`.
-6.  **Missing sizes and stripes.** [sub_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing) shows the Four Cheese's small as a dash, and [opt_row_striping()](../../../reference/GT.opt_row_striping.md#great_tables.GT.opt_row_striping) shades every other row, in light mode and in dark.
+1.  **The best sellers are picked in two steps.** `groupby().size()` counts each pizza's sales,
+    and sorting them before `groupby("type").head(3)` keeps the top three of each kind.
+2.  **The sizes are pivoted into columns.** `pivot_table()` counts the sales of each pizza in each
+    size, and dividing each row by its total gives the shares. Both are joined on with a prefix,
+    as `n_S` and `pct_S`, so the columns of each size can be found by name.
+3.  **The counts and shares are merged.** [cols\_merge\_n\_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct) puts each count and its share
+    in one cell, like `992 (41%)`, so there's one column for each size rather than two.
+4.  **The best size is in bold, not in a color.** `idxmax()` finds the size each pizza sold the
+    most in, and a [tab\_style()](../../../reference/GT.tab_style.md#great_tables.GT.tab_style) for each size, with [text()](../../../reference/style.text.md#great_tables.style.text), bolds those rows\' cells
+    in that size's column. A source note says what the bold means.
+5.  **The prices become a range.** [fmt\_currency()](../../../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency) formats the cheapest and the dearest
+    price, and [cols\_merge\_range()](../../../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range) joins them with a dash, like `$12.75-$20.75`.
+6.  **Missing sizes and stripes.** [sub\_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing) shows the Four Cheese's small as a dash,
+    and [opt\_row\_striping()](../../../reference/GT.opt_row_striping.md#great_tables.GT.opt_row_striping) shades every other row, in light mode and in dark.
 
-## The code
+# The code
 
-``` python
+```python
 from great_tables import GT, data, loc, style
 
 SIZES = ["S", "M", "L"]
@@ -123,12 +110,15 @@ for size in SIZES:
 sizes_table
 ```
 
-## API used
+# API used
 
-- [tab_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [tab_spanner()](../../../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner), [cols_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [cols_hide()](../../../reference/GT.cols_hide.md#great_tables.GT.cols_hide), [tab_source_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
-- [fmt_integer()](../../../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), [fmt_percent()](../../../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent), [fmt_currency()](../../../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency), [sub_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing)
-- [cols_merge_n_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct), [cols_merge_range()](../../../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range)
-- [tab_style()](../../../reference/GT.tab_style.md#great_tables.GT.tab_style) with [text()](../../../reference/style.text.md#great_tables.style.text), at [body()](../../../reference/loc.body.md#great_tables.loc.body)
-- [opt_row_striping()](../../../reference/GT.opt_row_striping.md#great_tables.GT.opt_row_striping)
+* [tab\_header()](../../../reference/GT.tab_header.md#great_tables.GT.tab_header), [tab\_spanner()](../../../reference/GT.tab_spanner.md#great_tables.GT.tab_spanner), [cols\_label()](../../../reference/GT.cols_label.md#great_tables.GT.cols_label), [cols\_hide()](../../../reference/GT.cols_hide.md#great_tables.GT.cols_hide),
+  [tab\_source\_note()](../../../reference/GT.tab_source_note.md#great_tables.GT.tab_source_note)
+* [fmt\_integer()](../../../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), [fmt\_percent()](../../../reference/GT.fmt_percent.md#great_tables.GT.fmt_percent), [fmt\_currency()](../../../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency), [sub\_missing()](../../../reference/GT.sub_missing.md#great_tables.GT.sub_missing)
+* [cols\_merge\_n\_pct()](../../../reference/GT.cols_merge_n_pct.md#great_tables.GT.cols_merge_n_pct), [cols\_merge\_range()](../../../reference/GT.cols_merge_range.md#great_tables.GT.cols_merge_range)
+* [tab\_style()](../../../reference/GT.tab_style.md#great_tables.GT.tab_style) with [text()](../../../reference/style.text.md#great_tables.style.text), at [body()](../../../reference/loc.body.md#great_tables.loc.body)
+* [opt\_row\_striping()](../../../reference/GT.opt_row_striping.md#great_tables.GT.opt_row_striping)
 
-See also the User Guide on [merging columns](../../../user-guide/merging-columns.md), [styling the table body](../../../user-guide/styling-the-table-body.md) and [substituting values](../../../user-guide/substituting-values.md).
+See also the User Guide on [merging columns](../../../user-guide/merging-columns.md),
+[styling the table body](../../../user-guide/styling-the-table-body.md) and
+[substituting values](../../../user-guide/substituting-values.md).
