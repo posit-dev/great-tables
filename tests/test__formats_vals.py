@@ -1,12 +1,111 @@
+import builtins
+import datetime as dt
+import math
+
 import pandas as pd
 import polars as pl
 import pytest
-from great_tables._formats_vals import _make_one_col_table
-from great_tables._tbl_data import to_list
+from great_tables import GT, vals
+from great_tables._formats_vals import _VALS_CONTEXT, _frameless
+from great_tables._tbl_data import to_frame
+from great_tables.gt import _get_column_of_values
 
 
 @pytest.mark.parametrize("src", [1, [1], (1,), pd.Series([1]), pl.Series([1])])
-def test_roundtrip(src):
-    gt = _make_one_col_table(src)
+def test_frameless_values(src):
+    _, values = _frameless(src)
 
-    assert to_list(gt._tbl_data["x"]) == [1]
+    assert values == [1]
+
+
+NUMBERS = [1234.5, -0.5, 0.0, None, math.nan]
+MIXED = [1234.5, "a & <b>", True, None]
+
+CASES = [
+    ("fmt_number", {}, NUMBERS),
+    ("fmt_number", {"decimals": 1, "compact": True, "locale": "de"}, NUMBERS),
+    ("fmt_number", {}, MIXED),
+    ("fmt_integer", {"locale": "fr"}, NUMBERS),
+    ("fmt_integer", {}, MIXED),
+    ("fmt_scientific", {}, NUMBERS),
+    ("fmt_engineering", {}, NUMBERS),
+    ("fmt_number_si", {"unit": "g"}, NUMBERS),
+    ("fmt_percent", {"placement": "left"}, NUMBERS),
+    ("fmt_partsper", {"to_units": "ppm"}, NUMBERS),
+    ("fmt_currency", {"currency": "EUR", "locale": "de"}, NUMBERS),
+    ("fmt_currency", {"accounting": True}, MIXED),
+    ("fmt_roman", {}, [1, 14, 2024, None]),
+    ("fmt_fraction", {"layout": "diagonal"}, NUMBERS),
+    ("fmt_index", {}, [1, 27, None]),
+    ("fmt_bytes", {"standard": "binary"}, [2048, 0, None]),
+    ("fmt_duration", {"input_units": "seconds"}, [3661.0, -90.5, None, math.nan]),
+    ("fmt_chem", {}, ["H2O", "CO2 + H2O", None]),
+    ("fmt_chem", {}, MIXED),
+    ("fmt_url", {"as_button": True}, ["https://x.com", "[label](https://y.org)", None]),
+    ("fmt_email", {}, ["a@b.com", None]),
+    ("fmt_markdown", {}, ["*em* & <b>", None]),
+    ("fmt_image", {}, ["https://x.com/a.svg", None]),
+    ("fmt_date", {"date_style": "day_m_year", "locale": "fr"}, [dt.date(2024, 3, 5), None]),
+    ("fmt_date", {}, [dt.date(2024, 3, 5), 5, True, None]),
+    ("fmt_time", {}, [dt.time(14, 30, 5), None]),
+    ("fmt_datetime", {}, [dt.datetime(2024, 3, 5, 14, 30), None]),
+]
+
+
+def _is_typed(values):
+    return len({type(v) for v in values if v is not None and v is not math.nan}) == 1
+
+
+def _as_list(values):
+    return list(values), to_frame(list(values), name="x")
+
+
+def _as_polars(values):
+    dtype = None if _is_typed(values) else pl.Object
+    ser = pl.Series("x", values, dtype=dtype)
+    return ser, ser.to_frame()
+
+
+def _as_pandas(values):
+    dtype = None if _is_typed(values) else object
+    ser = pd.Series(values, dtype=dtype)
+    return ser, ser.to_frame("x")
+
+
+@pytest.mark.filterwarnings("ignore:fmt_image\\(\\) is not currently implemented")
+@pytest.mark.parametrize("context", ["html", "latex"])
+@pytest.mark.parametrize("container", [_as_list, _as_polars, _as_pandas])
+@pytest.mark.parametrize("name, kwargs, values", CASES)
+def test_vals_match_table_cells(name, kwargs, values, container, context):
+    # A `vals.fmt_*()` function gives the values as the `GT.fmt_*()` method of its name formats
+    # them in a table's cells, missing and unformattable values included
+    x, frame = container(values)
+    gt = getattr(GT(frame), name)(columns="x", **kwargs)
+
+    token = _VALS_CONTEXT.set(context)
+    try:
+        res = getattr(vals, name)(x, **kwargs)
+    finally:
+        _VALS_CONTEXT.reset(token)
+
+    assert res == _get_column_of_values(gt, column_name="x", context=context)
+
+
+@pytest.fixture
+def no_frame_imports(monkeypatch: pytest.MonkeyPatch):
+    """Make imports of polars and pandas fail (already-imported backend types stay available)."""
+    real_import = builtins.__import__
+
+    def fake_import(name, *args, **kwargs):
+        if name in ("polars", "pandas"):
+            raise ImportError(name)
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fake_import)
+
+
+@pytest.mark.usefixtures("no_frame_imports")
+def test_vals_without_dataframe_library():
+    assert vals.fmt_number([1234.5, None]) == ["1,234.50", "None"]
+    assert vals.fmt_currency(3.5) == ["$3.50"]
+    assert vals.fmt_date("2024-03-05", date_style="month_day_year") == ["March 5, 2024"]
