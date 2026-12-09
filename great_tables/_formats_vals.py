@@ -4,18 +4,38 @@ from contextvars import ContextVar
 from functools import partial, wraps
 from typing import TYPE_CHECKING, Any, Concatenate, Literal, ParamSpec, TypeAlias, overload
 
-# TODO: these imports make it so that vals.fmt_integer does not require pandas
-# as part of broader work to remove the pandas dependency from val functions.
 from ._formats import (
-    _get_locale_min_sep_threshold,
-    _get_locale_sep_mark,
-    _resolve_locale,
-    _validate_number_system,
-    fmt_integer_context,
+    _fmt_bytes_formatter,
+    _fmt_chem_formatter,
+    _fmt_currency_formatter,
+    _fmt_date_formatter,
+    _fmt_datetime_formatter,
+    _fmt_duration_formatter,
+    _fmt_email_formatter,
+    _fmt_engineering_formatter,
+    _fmt_fraction_formatter,
+    _fmt_image_formatter,
+    _fmt_index_formatter,
+    _fmt_integer_formatter,
+    _fmt_markdown_formatter,
+    _fmt_number_formatter,
+    _fmt_number_si_formatter,
+    _fmt_partsper_formatter,
+    _fmt_percent_formatter,
+    _fmt_roman_formatter,
+    _fmt_scientific_formatter,
+    _fmt_time_formatter,
+    _fmt_url_formatter,
+    _is_date,
+    _is_datetime,
+    _is_duration,
+    _is_number,
+    _is_str,
+    _is_time,
 )
-from ._gt_data import FramelessData, GTData
-from ._tbl_data import PlExpr, SeriesLike, to_frame
-from .gt import GT, _get_column_of_values
+from ._gt_data import FormatterSkipElement, FramelessData
+from ._tbl_data import PdDataFrame, PdSeries, PlExpr, SeriesLike, is_na, to_list
+from ._text import _process_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -72,40 +92,60 @@ def expressive(
 # everything else ----
 
 
-def _upgrade_to_list(x: Any) -> list[Any]:
-    if not isinstance(x, (tuple, list, SeriesLike)):
-        return [x]
-    return x
-
-
-def _make_one_col_table(vals: X) -> GT:
+def _frameless(x: X) -> tuple[FramelessData, list[Any]]:
     """
-    Create a one-column table from a list of values.
-
-    Parameters
-    ----------
-    vals
-        The list of values to be converted into a table.
-
-    Returns
-    -------
-        GT: The GT object representing the one-column table.
+    The values of `x` to format (a single value is a list of one) and a stand-in for the table that
+    the formatters take. A Pandas Series has missing values of its own (like `pd.NaT`), so its
+    stand-in has an (empty) Pandas DataFrame for telling them.
     """
+    if isinstance(x, PdSeries):
+        return FramelessData(x.iloc[:0].to_frame()), to_list(x)
+    if isinstance(x, SeriesLike):
+        return FramelessData(), to_list(x)
+    if isinstance(x, (list, tuple)):
+        return FramelessData(), list(x)
+    return FramelessData(), [x]
 
-    # Upgrade a single value to a list
-    if not isinstance(vals, (tuple, list, SeriesLike)):
-        vals = [vals]
-    elif isinstance(vals, tuple):
-        # anticipating a tuple may be too defensive
-        vals = list(vals)
 
-    # TODO: remove pandas. if vals is not a SeriesLike, then we currently
-    # convert them to a pandas Series for backwards compatibility.
-    df = to_frame(vals, name="x")
+def _format_values(
+    values: list[Any],
+    data: FramelessData,
+    pf_format: Callable[..., Any],
+    compat: Callable[[Any], bool] | None = None,
+) -> list[str]:
+    """
+    Format values as the cells of a table's column are formatted, giving the text of each as the
+    table's body has it: a value that `compat` doesn't accept is left unformatted (but escaped for
+    the output context), and a missing value is given as the text of one.
+    """
+    context = _VALS_CONTEXT.get()
+    tbl_data = data._tbl_data
 
-    # Convert the list to a Pandas DataFrame and then to a GTData object
-    gt_obj = GT(df, auto_align=False)
-    return gt_obj
+    formatted: list[str] = []
+    for value in values:
+        # As in `fmt_by_context()`, missing values are given to the formatter, which handles them
+        if compat is None or is_na(tbl_data, value) or compat(value):
+            result = pf_format(value, context=context)
+        else:
+            result = FormatterSkipElement()
+
+        # An unformatted missing value stays as the body's own missing value (a null)
+        if isinstance(result, FormatterSkipElement):
+            result = None if is_na(tbl_data, value) else _process_text(str(value), context=context)
+
+        formatted.append(_missing_text(result, data) if is_na(tbl_data, result) else str(result))
+
+    return formatted
+
+
+def _missing_text(x: Any, data: FramelessData) -> str:
+    """
+    The text of a missing value in a table's body: a Pandas DataFrame's is `<NA>`, and any other
+    table's is `None` (or `NaN` for a float NaN).
+    """
+    if isinstance(data._tbl_data, PdDataFrame):
+        return "<NA>"
+    return "NaN" if isinstance(x, float) else str(x)
 
 
 @expressive
@@ -250,10 +290,10 @@ def val_fmt_number(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_number(
-        columns="x",
+    pf_format = _fmt_number_formatter(
+        data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -266,14 +306,12 @@ def val_fmt_number(
         sep_mark=sep_mark,
         dec_mark=dec_mark,
         force_sign=force_sign,
-        locale=locale,
         min_sep_threshold=min_sep_threshold,
+        locale=locale,
         system=system,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -387,34 +425,23 @@ def val_fmt_integer(
     ```
     """
 
-    x = _upgrade_to_list(x)
+    data, values = _frameless(x)
 
-    _validate_number_system(system)
-
-    # TODO: handle data init from fmt_integer()
-    # e.g. locale
-    locale = _resolve_locale(None, locale)
-    # Use locale-based marks if a locale ID is provided
-    sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
-    min_sep_threshold = _get_locale_min_sep_threshold(default=min_sep_threshold, locale=locale)
-
-    # data: GTData is used for ._tbl_data, so we just need to wrap Agnostic
-    pf = partial(
-        fmt_integer_context,
-        data=FramelessData(),
+    pf_format = _fmt_integer_formatter(
+        data,
         use_seps=use_seps,
-        accounting=accounting,
         scale_by=scale_by,
+        accounting=accounting,
         compact=compact,
         pattern=pattern,
         sep_mark=sep_mark,
-        min_sep_threshold=min_sep_threshold,
         force_sign=force_sign,
-        context=_VALS_CONTEXT.get(),
+        min_sep_threshold=min_sep_threshold,
+        locale=locale,
         system=system,
     )
 
-    return [pf(val) for val in x]
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -544,10 +571,10 @@ def val_fmt_scientific(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_scientific(
-        columns="x",
+    pf_format = _fmt_scientific_formatter(
+        data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -562,9 +589,7 @@ def val_fmt_scientific(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -692,10 +717,10 @@ def val_fmt_engineering(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_engineering(
-        columns="x",
+    pf_format = _fmt_engineering_formatter(
+        data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -709,9 +734,7 @@ def val_fmt_engineering(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -848,10 +871,10 @@ def val_fmt_number_si(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_number_si(
-        columns="x",
+    pf_format = _fmt_number_si_formatter(
+        data,
         unit=unit,
         decimals=decimals,
         n_sigfig=n_sigfig,
@@ -867,9 +890,7 @@ def val_fmt_number_si(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1002,16 +1023,17 @@ def val_fmt_percent(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_percent(
-        columns="x",
+    pf_format = _fmt_percent_formatter(
+        data,
         decimals=decimals,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
         scale_values=scale_values,
-        accounting=accounting,
         use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
         pattern=pattern,
         sep_mark=sep_mark,
         dec_mark=dec_mark,
@@ -1019,12 +1041,9 @@ def val_fmt_percent(
         placement=placement,
         incl_space=incl_space,
         locale=locale,
-        min_sep_threshold=min_sep_threshold,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1153,10 +1172,10 @@ def val_fmt_partsper(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_partsper(
-        columns="x",
+    pf_format = _fmt_partsper_formatter(
+        data,
         to_units=to_units,
         symbol=symbol,
         decimals=decimals,
@@ -1172,9 +1191,7 @@ def val_fmt_partsper(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1318,16 +1335,17 @@ def val_fmt_currency(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_currency(
-        columns="x",
+    pf_format = _fmt_currency_formatter(
+        data,
         currency=currency,
         use_subunits=use_subunits,
         decimals=decimals,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
-        accounting=accounting,
         use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
         scale_by=scale_by,
         compact=compact,
         pattern=pattern,
@@ -1337,12 +1355,9 @@ def val_fmt_currency(
         placement=placement,
         incl_space=incl_space,
         locale=locale,
-        min_sep_threshold=min_sep_threshold,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1395,17 +1410,15 @@ def val_fmt_roman(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_roman(
-        columns="x",
+    pf_format = _fmt_roman_formatter(
+        data,
         case=case,
         pattern=pattern,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1481,10 +1494,10 @@ def val_fmt_fraction(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_fraction(
-        columns="x",
+    pf_format = _fmt_fraction_formatter(
+        data,
         accuracy=accuracy,
         simplify=simplify,
         layout=layout,
@@ -1494,9 +1507,7 @@ def val_fmt_fraction(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1544,13 +1555,11 @@ def val_fmt_chem(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_chem(columns="x")
+    pf_format = _fmt_chem_formatter(data)
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
 
 
 @expressive
@@ -1609,19 +1618,17 @@ def val_fmt_index(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_index(
-        columns="x",
+    pf_format = _fmt_index_formatter(
+        data,
         case=case,
         index_algo=index_algo,
         pattern=pattern,
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1715,10 +1722,10 @@ def val_fmt_url(
     ```
     """
 
-    gt_obj = _make_one_col_table(x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_url(
-        columns="x",
+    pf_format = _fmt_url_formatter(
+        data,
         label=label,
         as_button=as_button,
         color=color,
@@ -1729,9 +1736,7 @@ def val_fmt_url(
         target=target,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
 
 
 @expressive
@@ -1821,10 +1826,10 @@ def val_fmt_email(
     ```
     """
 
-    gt_obj = _make_one_col_table(x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_email(
-        columns="x",
+    pf_format = _fmt_email_formatter(
+        data,
         display_name=display_name,
         as_button=as_button,
         color=color,
@@ -1835,9 +1840,7 @@ def val_fmt_email(
         target=target,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
 
 
 @expressive
@@ -1967,28 +1970,26 @@ def val_fmt_bytes(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_bytes(
-        columns="x",
+    pf_format = _fmt_bytes_formatter(
+        data,
         standard=standard,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
         use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
         pattern=pattern,
         sep_mark=sep_mark,
         dec_mark=dec_mark,
         force_sign=force_sign,
         incl_space=incl_space,
         locale=locale,
-        min_sep_threshold=min_sep_threshold,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -2072,10 +2073,10 @@ def val_fmt_duration(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_duration(
-        columns="x",
+    pf_format = _fmt_duration_formatter(
+        data,
         input_units=input_units,
         output_units=output_units,
         duration_style=duration_style,
@@ -2088,9 +2089,7 @@ def val_fmt_duration(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_duration)
 
 
 @expressive
@@ -2206,18 +2205,16 @@ def val_fmt_date(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_date(
-        columns="x",
+    pf_format = _fmt_date_formatter(
+        data,
         date_style=date_style,
         pattern=pattern,
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_date)
 
 
 @expressive
@@ -2322,18 +2319,16 @@ def val_fmt_time(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_time(
-        columns="x",
+    pf_format = _fmt_time_formatter(
+        data,
         time_style=time_style,
         pattern=pattern,
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_time)
 
 
 @expressive
@@ -2444,10 +2439,10 @@ def val_fmt_datetime(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_datetime(
-        columns="x",
+    pf_format = _fmt_datetime_formatter(
+        data,
         date_style=date_style,
         time_style=time_style,
         format_str=format_str,
@@ -2456,9 +2451,7 @@ def val_fmt_datetime(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_datetime)
 
 
 @expressive
@@ -2517,15 +2510,11 @@ def val_fmt_markdown(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_markdown(
-        columns="x",
-    )
+    pf_format = _fmt_markdown_formatter(data)
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format)
 
 
 @expressive
@@ -2619,18 +2608,17 @@ def val_fmt_image(
     [img[:80] for img in imgs]
     ```
     """
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_image(
-        columns="x",
+    pf_format = _fmt_image_formatter(
+        data,
         height=height,
         width=width,
         sep=sep,
         path=path,
         file_pattern=file_pattern,
         encode=encode,
+        alt=None,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
