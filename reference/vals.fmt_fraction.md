@@ -4,7 +4,7 @@ Format values as mixed fractions.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1411-L1499)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1424-L1510)
 
 ```python
 vals.fmt_fraction(

@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10100-L10575)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10753-L11228)
 
 ```python
 GT.fmt_nanoplot(
