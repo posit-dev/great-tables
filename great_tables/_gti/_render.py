@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from .._gt_data import ColInfoTypeEnum, Options
+from .._locale import page_lang
 from .._render_checks import RenderWarning
 from .._text import _process_text
 from .._theme import color_scheme_style_attr
@@ -431,9 +432,10 @@ _MERGED = re.compile(r'<t[dh]\b(?![^>]*\bgt_stub_row_group\b)[^>]*\browspan="(?!
 
 def page_html(fragment: str, data: GTData) -> str:
     """A whole page, with a table's HTML (as `render_gti_html()` makes it) as its body, and the
-    table's color scheme declared."""
+    table's language and color scheme declared."""
     return (
-        f'<!DOCTYPE html>\n<html lang="en"{color_scheme_style_attr(data)}>\n<head>\n'
+        "<!DOCTYPE html>\n"
+        f'<html lang="{page_lang(data)}"{color_scheme_style_attr(data)}>\n<head>\n'
         '<meta charset="utf-8"/>\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1"/>\n'
         f"</head>\n<body>\n{fragment}</body>\n</html>\n"
