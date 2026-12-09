@@ -10162,9 +10162,10 @@ def fmt_nanoplot(
     reference_line
         A reference line requires a single input to define the line. It could be a numeric value,
         applied to all nanoplots generated. Or, the input can be one of the following for generating
-        the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`,
-        (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`)
-        are interpolated between data values, as with the default method of R's `quantile()`.
+        the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4)
+        `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"`
+        and `"q3"`) are interpolated between data values, as with the default method of R's
+        `quantile()`.
     reference_area
         A reference area requires a list of two values for defining bottom and top boundaries (in
         the *y* direction) for a rectangular area. The types of values supplied are the same as
