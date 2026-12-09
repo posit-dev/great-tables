@@ -487,4 +487,6 @@ pip install great_tables
 ```
 
 Then head over to the [User Guide](user-guide/introduction.md) to make your first table, or look
-through the [Examples](examples/) for ideas.
+through the [Examples](examples/) for ideas. For a longer read,
+[*The Great Tables Book*](https://rich-iannone.github.io/great-tables-the-book/) works through the
+package from start to finish.
