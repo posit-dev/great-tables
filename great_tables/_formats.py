@@ -4859,6 +4859,9 @@ def fmt_bytes(
     if n_sigfig is not None:
         _validate_n_sigfig(n_sigfig=n_sigfig)
 
+    # Stop if `standard` does not have a valid value
+    _validate_bytes_standard(standard=standard)
+
     # Get the `base` value and the `byte_units` list based on the `standard` value
     if standard == "decimal":
         # This is the 'decimal' standard (the default)
@@ -8586,6 +8589,22 @@ def _validate_case(case: str) -> None:
     """
     if case not in ("upper", "lower"):
         raise ValueError(f"The `case` argument must be either 'upper' or 'lower' (not '{case}').")
+
+
+def _validate_bytes_standard(standard: str) -> None:
+    """
+    Validates the standard argument for the `fmt_bytes()` method.
+
+    Args:
+        standard (str): The standard argument to validate.
+
+    Raises:
+        ValueError: If the standard argument is not 'decimal' or 'binary'.
+    """
+    if standard not in ("decimal", "binary"):
+        raise ValueError(
+            f"The `standard` argument must be either 'decimal' or 'binary' (not '{standard}')."
+        )
 
 
 # The `year_week` date style: an ISO 8601 week date (e.g., `2000-W09`), written with the CLDR fields
