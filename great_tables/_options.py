@@ -7,7 +7,7 @@ from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from . import _utils
-from ._helpers import FontStackName, GoogleFont, _scaled_px, px
+from ._helpers import FontStackName, GoogleFont, _scaled_px, px, system_fonts
 
 if TYPE_CHECKING:
     from ._gt_data import Options
@@ -1902,8 +1902,6 @@ def opt_table_font(
         # Case where value is given to `stack=` and this is a keyword that returns a
         # list of fonts (i.e., the font stack); in this case we combine with `font=` values
         # (if provided) and we *always* replace the existing fonts (`add=` is ignored)
-        from great_tables._helpers import system_fonts
-
         font_stack = system_fonts(name=stack)
         combined_fonts = font + font_stack
     elif add:
