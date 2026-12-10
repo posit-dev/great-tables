@@ -522,6 +522,12 @@ def test_tab_style_loc_column_labels(frame_constructor: DataFrameConstructor):
         (cs.by_name("a"), ["a"]),
         (cs.starts_with("a"), ["a"]),
         ([cs.by_name("a"), -1], ["a", "c"]),
+        (["c", "a"], ["a", "c"]),
+        ([cs.by_name("c"), "a"], ["a", "c"]),
+        (["a", "a", 0], ["a"]),
+        ([cs.by_name("a"), lambda x: x == "b"], ["a", "b"]),
+        (np.int64(1), ["b"]),
+        (np.array([0, 2]), ["a", "c"]),
     ],
 )
 def test_resolve_loc_spanner_labels(frame_constructor: DataFrameConstructor, ids, res):
@@ -538,6 +544,12 @@ def test_resolve_loc_spanner_labels_missing_raises(bad_ids):
     spanners = Spanners.from_ids(["a", "b"])
     with pytest.raises(ValueError, match="Cannot find these entries"):
         resolve(LocSpannerLabels(ids=bad_ids), spanners)
+
+
+def test_resolve_loc_spanner_labels_missing_selector_raises():
+    spanners = Spanners.from_ids(["a", "b"])
+    with pytest.raises(ValueError, match="names a spanner that doesn't exist"):
+        resolve(LocSpannerLabels(ids=cs.by_name("missing")), spanners)
 
 
 @pytest.mark.parametrize("bad_idx", [99, -99, [0, 99], [cs.by_name("a"), 99]])
@@ -606,8 +618,6 @@ def test_tab_style_loc_spanner_labels(frame_constructor: DataFrameConstructor):
         ("a", [False, True, False], [(1, 1, "a")]),
         ("a", True, [(1, 0, "a"), (1, 1, "a"), (1, 2, "a")]),
         ("a", False, []),
-        ("a", "missing_row", []),
-        ("a", 99, []),
         (lambda col: col == "a", lambda df: [True, False, True], [(1, 0, "a"), (1, 2, "a")]),
     ],
 )
