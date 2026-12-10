@@ -20,6 +20,7 @@ from ._styles import CellStyle
 from ._tbl_data import (
     PlDataFrame,
     PlExpr,
+    PlSelectExpr,
     eval_select,
     eval_transform,
     get_column_names,
@@ -430,10 +431,12 @@ class LocSpannerLabels(Loc):
     [`tab_style()`](`great_tables.GT.tab_style`) or of
     [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
-    The `ids=` argument takes a list of spanner IDs, where a spanner's ID is its label unless
-    another was given with `id=` in `tab_spanner()`. For now, the list is required: a single
-    string, or no `ids=` at all, raises a `NotImplementedError`, and an ID that isn't in the table
-    raises a `ValueError`. To style every spanner along with the column labels, use
+    The `ids=` argument selects spanners by their IDs, where a spanner's ID is its label unless
+    another was given with `id=` in `tab_spanner()`. It also takes index positions, a function of
+    the ID, or a Polars selector (or a list mixing these), and leaving it as `None` targets every
+    spanner. However they're selected, the spanners come back in the table's order. An ID that
+    isn't in the table raises a `ValueError` and a position past the last spanner raises an
+    `IndexError`. To style every spanner along with the column labels, use
     [`loc.column_header()`](`great_tables.loc.column_header`), and to target column labels, use
     [`loc.column_labels()`](`great_tables.loc.column_labels`). The User Guide has more on this in
     [Location Selection](../user-guide/location-selection.qmd#column-labels).
@@ -441,7 +444,9 @@ class LocSpannerLabels(Loc):
     Parameters
     ----------
     ids
-        The ID values for the spanner labels to target. A list of one or more ID values is required.
+        The spanner labels to target. Can either be a single ID value or index position, a list of
+        these, a function that takes a spanner ID and returns `True` or `False`, or a Polars
+        selector. Providing `None` (the default) targets all spanner labels.
 
     Returns
     -------
@@ -1556,14 +1561,52 @@ def resolve(loc: Loc, *args: Any, **kwargs: Any) -> Loc | list[CellPos]:
 
 @resolve.register
 def _(loc: LocSpannerLabels, spanners: Spanners) -> LocSpannerLabels:
-    # unique labels (with order preserved)
     spanner_ids = [span.spanner_id for span in spanners]
+    expr = _numpy_to_python(loc.ids)
 
-    resolved_spanners_idx = resolve_vector_i(loc.ids, spanner_ids, item_label="spanner")
-    resolved_spanners = [spanner_ids[idx] for idx in resolved_spanners_idx]
+    if expr is None:
+        return LocSpannerLabels(ids=spanner_ids)
 
-    # Create a list object
-    return LocSpannerLabels(ids=resolved_spanners)
+    items = expr if isinstance(expr, list) else [expr]
+
+    if missing := {x for x in items if isinstance(x, str)} - set(spanner_ids):
+        raise ValueError(f"Cannot find these entries: {missing}")
+
+    selected = {ii for x in items for ii in _resolve_spanner_item(x, spanner_ids)}
+
+    # The spanners are given in the table's order, however they were selected
+    return LocSpannerLabels(ids=[sid for ii, sid in enumerate(spanner_ids) if ii in selected])
+
+
+def _resolve_spanner_item(x: Any, spanner_ids: list[str]) -> list[int]:
+    """The positions of the spanners that one item of `loc.spanner_labels(ids=)` selects."""
+    n_spanners = len(spanner_ids)
+
+    # (a bool is an int, but `True` isn't the spanner at position 1)
+    if isinstance(x, bool):
+        raise TypeError(f"Spanners can't be selected with a boolean ({x!r}).")
+    if isinstance(x, str):
+        return [spanner_ids.index(x)]
+    if isinstance(x, int):
+        if not -n_spanners <= x < n_spanners:
+            raise IndexError(f"Spanner index {x} is out of range for {n_spanners} spanners.")
+        return [x % n_spanners]
+    if isinstance(x, (PlSelectExpr, PlExpr)):
+        import polars as pl
+        import polars.selectors as cs
+
+        try:
+            names = cs.expand_selector(pl.DataFrame(schema=spanner_ids), x, strict=False)
+        except pl.exceptions.ColumnNotFoundError as e:
+            raise ValueError(f"The Polars selector {x} names a spanner that doesn't exist.") from e
+        return [spanner_ids.index(name) for name in names]
+    if callable(x):
+        return [ii for ii, sid in enumerate(spanner_ids) if x(sid)]
+
+    raise NotImplementedError(
+        "Spanners can be selected with their IDs, positions, a function of the ID, or Polars "
+        f"selectors (or a list of these), not {x!r}."
+    )
 
 
 @resolve.register
