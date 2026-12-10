@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from latex2mathml.converter import convert as _tex_to_mathml
 from multimark import markdown_to_html, markdown_to_latex
 
 if TYPE_CHECKING:
@@ -71,11 +72,28 @@ def _md_html(x: str) -> str:
         processed_text = x
 
     str_result = markdown_to_html(
-        _encode_space_link_dests(processed_text), unsafe=True, extensions=["table"]
+        _encode_space_link_dests(processed_text),
+        unsafe=True,
+        extensions=["table", "math"],
+        math_renderer=_math_html,
     )
     if str_result is None:  # pragma: no cover
         return processed_text
     return re.sub(r"^<p>|</p>\n$", "", str_result)
+
+
+def _math_html(tex: str, display: bool) -> str:
+    """TeX math (`$...$` or `$$...$$` in Markdown) as MathML, which browsers draw themselves.
+
+    The TeX is kept in the `alttext` attribute, for outputs that can't draw MathML. TeX that
+    latex2mathml can't read is shown as it was written.
+    """
+    try:
+        mathml = _tex_to_mathml(tex, display="block" if display else "inline")
+    except Exception:  # noqa: BLE001 (latex2mathml's errors have no common base class)
+        dollars = "$$" if display else "$"
+        return html.escape(f"{dollars}{tex}{dollars}")
+    return mathml.replace("<math ", f'<math alttext="{html.escape(tex)}" ', 1)
 
 
 # Text where link syntax is literal: fenced code blocks (to their closing fence, or the end), code
@@ -172,8 +190,15 @@ def _encode_space_link_dests(text: str) -> str:
     return text
 
 
+# Display math in multimark's LaTeX (a `\[` is only written for it: a backslash in text is
+# `\textbackslash{}`)
+_LATEX_DISPLAY_MATH = re.compile(r"\\\[(.*?)\\\]", re.DOTALL)
+
+
 def _md_latex(x: str) -> str:
-    result = markdown_to_latex(_encode_space_link_dests(x), extensions=["strikethrough"])
+    result = markdown_to_latex(_encode_space_link_dests(x), extensions=["strikethrough", "math"])
+    # Display math is set inline, in display style, as `\[...\]` can't be in a table cell
+    result = _LATEX_DISPLAY_MATH.sub(lambda m: f"\\(\\displaystyle {m.group(1)}\\)", result)
     # Strip trailing newline that cmark adds
     return result.rstrip("\n")
 
