@@ -1303,6 +1303,18 @@ def test_superscripts_and_subscripts_are_their_characters(tag: str):
     assert _lower_html(f"<{tag}>{source}</{tag}>") == [[("".join(chars.values()), {})]]
 
 
+def test_math_is_its_tex():
+    # The IR has no math: `md()`'s math (MathML with its TeX in `alttext`) is drawn as its TeX
+    gt = GT(pd.DataFrame({"x": ["Area: $x^2 < \\alpha$ **$y$**"]})).fmt_markdown("x")
+    cell = ir_of(gt)["table"]["tbody"][0]["rows"][0]["cells"][0]
+    assert cell["content"] == [
+        {"type": "text", "value": "Area: x^2 < \\alpha "},
+        {"type": "styled_text", "value": "y", "style_id": "gw_1"},
+    ]
+    # MathML without TeX is drawn as its text
+    assert _lower_html("<math><mi>x</mi></math>") == [[("x", {})]]
+
+
 def test_the_ir_never_reads_an_images_file():
     # `src` is copied as it is, never read (gridwell draws only `data:` URIs)
     gt = GT(pd.DataFrame({"i": ['<img src="file:///etc/passwd">', '<img src="../x.png">']})).fmt(
