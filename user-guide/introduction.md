@@ -93,7 +93,9 @@ Note
 
 Typically we use Great Tables in a notebook environment or within a Quarto document. Tables won't
 print to the console, but using the [show()](../reference/GT.show.md#great_tables.GT.show) method on a table object while in the console will
-open the HTML table in your default browser.
+open the HTML table in your default browser. See
+[Supported Environments](supported-environments.md) for how tables look in each place you
+might use them.
 
 # **Polars**, **Pandas**, and **PyArrow** support
 

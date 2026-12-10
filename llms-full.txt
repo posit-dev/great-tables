@@ -24227,7 +24227,9 @@ the structural components described next. Oftentimes, you'll want a bit more: a 
 ::: {.callout-note}
 Typically we use Great Tables in a notebook environment or within a Quarto document. Tables won't
 print to the console, but using the `~~GT.show()` method on a table object while in the console will
-open the HTML table in your default browser.
+open the HTML table in your default browser. See
+[Supported Environments](./02-supported-environments.qmd) for how tables look in each place you
+might use them.
 :::
 
 ## **Polars**, **Pandas**, and **PyArrow** support
@@ -24256,7 +24258,7 @@ and may change in the future. Using `GT` on a **Polars** DataFrame will always w
 
 What `.style` gives you is a `GT` table, so anything you'd do to a `GT` table can follow it. That
 includes making it interactive: `GTI.from_gt()` turns it into a `GTI` table, which readers can sort,
-search, and page through (see [Interactive Tables](26-interactive-tables.qmd)).
+search, and page through (see [Interactive Tables](27-interactive-tables.qmd)).
 
 ```{python}
 from great_tables import GTI
@@ -24498,8 +24500,206 @@ bundled CSV files, so no network access is needed and the data is always availab
 Whichever approach you choose, the resulting DataFrame can be passed directly to `GT()` to start
 building a table. In the rest of this User Guide we'll mostly use Polars DataFrames loaded through
 `data.pl` (e.g., `data.pl.gtcars`), but everything you see works just as well with the Pandas
-versions of the datasets. The next page, [Header, Footer, and Stub](./02-header-footer-stub.qmd),
-starts building tables with them.
+versions of the datasets. The next page, [Supported Environments](./02-supported-environments.qmd),
+shows how tables look in the notebooks, editors, and documents you might use them in.
+
+
+### Supported Environments
+
+A table made with **Great Tables** is HTML, so it can be shown anywhere that HTML is: notebooks,
+editors, Quarto documents, web pages, and apps. Each of these shows HTML in its own way, though, and
+a few of them change how a table looks or what it can do. This page goes through the places you're
+likely to use Great Tables and shows what a table looks like in each.
+
+```{=html}
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="happy" arms="open" cells="mfr|model|hp|msrp/Ford|GT|647|447k/Ferrari|458|597|292k" cell-trick="shuffle" intro='[["look", -1, 0], ["wait", 500], ["look", 1, 0], ["wait", 500], ["mood", "grin"], ["say", "I feel at home wherever you work!"], ["mood", "happy"]]'></gt-tabblen>
+```
+
+You don't need to tell Great Tables where it is: it finds out when it writes the table's HTML, and
+adjusts it where that's needed. What differs from one place to the next is mostly whether the
+table's styles reach it, whether it can be light or dark, and whether an interactive table's script
+can run.
+
+::: {style="clear: both"}
+:::
+
+Every picture on this page shows the same table, made with this code:
+
+```{python}
+from great_tables import GT, data
+
+cars = data.pl.gtcars.select("mfr", "model", "year", "hp", "msrp").head(5)
+
+gt_cars = (
+    GT(cars, rowname_col="model")
+    .tab_header(title="Five Supercars", subtitle="From the gtcars dataset")
+    .cols_label(mfr="Make", year="Year", hp="Horsepower", msrp="Price")
+    .fmt_integer("hp")
+    .fmt_currency("msrp", decimals=0)
+    .data_color("msrp", palette="Blues")
+)
+
+gt_cars
+```
+
+In a notebook, a table is shown when it's the last value of a cell, as it is here.
+
+## At a Glance
+
+| Environment | Light and dark | Good to know |
+|---|---|---|
+| [JupyterLab and Notebook 7](#jupyterlab-and-notebook-7) | Follows the JupyterLab theme | Saved outputs show without their CSS until they're run again, or the notebook is trusted |
+| [VS Code](#vs-code) | Follows the VS Code theme | The table's CSS is made `!important`, so the editor's CSS doesn't restyle it |
+| [Positron](#positron) | Follows the color scheme of its frame | The table is written as a page of its own |
+| [Google Colab](#google-colab) | Light | Each cell's output is in a frame of its own |
+| [Databricks](#databricks) | Light | |
+| [marimo](#marimo) | Follows the marimo theme | Interactive tables are in frames of their own |
+| [Quarto](#quarto) | Follows the page's light/dark toggle | Formats other than HTML get the light table, with literal colors |
+| [GitHub's notebook preview](#github-and-other-static-previews) | Light | The table's CSS and scripts are removed |
+| [A Python console or script](#a-python-console-or-a-script) | Follows the system setting, in the browser | `~~GT.show()` opens the table in a browser |
+
+Light and dark mode is covered in full in
+[Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd).
+
+## JupyterLab and Notebook 7
+
+In JupyterLab and in Notebook 7 (which is built on JupyterLab), a table is shown in the cell's
+output, with all of its styles. It follows the JupyterLab theme, so the table is dark when you
+switch to JupyterLab Dark (in the *Settings* menu, under *Theme*).
+
+![](../assets/environments/jupyterlab.webp){.border .light-content fig-alt="A notebook in JupyterLab with the code for the five supercars table in a cell, and the table under it: a title and subtitle, the column labels Make, Year, Horsepower and Price, five rows of cars, and the Price column filled in shades of blue."}
+![](../assets/environments/jupyterlab-dark.webp){.border .dark-content fig-alt="A notebook in JupyterLab, in its dark theme, with the code for the five supercars table in a cell, and the table under it, also dark, with the Price column filled in shades of blue."}
+
+Notebook 7 shows the table the same way:
+
+![](../assets/environments/notebook.webp){.border fig-alt="A notebook in Jupyter Notebook 7 with the code for the five supercars table in a cell, and the table under it."}
+
+Interactive tables (from `~~GT.opt_interactive()` or `GTI()`) work here too, and tables in different
+cells can be linked, since all the outputs of a notebook share one page. A notebook exported to HTML
+with `jupyter nbconvert` keeps its tables as they were shown, and they follow the theme of the
+exported page.
+
+### Notebooks You Didn't Run
+
+Jupyter doesn't trust HTML that it didn't make itself. When you open a notebook whose outputs were
+saved by someone else (or on another computer) without running it, Jupyter removes the `<style>`
+and `<script>` elements from those outputs. The table is still there, but it looks like a plain
+HTML table, styled by JupyterLab, and an interactive table shows only its first page. Colors set on
+cells, like those from `~~GT.data_color()`, are kept, as they're written on the cells themselves.
+
+![](../assets/environments/jupyterlab-untrusted.webp){.border fig-alt="The five supercars table in a notebook that was opened without running it: the title, subtitle, and column labels are plain text, the row labels are bold and right-aligned, the rows are striped gray, and only the blue fills of the Price column remain."}
+
+Running the cell again shows the table as it should be. You can also trust the notebook, with
+*Trust Notebook* in the command palette (or `jupyter trust notebook.ipynb` in a terminal), which
+shows its saved outputs in full.
+
+## VS Code
+
+In a notebook in VS Code, a table is shown in the cell's output. VS Code's notebook CSS styles
+tables of its own accord, so Great Tables marks the table's CSS as `!important` there, which keeps
+the table looking as it should. The table follows the VS Code theme, light or dark, and interactive
+tables work.
+
+If you're using a script in VS Code rather than a notebook, use `~~GT.show()` (see
+[A Python Console or a Script](#a-python-console-or-a-script)).
+
+## Positron
+
+In Positron, the table's HTML is written as a page of its own, with `!important` CSS (as in VS
+Code). The pages that Great Tables makes declare the `light dark` color scheme, so the table is
+light or dark as the frame that Positron shows it in is.
+
+## Google Colab
+
+Colab shows a table in the cell's output, and interactive tables work. Colab doesn't tell a page
+which theme it has, so a table there is light, even when Colab is in its dark theme. To have dark
+tables in Colab, use `~~GT.opt_theme()` with `mode="dark"` (see
+[Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd)).
+
+Colab shows each cell's output in a frame of its own. Something in one cell's output can't reach
+into another's, so CSS shared from another cell (with `~~shared_css()`) doesn't style the tables,
+and `GTI` tables in different cells can't be linked (see [GTI Tables](./28-gti-tables.qmd)).
+
+## Databricks
+
+In a Databricks notebook, a table is shown in the cell's output. As in Colab, the notebook gives no
+sign of its theme, so the table is light. Use `~~GT.opt_theme()` with `mode="dark"` for dark tables.
+
+## marimo
+
+In marimo, a table is shown in the cell's output, as in a Jupyter notebook. It follows the marimo
+theme, light or dark.
+
+![](../assets/environments/marimo.webp){.border .light-content fig-alt="A marimo notebook with the code for the five supercars table in a cell, and the table under it."}
+![](../assets/environments/marimo-dark.webp){.border .dark-content fig-alt="A marimo notebook in its dark theme, with the code for the five supercars table in a cell, and the table under it, also dark."}
+
+marimo shows an interactive table in a frame of its own, as it has a script. To use what a reader
+does with an interactive table (its rows, its selection) in other cells, show it as a marimo UI
+element, with `mo_gti()` (see [GTI in Python and
+Apps](./29-gti-in-python-and-apps.qmd#using-the-table-in-a-marimo-notebook-or-app)).
+
+## Quarto
+
+In a Quarto document rendered to HTML, a table is placed directly in the page. It follows the page's
+light/dark toggle, when the document has a dark theme. The table below is in a document with
+`theme: {light: flatly, dark: darkly}` and `echo: false`:
+
+![](../assets/environments/quarto.webp){.border .light-content fig-alt="A Quarto document titled A Quarto Report, with a sentence of text and the five supercars table under it."}
+![](../assets/environments/quarto-dark.webp){.border .dark-content fig-alt="The same Quarto document, switched to its dark theme with its toggle, and the five supercars table, also dark."}
+
+Quarto processes the HTML tables in a document, which can change how a table looks. Set
+`html-table-processing: none` in a document's front matter to turn this off (as this User Guide
+does), or `~~GT.tab_options()` with `quarto_disable_processing=True` for one table. Great Tables
+warns you when a table's column widths, set with `~~GT.cols_width()`, could be changed by it.
+
+In a format other than HTML (such as PDF or Word), a table is written with literal colors, so it's
+always light. For Typst output, a table saved with `~~GT.gtsave()` can be included in a raw
+`{=typst}` block (see [Exporting and Saving Tables](./24-exporting-and-saving.qmd)).
+
+## GitHub and Other Static Previews
+
+GitHub shows a notebook's saved outputs when you view the notebook on its site, but it removes their
+`<style>` and `<script>` elements. As in a notebook you didn't run, the table looks like a plain
+HTML table, with GitHub's own table styles, and an interactive table shows only its first page.
+Colors set on cells are kept.
+
+If you want a table to look right in a preview like this, show it with its CSS written on its
+elements, with `as_raw_html(inline_css=True)`:
+
+```python
+from IPython.display import HTML
+
+HTML(gt_cars.as_raw_html(inline_css=True))
+```
+
+This works in a notebook you didn't run, too. It's the HTML that email takes, so the table is
+always light, and it can't be interactive (see
+[Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd)).
+
+## A Python Console or a Script
+
+A Python console, IPython in a terminal, or a script has nowhere to draw a table. Use
+`~~GT.show()` there to open the table in your web browser, as a page of its own. The page follows
+your system's light or dark setting.
+
+```python
+gt_cars.show()
+```
+
+In a notebook, `~~GT.show()` shows the table in the cell's output, so one cell can show more than
+one table. To save a table instead, use `~~GT.write_raw_html()` for an HTML file, or
+`~~GT.gtsave()` for an image, a PDF, or a document (see
+[Exporting and Saving Tables](./24-exporting-and-saving.qmd)).
+
+## Apps
+
+A table can also be shown in an app made with Shiny, Streamlit, Panel, or Solara, or in a page
+that a web framework (such as Flask, Django, or FastHTML) makes. Each of these is covered in
+[GTI in Python and Apps](./29-gti-in-python-and-apps.qmd).
+
+The next page, [Header, Footer, and Stub](./03-header-footer-stub.qmd), starts building tables with
+the parts that a table is made of.
 
 
 
@@ -24731,7 +24931,7 @@ GT(country_groups, rowname_col="country_name", groupname_col="region")
 The stub provides a clear organizational framework for your data by separating identifiers from
 values. Whether you simply need named rows or a fully grouped hierarchy, the combination of
 `rowname_col=`, `groupname_col=`, and `~~GT.tab_stubhead()` gives you precise control over how
-readers navigate your table. The next page, [Column Labels](./03-column-labels.qmd), turns to the
+readers navigate your table. The next page, [Column Labels](./04-column-labels.qmd), turns to the
 labels above the columns: relabeling them, grouping them under spanners, and setting their widths
 and alignment.
 
@@ -24928,7 +25128,7 @@ so `px(80)` is `"80px"` and `pct(20)` is `"20%"`.
 A width set for some of the columns is honored, with the others sized to their content. Once every
 column has a width, the table uses exactly those widths, even when content is wider than its column.
 To line numbers up on their decimal marks rather than on their right edges, see
-[Aligning on the Decimal Mark](./10-more-formatting.qmd#aligning-on-the-decimal-mark).
+[Aligning on the Decimal Mark](./11-more-formatting.qmd#aligning-on-the-decimal-mark).
 
 ## Hiding Columns
 
@@ -24948,7 +25148,7 @@ gt_hidden.cols_unhide(columns="pressure")
 
 A hidden column is still part of the table, so other methods can use its values. For example, a style
 on the visible columns can be driven by a hidden one (see
-[Styling the Table Body](./13-styling-the-table-body.qmd#combining-styling-with-cols_hide)).
+[Styling the Table Body](./14-styling-the-table-body.qmd#combining-styling-with-cols_hide)).
 
 ## Targeting Columns for `columns=`
 
@@ -24965,12 +25165,12 @@ For example, you can use a lambda function:
 ```
 
 Inputs like strings, integers, and Polars selectors are also supported. For more information, see
-[Column Selection](./20-column-selection.qmd).
+[Column Selection](./21-column-selection.qmd).
 
 Between spanners, relabeling, and reordering, you have full control over how your column labels
 communicate the structure of your data. These tools let you transform raw DataFrame column names
 into polished, informative headers that guide readers through the table. The next page,
-[Merging Columns](./04-merging-columns.qmd), combines the values of several columns into one.
+[Merging Columns](./05-merging-columns.qmd), combines the values of several columns into one.
 
 
 ### Merging Columns
@@ -25158,7 +25358,7 @@ Column merging is a powerful technique for building information-dense tables. By
 values into unified columns, you reduce visual clutter and help readers process the data more
 efficiently. The specialized `cols_merge_uncert()`, `cols_merge_range()`, and `cols_merge_n_pct()`
 methods handle the most common patterns, while `cols_merge()` with its pattern syntax gives you full
-flexibility for any custom arrangement. The next page, [Footnotes](./05-footnotes.qmd), adds notes
+flexibility for any custom arrangement. The next page, [Footnotes](./06-footnotes.qmd), adds notes
 to any part of the table.
 
 
@@ -25374,7 +25574,7 @@ Footnotes are a subtle but important tool for building informative tables. They 
 precision and context where it matters most, keeping the main table body clean while ensuring
 readers have access to the details they need. The automatic sequencing and placement system means
 you can focus on content rather than managing mark numbers manually. The next page,
-[Summary Rows](./06-summary-rows.qmd), adds rows of aggregated values to row groups and to the whole
+[Summary Rows](./07-summary-rows.qmd), adds rows of aggregated values to row groups and to the whole
 table.
 
 
@@ -25620,7 +25820,7 @@ from great_tables import loc, style
 Summary rows are a natural companion to row groups, providing the aggregated context that readers
 need to interpret grouped data. By combining group-level and grand summaries, formatting, and
 targeted styling, you can build tables that tell a complete analytical story. The next page,
-[Removing Table Parts](./07-removing-parts.qmd), shows how to take components back out of a table.
+[Removing Table Parts](./08-removing-parts.qmd), shows how to take components back out of a table.
 
 
 ### Removing Table Parts
@@ -25763,7 +25963,7 @@ The `rm_*()` methods round out the table-building workflow: the `tab_*()` method
 place, and their `rm_*()` counterparts take them back out. Because each returns a `GT` object, you
 can freely mix additions and removals within a single chain, which makes it easy to adapt a table
 that was created elsewhere to suit your needs. The next page,
-[Formatting Values](./08-formatting-values.qmd), turns from the parts of a table to the values in
+[Formatting Values](./09-formatting-values.qmd), turns from the parts of a table to the values in
 its cells.
 
 
@@ -25788,8 +25988,8 @@ when large numbers lack digit separators, readers slow down as they try to parse
 Consistent formatting reduces cognitive load and makes comparisons across rows immediate.
 
 This page covers numbers: plain numbers, integers, percentages, currencies and scientific notation,
-along with the options they share. [Formatting Dates and Times](./09-formatting-dates-and-times.qmd)
-covers dates, times and durations, and [More Formatting Options](./10-more-formatting.qmd) covers
+along with the options they share. [Formatting Dates and Times](./10-formatting-dates-and-times.qmd)
+covers dates, times and durations, and [More Formatting Options](./11-more-formatting.qmd) covers
 the specialized formatters (byte sizes, units, chemical formulas, flags, images and more).
 
 ## Formatting Cells in the Table Body
@@ -25842,7 +26042,7 @@ gt_ex
 Now the first two rows display in USD and the last three in GBP, demonstrating how the same column
 can present different currencies by targeting specific rows. The `rows=` argument also takes a
 Polars expression (like `pl.col("currency") > 100`) or, with a Pandas DataFrame, a function that
-returns a boolean Series; [Row Selection](./21-row-selection.qmd) has all the options.
+returns a boolean Series; [Row Selection](./22-row-selection.qmd) has all the options.
 
 Per-row formatting like this is particularly useful for international datasets where different rows
 may need different currency symbols or number conventions. Rather than splitting the data into
@@ -25880,7 +26080,7 @@ Significant figures suit values spanning several orders of magnitude, where a fi
 decimals would either show nothing for the smallest values or false precision for the largest.
 For values spanning many more, scientific notation (see below) is the better choice. With
 `drop_trailing_zeros=True` the decimal marks no longer line up; `~~GT.cols_align_decimal()` (on the
-[More Formatting Options](./10-more-formatting.qmd) page) puts them back in line.
+[More Formatting Options](./11-more-formatting.qmd) page) puts them back in line.
 
 ## Integers
 
@@ -26042,7 +26242,7 @@ constants_df = pl.DataFrame({
 Use `exp_style="E"` for the `1.23E5` form, and `force_sign_m=` or `force_sign_n=` to put a sign on
 the mantissa or the exponent. When your readers think in SI prefixes (kilo, mega, micro), the
 engineering notation of `~~GT.fmt_engineering()` or the prefixes of `~~GT.fmt_number_si()` may suit
-them better; both are on the [More Formatting Options](./10-more-formatting.qmd) page.
+them better; both are on the [More Formatting Options](./11-more-formatting.qmd) page.
 
 ## Locales
 
@@ -26143,7 +26343,7 @@ print(fmt_sci_1, fmt_sci_2, fmt_sci_3, fmt_sci_4, sep="\n")
 The `vals` functions are especially handy during development, when you want to quickly test how a
 formatting option looks without building a full table. They're also what summary rows use: the
 `fmt=` argument of `~~GT.summary_rows()` takes a `vals` function (see
-[Summary Rows](./06-summary-rows.qmd)). There are many options to explore with each type of
+[Summary Rows](./07-summary-rows.qmd)). There are many options to explore with each type of
 formatting and so visiting the [API Reference](/reference/index.qmd) is certainly worthwhile.
 
 ## HTML Escaping of Cell Values
@@ -26209,7 +26409,7 @@ the precision a column needs, keep it the same down the column, give changes a s
 and IDs free of separators. With the `fmt_*()` methods on a `GT` object and the corresponding
 functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into
 polished, publication-ready content. Next,
-[Formatting Dates and Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and
+[Formatting Dates and Times](./10-formatting-dates-and-times.qmd) does the same for dates, times and
 durations.
 
 
@@ -26226,7 +26426,7 @@ locales.
 <gt-tabblen float="right" mood="thinking" arms="point rest" cells="03-04|18:00|12-25|02-29/08:00|07-04|01-15|13:00/10-31|05-01|23:00|06-21" cell-trick="dates" intro='[["say", "Is 03-04 in March or April?"], ["mood", "grin"], ["cellTrick", 0, 0]]'></gt-tabblen>
 ```
 
-This page follows [Formatting Values](./08-formatting-values.qmd), which covers numbers.
+This page follows [Formatting Values](./09-formatting-values.qmd), which covers numbers.
 
 ## Formatting Dates
 
@@ -26709,14 +26909,14 @@ Pick a date style for what the reader needs (the full date, the month and year, 
 month) and for where the reader is. Fixed styles keep one order everywhere; flexible styles adapt to
 the locale. For times, choose between the 12-hour and 24-hour clocks to match your readers, and for
 durations, show only as many units as the comparison needs. The next page,
-[More Formatting Options](./10-more-formatting.qmd), covers the remaining formatters, from byte sizes
+[More Formatting Options](./11-more-formatting.qmd), covers the remaining formatters, from byte sizes
 and units to flags, images and custom functions.
 
 
 ### More Formatting Options
 
-The [Formatting Values](./08-formatting-values.qmd) page covered numbers, percentages and
-currencies, and [Formatting Dates and Times](./09-formatting-dates-and-times.qmd) covered dates,
+The [Formatting Values](./09-formatting-values.qmd) page covered numbers, percentages and
+currencies, and [Formatting Dates and Times](./10-formatting-dates-and-times.qmd) covered dates,
 times and durations. But **Great Tables** has a much larger formatting toolkit. This page covers
 the specialized formatters that handle fractions, byte sizes, engineering notation, SI prefixes,
 scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each
@@ -26730,7 +26930,7 @@ formatter transforms raw cell data into presentation-ready content.
 When choosing a formatter, start with the semantic meaning of your data. If a column represents a
 file size, reach for `~~GT.fmt_bytes()` rather than `~~GT.fmt_number()` with manual suffix logic. If
 a column holds time durations, use `~~GT.fmt_duration()` (on the
-[previous page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
+[previous page](./10-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
 Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and
 scaling) automatically, so you get correct results without writing extra logic.
 
@@ -27144,12 +27344,12 @@ methods do not cover. Your function can return plain text or HTML strings for ri
 can express in Python (lookups, conditional logic, external API calls) can become a cell formatter.
 If you find yourself writing the same custom formatter repeatedly, consider wrapping it in a
 reusable function and sharing it across tables. This is exactly the pattern described in the
-[Extending Great Tables](./24-extensions.qmd) page.
+[Extending Great Tables](./25-extensions.qmd) page.
 
 The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation
 needs. From scientific notation to country flags, from boolean indicators to custom functions, you
 have the tools to make every column in your table look exactly right for its audience and context.
-The next page, [Substituting Values](./11-substituting-values.qmd), replaces missing values, zeros,
+The next page, [Substituting Values](./12-substituting-values.qmd), replaces missing values, zeros,
 and values too small or too large to show with text of your choosing.
 
 
@@ -27362,7 +27562,7 @@ need to write conditional logic inside your formatters to account for edge cases
 Even though `~~GT.sub_zero()` was called before `~~GT.fmt_integer()`, the zero in the `count` column
 still reads `"none"`, while the other counts are formatted as integers.
 
-The next page, [Text Transforms](./12-text-transforms.qmd), changes the text of cells in other ways:
+The next page, [Text Transforms](./13-text-transforms.qmd), changes the text of cells in other ways:
 with regular expressions, with mappings of values to new text, and with functions of your own.
 
 
@@ -27669,7 +27869,7 @@ whenever they read `"Complete"`.
 The text transformation methods provide a final layer of control over how your table content
 appears. Whether you need simple find-and-replace, switch-like mappings, or complex conditional
 logic, these methods let you shape the text to match your exact presentation needs. The next page,
-[Styling the Table Body](./13-styling-the-table-body.qmd), turns to how cells look, with fills,
+[Styling the Table Body](./14-styling-the-table-body.qmd), turns to how cells look, with fills,
 borders, and text styles.
 
 
@@ -27928,7 +28128,7 @@ gt_weather.tab_style(
 )
 ```
 
-See [Column Selection](./20-column-selection.qmd) for details on selecting columns.
+See [Column Selection](./21-column-selection.qmd) for details on selecting columns.
 
 ### Using a Function
 
@@ -28151,15 +28351,15 @@ For further reference, consult the API documentation:
   - [`style.*` and `loc.*` functions](/reference/index.qmd#location-targeting-and-styling-classes)
   - `from_column()`
 
-The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+The next page, [Styling the Whole Table](./15-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
 on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
 their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./15-colorizing-with-data.qmd).
+[Colorizing with Data](./16-colorizing-with-data.qmd).
 
 
 ### Styling the Whole Table
 
-In [Styling the Table Body](./13-styling-the-table-body.qmd), we discussed styling table data with
+In [Styling the Table Body](./14-styling-the-table-body.qmd), we discussed styling table data with
 `~~GT.tab_style()`. In this article we'll cover how the same method can be used to style many other
 parts of the table, like the header, specific spanner labels, the footer, and more. By targeting
 different location specifiers, you can apply fill colors, borders, and text styles to virtually any
@@ -28178,7 +28378,7 @@ styling works well alongside the cell-level techniques covered on the previous p
 ## All Locations Example
 
 Below is a comprehensive example that shows most of the `loc` specifiers being used (the
-[Location Selection](./22-location-selection.qmd) page lists them all). Each table
+[Location Selection](./23-location-selection.qmd) page lists them all). Each table
 part receives a distinct background color so you can see exactly which region each specifier
 targets.
 
@@ -28253,7 +28453,7 @@ visual separation without overwhelming the content).
 ## Body
 
 The table body is styled using `loc.body()`, which targets all data cells at once, leaving headers,
-stubs, and footers unchanged. [Styling the Table Body](./13-styling-the-table-body.qmd) covers it in
+stubs, and footers unchanged. [Styling the Table Body](./14-styling-the-table-body.qmd) covers it in
 depth: targeting columns and rows, taking style values from columns, and styling cells by their
 values with `~~GT.tab_style_body()`.
 
@@ -28384,10 +28584,10 @@ With `~~GT.tab_style()` and the full set of `loc` specifiers, you can style ever
 **Great Tables** output. This gives you the ability to draw attention to specific structural
 elements, and ensure your table communicates effectively at every level.
 
-The next page, [Colorizing with Data](./15-colorizing-with-data.qmd), colors body cells by their
+The next page, [Colorizing with Data](./16-colorizing-with-data.qmd), colors body cells by their
 values. To set a look for whole table parts instead (every column label, or every line between body
-rows), use the options on [Table Options](./16-table-options.qmd). For a look you can reuse across
-tables, and one that follows light and dark pages, see [Themes](./17-themes.qmd).
+rows), use the options on [Table Options](./17-table-options.qmd). For a look you can reuse across
+tables, and one that follows light and dark pages, see [Themes](./18-themes.qmd).
 
 
 ### Colorizing with Data
@@ -29022,10 +29222,10 @@ visualization.
 
 Not every value-driven style needs a color scale. To give one style to the cells that meet a
 condition (values above a threshold, or text that matches a pattern), use `~~GT.tab_style_body()`,
-covered in [Styling the Table Body](./13-styling-the-table-body.qmd). The fills from
+covered in [Styling the Table Body](./14-styling-the-table-body.qmd). The fills from
 `~~GT.data_color()` are written as computed, so they keep their colors on dark pages
-([Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
-[Table Options](./16-table-options.qmd), turns from cells to the look of whole table parts.
+([Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd#limits) has the details). The next page,
+[Table Options](./17-table-options.qmd), turns from cells to the look of whole table parts.
 
 
 ### Table Options
@@ -29649,7 +29849,7 @@ options you need, and `~~GT.opt_css()` covers what the options don't.
 
 Options set this way belong to one table. To give many tables the same look, put the options in a
 `Theme` and apply it with `~~GT.opt_theme()`, or start from one of the premade looks of
-`~~GT.opt_stylize()`. The next page, [Themes](./17-themes.qmd), covers both.
+`~~GT.opt_stylize()`. The next page, [Themes](./18-themes.qmd), covers both.
 
 
 ### Themes
@@ -29829,7 +30029,7 @@ leaves any `mode=` as it is.
 ### Colors for Dark Mode
 
 A table turns dark when the page around it is dark (the next page,
-[Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
+[Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd), covers how it decides and how to pin it
 with `opt_theme(mode=)`). A theme's light color tokens are not used in dark mode: a theme with no
 colors for dark mode still goes dark, with the built-in dark colors.
 
@@ -29919,7 +30119,7 @@ When several things set the same option, the first of these that exists is used:
 
 1. A value set with `~~GT.tab_options()` or an `opt_*()` method (`~~GT.opt_stylize()` included). It
    applies in both modes (a border color is blended in dark mode, as described in
-   [Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
+   [Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd#how-colors-go-dark)).
 2. In dark mode, the option in the theme's `dark=`.
 3. The option in the theme.
 4. In dark mode, for an option fed by a color token: the token in the theme's `dark=`, then the
@@ -29943,7 +30143,7 @@ The order of the calls does not matter. A theme is stored apart from the table's
 `~~GT.opt_theme()` before or after `~~GT.tab_options()` gives the same table.
 
 A theme gives your tables a consistent look wherever they are shown. The next page,
-[Dark Mode and Web Pages](./18-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
+[Dark Mode and Web Pages](./19-dark-mode-and-web-pages.qmd), covers how tables follow light and dark
 pages, how a web page can restyle its tables with CSS variables, and the outputs that have only one
 mode.
 
@@ -29954,7 +30154,7 @@ A table follows the light or dark look of the page it is shown in, with no code 
 covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
 mode, the CSS variables that let a web page restyle the tables on it, how a page with many tables
 can have their CSS once, and the outputs and pages where a table can't follow the page. To write a
-theme of your own, with colors for dark mode, see [Themes](./17-themes.qmd).
+theme of your own, with colors for dark mode, see [Themes](./18-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
@@ -30019,7 +30219,7 @@ a background option set in a `Theme`, unless the theme's `dark=` gives that opti
 then the table has a color for each mode, and it follows the page.
 
 The built-in dark theme supplies a background, text, border, strong border, and stripe color (the
-[Themes](./17-themes.qmd#writing-a-theme) page shows them beside the light ones). A
+[Themes](./18-themes.qmd#writing-a-theme) page shows them beside the light ones). A
 theme's light color tokens are not used in dark mode. A theme that sets `background` and has no
 `dark=` still goes dark with the built-in dark background, and `mode="light"` keeps it light. Spacing,
 fonts, the accent, and any color option the theme sets directly carry over to dark mode unless
@@ -30045,7 +30245,7 @@ The name of a variable is `--gt-` followed by the option name, with underscores 
 | `table_body_hlines_color` | `--gt-table-body-hlines-color` |
 | `table_font_names`        | `--gt-font-family`             |
 
-The tokens of a `Theme` have variables too, listed on the [Themes](./17-themes.qmd#writing-a-theme)
+The tokens of a `Theme` have variables too, listed on the [Themes](./18-themes.qmd#writing-a-theme)
 page.
 
 The options below are not part of the stylesheet, so they have no variable.
@@ -30266,8 +30466,8 @@ report it (older Quarto versions).
   2024); in a browser without it, an `"auto"` table is always light.
 
 For the image, document, and email formats a table can be saved to, see
-[Exporting and Saving](./23-exporting-and-saving.qmd). The next page,
-[Nanoplots](./19-nanoplots.qmd), puts small line, bar, and box plots in cells.
+[Exporting and Saving](./24-exporting-and-saving.qmd). The next page,
+[Nanoplots](./20-nanoplots.qmd), puts small line, bar, and box plots in cells.
 
 
 ### Nanoplots
@@ -30628,8 +30828,8 @@ charts, box plots, reference annotations, and extensive customization through `n
 you can tailor these compact visualizations to match your data and your presentation style.
 
 For a chart type that nanoplots don't draw,
-[Extending Great Tables](./24-extensions.qmd#extending-with-plots) shows how to put plots of your own
-in cells with `~~GT.fmt()`. The next page, [Column Selection](./20-column-selection.qmd), covers the
+[Extending Great Tables](./25-extensions.qmd#extending-with-plots) shows how to put plots of your own
+in cells with `~~GT.fmt()`. The next page, [Column Selection](./21-column-selection.qmd), covers the
 ways to choose the columns that a method works on.
 
 
@@ -30762,7 +30962,7 @@ complex naming convention rule).
 These selection methods work consistently across all **Great Tables** methods that accept a
 `columns=` argument. Whether you prefer explicit column names, positional indexing, Polars
 selectors, or custom functions, you can choose the approach that best fits your workflow and data.
-The next page, [Row Selection](./21-row-selection.qmd), does the same for the `rows=` argument.
+The next page, [Row Selection](./22-row-selection.qmd), does the same for the `rows=` argument.
 
 
 ### Row Selection
@@ -30895,7 +31095,7 @@ Whether you prefer integer indexing for quick positional access, Polars expressi
 filtering, or functions for compatibility with Pandas, the `rows=` argument adapts to your data
 workflow. Combined with column selection, these tools give you fine-grained control over exactly
 which cells your formatting and styling operations affect. The next page,
-[Location Selection](./22-location-selection.qmd), uses both to target the parts of a table with
+[Location Selection](./23-location-selection.qmd), uses both to target the parts of a table with
 the `loc` module.
 
 
@@ -31048,7 +31248,7 @@ basis.
 )
 ```
 
-This is discussed in detail in [Styling the Table Body](./13-styling-the-table-body.qmd).
+This is discussed in detail in [Styling the Table Body](./14-styling-the-table-body.qmd).
 
 ## Column Labels
 
@@ -31146,10 +31346,10 @@ gt_stub.tab_style(
 The `loc` module provides a complete vocabulary for addressing any part of your table. By combining
 location specifiers with column selectors, row filters, and Polars expressions, you can apply styles
 to exactly the right cells. For more details on styling itself, see
-[Styling the Table Body](./13-styling-the-table-body.qmd) and
-[Styling the Whole Table](./14-styling-the-whole-table.qmd).
+[Styling the Table Body](./14-styling-the-table-body.qmd) and
+[Styling the Whole Table](./15-styling-the-whole-table.qmd).
 
-The next page, [Exporting and Saving Tables](./23-exporting-and-saving.qmd), covers getting a
+The next page, [Exporting and Saving Tables](./24-exporting-and-saving.qmd), covers getting a
 finished table out of Python: as HTML, as LaTeX, and as an image or a document.
 
 
@@ -31398,7 +31598,7 @@ The image options of `gtsave()` (`zoom=`, `expand=`, and the rest) don't apply t
 The `~~GT.as_raw_html()` method returns the table as an HTML string. This is useful for embedding
 tables in web applications, email templates, or custom HTML documents. Body cells that have not been
 processed by a `fmt_*()` method are automatically HTML-escaped to prevent cross-site scripting (XSS)
-when rendering untrusted data. See the [Formatting Values](./08-formatting-values.qmd) page for
+when rendering untrusted data. See the [Formatting Values](./09-formatting-values.qmd) page for
 details on how to include raw HTML in cells using `html()` and `fmt()`.
 
 ```{python}
@@ -31614,7 +31814,7 @@ GT(export_df)
 Each export method preserves the styling, formatting, and structural components you have built into
 your table. Choose the method that matches your final output medium, and your carefully crafted
 table will look great wherever it lands. The next page,
-[Extending Great Tables](./24-extensions.qmd), shows how to write functions of your own that add to
+[Extending Great Tables](./25-extensions.qmd), shows how to write functions of your own that add to
 what a table can do.
 
 
@@ -31746,8 +31946,8 @@ gt_cars.pipe(some_theme)
 
 This is where composing really shines. Maybe you want a very standardized look, or you want all of
 your tables to mimic your favorite one. Take advantage of `~~GT.tab_options()` for your own versions
-of the [premade themes](./17-themes.qmd), with styles from any of the
-[table options](./16-table-options.qmd) of your choosing.
+of the [premade themes](./18-themes.qmd), with styles from any of the
+[table options](./17-table-options.qmd) of your choosing.
 
 ### Extending
 
@@ -31771,7 +31971,7 @@ gt_cars.pipe(fmt_threshold, columns="mpg_h", threshold=20)
 ```
 
 A formatter's output is treated as HTML, so the `<` is written as `&lt;` (see
-[HTML Escaping of Cell Values](./08-formatting-values.qmd#html-escaping-of-cell-values)).
+[HTML Escaping of Cell Values](./09-formatting-values.qmd#html-escaping-of-cell-values)).
 
 Alternatively, we can extend the post-processing step by building an HTML string containing two
 side-by-side tables. This function takes two separate `GT` objects, renders them as HTML using
@@ -31812,7 +32012,7 @@ adding new behavior.
 ## Extending with Plots
 
 Embedded plots in tables (also known as sparklines) are a powerful tool. So much so that some
-plotting is already built in, called [nanoplots](./19-nanoplots.qmd). But there are endless plot
+plotting is already built in, called [nanoplots](./20-nanoplots.qmd). But there are endless plot
 types you could want in your great tables, and for these `~~GT.fmt()` is your friend.
 
 When deciding between nanoplots and custom plot extensions, consider what you need. Nanoplots handle
@@ -31844,7 +32044,7 @@ gt_cars.fmt(fns=hp_bar, columns="hp")
 ```
 
 The bar is hidden from screen readers (`aria-hidden="true"`), since the number beside it says the
-same thing (see [Accessibility](./25-accessibility.qmd)).
+same thing (see [Accessibility](./26-accessibility.qmd)).
 
 Check out this [blog post](https://opensource.posit.co/blog/2025-07-03_plots-in-tables/) for a deeper dive into different
 approaches for creating plots in tables.
@@ -31905,7 +32105,7 @@ gt_cars.pipe(gte.gt_theme_538).pipe(gte.gt_plt_bar, columns="hp", keep_columns=T
 
 Extensions like these keep a table's code short and its look consistent, and the add-on functions
 you write for your own tables can grow into a package of their own. Next,
-[Accessibility](./25-accessibility.qmd) covers how to make tables that every reader can use.
+[Accessibility](./26-accessibility.qmd) covers how to make tables that every reader can use.
 
 
 ### Accessibility
@@ -32067,7 +32267,7 @@ around it.
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
   when their meaning isn't clear from the icon's name
 
-The next page, [Making Tables Interactive](./26-interactive-tables.qmd), adds sorting, searching,
+The next page, [Making Tables Interactive](./27-interactive-tables.qmd), adds sorting, searching,
 and paging to a table.
 
 
@@ -32108,7 +32308,7 @@ There are two ways to make an interactive table, and they render it with the sam
   filters they get, which columns they can hide, move, or pin, how they can export the rows, how
   the table is first shown, and whether their view is kept for the next visit. A control bar below
   the table brings these together. `GTI.from_gt()` turns a `GT` table into a `GTI` one.
-  [GTI Tables](27-gti-tables.qmd) is about them.
+  [GTI Tables](28-gti-tables.qmd) is about them.
 
 If you're publishing a table and want readers to be able to sort, search and page through it,
 `opt_interactive()` is all you need. If the table is a focal point of the page (a lookup tool, a
@@ -32304,7 +32504,7 @@ each cell based on the underlying value, and the colors follow the data when you
 Each column uses its own independent scale: orange for `HP` and blue for `MSRP`. The scales are
 computed from the full dataset, so a cell keeps its color when you filter by `Make`. (A `GTI` table
 can color them again from the rows a filter keeps instead: see
-[Colors from the rows kept](27-gti-tables.qmd#colors-from-the-rows-kept).)
+[Colors from the rows kept](28-gti-tables.qmd#colors-from-the-rows-kept).)
 
 ### Multiple Columns, Shared Scale
 
@@ -32333,16 +32533,16 @@ Pass `domain=` to lock the color range across columns so they share a common sca
 
 When readers need more than `opt_interactive()` gives them, make the table a `GTI` table: its
 filters, column profiles, grouping, linked tables and the explorer preset are in
-[GTI Tables](27-gti-tables.qmd). Reading and setting an interactive table's view from Python (in a
+[GTI Tables](28-gti-tables.qmd). Reading and setting an interactive table's view from Python (in a
 notebook, in marimo, or in a Shiny, Streamlit, Panel or Solara app, which take `opt_interactive()`
-tables too) is in [GTI in Python and Apps](28-gti-in-python-and-apps.qmd), as is showing tables in
+tables too) is in [GTI in Python and Apps](29-gti-in-python-and-apps.qmd), as is showing tables in
 pages an app makes itself, with Flask, Django or FastHTML.
 
 
 ### GTI Tables
 
 When readers need more than `~~GT.opt_interactive()` gives them (see
-[Making Tables Interactive](26-interactive-tables.qmd)), make the table a `GTI` table. Here, the
+[Making Tables Interactive](27-interactive-tables.qmd)), make the table a `GTI` table. Here, the
 `Make` column gets a list of its values to choose from and `HP` a range, the table is first shown
 with the most powerful cars at the top, and readers can download the rows they've filtered as CSV.
 
@@ -32596,7 +32796,7 @@ checked, only they're exported.
 
 The selection stays as the rows are sorted, searched, filtered and paged. It's what links tables
 together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget
-or in an app (see [GTI in Python and Apps](28-gti-in-python-and-apps.qmd)).
+or in an app (see [GTI in Python and Apps](29-gti-in-python-and-apps.qmd)).
 
 ## Keeping the View
 
@@ -32775,7 +32975,7 @@ A table is only stacked as cards with `"stack"`.
 ## Summary Rows
 
 A `GTI` table keeps the summary rows that `~~GT.summary_rows()` and `~~GT.grand_summary_rows()` add
-(see [Summary Rows](06-summary-rows.qmd)). The rows are sorted within their groups, and each
+(see [Summary Rows](07-summary-rows.qmd)). The rows are sorted within their groups, and each
 group's summary rows stay with it: those at its bottom are on the page where the group ends (and
 those at its top, on the page where it starts). The grand summary rows are on every page. Here, the
 most powerful cars of each country come first; page through to see each country's averages, and the
@@ -33160,7 +33360,7 @@ readers can export the rows they've selected instead.
 Python can read what readers do with a `GTI` table and change it: in a notebook, with the table as a
 widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app
 makes itself, with Flask, Django or FastHTML, can show it. See
-[GTI in Python and Apps](28-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
+[GTI in Python and Apps](29-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
 and a Panel app with a `GTI` table can be run in the browser, to see a selection reach Python and
 Python sort the table.
 
@@ -33168,7 +33368,7 @@ Python sort the table.
 ### GTI in Python and Apps
 
 An interactive table works in the browser on its own, but Python can also read what readers do with
-it, and change it: in a notebook, with a `GTI` table (see [GTI Tables](27-gti-tables.qmd)) as a
+it, and change it: in a notebook, with a `GTI` table (see [GTI Tables](28-gti-tables.qmd)) as a
 widget; in a marimo notebook or app, as a UI element; and in Shiny, Streamlit, Panel and Solara
 apps. These take a `GTI` table or a `GT` table with `opt_interactive()`, get its view and
 selection, and can set them. A page an app makes itself (with Flask, Django or FastHTML) shows
@@ -33230,7 +33430,7 @@ widget
 
 With `~~GTI.i_responsive()` set to `"scroll"`, the table scrolls sideways in a narrow container (as
 on a phone), rather than its rows being stacked as cards (see
-[Narrow containers](27-gti-tables.qmd#narrow-containers)), as each app's table on this page does.
+[Narrow containers](28-gti-tables.qmd#narrow-containers)), as each app's table on this page does.
 
 Then, in another cell (as the browser gives Python the table's state once the cell is done), the
 cars selected, as a table of their own:
@@ -33630,7 +33830,7 @@ inline, so the policy's `style-src` must allow `'unsafe-inline'`. A table whose 
 Python (with `~~GTI.i_scale()`) needs an app that answers its asks for pages, so in a page an app
 makes, its rows are in the browser.
 
-This is the last page of the guide's topics. The [Glossary](./29-glossary.qmd) that follows defines
+This is the last page of the guide's topics. The [Glossary](./30-glossary.qmd) that follows defines
 the terms used throughout it.
 
 

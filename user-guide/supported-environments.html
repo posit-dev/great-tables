@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.52-nightly.20261210">
+<meta name="description" content="A table made with Great Tables is HTML, so it can be shown anywhere that HTML is: notebooks, editors, Quarto documents, web pages, and apps. Each of…">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/user-guide/supported-environments.html">
+<title>Supported Environments | Great Tables</title>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
+<meta name="quarto:offset" content="../">
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer src="../gd-lightbox-annotate.js"></script>
+<link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/great-tables/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/great-tables/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/great-tables/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://posit-dev.github.io/great-tables/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://posit-dev.github.io/great-tables/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../theme-init.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
+<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*=&#x27;width: 100%&#x27;])&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-12-08">
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta property="og:title" content="Supported Environments | Great Tables">
+<meta property="og:description" content="A table made with Great Tables is HTML, so it can be shown anywhere that HTML is: notebooks, editors, Quarto documents, web pages, and apps. Each of…">
+<meta property="og:image" content="https://posit-dev.github.io/great-tables/assets/environments/jupyterlab.webp">
+<meta property="og:site_name" content="Great Tables">
+<meta property="og:image:height" content="1280">
+<meta property="og:image:width" content="1800">
+<meta name="twitter:title" content="Supported Environments | Great Tables">
+<meta name="twitter:description" content="A table made with Great Tables is HTML, so it can be shown anywhere that HTML is: notebooks, editors, Quarto documents, web pages, and apps. Each of…">
+<meta name="twitter:image" content="https://posit-dev.github.io/great-tables/assets/environments/jupyterlab.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/user-guide/supported-environments.html">
+<meta property="og:url" content="https://posit-dev.github.io/great-tables/user-guide/supported-environments.html">
+<link rel="alternate" type="text/markdown" href="supported-environments.md">
+</head>
+<body class="nav-sidebar floating nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<div id="quarto-search-results"></div>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../GT_mark.svg" alt="Great Tables" class="navbar-logo"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="introduction.html" class="nav-link active" aria-current="page"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Examples</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../reference/index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2933" data-forks="164"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title">Supported Environments</h1>
+    </a>
+  </div>
+</nav>
+</header>
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
+    <ul class="list-unstyled mt-1">
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-0" aria-controls="quarto-sidebar-section-0" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-0-label">Getting Started</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-0" aria-labelledby="quarto-sidebar-section-0-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="introduction.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Introduction</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="datasets.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Working with Datasets</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="supported-environments.html" class="sidebar-item-text sidebar-link active"><span class="menu-text">Supported Environments</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-1-label">Table Structure</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="header-footer-stub.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Header, Footer, and Stub</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="column-labels.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Column Labels</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="merging-columns.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Merging Columns</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="footnotes.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Footnotes</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="summary-rows.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Summary Rows</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="removing-parts.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Removing Table Parts</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-2-label">Formatting Data</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="formatting-values.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Formatting Values</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="formatting-dates-and-times.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Formatting Dates and Times</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="more-formatting.html" class="sidebar-item-text sidebar-link"><span class="menu-text">More Formatting Options</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="substituting-values.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Substituting Values</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="text-transforms.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Text Transforms</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-3-label">Styling and Presentation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="styling-the-table-body.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Styling the Table Body</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="styling-the-whole-table.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Styling the Whole Table</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="colorizing-with-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Colorizing with Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="table-options.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Table Options</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="themes.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Themes</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="dark-mode-and-web-pages.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Dark Mode and Web Pages</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="nanoplots.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Nanoplots</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-4-label">Advanced Topics</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="column-selection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Column Selection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="row-selection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Row Selection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="location-selection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Location Selection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="exporting-and-saving.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Exporting and Saving Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="extensions.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Extending Great Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="accessibility.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Accessibility</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-5-label">Interactive Tables</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="interactive-tables.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Making Tables Interactive</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="gti-tables.html" class="sidebar-item-text sidebar-link"><span class="menu-text">GTI Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="gti-in-python-and-apps.html" class="sidebar-item-text sidebar-link"><span class="menu-text">GTI in Python and Apps</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-6-label">Reference</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="glossary.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Glossary</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="this.html" class="sidebar-item-text sidebar-link"><span class="menu-text">The Zen of Great Tables</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#at-a-glance" class="nav-link active" data-scroll-target="#at-a-glance">
+At a Glance
+</a>
+</li>
+<li>
+<a href="#jupyterlab-and-notebook-7" class="nav-link" data-scroll-target="#jupyterlab-and-notebook-7">
+JupyterLab and Notebook 7
+</a>
+<ul>
+<li>
+<a href="#notebooks-you-didnt-run" class="nav-link" data-scroll-target="#notebooks-you-didnt-run">
+Notebooks You Didn’t Run
+</a>
+</li>
+</ul>
+</li>
+<li>
+<a href="#vs-code" class="nav-link" data-scroll-target="#vs-code">
+VS Code
+</a>
+</li>
+<li>
+<a href="#positron" class="nav-link" data-scroll-target="#positron">
+Positron
+</a>
+</li>
+<li>
+<a href="#google-colab" class="nav-link" data-scroll-target="#google-colab">
+Google Colab
+</a>
+</li>
+<li>
+<a href="#databricks" class="nav-link" data-scroll-target="#databricks">
+Databricks
+</a>
+</li>
+<li>
+<a href="#marimo" class="nav-link" data-scroll-target="#marimo">
+marimo
+</a>
+</li>
+<li>
+<a href="#quarto" class="nav-link" data-scroll-target="#quarto">
+Quarto
+</a>
+</li>
+<li>
+<a href="#github-and-other-static-previews" class="nav-link" data-scroll-target="#github-and-other-static-previews">
+GitHub and Other Static Previews
+</a>
+</li>
+<li>
+<a href="#a-python-console-or-a-script" class="nav-link" data-scroll-target="#a-python-console-or-a-script">
+A Python Console or a Script
+</a>
+</li>
+<li>
+<a href="#apps" class="nav-link" data-scroll-target="#apps">
+Apps
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block">Supported Environments</h1>
+</div>
+<div class="quarto-title-meta">
+</div>
+
+</header>
+
+
+<p>A table made with <strong>Great Tables</strong> is HTML, so it can be shown anywhere that HTML is: notebooks,
+editors, Quarto documents, web pages, and apps. Each of these shows HTML in its own way, though, and
+a few of them change how a table looks or what it can do. This page goes through the places you’re
+likely to use Great Tables and shows what a table looks like in each.</p>
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="happy" arms="open" cells="mfr|model|hp|msrp/Ford|GT|647|447k/Ferrari|458|597|292k" cell-trick="shuffle" intro='[["look", -1, 0], ["wait", 500], ["look", 1, 0], ["wait", 500], ["mood", "grin"], ["say", "I feel at home wherever you work!"], ["mood", "happy"]]'></gt-tabblen>
+<p>You don’t need to tell Great Tables where it is: it finds out when it writes the table’s HTML, and
+adjusts it where that’s needed. What differs from one place to the next is mostly whether the
+table’s styles reach it, whether it can be light or dark, and whether an interactive table’s script
+can run.</p>
+<div style="clear: both">
+</div>
+<p>Every picture on this page shows the same table, made with this code:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-variable">great_tables</span> <span class="hl-keyword">import</span> <span class="hl-constant">GT</span>, <span class="hl-variable">data</span>
+
+<span class="hl-variable">cars</span> <span class="hl-operator">=</span> <span class="hl-variable">data</span>.<span class="hl-property">pl</span>.<span class="hl-property">gtcars</span>.<span class="hl-property">select</span>(<span class="hl-string">&quot;mfr&quot;</span>, <span class="hl-string">&quot;model&quot;</span>, <span class="hl-string">&quot;year&quot;</span>, <span class="hl-string">&quot;hp&quot;</span>, <span class="hl-string">&quot;msrp&quot;</span>).<span class="hl-property">head</span>(<span class="hl-number">5</span>)
+
+<span class="hl-variable">gt_cars</span> <span class="hl-operator">=</span> (
+    <span class="hl-function">GT</span>(<span class="hl-variable">cars</span>, <span class="hl-variable">rowname_col</span><span class="hl-operator">=</span><span class="hl-string">&quot;model&quot;</span>)
+    .<span class="hl-property">tab_header</span>(<span class="hl-variable">title</span><span class="hl-operator">=</span><span class="hl-string">&quot;Five Supercars&quot;</span>, <span class="hl-variable">subtitle</span><span class="hl-operator">=</span><span class="hl-string">&quot;From the gtcars dataset&quot;</span>)
+    .<span class="hl-property">cols_label</span>(<span class="hl-variable">mfr</span><span class="hl-operator">=</span><span class="hl-string">&quot;Make&quot;</span>, <span class="hl-variable">year</span><span class="hl-operator">=</span><span class="hl-string">&quot;Year&quot;</span>, <span class="hl-variable">hp</span><span class="hl-operator">=</span><span class="hl-string">&quot;Horsepower&quot;</span>, <span class="hl-variable">msrp</span><span class="hl-operator">=</span><span class="hl-string">&quot;Price&quot;</span>)
+    .<span class="hl-property">fmt_integer</span>(<span class="hl-string">&quot;hp&quot;</span>)
+    .<span class="hl-property">fmt_currency</span>(<span class="hl-string">&quot;msrp&quot;</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">0</span>)
+    .<span class="hl-property">data_color</span>(<span class="hl-string">&quot;msrp&quot;</span>, <span class="hl-variable">palette</span><span class="hl-operator">=</span><span class="hl-string">&quot;Blues&quot;</span>)
+)
+
+<span class="hl-variable">gt_cars</span></code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="weothzltyv" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#weothzltyv table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#weothzltyv {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #weothzltyv {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #weothzltyv,
+  body.vscode-dark #weothzltyv,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #weothzltyv,
+  body.quarto-dark #weothzltyv,
+  [data-bs-theme="dark"] #weothzltyv,
+  body.dark-theme[data-theme="dark"] #weothzltyv {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #weothzltyv,
+  body.vscode-light #weothzltyv,
+  body.vscode-high-contrast-light #weothzltyv,
+  body.quarto-light #weothzltyv,
+  [data-bs-theme="light"] #weothzltyv,
+  body.light-theme[data-theme="light"] #weothzltyv {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #weothzltyv {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #weothzltyv {
+    color-scheme: light;
+  }
+}
+
+#weothzltyv thead, #weothzltyv tbody, #weothzltyv tfoot, #weothzltyv tr, #weothzltyv td, #weothzltyv th { border-style: none; }
+#weothzltyv tr { background-color: transparent; }
+#weothzltyv p { margin: 0; padding: 0; }
+ #weothzltyv .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #weothzltyv .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #weothzltyv .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #weothzltyv .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #weothzltyv .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #weothzltyv .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #weothzltyv .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #weothzltyv .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #weothzltyv .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #weothzltyv .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #weothzltyv .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #weothzltyv .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #weothzltyv .gt_spanner_row { border-bottom-style: hidden; }
+ #weothzltyv .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #weothzltyv .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #weothzltyv .gt_from_md> :first-child { margin-top: 0; }
+ #weothzltyv .gt_from_md> :last-child { margin-bottom: 0; }
+ #weothzltyv .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #weothzltyv .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #weothzltyv .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #weothzltyv .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #weothzltyv .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #weothzltyv .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #weothzltyv .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #weothzltyv .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #weothzltyv .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #weothzltyv .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #weothzltyv .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #weothzltyv .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #weothzltyv .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #weothzltyv .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #weothzltyv .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #weothzltyv .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #weothzltyv .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #weothzltyv .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #weothzltyv .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #weothzltyv .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #weothzltyv .gt_left { text-align: left; }
+ #weothzltyv .gt_center { text-align: center; }
+ #weothzltyv .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #weothzltyv .gt_font_normal { font-weight: normal; }
+ #weothzltyv .gt_font_bold { font-weight: bold; }
+ #weothzltyv .gt_font_italic { font-style: italic; }
+ #weothzltyv .gt_super { font-size: 65%; }
+ #weothzltyv .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #weothzltyv .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #weothzltyv .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #weothzltyv .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #weothzltyv .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #weothzltyv .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #weothzltyv .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" aria-labelledby="title" aria-describedby="subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_title gt_font_normal" id="title">Five Supercars</td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="5" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="subtitle">From the gtcars dataset</td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="mfr">Make</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="year">Year</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="hp">Horsepower</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="msrp">Price</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">GT</th>
+    <td headers="stub-1 mfr" class="gt_row gt_left">Ford</td>
+    <td headers="stub-1 year" class="gt_row gt_right">2017</td>
+    <td headers="stub-1 hp" class="gt_row gt_right">647</td>
+    <td style="color: #FFFFFF; background-color: #08306b;" headers="stub-1 msrp" class="gt_row gt_right">$447,000</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">458 Speciale</th>
+    <td headers="stub-2 mfr" class="gt_row gt_left">Ferrari</td>
+    <td headers="stub-2 year" class="gt_row gt_right">2015</td>
+    <td headers="stub-2 hp" class="gt_row gt_right">597</td>
+    <td style="color: #000000; background-color: #bfd8ec;" headers="stub-2 msrp" class="gt_row gt_right">$291,744</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">458 Spider</th>
+    <td headers="stub-3 mfr" class="gt_row gt_left">Ferrari</td>
+    <td headers="stub-3 year" class="gt_row gt_right">2015</td>
+    <td headers="stub-3 hp" class="gt_row gt_right">562</td>
+    <td style="color: #000000; background-color: #dbe9f6;" headers="stub-3 msrp" class="gt_row gt_right">$263,553</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-4" class="gt_row gt_left gt_stub">458 Italia</th>
+    <td headers="stub-4 mfr" class="gt_row gt_left">Ferrari</td>
+    <td headers="stub-4 year" class="gt_row gt_right">2014</td>
+    <td headers="stub-4 hp" class="gt_row gt_right">562</td>
+    <td style="color: #000000; background-color: #f7fbff;" headers="stub-4 msrp" class="gt_row gt_right">$233,509</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-5" class="gt_row gt_left gt_stub">488 GTB</th>
+    <td headers="stub-5 mfr" class="gt_row gt_left">Ferrari</td>
+    <td headers="stub-5 year" class="gt_row gt_right">2016</td>
+    <td headers="stub-5 hp" class="gt_row gt_right">661</td>
+    <td style="color: #000000; background-color: #ecf4fb;" headers="stub-5 msrp" class="gt_row gt_right">$245,400</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p>In a notebook, a table is shown when it’s the last value of a cell, as it is here.</p>
+<section id="at-a-glance" class="section level1">
+<h1>At a Glance</h1>
+<table class="caption-top table">
+<colgroup>
+<col />
+<col />
+<col />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Environment
+</th>
+<th>Light and dark
+</th>
+<th>Good to know
+</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="#jupyterlab-and-notebook-7">JupyterLab and Notebook 7</a>
+</td>
+<td>Follows the JupyterLab theme
+</td>
+<td>Saved outputs show without their CSS until they’re run again, or the notebook is trusted
+</td>
+</tr>
+<tr class="even">
+<td><a href="#vs-code">VS Code</a>
+</td>
+<td>Follows the VS Code theme
+</td>
+<td>The table’s CSS is made <code>!important</code>, so the editor’s CSS doesn’t restyle it
+</td>
+</tr>
+<tr class="odd">
+<td><a href="#positron">Positron</a>
+</td>
+<td>Follows the color scheme of its frame
+</td>
+<td>The table is written as a page of its own
+</td>
+</tr>
+<tr class="even">
+<td><a href="#google-colab">Google Colab</a>
+</td>
+<td>Light
+</td>
+<td>Each cell’s output is in a frame of its own
+</td>
+</tr>
+<tr class="odd">
+<td><a href="#databricks">Databricks</a>
+</td>
+<td>Light
+</td>
+<td>
+</td>
+</tr>
+<tr class="even">
+<td><a href="#marimo">marimo</a>
+</td>
+<td>Follows the marimo theme
+</td>
+<td>Interactive tables are in frames of their own
+</td>
+</tr>
+<tr class="odd">
+<td><a href="#quarto">Quarto</a>
+</td>
+<td>Follows the page’s light/dark toggle
+</td>
+<td>Formats other than HTML get the light table, with literal colors
+</td>
+</tr>
+<tr class="even">
+<td><a href="#github-and-other-static-previews">GitHub’s notebook preview</a>
+</td>
+<td>Light
+</td>
+<td>The table’s CSS and scripts are removed
+</td>
+</tr>
+<tr class="odd">
+<td><a href="#a-python-console-or-a-script">A Python console or script</a>
+</td>
+<td>Follows the system setting, in the browser
+</td>
+<td><a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> opens the table in a browser
+</td>
+</tr>
+</tbody>
+</table>
+<p>Light and dark mode is covered in full in
+<a href="dark-mode-and-web-pages.html">Dark Mode and Web Pages</a>.</p>
+</section>
+<section id="jupyterlab-and-notebook-7" class="section level1">
+<h1>JupyterLab and Notebook 7</h1>
+<p>In JupyterLab and in Notebook 7 (which is built on JupyterLab), a table is shown in the cell’s
+output, with all of its styles. It follows the JupyterLab theme, so the table is dark when you
+switch to JupyterLab Dark (in the <em>Settings</em> menu, under <em>Theme</em>).</p>
+<p><img src="../assets/environments/jupyterlab.webp" alt="A notebook in JupyterLab with the code for the five supercars table in a cell, and the table under it: a title and subtitle, the column labels Make, Year, Horsepower and Price, five rows of cars, and the Price column filled in shades of blue." class="border light-content img-fluid" />
+<img src="../assets/environments/jupyterlab-dark.webp" alt="A notebook in JupyterLab, in its dark theme, with the code for the five supercars table in a cell, and the table under it, also dark, with the Price column filled in shades of blue." class="border dark-content img-fluid" /></p>
+<p>Notebook 7 shows the table the same way:</p>
+<p><img src="../assets/environments/notebook.webp" alt="A notebook in Jupyter Notebook 7 with the code for the five supercars table in a cell, and the table under it." class="border img-fluid" /></p>
+<p>Interactive tables (from <a href="../reference/GT.opt_interactive.html#great_tables.GT.opt_interactive" class="gdls-link gdls-code">opt_interactive()</a> or <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI()</a>) work here too, and tables in different
+cells can be linked, since all the outputs of a notebook share one page. A notebook exported to HTML
+with <code>jupyter nbconvert</code> keeps its tables as they were shown, and they follow the theme of the
+exported page.</p>
+<section id="notebooks-you-didnt-run" class="section level2">
+<h2 class="anchored" data-anchor-id="notebooks-you-didnt-run">Notebooks You Didn’t Run</h2>
+<p>Jupyter doesn’t trust HTML that it didn’t make itself. When you open a notebook whose outputs were
+saved by someone else (or on another computer) without running it, Jupyter removes the <code>&lt;style&gt;</code>
+and <code>&lt;script&gt;</code> elements from those outputs. The table is still there, but it looks like a plain
+HTML table, styled by JupyterLab, and an interactive table shows only its first page. Colors set on
+cells, like those from <a href="../reference/GT.data_color.html#great_tables.GT.data_color" class="gdls-link gdls-code">data_color()</a>, are kept, as they’re written on the cells themselves.</p>
+<p><img src="../assets/environments/jupyterlab-untrusted.webp" alt="The five supercars table in a notebook that was opened without running it: the title, subtitle, and column labels are plain text, the row labels are bold and right-aligned, the rows are striped gray, and only the blue fills of the Price column remain." class="border img-fluid" /></p>
+<p>Running the cell again shows the table as it should be. You can also trust the notebook, with
+<em>Trust Notebook</em> in the command palette (or <code>jupyter trust notebook.ipynb</code> in a terminal), which
+shows its saved outputs in full.</p>
+</section>
+</section>
+<section id="vs-code" class="section level1">
+<h1>VS Code</h1>
+<p>In a notebook in VS Code, a table is shown in the cell’s output. VS Code’s notebook CSS styles
+tables of its own accord, so Great Tables marks the table’s CSS as <code>!important</code> there, which keeps
+the table looking as it should. The table follows the VS Code theme, light or dark, and interactive
+tables work.</p>
+<p>If you’re using a script in VS Code rather than a notebook, use <a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> (see
+<a href="#a-python-console-or-a-script">A Python Console or a Script</a>).</p>
+</section>
+<section id="positron" class="section level1">
+<h1>Positron</h1>
+<p>In Positron, the table’s HTML is written as a page of its own, with <code>!important</code> CSS (as in VS
+Code). The pages that Great Tables makes declare the <code>light dark</code> color scheme, so the table is
+light or dark as the frame that Positron shows it in is.</p>
+</section>
+<section id="google-colab" class="section level1">
+<h1>Google Colab</h1>
+<p>Colab shows a table in the cell’s output, and interactive tables work. Colab doesn’t tell a page
+which theme it has, so a table there is light, even when Colab is in its dark theme. To have dark
+tables in Colab, use <a href="../reference/GT.opt_theme.html#great_tables.GT.opt_theme" class="gdls-link gdls-code">opt_theme()</a> with <code>mode=&quot;dark&quot;</code> (see
+<a href="dark-mode-and-web-pages.html">Dark Mode and Web Pages</a>).</p>
+<p>Colab shows each cell’s output in a frame of its own. Something in one cell’s output can’t reach
+into another’s, so CSS shared from another cell (with <a href="../reference/shared_css.html#great_tables.shared_css" class="gdls-link gdls-code">shared_css()</a>) doesn’t style the tables,
+and <a href="../reference/GTI.html#great_tables.GTI" class="gdls-link gdls-code">GTI</a> tables in different cells can’t be linked (see <a href="gti-tables.html">GTI Tables</a>).</p>
+</section>
+<section id="databricks" class="section level1">
+<h1>Databricks</h1>
+<p>In a Databricks notebook, a table is shown in the cell’s output. As in Colab, the notebook gives no
+sign of its theme, so the table is light. Use <a href="../reference/GT.opt_theme.html#great_tables.GT.opt_theme" class="gdls-link gdls-code">opt_theme()</a> with <code>mode=&quot;dark&quot;</code> for dark tables.</p>
+</section>
+<section id="marimo" class="section level1">
+<h1>marimo</h1>
+<p>In marimo, a table is shown in the cell’s output, as in a Jupyter notebook. It follows the marimo
+theme, light or dark.</p>
+<p><img src="../assets/environments/marimo.webp" alt="A marimo notebook with the code for the five supercars table in a cell, and the table under it." class="border light-content img-fluid" />
+<img src="../assets/environments/marimo-dark.webp" alt="A marimo notebook in its dark theme, with the code for the five supercars table in a cell, and the table under it, also dark." class="border dark-content img-fluid" /></p>
+<p>marimo shows an interactive table in a frame of its own, as it has a script. To use what a reader
+does with an interactive table (its rows, its selection) in other cells, show it as a marimo UI
+element, with <code>mo_gti()</code> (see <a href="./29-gti-in-python-and-apps.qmd#using-the-table-in-a-marimo-notebook-or-app">GTI in Python and
+Apps</a>).</p>
+</section>
+<section id="quarto" class="section level1">
+<h1>Quarto</h1>
+<p>In a Quarto document rendered to HTML, a table is placed directly in the page. It follows the page’s
+light/dark toggle, when the document has a dark theme. The table below is in a document with
+<code>theme: {light: flatly, dark: darkly}</code> and <code>echo: false</code>:</p>
+<p><img src="../assets/environments/quarto.webp" alt="A Quarto document titled A Quarto Report, with a sentence of text and the five supercars table under it." class="border light-content img-fluid" />
+<img src="../assets/environments/quarto-dark.webp" alt="The same Quarto document, switched to its dark theme with its toggle, and the five supercars table, also dark." class="border dark-content img-fluid" /></p>
+<p>Quarto processes the HTML tables in a document, which can change how a table looks. Set
+<code>html-table-processing: none</code> in a document’s front matter to turn this off (as this User Guide
+does), or <a href="../reference/GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link gdls-code">tab_options()</a> with <code>quarto_disable_processing=True</code> for one table. Great Tables
+warns you when a table’s column widths, set with <a href="../reference/GT.cols_width.html#great_tables.GT.cols_width" class="gdls-link gdls-code">cols_width()</a>, could be changed by it.</p>
+<p>In a format other than HTML (such as PDF or Word), a table is written with literal colors, so it’s
+always light. For Typst output, a table saved with <a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a> can be included in a raw
+<code>{=typst}</code> block (see <a href="exporting-and-saving.html">Exporting and Saving Tables</a>).</p>
+</section>
+<section id="github-and-other-static-previews" class="section level1">
+<h1>GitHub and Other Static Previews</h1>
+<p>GitHub shows a notebook’s saved outputs when you view the notebook on its site, but it removes their
+<code>&lt;style&gt;</code> and <code>&lt;script&gt;</code> elements. As in a notebook you didn’t run, the table looks like a plain
+HTML table, with GitHub’s own table styles, and an interactive table shows only its first page.
+Colors set on cells are kept.</p>
+<p>If you want a table to look right in a preview like this, show it with its CSS written on its
+elements, with <code>as_raw_html(inline_css=True)</code>:</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-constructor">IPython</span>.<span class="hl-variable">display</span> <span class="hl-keyword">import</span> <span class="hl-constant">HTML</span>
+
+<span class="hl-function">HTML</span>(<span class="hl-variable">gt_cars</span>.<span class="hl-property">as_raw_html</span>(<span class="hl-variable">inline_css</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>))</code></pre></div>
+<p>This works in a notebook you didn’t run, too. It’s the HTML that email takes, so the table is
+always light, and it can’t be interactive (see
+<a href="dark-mode-and-web-pages.html">Dark Mode and Web Pages</a>).</p>
+</section>
+<section id="a-python-console-or-a-script" class="section level1">
+<h1>A Python Console or a Script</h1>
+<p>A Python console, IPython in a terminal, or a script has nowhere to draw a table. Use
+<a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> there to open the table in your web browser, as a page of its own. The page follows
+your system’s light or dark setting.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">gt_cars</span>.<span class="hl-property">show</span>()</code></pre></div>
+<p>In a notebook, <a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> shows the table in the cell’s output, so one cell can show more than
+one table. To save a table instead, use <a href="../reference/GT.write_raw_html.html#great_tables.GT.write_raw_html" class="gdls-link gdls-code">write_raw_html()</a> for an HTML file, or
+<a href="../reference/GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a> for an image, a PDF, or a document (see
+<a href="exporting-and-saving.html">Exporting and Saving Tables</a>).</p>
+</section>
+<section id="apps" class="section level1">
+<h1>Apps</h1>
+<p>A table can also be shown in an app made with Shiny, Streamlit, Panel, or Solara, or in a page
+that a web framework (such as Flask, Django, or FastHTML) makes. Each of these is covered in
+<a href="gti-in-python-and-apps.html">GTI in Python and Apps</a>.</p>
+<p>The next page, <a href="header-footer-stub.html">Header, Footer, and Stub</a>, starts building tables with
+the parts that a table is made of.</p>
+</section>
+
+</main>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+    <a href="datasets.html" class="pagination-link" aria-label="Working with Datasets">
+      <i class="bi bi-arrow-left-short"></i>
+      <span class="nav-page-text">Working with Datasets</span>
+    </a>
+  </div>
+  <div class="nav-page nav-page-next">
+    <a href="header-footer-stub.html" class="pagination-link" aria-label="Header, Footer, and Stub">
+      <span class="nav-page-text">Header, Footer, and Stub</span>
+      <i class="bi bi-arrow-right-short"></i>
+    </a>
+  </div>
+</nav>
+</div>
+<script src="../repository-widget.js"></script>
+<script src="../copy-page.js"></script>
+<script src="../sidebar-wrap.js"></script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
+<script src="../sidebar-filter.js"></script>
+<script src="../dark-mode-toggle.js"></script>
+<script src="../back-to-top.js"></script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
+<script src="../keyboard-nav.js"></script>
+<script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
+<script src="../details.js"></script>
+<script src="../mermaid-renderer.js"></script>
+<script>window.__GD_TAGS_DATA__={"page_tags": {"user-guide/accessibility.qmd": ["Accessibility"], "user-guide/colorizing-with-data.qmd": ["Styling", "Colors"], "user-guide/dark-mode-and-web-pages.qmd": ["Styling", "Colors"], "user-guide/location-selection.qmd": ["Styling", "Selection"], "user-guide/styling-the-table-body.qmd": ["Styling"], "user-guide/styling-the-whole-table.qmd": ["Styling"], "user-guide/table-options.qmd": ["Styling"], "user-guide/themes.qmd": ["Styling", "Colors"], "examples/business/pizza-sizes/index.qmd": ["Styling", "Structure"], "examples/chemistry/voc-lifetimes/index.qmd": ["Styling", "Structure", "Formatting"], "examples/finance/sp500-calendar/index.qmd": ["Styling", "Colors"], "examples/medicine/lab-results/index.qmd": ["Styling", "Formatting", "Nanoplots"], "examples/engineering/spec-correlations/index.qmd": ["Colors", "Structure"], "examples/physics/half-lives/index.qmd": ["Colors", "Formatting"], "examples/physics/solar-zenith-angles/index.qmd": ["Colors", "Structure"], "examples/social/ontario-municipalities/index.qmd": ["Colors", "Formatting"], "user-guide/column-labels.qmd": ["Structure"], "user-guide/footnotes.qmd": ["Structure"], "user-guide/header-footer-stub.qmd": ["Structure"], "user-guide/introduction.qmd": ["Structure", "Data"], "user-guide/merging-columns.qmd": ["Structure", "Formatting"], "user-guide/removing-parts.qmd": ["Structure"], "user-guide/summary-rows.qmd": ["Structure"], "examples/arts/cannes-directors/index.qmd": ["Structure", "Formatting"], "examples/business/pizza-week/index.qmd": ["Structure", "Nanoplots"], "examples/chemistry/arrhenius-parameters/index.qmd": ["Structure", "Formatting"], "examples/chemistry/photolysis-spectra/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/computing/datasets/index.qmd": ["Structure", "Data", "Formatting", "Nanoplots"], "examples/earth/gibraltar-week/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/engineering/paris-metro/index.qmd": ["Structure", "Formatting"], "examples/engineering/supercar-specs/index.qmd": ["Structure"], "examples/finance/sp500-decades/index.qmd": ["Structure", "Nanoplots"], "examples/medicine/cohort-characteristics/index.qmd": ["Structure", "Selection"], "examples/physics/si-constants/index.qmd": ["Structure", "Formatting"], "examples/physics/stable-isotopes/index.qmd": ["Structure", "Formatting"], "examples/social/most-populous-countries/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/social/oceania-populations/index.qmd": ["Structure"], "user-guide/column-selection.qmd": ["Selection", "Data"], "user-guide/row-selection.qmd": ["Selection", "Data"], "user-guide/datasets.qmd": ["Data"], "user-guide/exporting-and-saving.qmd": ["Export"], "user-guide/extensions.qmd": ["Extending"], "user-guide/formatting-dates-and-times.qmd": ["Formatting"], "user-guide/formatting-values.qmd": ["Formatting"], "user-guide/more-formatting.qmd": ["Formatting"], "user-guide/substituting-values.qmd": ["Formatting"], "user-guide/text-transforms.qmd": ["Formatting"], "examples/computing/every-locale/index.qmd": ["Formatting"], "examples/interactive/cannes-films/index.qmd": ["Formatting", "Interactive"], "user-guide/gti-in-python-and-apps.qmd": ["Interactive", "Apps"], "user-guide/gti-tables.qmd": ["Interactive"], "user-guide/interactive-tables.qmd": ["Interactive"], "examples/interactive/gti-in-apps/index.qmd": ["Interactive", "Apps"], "user-guide/nanoplots.qmd": ["Nanoplots"], "user-guide/supported-environments.qmd": ["Notebooks"]}, "tag_meta": {"Accessibility": {"count": 1, "sections": ["User Guide"]}, "Styling": {"count": 11, "sections": ["Examples", "User Guide"]}, "Colors": {"count": 8, "sections": ["Examples", "User Guide"]}, "Structure": {"count": 25, "sections": ["Examples", "User Guide"]}, "Selection": {"count": 4, "sections": ["Examples", "User Guide"]}, "Data": {"count": 5, "sections": ["Examples", "User Guide"]}, "Export": {"count": 1, "sections": ["User Guide"]}, "Extending": {"count": 1, "sections": ["User Guide"]}, "Formatting": {"count": 21, "sections": ["Examples", "User Guide"]}, "Interactive": {"count": 5, "sections": ["Examples", "User Guide"]}, "Apps": {"count": 2, "sections": ["Examples", "User Guide"]}, "Nanoplots": {"count": 8, "sections": ["Examples", "User Guide"]}, "Notebooks": {"count": 1, "sections": ["User Guide"]}}, "anchors": {"Accessibility": "accessibility", "Styling": "styling", "Colors": "colors", "Structure": "structure", "Selection": "selection", "Data": "data", "Export": "export", "Extending": "extending", "Formatting": "formatting", "Interactive": "interactive", "Apps": "apps", "Nanoplots": "nanoplots", "Notebooks": "notebooks"}, "tooltip_templates": {"one": "1 page in {sections}", "other": "{count} pages in {sections}", "one_no_section": "1 page", "other_no_section": "{count} pages"}, "icons": {"Structure": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect width=\"18\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><\/svg>", "Formatting": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/><\/svg>", "Styling": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"m14.622 17.897-10.68-2.913\"/><path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\"/><path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\"/><\/svg>", "Colors": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/><\/svg>", "Nanoplots": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/><\/svg>", "Selection": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/><\/svg>", "Interactive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/><\/svg>", "Apps": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M10 4v4\"/><path d=\"M2 8h20\"/><path d=\"M6 4v4\"/><\/svg>", "Export": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"m5 11-3 3\"/><path d=\"m5 17-3-3h10\"/><\/svg>", "Accessibility": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"4\" r=\"1\"/><path d=\"m18 19 1-7-6 1\"/><path d=\"m5 8 3-3 5.5 3-2.36 3.5\"/><path d=\"M4.24 14.5a5 5 0 0 0 6.88 6\"/><path d=\"M13.76 17.5a5 5 0 0 0-6.88-6\"/><\/svg>", "Extending": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/><\/svg>", "Data": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/><\/svg>"}, "shadow": [], "hierarchical": true, "default_location": "bottom", "page_tag_locations": {}};</script>
+<script src="../page-tags.js"></script>
+<script src="../tooltips.js"></script>
+<script src="../color-swatch.js"></script>
+<script src="../responsive-tables.js"></script>
+<script src="../video-embed.js"></script>
+<script src="../navbar-widgets.js"></script>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

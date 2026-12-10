@@ -160,6 +160,10 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [The World's Most Populous Countries](../examples/social/most-populous-countries/index.md) `<span class="gd-tag-section">`{=html}Examples`</span>`{=html}
 
+`<span class="gd-tag-pill" data-tippy-content="1 page in User Guide">`{=html}Notebooks`</span>`{=html}
+
+[Supported Environments](../user-guide/supported-environments.md) `<span class="gd-tag-section">`{=html}User Guide`</span>`{=html}
+
 `<span class="gd-tag-pill" data-tippy-content="4 pages in Examples, User Guide">`{=html}`<span style="margin-right:0.4em;display:inline-flex;vertical-align:middle">`{=html}
 
 `<circle cx="12" cy="12" r="10"/>`{=html}`<line x1="22" x2="18" y1="12" y2="12"/>`{=html}`<line x1="6" x2="2" y1="12" y2="12"/>`{=html}`<line x1="12" x2="12" y1="6" y2="2"/>`{=html}`<line x1="12" x2="12" y1="22" y2="18"/>`{=html}
