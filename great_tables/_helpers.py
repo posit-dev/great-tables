@@ -154,6 +154,9 @@ FONT_STACKS = {
     ],
 }
 
+# The fonts that end every stack from `system_fonts()`, for drawing emoji
+_EMOJI_FONTS = ["Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"]
+
 
 class _StubSentinel:
     """Sentinel that refers to the stub column(s) in column-selection helpers.
@@ -633,10 +636,13 @@ def system_fonts(name: FontStackName = "system-ui") -> list[str]:
     `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that
     systems come with, with nothing to download. Any other name raises a `ValueError`.
 
-    The stack is for `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`), where it
-    becomes the table's fonts (and `font=` there can put another font in front of it). To see
-    every stack drawn with the fonts on your own
-    device, along with an example table in each one, see the [*Themed Font
+    A stack's name goes to `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`),
+    where the stack becomes the table's fonts (and `font=` there can put another font in front of
+    it). The list itself can be given to `font=` in [`style.text()`](`great_tables.style.text`),
+    to set the font of only some cells, or to `table_font_names=` in
+    [`tab_options()`](`great_tables.GT.tab_options`). Each call gives a new list, so changing it
+    doesn't change the stack. To see every stack drawn with the fonts on your own device, along
+    with an example table in each one, see the [*Themed Font
     Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the **User Guide**.
 
     Parameters
@@ -854,14 +860,12 @@ def _get_font_stack(name: FontStackName = "system-ui", add_emoji: bool = True) -
     font_stack = FONT_STACKS.get(name)
 
     if font_stack is None:
-        raise ValueError(f"Invalid font stack name: {name}")
+        valid = ", ".join(f'"{x}"' for x in FONT_STACKS)
+        raise ValueError(f"Invalid font stack name: {name} (it must be one of {valid}).")
 
-    if add_emoji:
-        font_stack.extend(
-            ["Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"]
-        )
-
-    return font_stack
+    # The stack is copied, so that neither the emoji fonts nor any change the caller makes to the
+    # list alter the stack in `FONT_STACKS`
+    return [*font_stack, *_EMOJI_FONTS] if add_emoji else list(font_stack)
 
 
 def _generate_tokens_list(units_notation: str) -> list[str]:
