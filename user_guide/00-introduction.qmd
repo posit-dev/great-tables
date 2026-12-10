@@ -93,7 +93,9 @@ the structural components described next. Oftentimes, you'll want a bit more: a 
 ::: {.callout-note}
 Typically we use Great Tables in a notebook environment or within a Quarto document. Tables won't
 print to the console, but using the `~~GT.show()` method on a table object while in the console will
-open the HTML table in your default browser.
+open the HTML table in your default browser. See
+[Supported Environments](./02-supported-environments.qmd) for how tables look in each place you
+might use them.
 :::
 
 ## **Polars**, **Pandas**, and **PyArrow** support
@@ -122,7 +124,7 @@ and may change in the future. Using `GT` on a **Polars** DataFrame will always w
 
 What `.style` gives you is a `GT` table, so anything you'd do to a `GT` table can follow it. That
 includes making it interactive: `GTI.from_gt()` turns it into a `GTI` table, which readers can sort,
-search, and page through (see [Interactive Tables](26-interactive-tables.qmd)).
+search, and page through (see [Interactive Tables](27-interactive-tables.qmd)).
 
 ```{python}
 from great_tables import GTI
