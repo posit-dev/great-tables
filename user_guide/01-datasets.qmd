@@ -126,5 +126,5 @@ bundled CSV files, so no network access is needed and the data is always availab
 Whichever approach you choose, the resulting DataFrame can be passed directly to `GT()` to start
 building a table. In the rest of this User Guide we'll mostly use Polars DataFrames loaded through
 `data.pl` (e.g., `data.pl.gtcars`), but everything you see works just as well with the Pandas
-versions of the datasets. The next page, [Header, Footer, and Stub](./02-header-footer-stub.qmd),
-starts building tables with them.
+versions of the datasets. The next page, [Supported Environments](./02-supported-environments.qmd),
+shows how tables look in the notebooks, editors, and documents you might use them in.
