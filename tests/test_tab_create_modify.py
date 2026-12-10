@@ -77,6 +77,31 @@ def test_tab_style_font_local(gt: GT):
     )
 
 
+def test_tab_style_font_list_with_google_font(gt: GT):
+    # A Google Font in a list of fonts brings its import, as one given alone does
+    new_gt = tab_style(
+        gt,
+        style=style.text(font=[google_font(name="IBM Plex Mono"), "monospace"]),
+        locations=loc.body(columns="x"),
+    )
+
+    rendered_html = new_gt.as_raw_html()
+
+    assert "family=IBM+Plex+Mono&display=swap" in rendered_html
+    assert "font-family: 'IBM Plex Mono', monospace;" in rendered_html
+
+
+def test_tab_style_google_font_style_reused(gt: GT):
+    # A style with a Google Font, used again in another table, still brings the font's import
+    text_style = style.text(font=google_font(name="Lato"))
+    gt_1 = tab_style(gt, style=text_style, locations=loc.body(columns="x"))
+    gt_2 = tab_style(gt, style=text_style, locations=loc.body(columns="y"))
+
+    assert "family=Lato&display=swap" in gt_1.as_raw_html()
+    assert "family=Lato&display=swap" in gt_2.as_raw_html()
+    assert text_style.font == google_font(name="Lato")
+
+
 def test_tab_style_font_from_column(frame_constructor: DataFrameConstructor):
     tbl = frame_constructor({"x": [1, 2], "font": ["Helvetica", "Courier"]})
 

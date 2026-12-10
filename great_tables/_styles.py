@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, Union
 
 from ._helpers import GoogleFont, px
 from ._tbl_data import PlExpr, TblData, _get_cell, eval_transform, is_na
+from ._utils import _as_css_font_family_attr
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -257,8 +258,10 @@ class CellStyleText(CellStyle):
         value, such as a hex code, a named color, or an RGB value.
     font
         The font family, as a CSS `font-family` value (e.g., `"Georgia, serif"`, where the names
-        after the first are fallbacks), or a Google Font from
-        [`google_font()`](`great_tables.google_font`).
+        after the first are fallbacks), a Google Font from
+        [`google_font()`](`great_tables.google_font`), or a list of font names and Google Fonts
+        (e.g., a themed font stack from [`system_fonts()`](`great_tables.system_fonts`)), in order
+        of preference.
     size
         The size of the font, as a CSS length (e.g., `"14px"`, which the
         [`px()`](`great_tables.px`) helper function gives for `px(14)`, or `"80%"`). We can also use
@@ -326,7 +329,7 @@ class CellStyleText(CellStyle):
     """
 
     color: str | ColumnExpr | None = None
-    font: str | ColumnExpr | GoogleFont | None = None
+    font: str | list[str | GoogleFont] | ColumnExpr | GoogleFont | None = None
     size: str | ColumnExpr | None = None
     align: Literal["center", "left", "right", "justify"] | ColumnExpr | None = None
     v_align: Literal["middle", "top", "bottom"] | ColumnExpr | None = None
@@ -370,6 +373,11 @@ class CellStyleText(CellStyle):
             elif isinstance(font, GoogleFont):
                 # Case where `font=` is a GoogleFont
                 font_name = font.get_font_name()
+            elif isinstance(font, list) and all(isinstance(x, (str, GoogleFont)) for x in font):
+                # Case where `font=` is a list of fonts (like a stack from `system_fonts()`), whose
+                # names are quoted as CSS needs
+                names = [x.get_font_name() if isinstance(x, GoogleFont) else x for x in font]
+                font_name = _as_css_font_family_attr(names, value_only=True)
             else:
                 # Case where font is of an invalid type
                 raise ValueError(f"Invalid font type '{type(font)}' provided.")
