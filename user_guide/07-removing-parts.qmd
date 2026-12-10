@@ -3,6 +3,7 @@ title: Removing Table Parts
 jupyter: python3
 html-table-processing: none
 guide-section: Table Structure
+tags: [Structure]
 ---
 
 Just as the `tab_*()` family of methods lets you *add* components to a table, the `rm_*()` family

@@ -3,6 +3,10 @@ gt-table {
   display: flow-root;
   /* (For the shadows and the hint over the table) */
   position: relative;
+  /* (How far a focus ring, or the bar's glow, reaches out of what it's around: the controls at the
+     table's edges keep that room, so that what the table's in, scrolling it or cutting it off at
+     its edges (as a notebook's or a docs page's output does), doesn't cut their rings) */
+  --gt-i-ring: 3px;
 }
 
 /*
@@ -25,9 +29,11 @@ gt-table .gt-i-head-controls {
   box-sizing: content-box;
   min-height: calc(1em + 4px);
   margin-top: 5px;
-  /* (As far below the line as GT's padding for the cell is under them) */
-  padding-top: 5px;
-  font-size: 0.75em;
+  /* (Its buttons as far below the line as GT's padding for the cell (its column labels' padding,
+     and 1px) is under them, so that they're centered between the line and the cell's bottom) */
+  --gt-i-head-gap: calc(var(--gt-column-labels-padding, 5px) + 1px);
+  padding-top: calc(var(--gt-i-head-gap) + 1px);
+  font-size: 0.875em;
   font-weight: normal;
   line-height: 1;
   white-space: nowrap;
@@ -37,7 +43,7 @@ gt-table .gt-i-head-controls::before {
   content: "";
   position: absolute;
   inset-inline: 0;
-  margin-top: -5px;
+  margin-top: calc(-1px - var(--gt-i-head-gap));
   border-top: 1px solid currentColor;
   opacity: 0.2;
 }
@@ -715,7 +721,8 @@ gt-table .gt-i-dtype {
   border-radius: 3px;
   background-color: color-mix(in srgb, currentColor 9%, transparent);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.95em;
+  /* (Smaller than the row's buttons: 0.71em of the label's text) */
+  font-size: 0.815em;
   opacity: 0.8;
 }
 
@@ -887,7 +894,9 @@ gt-table[data-gti-nowrap] .gt_row::after {
  * the last (in the box `clampCells()` puts it in); not on paper, which has room for all of it (nor
  * in cards, which are as tall as their contents: see stack.css). The height is the content's,
  * also on a page that makes every element border-box (as Bootstrap does), where it would have the
- * padding in it.
+ * padding in it. In that box, a link's underline is drawn where the font puts it, within its line,
+ * rather than under the text's descenders (as GT draws it), below the line, where the box would cut
+ * it off (room below the last line would show the top of the next, which the box cuts).
  */
 @media screen {
   gt-table[data-gti-lines] .gt_table > tbody > tr:not(.gt-i-filler, .gt-i-empty, .gt-i-details, .gt_group_heading_row) > .gt_row:not(.gt_summary_row, .gt_grand_summary_row) {
@@ -900,6 +909,12 @@ gt-table[data-gti-nowrap] .gt_row::after {
     -webkit-box-orient: vertical;
     -webkit-line-clamp: var(--gt-i-lines);
     overflow: hidden;
+  }
+
+  /* (Over the `fmt_url()` link's own style) */
+  gt-table[data-gti-lines] .gt-i-lines a {
+    text-underline-position: auto !important;
+    text-underline-offset: auto !important;
   }
 }
 
@@ -1084,6 +1099,8 @@ gt-table .gt-i-toolbar {
   box-sizing: border-box;
   max-width: 100%;
   margin-bottom: 0.5em;
+  /* (At its end, the search's: at its start, the dimensions are text, lined up with the table) */
+  padding-inline-end: var(--gt-i-ring);
 }
 
 gt-table .gt-i-search {
@@ -1150,6 +1167,9 @@ gt-table .gt-i-pages {
   align-items: center;
   gap: 0.25em;
   margin-inline-start: auto;
+  /* (Its buttons are at its ends, which can be the pager's, wrapped: the text before them is lined
+     up with the table) */
+  padding-inline: var(--gt-i-ring);
 }
 
 gt-table .gt-i-page-numbers {
@@ -1267,6 +1287,8 @@ gt-table .gt-i-bar {
   max-width: 100%;
   min-height: var(--gt-i-line);
   margin-top: 0.5em;
+  /* (Its outline, and what's in it, inside its edges by as much as their rings reach) */
+  padding-inline: var(--gt-i-ring);
   white-space: nowrap;
   /* (So the readout doesn't shift as the numbers change) */
   font-variant-numeric: tabular-nums;
@@ -1287,7 +1309,7 @@ gt-table .gt-i-bar [hidden] {
 gt-table .gt-i-bar::before {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  inset-inline: var(--gt-i-ring);
   top: var(--gt-i-controls-top, calc(100% - var(--gt-i-line)));
   bottom: 0;
   box-sizing: border-box;

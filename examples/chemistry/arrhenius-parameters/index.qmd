@@ -3,6 +3,7 @@ title: "Which Reactions Speed Up in the Heat?"
 description: "Activation energies and rate changes computed from Arrhenius parameters, with spanners built from the column names."
 image: thumbnail.webp
 categories: [Chemistry, spanners, merging, units, footnotes]
+tags: [Structure, Formatting]
 dataset: reactions
 order: 2
 jupyter: python3
@@ -13,6 +14,8 @@ html-table-processing: none
 #| echo: false
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
+
+{{< hr preset="fade" >}}
 
 ## About the data
 

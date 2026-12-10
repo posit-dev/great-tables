@@ -3926,13 +3926,52 @@ describe("filters", () => {
       const filter = filterButton(el, column);
       expect(filter.previousElementSibling).toBe(button(el, column));
       expect(filter.type).toBe("button");
-      expect(filter.title).toBe("Filter");
+      expect(filter.dataset.gtiTip).toBe("Filter");
       expect(filter.getAttribute("aria-label")).toBe(`Filter ${column}`);
       expect(filter.getAttribute("aria-expanded")).toBe("false");
       expect(header(el, column).hasAttribute("data-gti-filtered")).toBe(false);
     }
     // (Its panel is made when it first opens)
     expect(el.querySelector(".gt-i-filter")).toBeNull();
+  });
+
+  it("names the labels' sort and filter buttons with tooltips, as the bar's buttons have", async () => {
+    const { el } = await mountFilters();
+    vi.useFakeTimers();
+    const pointer = (target: Element, type: string, init: PointerEventInit = {}) =>
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: "mouse", ...init }));
+    // (In the element, outside the table, which may cut it off)
+    const tip = el.querySelector(":scope > .gt-i-tip") as HTMLElement;
+    expect(tip.getAttribute("role")).toBe("tooltip");
+    expect(tip.hidden).toBe(true);
+
+    pointer(button(el, "x"), "pointerover");
+    vi.advanceTimersByTime(400);
+    expect(tip.hidden).toBe(true);
+    vi.advanceTimersByTime(100);
+    expect(tip.hidden).toBe(false);
+    expect(tip.textContent).toBe("Sort (Shift+click for more columns)");
+    expect(button(el, "x").getAttribute("aria-describedby")).toBe(tip.id);
+
+    // At once on the next button, just after
+    pointer(button(el, "x"), "pointerout", { relatedTarget: header(el, "x") });
+    expect(tip.hidden).toBe(true);
+    pointer(filterButton(el, "x"), "pointerover");
+    expect(tip.textContent).toBe("Filter");
+    expect(tip.hidden).toBe(false);
+
+    // Gone on a click, and not over the open panel
+    filterButton(el, "x").click();
+    expect(tip.hidden).toBe(true);
+    pointer(filterButton(el, "x"), "pointerout");
+    pointer(filterButton(el, "x"), "pointerover");
+    vi.advanceTimersByTime(1000);
+    expect(tip.hidden).toBe(true);
+
+    // Nor for a touch
+    pointer(button(el, "y"), "pointerover", { pointerType: "touch" });
+    vi.advanceTimersByTime(1000);
+    expect(tip.hidden).toBe(true);
   });
 
   it("has no filters without any in the spec", async () => {
@@ -7708,7 +7747,7 @@ describe("a table that can be stacked", () => {
 
     // (A table that scrolls has them from its elements alone)
     const scrolls = await mountTable(GROUPED, { layout: { responsive: "scroll" } });
-    expect(scrolls.querySelector("[role]:not(.gt-i-scroller)")).toBeNull();
+    expect(scrolls.querySelector("[role]:not(.gt-i-scroller, .gt-i-tip)")).toBeNull();
   });
 
   it("is stacked as its CSS says, and isn't pinned while it is", async () => {
@@ -7740,12 +7779,13 @@ describe("a table that can be stacked", () => {
     expect((header(el, "y") as HTMLElement).style.order).toBe("1");
   });
 
-  it("is stacked, if it can be, by its columns shown (when it's auto)", async () => {
-    // (Python says an auto table showing many columns isn't stacked; the runtime counts them)
-    const el = await stackable({ layout: { responsive: "auto" } }, { attributes: " data-gti-stack data-gti-stack-off" });
-    expect(el.hasAttribute("data-gti-stack-off")).toBe(false);
-    expect(el.hasAttribute("data-gti-stacked")).toBe(true);
-    // (Nor a stacked one, whatever it says)
+  it("isn't stacked when it's auto, however few columns it shows, but scrolls", async () => {
+    // (A table is only stacked when that's asked for, with "stack")
+    const el = await stackable({ layout: { responsive: "auto" } }, { attributes: "" });
+    expect(el.hasAttribute("data-gti-stacked")).toBe(false);
+    expect(el.hasAttribute("data-gti-wide")).toBe(true);
+    expect(el.table?.getAttribute("role")).toBeNull();
+    // (And a stacked one is stacked, whatever it says)
     const stacks = await stackable({}, { attributes: " data-gti-stack data-gti-stack-off" });
     expect(stacks.hasAttribute("data-gti-stack-off")).toBe(false);
     expect(stacks.hasAttribute("data-gti-stacked")).toBe(true);
@@ -7759,16 +7799,14 @@ describe("a table that can be stacked", () => {
       const sized = this.style.getPropertyValue("contain-intrinsic-inline-size") !== "";
       return sized && this.querySelector(":scope > table") !== null ? 400 : 0;
     });
-    for (const responsive of ["stack", "auto"] as const) {
-      const el = await stackable({ layout: { responsive }, columns: { y: { hideable: true } } });
-      expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
-      expect(el.hasAttribute("data-gti-stacked")).toBe(false);
-      const div = el.querySelector("table")?.parentElement as HTMLElement;
-      expect(div.style.getPropertyValue("contain-intrinsic-inline-size")).toBe("");
-      // (And still not, as it shows fewer columns)
-      el.hiddenColumns = ["y"];
-      expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
-    }
+    const el = await stackable({ columns: { y: { hideable: true } } });
+    expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
+    expect(el.hasAttribute("data-gti-stacked")).toBe(false);
+    const div = el.querySelector("table")?.parentElement as HTMLElement;
+    expect(div.style.getPropertyValue("contain-intrinsic-inline-size")).toBe("");
+    // (And still not, as it shows fewer columns)
+    el.hiddenColumns = ["y"];
+    expect(el.hasAttribute("data-gti-stack-off")).toBe(true);
     // (But stacked in one that isn't)
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(() => 300);
     expect((await stackable()).hasAttribute("data-gti-stacked")).toBe(true);

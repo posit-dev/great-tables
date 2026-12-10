@@ -253,6 +253,98 @@ test("a shadow root follows the page's color scheme only", async ({ page }) => {
   expect(await background(DARK[0]!, "dark")).toBe("rgb(255, 255, 255)");
 });
 
+// The CSS that tables made with `opt_shared_css()` leave to the page, as a `<style>` element
+const sharedCss = (name = "shared") => `<style>${readFileSync(join(fixtures, `${name}.css`), "utf-8")}</style>`;
+
+test("tables that share the page's CSS are drawn as tables with their own", async ({ page }, testInfo) => {
+  for (const table of [...TABLES, CELLS]) {
+    for (const variant of ["auto", "light", "dark"]) {
+      for (const scheme of ["light", "dark"] as const) {
+        const own = await shot(page, `${table}.${variant}`, { scheme, ...FOLLOWS });
+        const shared = await shot(page, `${table}.${variant}-shared`, { scheme, head: FOLLOWS.head + sharedCss() });
+        await expectSame(shared, own, testInfo, `${table} ${variant} ${scheme}`);
+      }
+    }
+  }
+});
+
+test("the shared CSS can come after the tables, and a host's theme reaches them", async ({ page }, testInfo) => {
+  for (const table of SWITCHING) {
+    const own = await shot(page, `${table}.auto`, { scheme: "light", ...DARK[0] });
+    const shared = await shot(page, `${table}.auto-shared`, { scheme: "light", ...DARK[0], around: ["", sharedCss()] });
+    await expectSame(shared, own, testInfo, table);
+  }
+});
+
+test("tables take the theme of the page's shared CSS, or keep their own", async ({ page }, testInfo) => {
+  // (`themed` and `navy` have a theme of their own; the others take the page's)
+  for (const table of [...TABLES, "padded", CELLS]) {
+    for (const scheme of ["light", "dark"] as const) {
+      const own = await shot(page, `${table}.auto-themed`, { scheme, ...FOLLOWS });
+      const shared = await shot(page, `${table}.auto-themed-shared`, { scheme, head: FOLLOWS.head + sharedCss("shared-themed") });
+      await expectSame(shared, own, testInfo, `${table} ${scheme}`);
+    }
+  }
+});
+
+test("tables with different themes share the CSS on one page", async ({ page }, testInfo) => {
+  const names = ["plain", "themed", "navy", "stylized"];
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setContent(pageHtml({ head: FOLLOWS.head + sharedCss() }, names.map((name) => fragment(`${name}.auto-shared`)).join("")));
+    const together = new Map<string, Buffer>();
+    for (const name of names) {
+      together.set(name, await page.locator(`#t-${name} .gt_table`).screenshot());
+    }
+    for (const name of names) {
+      const own = await shot(page, `${name}.auto`, { scheme, ...FOLLOWS });
+      await expectSame(together.get(name)!, own, testInfo, `${name} ${scheme}`);
+    }
+  }
+});
+
+test("CSS added to a table wins over the shared CSS, wherever that is", async ({ page }, testInfo) => {
+  // (Rules as specific as the shared ones, which come after them on the page in the second case)
+  for (const scheme of ["light", "dark"] as const) {
+    const own = await shot(page, "custom.auto", { scheme, ...FOLLOWS });
+    const before = await shot(page, "custom.auto-shared", { scheme, head: FOLLOWS.head + sharedCss() });
+    const after = await shot(page, "custom.auto-shared", { scheme, ...FOLLOWS, around: ["", sharedCss()] });
+    await expectSame(before, own, testInfo, `before ${scheme}`);
+    await expectSame(after, own, testInfo, `after ${scheme}`);
+  }
+});
+
+test("a page's stylesheet before the shared CSS doesn't restyle the tables", async ({ page }, testInfo) => {
+  // (A rule as specific as the shared ones: it loses to a table's own CSS, which comes after it)
+  const host = { body: 'id="page"' };
+  const rule = "<style>#page .gt_row { padding: 20px }</style>";
+  const own = await shot(page, "plain.auto", { scheme: "light", ...host, head: rule });
+  const shared = await shot(page, "plain.auto-shared", { scheme: "light", ...host, head: rule + sharedCss() });
+  await expectSame(shared, own, testInfo, "before");
+  // (After the shared CSS, it wins, as the documentation says)
+  const after = await shot(page, "plain.auto-shared", { scheme: "light", ...host, head: sharedCss() + rule });
+  expect(after.equals(own)).toBe(false);
+});
+
+test("interactive tables share the page's CSS, and the tables in their rows' details have their own", async ({ page }, testInfo) => {
+  // (The details are in a shadow root, where the page's shared CSS doesn't reach)
+  const draw = async (name: string, scheme: Scheme, head: string) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setContent(pageHtml({ head }, fragment(name)));
+    const el = page.locator("gt-table");
+    await expect(el).toHaveAttribute("data-gti-state", "ready");
+    await el.locator(".gt-i-expand").first().click();
+    await expect(el.locator(".gt-i-details-content .gt_table")).toBeVisible();
+    // (Once the details have opened)
+    return el.screenshot({ animations: "disabled" });
+  };
+  for (const scheme of ["light", "dark"] as const) {
+    const own = await draw("gti.auto", scheme, FOLLOWS.head);
+    const shared = await draw("gti.auto-shared", scheme, FOLLOWS.head + sharedCss());
+    await expectSame(shared, own, testInfo, scheme);
+  }
+});
+
 const PAGE_VARIABLES = "<style>:root { --gt-data-row-padding: 2px; --gt-color-border: #ff0000 }</style>";
 
 test("page CSS sets variables", async ({ page }) => {
@@ -266,6 +358,59 @@ test("Python-set values beat page CSS", async ({ page }) => {
   await shot(page, "padded.auto", { scheme: "light", head: PAGE_VARIABLES });
   const cell = page.locator("td.gt_row").first();
   expect(await cell.evaluate((el) => getComputedStyle(el).paddingTop)).toBe("6px");
+});
+
+// A docs site's link styles, as Bootstrap's are on Quarto and Great Docs pages
+const LINK_STYLES =
+  "<style>a { color: #18BC9C; text-decoration: none; text-underline-offset: 3px; font-weight: 400 }" +
+  " a:hover { color: #13967D; text-decoration: underline wavy }</style>";
+
+const linkStyles = (page: Page) =>
+  page.locator(".gt_table a").evaluateAll((links) =>
+    links.map((a) => {
+      const [own, around] = [getComputedStyle(a), getComputedStyle(a.parentElement!)];
+      return {
+        // (Whether the link has the color and weight of the text around it)
+        inherits: own.color === around.color && own.fontWeight === around.fontWeight,
+        color: own.color,
+        line: `${own.textDecorationLine} ${own.textDecorationStyle} ${own.textUnderlineOffset}`,
+      };
+    }),
+  );
+
+test("a page's link styles don't reach the table's links", async ({ page }, testInfo) => {
+  // (The links: the title's, then each row's `fmt_url()`, `fmt_email()` and `fmt_markdown()` links
+  // (with a color of their own, a button, and in bold, in the second row), then the source note's)
+  const inherits = [true, true, true, true, false, false, true, true];
+  const underlined = inherits.map((_, i) => (i === 5 ? "none solid auto" : "underline solid auto"));
+  const variants: [string, string, Scheme[]][] = [
+    ["auto", "", ["light", "dark"]],
+    ["auto-shared", sharedCss(), ["light", "dark"]],
+    // (The literal CSS is the light table's)
+    ["light-literal", "", ["light"]],
+  ];
+  for (const [variant, css, schemes] of variants) {
+    for (const scheme of schemes) {
+      const label = `${variant} ${scheme}`;
+      const head = FOLLOWS.head + css;
+      const own = await shot(page, `links.${variant}`, { scheme, head });
+      const hosted = await shot(page, `links.${variant}`, { scheme, head: head + LINK_STYLES });
+      await expectSame(hosted, own, testInfo, label);
+
+      const rest = await linkStyles(page);
+      expect(rest.map((link) => link.inherits), label).toEqual(inherits);
+      expect(rest.map((link) => link.line), label).toEqual(underlined);
+      expect(rest[4]!.color, label).toBe("rgb(204, 0, 0)");
+      expect(rest[5]!.color, label).toBe("rgb(255, 255, 255)");
+      // (A hovered link looks as it does at rest)
+      const links = page.locator(".gt_table a");
+      for (let i = 0; i < rest.length; i++) {
+        await links.nth(i).hover();
+        expect((await linkStyles(page))[i], `${label} link ${i}`).toEqual(rest[i]);
+      }
+      await page.mouse.move(0, 0);
+    }
+  }
 });
 
 test("text is readable", async ({ page }) => {

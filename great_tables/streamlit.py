@@ -122,12 +122,16 @@ def _session() -> _Session:
 @dataclass(frozen=True)
 class GTIState:
     """
-    An interactive table's state in a Streamlit app, as [`st_gti()`](`great_tables.streamlit.st_gti`)
-    gives it.
+    An interactive table's state in a Streamlit app, as `st_gti()` gives it.
 
-    The state is a frozen dataclass, made by `st_gti()` rather than by the app. Its `query`,
-    `search` and `sort` properties give those parts of its `view` directly. To change the table's
-    state from the app, use [`update_gti()`](`great_tables.streamlit.update_gti`).
+    The state is a frozen dataclass, made by [`st_gti()`](`great_tables.streamlit.st_gti`) rather
+    than by the app. Its `query`, `search` and `sort` properties give those parts of its `view`
+    directly. To change the table's state from the app, use
+    [`update_gti()`](`great_tables.streamlit.update_gti`).
+
+    The [*Using the Table in a Streamlit
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+    the **User Guide** has an app that charts the rows a reader selects.
 
     Attributes
     ----------
@@ -208,13 +212,19 @@ def st_gti(
     table is best made once, with `st.cache_resource`: a table the app makes again on each run is
     rendered again each time (which, with many rows in a DataFrame, takes a while).
 
+    The [*Using the Table in a Streamlit
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+    the **User Guide** has an app that charts the rows a reader selects, which can be run there, in
+    the browser.
+
     Parameters
     ----------
     table
         The table to show: a `GTI` table, or a `GT` table with `opt_interactive()`.
     key
         The table's key, unique in the app: the table keeps its view and selection by it (when
-        it's made again on each run, but rendered the same), and `update_gti()` changes it.
+        it's made again on each run, but rendered the same), and
+        [`update_gti()`](`great_tables.streamlit.update_gti`) changes it.
     on_change
         What a change the reader makes does: run the app again (`"rerun"`, the default); not, so
         that the table's state is only what the app made it (`"ignore"`); or call a function (with
@@ -458,6 +468,10 @@ def update_gti(
     is left as it is. It's changed by the table's next `st_gti()`: so call `update_gti()` before
     it, as in a widget's callback (`on_click=` or `on_change=`), which is run before the app; one
     called after it is the next run's.
+
+    The [*Using the Table in a Streamlit
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-streamlit-app) section of
+    the **User Guide** has an app whose button calls it, to sort the table by horsepower.
 
     Parameters
     ----------

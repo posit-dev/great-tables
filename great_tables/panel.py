@@ -141,6 +141,11 @@ class GTIPane(ReactiveESM):
     [`i_scale()`](`great_tables.GTI.i_scale`)), and sends the browser a page at a time. Then
     `rows` is found in Python (without linked tables' selections).
 
+    The [*Using the Table in a Panel
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-panel-app) section of the
+    **User Guide** has an app, which can be run there in the browser, that shows the rows a reader
+    selects as a table of their own.
+
     Parameters
     ----------
     table
@@ -229,6 +234,8 @@ class GTIPane(ReactiveESM):
                 "`GTIPane` shows interactive tables (a `GTI` table, or a `GT` table with "
                 "`opt_interactive()`); show a static one with `pn.pane.HTML(table.as_raw_html())`."
             )
+        # (The pane is in a shadow root, where no shared CSS reaches: the table has all of its CSS)
+        table = table._replace(_shared_css=False)
         if isinstance(table, GTI):
             html, spec, engine = render_table(table)
         else:

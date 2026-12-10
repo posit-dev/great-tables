@@ -3,6 +3,7 @@ title: Column Labels
 jupyter: python3
 html-table-processing: none
 guide-section: Table Structure
+tags: [Structure]
 ---
 
 Column labels are the primary way readers identify what data each column contains. Raw DataFrame
@@ -188,9 +189,9 @@ length like `"80px"` or a percentage of the table's width like `"20%"`.
 ```
 
 The widths can be given as keyword arguments, as here, or as a dictionary through `cases=`. A
-dictionary also takes the `stub` sentinel (`from great_tables import stub`) as a key, for the width
-of the stub. The `px()` and `pct()` helpers write the same lengths from a number, so `px(80)` is
-`"80px"` and `pct(20)` is `"20%"`.
+dictionary also takes the `~~great_tables.stub` sentinel (`from great_tables import stub`) as a
+key, for the width of the stub. The `px()` and `pct()` helpers write the same lengths from a number,
+so `px(80)` is `"80px"` and `pct(20)` is `"20%"`.
 
 A width set for some of the columns is honored, with the others sized to their content. Once every
 column has a width, the table uses exactly those widths, even when content is wider than its column.

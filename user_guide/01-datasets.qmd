@@ -3,6 +3,7 @@ title: Working with Datasets
 jupyter: python3
 html-table-processing: none
 guide-section: Getting Started
+tags: [Data]
 ---
 
 **Great Tables** includes sixteen built-in datasets that are used throughout this User Guide and in

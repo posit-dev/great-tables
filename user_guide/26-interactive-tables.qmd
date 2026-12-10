@@ -3,6 +3,7 @@ title: Making Tables Interactive
 jupyter: python3
 html-table-processing: none
 guide-section: Interactive Tables
+tags: [Interactive]
 ---
 
 **Great Tables** can make a table that readers work with in the browser: sorting it by its columns,

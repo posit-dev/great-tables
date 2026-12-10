@@ -48,7 +48,7 @@ regions = {
     "NG": "Africa",
 }
 
-# The eight most populous countries of 2022, with their populations in 1960 and 2022, and
+# The eight most populous countries of 2025, with their populations in 1960 and 2025, and
 # (in millions) every five years between
 countries = (
     data.pl.countrypops
@@ -57,15 +57,15 @@ countries = (
     .group_by("country_code_2", "country_name", maintain_order=True)
     .agg(
         pop_1960=pl.col("population").first(),
-        pop_2022=pl.col("population").last(),
+        pop_2025=pl.col("population").last(),
         trend=(pl.col("population") / 1e6).round(1).filter(pl.col("year") % 5 == 0),
     )
     .with_columns(
         region=pl.col("country_code_2").replace_strict(regions),
-        change=pl.col("pop_2022") / pl.col("pop_1960") - 1,
+        change=pl.col("pop_2025") / pl.col("pop_1960") - 1,
     )
-    .sort("pop_2022", descending=True)
-    .select("country_code_2", "country_name", "region", "pop_1960", "pop_2022", "change", "trend")
+    .sort("pop_2025", descending=True)
+    .select("country_code_2", "country_name", "region", "pop_1960", "pop_2025", "change", "trend")
 )
 ```
 
@@ -95,14 +95,14 @@ columns and cite the source.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
@@ -124,20 +124,20 @@ percentage, and draw each list of populations as a small plot.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
     )
     .fmt_flag(columns="country_code_2")
-    .fmt_number(columns=["pop_1960", "pop_2022"], compact=True, n_sigfig=3)
+    .fmt_number(columns=["pop_1960", "pop_2025"], compact=True, n_sigfig=3)
     .fmt_percent(columns="change", decimals=0, force_sign=True)
     .fmt_nanoplot(columns="trend", options=nanoplot_options(show_data_points=False))
     .text_replace("United States", "USA", locations=loc.body(columns="country_name"))
@@ -158,20 +158,20 @@ header to the left.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
     )
     .fmt_flag(columns="country_code_2")
-    .fmt_number(columns=["pop_1960", "pop_2022"], compact=True, n_sigfig=3)
+    .fmt_number(columns=["pop_1960", "pop_2025"], compact=True, n_sigfig=3)
     .fmt_percent(columns="change", decimals=0, force_sign=True)
     .fmt_nanoplot(columns="trend", options=nanoplot_options(show_data_points=False))
     .text_replace("United States", "USA", locations=loc.body(columns="country_name"))
@@ -202,20 +202,20 @@ style kept. Try sorting by a column, or filtering by the change.
         title="The world's most populous countries",
         subtitle="And how they've grown since 1960",
     )
-    .tab_spanner(label="Population", columns=["pop_1960", "pop_2022"])
+    .tab_spanner(label="Population", columns=["pop_1960", "pop_2025"])
     .cols_label(
         country_code_2="",
         country_name="Country",
         pop_1960="1960",
-        pop_2022="2022",
+        pop_2025="2025",
         change="Change",
-        trend="1960–2020",
+        trend="1960–2025",
     )
     .tab_source_note(
         md("Source: [The World Bank](https://data.worldbank.org/indicator/SP.POP.TOTL).")
     )
     .fmt_flag(columns="country_code_2")
-    .fmt_number(columns=["pop_1960", "pop_2022"], compact=True, n_sigfig=3)
+    .fmt_number(columns=["pop_1960", "pop_2025"], compact=True, n_sigfig=3)
     .fmt_percent(columns="change", decimals=0, force_sign=True)
     .fmt_nanoplot(columns="trend", options=nanoplot_options(show_data_points=False))
     .text_replace("United States", "USA", locations=loc.body(columns="country_name"))
@@ -310,7 +310,7 @@ examples = pd.DataFrame(
 
 A `GTI` table is a `GT` table that readers work with. Give its columns filters and small plots of
 their values, and it becomes a way to look through thousands of rows: all of it in the page, with
-no server. Here are the 1,851 films in competition at the Cannes Film Festival from 1946 to 2024.
+no server. Here are the 1,895 films in competition at the Cannes Film Festival from 1946 to 2026.
 Pick a view below, or use the table's own controls, and the profiles under the column labels show
 what's left.
 
@@ -345,7 +345,7 @@ films = (
 
 (
     GTI(films, id="cannes")
-    .tab_header(title="Films in competition at Cannes, 1946–2024")
+    .tab_header(title="Films in competition at Cannes, 1946–2026")
     .cols_label(
         year="Year", title="Film", director="Director", countries="Countries",
         minutes="Length", decade="Decade",
@@ -387,6 +387,147 @@ Solara, marimo and notebooks, Python can read and set what readers do.
 
 [Interactive tables with GTI →](/user-guide/gti-tables.qmd){.gth-more}
 [GTI in Python and apps →](/user-guide/gti-in-python-and-apps.qmd){.gth-more}
+
+## Save it for Word, Excel, PowerPoint and more {.gth-heading}
+
+The same table can be saved as a Word document, an Excel workbook, a PowerPoint slide, Typst, RTF
+or SVG: `gtsave()` picks the format from the file's extension. Those files are written by
+[gridwell](https://github.com/rich-iannone/gridwell), with no browser, and each has a table of its
+format's own kind in it: one to edit in Word or PowerPoint, cells of numbers in Excel and a
+`#table()` in Typst. Here's one table in each, as it opens.
+
+```{python}
+#| code-fold: true
+#| code-summary: "How `pizza_tbl` is made"
+#| classes: gth-prep
+from functools import partial
+
+from great_tables import vals
+
+sales = (
+    data.pl.pizzaplace.with_columns(
+        quarter=pl.format("Q{}", pl.col("date").str.to_date().dt.quarter())
+    )
+    .pivot(on="quarter", index="type", values="price", aggregate_function="sum", sort_columns=True)
+    .with_columns(type=pl.col("type").str.to_titlecase(), total=pl.sum_horizontal("^Q.$"))
+    .sort("total", descending=True)
+)
+
+pizza_tbl = (
+    GT(sales, rowname_col="type")
+    .tab_header(title="Pizza sales in 2015", subtitle="Revenue by type of pizza and quarter")
+    .tab_stubhead(label="Type")
+    .tab_spanner(label="Quarter", columns=["Q1", "Q2", "Q3", "Q4"])
+    .cols_label(Q1="Jan–Mar", Q2="Apr–Jun", Q3="Jul–Sep", Q4="Oct–Dec", total="Total")
+    .cols_width(type="20%", Q1="15%", Q2="15%", Q3="15%", Q4="15%", total="20%")
+    .fmt_currency(decimals=0)
+    .data_color(columns="total", palette=["#FFF5EB", "#FD8D3C"])
+    .grand_summary_rows(
+        fns={"All types": pl.col("Q1", "Q2", "Q3", "Q4", "total").sum()},
+        fmt=partial(vals.fmt_currency, decimals=0),
+    )
+    .tab_style(style=style.text(weight="bold"), locations=loc.column_labels(columns="total"))
+    .tab_source_note("Source: the pizzaplace dataset of Great Tables.")
+)
+```
+
+::::: {#gth-formats .gth-stepper .gth-formats data-label="The table in each file format"}
+
+:::: {.gth-step data-icon="bi-filetype-html"}
+[HTML]{.gth-step-name}
+
+The table as it shows in a notebook, or on a web page like this one.
+
+```{python}
+#| echo: false
+pizza_tbl
+```
+
+::: {.gth-format-bar}
+`pizza_tbl.write_raw_html("pizza_sales.html")`
+:::
+::::
+
+:::: {.gth-step data-icon="bi-file-earmark-word"}
+[Word]{.gth-step-name}
+
+A Word table that can be edited, with the title and notes in paragraph styles of their own.
+
+::: {.gth-shot}
+![](assets/formats/pizza_sales_word.webp){fig-alt="The pizza sales table on a page of a Word document, as a Word table with a full grid of borders."}
+:::
+
+::: {.gth-format-bar}
+`pizza_tbl.gtsave("pizza_sales.docx")`
+[<i class="bi bi-download" aria-hidden="true"></i> pizza_sales.docx](assets/formats/pizza_sales.docx){download=""}
+:::
+::::
+
+:::: {.gth-step data-icon="bi-file-earmark-excel"}
+[Excel]{.gth-step-name}
+
+Cells of numbers, with number formats to show them, so they can still be summed, sorted and
+charted.
+
+::: {.gth-shot}
+![](assets/formats/pizza_sales_excel.webp){fig-alt="The pizza sales table on an Excel sheet, shown with the sheet's row and column headings."}
+:::
+
+::: {.gth-format-bar}
+`pizza_tbl.gtsave("pizza_sales.xlsx")`
+[<i class="bi bi-download" aria-hidden="true"></i> pizza_sales.xlsx](assets/formats/pizza_sales.xlsx){download=""}
+:::
+::::
+
+:::: {.gth-step data-icon="bi-file-earmark-ppt"}
+[PowerPoint]{.gth-step-name}
+
+A slide with the table on it, as a PowerPoint table that can be edited.
+
+::: {.gth-shot}
+![](assets/formats/pizza_sales_powerpoint.webp){fig-alt="The pizza sales table on a PowerPoint slide."}
+:::
+
+::: {.gth-format-bar}
+`pizza_tbl.gtsave("pizza_sales.pptx")`
+[<i class="bi bi-download" aria-hidden="true"></i> pizza_sales.pptx](assets/formats/pizza_sales.pptx){download=""}
+:::
+::::
+
+:::: {.gth-step data-icon="bi-file-earmark-text"}
+[Typst]{.gth-step-name}
+
+A `#table()` to include in a Typst document, or in a Quarto document rendered to PDF with Typst.
+
+::: {.gth-shot}
+![](assets/formats/pizza_sales_typst.webp){fig-alt="The pizza sales table on a page of a Typst document, set in Typst's default serif font."}
+:::
+
+::: {.gth-format-bar}
+`pizza_tbl.gtsave("pizza_sales.typ")`
+[<i class="bi bi-download" aria-hidden="true"></i> pizza_sales.typ](assets/formats/pizza_sales.typ){download=""}
+:::
+::::
+
+:::: {.gth-step data-icon="bi-filetype-svg"}
+[SVG]{.gth-step-name}
+
+A vector image that stays sharp at any size, with its text kept as text. (This is the SVG file
+itself.)
+
+::: {.gth-shot}
+![](assets/formats/pizza_sales.svg){fig-alt="The pizza sales table as an SVG image."}
+:::
+
+::: {.gth-format-bar}
+`pizza_tbl.gtsave("pizza_sales.svg")`
+[<i class="bi bi-download" aria-hidden="true"></i> pizza_sales.svg](assets/formats/pizza_sales.svg){download=""}
+:::
+::::
+
+:::::
+
+[Saving as Word, Excel, PowerPoint, Typst and SVG →](/user-guide/exporting-and-saving.qmd#saving-documents){.gth-more}
 
 ## Everything a table needs {.gth-heading}
 
@@ -469,7 +610,9 @@ pip install great_tables
 ```
 
 Then head over to the [User Guide](/user-guide/introduction.qmd) to make your first table, or look
-through the [Examples](/examples/) for ideas.
+through the [Examples](/examples/) for ideas. For a longer read,
+[_The Great Tables Book_](https://rich-iannone.github.io/great-tables-the-book/) works through the
+package from start to finish.
 :::
 
 ```{=html}

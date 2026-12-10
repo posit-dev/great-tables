@@ -60,10 +60,22 @@ def as_gridwell(self: GT) -> str:
     """
     Output a GT object as gridwell IR.
 
-    The `as_gridwell()` method outputs a GT object as the IR of
-    [gridwell](https://github.com/rich-iannone/gridwell), a JSON document that gridwell renders
-    to HTML, LaTeX, Typst, RTF, SVG, Word, Excel, PowerPoint and other formats. The IR is IR 1.0,
-    and the same table always gives the same JSON. Great Tables doesn't need gridwell to write it.
+    Each output format has its own way of describing a table, and a table made for one of them
+    (like HTML) can't simply be turned into another (like a Word document). Instead, a table can be
+    described once, as its parts, their text and their styles, in a form that each format's
+    renderer reads. The `as_gridwell()` method outputs a GT object as such a description: the IR
+    of [gridwell](https://github.com/rich-iannone/gridwell), a JSON document that gridwell renders
+    to HTML, LaTeX, Typst, RTF, SVG, Word, Excel, PowerPoint and other formats.
+
+    The IR is IR 1.0, and the same table always gives the same JSON, so it can be stored, compared
+    or sent elsewhere to be rendered. It has the table as Great Tables builds it for HTML (with the
+    cells formatted and the columns merged), along with the styles from
+    [`tab_style()`](`great_tables.GT.tab_style`) and the table's options. Great Tables doesn't need
+    gridwell to write it.
+
+    Most of the time, [`gtsave()`](`great_tables.GT.gtsave`) is simpler: it writes the IR and has
+    gridwell render it to a file, in one step. The User Guide has more on this in [Saving as Word,
+    Excel, PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.qmd#saving-documents).
 
     :::{.callout-warning}
     `as_gridwell()` is still experimental, until gridwell's IR 1.0 is frozen.

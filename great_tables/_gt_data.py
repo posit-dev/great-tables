@@ -48,11 +48,16 @@ T = TypeVar("T")
 # Frame Data ----
 # this is a reduced form of GTData, with just the DataFrame-like object
 class PFrameData(Protocol):
-    _tbl_data: TblData | Agnostic
+    @property
+    def _tbl_data(self) -> TblData | Agnostic: ...
 
 
 class FramelessData:
-    _tbl_data: Agnostic = Agnostic()
+    """A stand-in for a table, for formatting values outside of one (as `vals.fmt_*()` do)."""
+
+    def __init__(self, tbl_data: TblData | Agnostic | None = None):
+        # The formatters only use a table's data to tell which values are missing
+        self._tbl_data: TblData | Agnostic = Agnostic() if tbl_data is None else tbl_data
 
 
 # GT Data ----
@@ -132,6 +137,8 @@ class GTData:
     _has_built: bool = False
     _theme: Theme | None = None
     _theme_mode: str = "auto"
+    _shared_css: bool = False
+    _shared_theme: Theme | None = None
 
     def _replace(self, **kwargs: Any) -> Self:
         new_obj = copy.copy(self)
@@ -825,7 +832,11 @@ class Stub:
         stub_columns = boxhead._get_stub_columns()
 
         # Determine which stub components are potentially present as columns
-        stub_rownames_is_column = "row_id" in self._get_stub_components() or bool(stub_columns)
+        # (When every stub column has been hidden with `cols_hide()`, there is no stub)
+        all_stub_hidden = not stub_columns and any(col.stub_level is not None for col in boxhead)
+        stub_rownames_is_column = not all_stub_hidden and (
+            "row_id" in self._get_stub_components() or bool(stub_columns)
+        )
         stub_groupnames_is_column = self._stub_group_names_has_column(options=options)
 
         # Get the potential total number of columns in the table stub

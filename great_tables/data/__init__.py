@@ -362,17 +362,34 @@ _airquality_fname = DATA_MOD / "x-airquality.csv"
 
 countrypops = _read_csv(_countrypops_fname, dtype=_countrypops_dtype)  # type: ignore
 countrypops.__doc__ = """
-Yearly populations of countries from 1960 to 2022.
+Yearly populations of countries from 1960 to 2025.
 
 A dataset that presents yearly, total populations of countries. Total population is based on counts
 of all residents regardless of legal status or citizenship. Country identifiers include the
 English-language country names, and the 2- and 3-letter ISO 3166-1 country codes. Each row contains
-a population value for a given year (from 1960 to 2022). Any missing values for populations indicate
+a population value for a given year (from 1960 to 2025). Any missing values for populations indicate
 the non-existence of the entity during that year.
+
+With one row for each country and year, `countrypops` is a long table, and most tables made from it
+take a slice of it first: a few countries over the years, or every country in one year. The
+populations are large integers, which read well with
+[`fmt_integer()`](`great_tables.GT.fmt_integer`) or, shortened (as `43.84M`), with
+[`fmt_number()`](`great_tables.GT.fmt_number`) and `compact=True`. The country codes can be shown as
+flags with [`fmt_flag()`](`great_tables.GT.fmt_flag`), and a country's populations over the years,
+gathered into a list, make a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`). Namibia's 2-letter
+code is `"NA"`, which is read as text, not as a missing value.
+
+Imported from `great_tables.data`, `countrypops` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.countrypops` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The World's Most Populous
+Countries](../examples/social/most-populous-countries/index.qmd) and [The Populations of
+Oceania](../examples/social/oceania-populations/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 
 Details
 -------
-This is a dataset with 13,545 rows and 5 columns.
+This is a dataset with 14,190 rows and 5 columns.
 
 - `country_name`: The name of the country.
 - `country_code_2`, `country_code_3`: The 2- and 3-letter ISO 3166-1 country codes.
@@ -410,6 +427,20 @@ reach that day) corresponds to a true solar time of 10 a.m. The SZA has a strong
 observer's latitude. For example, at a latitude of 50 degrees N at the start of January, the
 noontime SZA is 73.0 but a different observer at 20 degrees N would measure the noontime SZA to be
 43.0 degrees.
+
+The angles come in a long form, with one row for each latitude, month and time, so `sza` is a good
+dataset for pivoting: with the times as columns, the angles make a grid in which
+[`data_color()`](`great_tables.GT.data_color`) shows the sun climbing through the day and the year.
+The `latitude`, `month` and `tst` columns are strings (as `"20"`, `"jan"` and `"0400"`), and the
+missing angles (before sunrise) can be shown as dashes with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `sza` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.sza` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [How High the Sun Climbs at
+40°N](../examples/physics/solar-zenith-angles/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 
 Details
 -------
@@ -454,6 +485,22 @@ comfort that is more expected from a fine limousine (e.g., a Rolls-Royce Phantom
 that, with these cars, comfort is emphasized over all-out performance. Nevertheless, the driving
 experience should also mean motoring at speed, doing so in style and safety.
 
+With 47 rows and a mix of text and numbers, `gtcars` is a good size for a complete table: the
+manufacturers can make the row groups (with `groupname_col=`), the models the stub, and the
+specifications can sit under spanners made with [`tab_spanner()`](`great_tables.GT.tab_spanner`).
+The prices suit [`fmt_currency()`](`great_tables.GT.fmt_currency`) and the horsepower and RPM values
+[`fmt_integer()`](`great_tables.GT.fmt_integer`). The Tesla Model S has no torque RPM or MPG
+ratings, and those missing values can be shown with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `gtcars` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.gtcars` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Most Powerful Cars From Each
+Country](../examples/engineering/supercar-specs/index.qmd) and [What Goes with What in a
+Supercar?](../examples/engineering/spec-correlations/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 47 rows and 15 columns.
@@ -491,17 +538,33 @@ GTI(data.pl.gtcars, preset="explorer").i_responsive("scroll")
 
 sp500 = _read_csv(_sp500_fname, dtype=_sp500_dtype)  # type: ignore
 sp500.__doc__ = """
-Daily S&P 500 Index data from 1950 to 2015.
+Daily S&P 500 Index data from 1950 to 2025.
 
 This dataset provides daily price indicators for the S&P 500 index from the beginning of 1950 to the
-end of 2015. The index includes 500 leading companies and captures about 80 percent coverage of
+end of 2025. The index includes 500 leading companies and captures about 80 percent coverage of
 available market capitalization.
+
+The `sp500` dataset is a long run of daily prices, newest first, so tables made from it usually take
+a span of days or sum it up by month or by year. The `date` column holds ISO 8601 strings, which
+[`fmt_date()`](`great_tables.GT.fmt_date`) formats as they are, the prices suit
+[`fmt_currency()`](`great_tables.GT.fmt_currency`), and the volumes read well with
+[`fmt_number()`](`great_tables.GT.fmt_number`) and `compact=True` (as `3.26B`). A month of closing
+prices makes a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `sp500` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.sp500` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [Ten Years of the S&P 500, Month by
+Month](../examples/finance/sp500-calendar/index.qmd) and [Eight Decades of the S&P
+500](../examples/finance/sp500-decades/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 
 Details
 -------
-This is a dataset with 16,607 rows and 7 columns.
+This is a dataset with 19,121 rows and 7 columns.
 
-- `date`: The date expressed as `Date` values.
+- `date`: The date, as a string in the ISO 8601 form of `YYYY-MM-DD`. The rows run from the
+newest date to the oldest.
 - `open`, `high`, `low`, `close`: The day's opening, high, low, and closing prices in USD. The
 `close` price is adjusted for splits.
 - `volume`: The number of trades for the given `date`.
@@ -606,6 +669,21 @@ Tomatoes, Feta Cheese, Plum Tomatoes, Red Onions)
 - `"ital_veggie"`: The Italian Vegetables Pizza (Eggplant, Artichokes, Tomatoes, Zucchini, Red
 Peppers, Garlic, Pesto Sauce)
 
+With a row for each pizza sold (in 21,350 orders over 2015), `pizzaplace` is mostly a dataset to sum
+up: sales by pizza, size or type, by month, or by hour of the day. The sums and counts that come
+from it suit [`fmt_currency()`](`great_tables.GT.fmt_currency`) and
+[`fmt_integer()`](`great_tables.GT.fmt_integer`), the shares
+[`fmt_percent()`](`great_tables.GT.fmt_percent`), and the date and time strings can be formatted
+with [`fmt_date()`](`great_tables.GT.fmt_date`) and [`fmt_time()`](`great_tables.GT.fmt_time`). Over
+the year, the sales come to 817,860.05 USD.
+
+Imported from `great_tables.data`, `pizzaplace` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.pizzaplace` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Pizza Place's Best Sellers](../examples/business/pizza-sizes/index.qmd) and
+[When a Pizza Place Is Busiest](../examples/business/pizza-week/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 49,574 rows and 7 columns.
@@ -647,13 +725,27 @@ missing value per column). The date, time, and datetime columns are string-based
 the familiar ISO 8601 format. The row and group columns provide for unique rownames and two groups
 (grp_a and grp_b) for experimenting with the `rowname_col` and `groupname_col` arguments.
 
+Its small size makes `exibble` the dataset to reach for when trying out a method: there are columns
+of numbers, text, dates, times, datetimes and amounts of money, so most of the `fmt_*()` methods
+have a column to work on, and the whole table fits on the screen. The `row` and `group` columns are
+there for trying `rowname_col=` and `groupname_col=` in [`GT()`](`great_tables.GT`), and the missing
+values for [`sub_missing()`](`great_tables.GT.sub_missing`). It's also available as
+`great_tables.exibble`, and many of the examples in this reference use it.
+
+Imported from `great_tables.data`, `exibble` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.exibble` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [One Number and One Date, in Twelve
+Locales](../examples/computing/every-locale/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 8 rows and 9 columns.
 
 - `num`: A numeric column ordered with increasingly larger values.
 - `char`: A string-based column composed of names of fruits from `a` to `h`.
-- `fctr`: A factor column with numbers from `1` to `8`, written out.
+- `fctr`: A string column with the numbers `"one"` to `"eight"`.
 - `date`, `time`, `datetime`: String-based columns with dates, times, and datetimes.
 - `currency`: A numeric column that is useful for testing currency-based formatting.
 - `row`: A string-based column in the format `row_X` which can be useful for testing with row labels
@@ -689,6 +781,21 @@ In the towny dataset we include information specific to each municipality such a
 latitude and longitude columns), their website URLs, their classifications, and land area sizes
 according to 2021 boundaries. Additionally, there are computed columns containing population density
 values for each census year and population change values from adjacent census years.
+
+The `towny` dataset has a good deal to show in one table: the municipalities' websites (for
+[`fmt_url()`](`great_tables.GT.fmt_url`)), populations as integers (for
+[`fmt_integer()`](`great_tables.GT.fmt_integer`)), land areas and densities as decimals (for
+[`fmt_number()`](`great_tables.GT.fmt_number`)), and population changes as proportions (for
+[`fmt_percent()`](`great_tables.GT.fmt_percent`)). The columns for the census years come in sets
+that suit [`tab_spanner()`](`great_tables.GT.tab_spanner`), and the densities or the changes can be
+colored with [`data_color()`](`great_tables.GT.data_color`).
+
+Imported from `great_tables.data`, `towny` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.towny` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [Ontario's Most Crowded
+Places](../examples/social/ontario-municipalities/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 
 Details
 -------
@@ -744,6 +851,21 @@ localities, however, the street numbers were assigned randomly from a constraine
 these records do not relate to real people, efforts were made to make the data as realistic as
 possible.
 
+The `peeps` dataset has the kinds of values that a table of contacts or study participants holds:
+email addresses (for [`fmt_email()`](`great_tables.GT.fmt_email`)), 3-letter country codes (for
+[`fmt_flag()`](`great_tables.GT.fmt_flag`)), dates of birth (for
+[`fmt_date()`](`great_tables.GT.fmt_date`)), and heights and weights (for
+[`fmt_number()`](`great_tables.GT.fmt_number`)). The given and family names can be put together with
+[`cols_merge()`](`great_tables.GT.cols_merge`), and the 70 missing `state_prov` values shown with
+[`sub_missing()`](`great_tables.GT.sub_missing`).
+
+Imported from `great_tables.data`, `peeps` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.peeps` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [Who Is in the Study?](../examples/medicine/cohort-characteristics/index.qmd).
+The [*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on
+getting the datasets.
+
 Details
 -------
 This is a dataset with 100 rows and 14 columns.
@@ -789,9 +911,22 @@ film's title reflects the most common title of the film in English, where the `o
 column provides the title of the film in its spoken language (transliterated to Roman script where
 necessary).
 
+Most of the columns of `films` are text, and several hold lists in a string: the directors, the
+languages and the countries of origin are separated by commas. That makes `films` a good dataset for
+[`fmt_flag()`](`great_tables.GT.fmt_flag`), which shows a flag for each code in `"IT,FR"`, and for
+[`fmt_url()`](`great_tables.GT.fmt_url`), with the IMDB links. At 1,895 rows, it's also large enough
+for an interactive [`GTI`](`great_tables.GTI`) table, with filters for the year or the country.
+
+Imported from `great_tables.data`, `films` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.films` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [The Regulars of Cannes](../examples/arts/cannes-directors/index.qmd) and [Every
+Film in Competition at Cannes](../examples/interactive/cannes-films/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
-This is a dataset with 1,851 rows and 8 columns.
+This is a dataset with 1,895 rows and 8 columns.
 
 - `year`: The year of the festival in which the film was in competition.
 - `title`, `original_title`: The `title` field provides the film title used for English-speaking
@@ -825,7 +960,7 @@ metro = _read_csv(_metro_fname, dtype=_metro_dtype)  # type: ignore
 metro.__doc__ = """
 The stations of the Paris Metro.
 
-A dataset with information on all 314 Paris Metro stations as of June 2024. Each record represents a
+A dataset with information on all 321 Paris Metro stations as of December 2026. Each record represents a
 station, describing which Metro lines are serviced by the station, which other connections are
 available, and annual passenger volumes. Basic location information is provided for each station in
 terms where they reside on a municipal level, and, through latitude/longitude coordinates.
@@ -842,9 +977,24 @@ passengers to transfer between those two systems seamlessly. The Metro also has 
 Transilien rail network, tramway stations, several major train stations (e.g., Gare du Nord, Gare de
 l'Est, etc.), and many bus lines.
 
+Most stations have no caption and no connections to the RER, tramway or Transilien lines, so `metro`
+has many missing values, for [`sub_missing()`](`great_tables.GT.sub_missing`). The passenger counts
+suit [`fmt_integer()`](`great_tables.GT.fmt_integer`) (or
+[`fmt_number()`](`great_tables.GT.fmt_number`) with `compact=True`), and the package has SVG logos
+for the Metro, RER, tramway and Transilien lines (in `great_tables/data/metro_images`), which
+[`fmt_image()`](`great_tables.GT.fmt_image`) can show for the comma-separated lines in `lines` and
+in the RER, tramway and Transilien connection columns.
+
+Imported from `great_tables.data`, `metro` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.metro` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [The Busiest Stations of the Paris
+Métro](../examples/engineering/paris-metro/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
-This is a dataset with 314 rows and 11 columns.
+This is a dataset with 321 rows and 11 columns.
 
 - `name`: The name of the station.
 - `caption`: In some cases, a station will have a caption that might describe a nearby place of
@@ -853,19 +1003,21 @@ interest. This is missing if there isn't a caption for the station name.
 series of line names.
 - `connect_rer`: Station connections with the RER. The RER system has five lines (A, B, C, D, and E)
 with 257 stations and several interchanges with the Metro.
-- `connect_tramway`: Connections with tramway lines. This system has twelve lines in operation (T1,
-T2, T3a, T3b, T4, T5, T6, T7, T8, T9, T11, and T13) with 235 stations.
-- `connect_transilien`: Connections with Transilien lines. This system has eight lines in operation
-(H, J, K, L, N, P, R, and U).
+- `connect_tramway`: Connections with tramway lines. This system has fifteen lines in operation (T1,
+T2, T3a, T3b, T4, T5, T6, T7, T8, T9, T10, T11, T12, T13, and T14) with 275 stations.
+- `connect_transilien`: Connections with Transilien lines. This system has nine lines in operation
+(H, J, K, L, N, P, R, U, and V).
 - `connect_other`: Other connections with transportation infrastructure such as regional, intercity,
-night, and high-speed trains (typically at railway stations).
+night, and high-speed trains (typically at railway stations), a funicular, a cable car, and an
+airport shuttle.
 - `latitude`, `longitude`: The location of the station, given as latitude and longitude values in
 decimal degrees.
 - `location`: The arrondissement of Paris or municipality in which the station resides. For some
 stations located at borders, the grouping of locations will be presented as a comma-separated
 series.
-- `passengers`: The total number of Metro station entries during 2021. Some of the newest stations
-in the Metro system do not have this data, thus they show as missing values.
+- `passengers`: The total number of Metro station entries during 2021, the last year that the RATP
+published them for. The stations that opened after 2021 (on the extensions of lines 4, 11, 12,
+and 14) don't have this data, thus they show as missing values.
 
 Preview
 -------
@@ -890,13 +1042,28 @@ The `gibraltar` dataset has meteorological data for the Gibraltar Airport Statio
 Iberian Peninsula, on the Bay of Gibraltar. This weather station is located at the airport (GIB),
 where it's at an elevation of 5 meters above mean sea level (AMSL).
 
+With 42 to 55 observations a day, `gibraltar` is a dense table, and tables made from it usually sum
+it up by day: the low and high temperatures (put together with
+[`cols_merge_range()`](`great_tables.GT.cols_merge_range`)), the humidity (as a percentage, with
+[`fmt_percent()`](`great_tables.GT.fmt_percent`)), and a day's readings as a
+[`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`). The `date` and `time` strings can be formatted
+with [`fmt_date()`](`great_tables.GT.fmt_date`) and [`fmt_time()`](`great_tables.GT.fmt_time`), and
+the `wind_dir` column holds a compass direction or `"CALM"`.
+
+Imported from `great_tables.data`, `gibraltar` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.gibraltar` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [A Stormy Week at Gibraltar](../examples/earth/gibraltar-week/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
+
 Details
 -------
 This is a dataset with 1,431 rows and 10 columns.
 
 - `date`, `time`: The date and time of the observation.
 - `temp`, `dew_point`: The air temperature and dew point values, both in degrees Celsius.
-- `humidity`: The relative humidity as a value between `0` and `1`
+- `humidity`: The relative humidity as a value between `0` and `1`.
 - `wind_dir`, `wind_speed`, `wind_gust`: Observations related to wind. The wind direction is given
 as the typical 'blowing from' value, simplified to one of 16 compass directions. The wind speed is
 provided in units of meters per second. If there was a measurable wind gust, the maximum gust speed
@@ -930,6 +1097,20 @@ Council (CODATA). These updated values became available on May 20, 2019. They ar
 http://physics.nist.gov/constants, a website of the Fundamental Constants Data Center of the
 National Institute of Standards and Technology (NIST), Gaithersburg, Maryland, USA.
 
+The values in `constants` span over a hundred orders of magnitude, so this is a dataset for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`), with each uncertainty set beside its value
+through [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`). The units are written in the
+notation that [`fmt_units()`](`great_tables.GT.fmt_units`) typesets (as `"kg mol^-1"`), and the
+`sf_value` and `sf_uncert` columns give the number of significant figures to show for each value and
+uncertainty.
+
+Imported from `great_tables.data`, `constants` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.constants` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [The Constants Behind the SI](../examples/physics/si-constants/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
+
 Details
 -------
 This is a dataset with 354 rows and 6 columns.
@@ -962,7 +1143,7 @@ Lab tests for one suffering from an illness.
 
 A dataset with artificial daily lab data for a patient with Yellow Fever (YF). The table comprises
 laboratory findings for the patient from day 3 of illness onset until day 9 (after which the patient
-died). YF viral DNA was found in serum samples from day 3, where the viral load reached 14,000
+died). YF viral DNA was found in serum samples from day 3, where the viral load was 12,000
 copies per mL. Several medical interventions were taken to help the patient, including the
 administration of fresh frozen plasma, platelets, red cells, and coagulation factor VIII. The
 patient also received advanced support treatment in the form of mechanical ventilation and
@@ -981,7 +1162,7 @@ of any abbreviations seen in that column.
 - `"AST"`: aspartate aminotransferase.
 - `"TBIL"`: total bilirubin.
 - `"DBIL"`: direct bilirubin.
-- `"NH3"`: hydrogen nitride.
+- `"NH3"`: ammonia.
 - `"PT"`: prothrombin time.
 - `"APTT"`: activated partial thromboplastin time.
 - `"PTA"`: prothrombin time activity.
@@ -991,16 +1172,16 @@ of any abbreviations seen in that column.
 - `"HBDH"`: hydroxybutyrate dehydrogenase.
 - `"CK"`: creatine kinase.
 - `"CKMB"`: the MB fraction of creatine kinase.
-- `"BNP"`: B-type natriuetic peptide.
+- `"BNP"`: B-type natriuretic peptide.
 - `"MYO"`: myohemoglobin.
-- `"TnI"`: troponin inhibitory.
+- `"TnI"`: troponin I.
 - `"CREA"`: creatinine.
 - `"BUN"`: blood urea nitrogen.
 - `"AMY"`: amylase.
 - `"LPS"`: lipase.
-- `"K"`: kalium.
+- `"K"`: potassium.
 - `"Na"`: sodium.
-- `"Cl"`: chlorine.
+- `"Cl"`: chloride.
 - `"Ca"`: calcium.
 - `"P"`: phosphorus.
 - `"Lac"`: lactate, blood.
@@ -1009,6 +1190,21 @@ of any abbreviations seen in that column.
 - `"IL-6"`: interleukin-6.
 - `"CD3+CD4+"`: CD4+T lymphocytes.
 - `"CD3+CD8+"`: CD8+T lymphocytes.
+
+The `illness` dataset is a wide table, with a column for each day, and it makes a table that reads
+across: the days under one spanner, the values formatted with
+[`fmt_number()`](`great_tables.GT.fmt_number`), the units (written as `"x10^9 / L"`) typeset with
+[`fmt_units()`](`great_tables.GT.fmt_units`), and each normal range put together with
+[`cols_merge_range()`](`great_tables.GT.cols_merge_range`). The values outside a test's normal range
+can be highlighted with [`tab_style()`](`great_tables.GT.tab_style`), and a test's values over the
+days make a [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `illness` is a Pandas DataFrame (or a Polars one, if Pandas isn't
+installed), and `data.pl.illness` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [A Week of Lab Results](../examples/medicine/lab-results/index.qmd). The
+[*Working with Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting
+the datasets.
 
 Details
 -------
@@ -1053,15 +1249,30 @@ constants at different temperatures (the temperature dependence parameters: `A`,
 Uncertainty values/factors and temperature limits are also provided here where information is
 available.
 
+The rate constants in `reactions` are tiny numbers (the median OH rate constant is about `1.1e-11`),
+which read best with [`fmt_scientific()`](`great_tables.GT.fmt_scientific`). Most compounds have
+values for only some of the four oxidants, so there are many missing values, for
+[`sub_missing()`](`great_tables.GT.sub_missing`). The formulas suit
+[`fmt_chem()`](`great_tables.GT.fmt_chem`), and the four sets of columns, one for each oxidant, suit
+[`tab_spanner()`](`great_tables.GT.tab_spanner`).
+
+Imported from `great_tables.data`, `reactions` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.reactions` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [Which Reactions Speed Up in the
+Heat?](../examples/chemistry/arrhenius-parameters/index.qmd) and [How Long Pollutants Last in the
+Air](../examples/chemistry/voc-lifetimes/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 1,683 rows and 39 columns.
 
-- `compd_name`: The name of the primary compound undergoing reaction with OH, nitrate radicals,
+- `cmpd_name`: The name of the primary compound undergoing reaction with OH, nitrate radicals,
 ozone, or chlorine atoms.
 - `cmpd_mwt`: The molecular weight of the compound in units of g/mol.
 - `cmpd_formula`: The chemical formula of the compound.
-- `cmpd_type`: The category of compounds that the `compd_name` falls under.
+- `cmpd_type`: The category of compounds that the `cmpd_name` falls under.
 - `cmpd_smiles`: The SMILES (simplified molecular-input line-entry system) representation for the
 compound.
 - `cmpd_inchi`: The InChI (International Chemical Identifier) representation for the compound.
@@ -1070,39 +1281,39 @@ These values can be used to more easily perform database searches of chemical co
 - `OH_k298`: Rate constant at 298 K for OH reactions.
 - `OH_uncert`: Uncertainty as a percentage for certain OH reactions.
 - `OH_u_fac`: Uncertainty as a plus/minus difference for certain OH reactions.
-- `OH_a`, `OH_b`, `OH_n`: Extended temperature dependence parameters for bimolecular OH reactions,
+- `OH_A`, `OH_B`, `OH_n`: Extended temperature dependence parameters for bimolecular OH reactions,
 to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is expressed as
 cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing values indicate
 that data is not available.
 - `OH_t_low`, `OH_t_high`: The low and high temperature boundaries (in units of K) for which the
-`OH_a`, `OH_b`, and `OH_n` parameters are valid.
+`OH_A`, `OH_B`, and `OH_n` parameters are valid.
 - `O3_k298`: Rate constant at 298 K for ozone reactions.
 - `O3_uncert`: Uncertainty as a percentage for certain ozone reactions.
 - `O3_u_fac`: Uncertainty as a plus/minus difference for certain ozone reactions.
-- `O3_a`, `O3_b`, `O3_n`: Extended temperature dependence parameters for bimolecular ozone
+- `O3_A`, `O3_B`, `O3_n`: Extended temperature dependence parameters for bimolecular ozone
 reactions, to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is
 expressed as cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing
 values indicate that data is not available.
 - `O3_t_low`, `O3_t_high`: The low and high temperature boundaries (in units of K) for which the
-`O3_a`, `O3_b`, and `O3_n` parameters are valid.
+`O3_A`, `O3_B`, and `O3_n` parameters are valid.
 - `NO3_k298`: Rate constant at 298 K for NO3 reactions.
 - `NO3_uncert`: Uncertainty as a percentage for certain NO3 reactions.
 - `NO3_u_fac`: Uncertainty as a plus/minus difference for certain NO3 reactions.
-- `NO3_a`, `NO3_b`, `NO3_n`: Extended temperature dependence parameters for bimolecular NO3
+- `NO3_A`, `NO3_B`, `NO3_n`: Extended temperature dependence parameters for bimolecular NO3
 reactions, to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is
 expressed as cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing
 values indicate that data is not available.
 - `NO3_t_low`, `NO3_t_high`: The low and high temperature boundaries (in units of K) for which the
-`NO3_a`, `NO3_b`, and `NO3_n` parameters are valid.
+`NO3_A`, `NO3_B`, and `NO3_n` parameters are valid.
 - `Cl_k298`: Rate constant at 298 K for Cl reactions.
 - `Cl_uncert`: Uncertainty as a percentage for certain Cl reactions.
 - `Cl_u_fac`: Uncertainty as a plus/minus difference for certain Cl reactions.
-- `Cl_a`, `Cl_b`, `Cl_n`: Extended temperature dependence parameters for bimolecular Cl reactions,
+- `Cl_A`, `Cl_B`, `Cl_n`: Extended temperature dependence parameters for bimolecular Cl reactions,
 to be used in the Arrhenius expression: `k(T)=A exp(-B/T) (T/300)^n`. In that, `A` is expressed as
 cm^3 molecules^-1 s^-1, `B` is in units of K, and `n` is dimensionless. Any missing values indicate
 that data is not available.
 - `Cl_t_low`, `Cl_t_high`: The low and high temperature boundaries (in units of K) for which the
-`Cl_a`, `Cl_b`, and `Cl_n` parameters are valid.
+`Cl_A`, `Cl_B`, and `Cl_n` parameters are valid.
 
 Preview
 -------
@@ -1133,17 +1344,31 @@ need accurate estimates of photolysis rates. The data provided here in `photolys
 computations of photolysis rates (*J*, having units of `s^-1`) as a function of the solar zenith
 angle (SZA). Having such values is essential when deploying atmospheric chemistry models.
 
+The `photolysis` dataset is small but varied: formulas for
+[`fmt_chem()`](`great_tables.GT.fmt_chem`), products written after an `->` (which `fmt_chem()` makes
+an arrow), and an `l` parameter that spans several orders of magnitude, for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`). The `wavelength_nm` and `sigma_298_cm2`
+columns each hold a comma-separated series of numbers, and together (as the x and y values of a
+Polars struct) they make a spectrum with [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`).
+
+Imported from `great_tables.data`, `photolysis` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.photolysis` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+a table from it in [How Fast Sunlight Breaks Molecules
+Apart](../examples/chemistry/photolysis-spectra/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
+
 Details
 -------
 This is a dataset with 34 rows and 10 columns.
 
-- `compd_name`: The name of the primary compound undergoing photolysis.
+- `cmpd_name`: The name of the primary compound undergoing photolysis.
 - `cmpd_formula`: The chemical formula of the compound.
 - `products`: A product pathway for the photolysis of the compound.
 - `type`: The type of organic compound undergoing photolysis.
-- `l`, `m`, `n`: The parameter values given in the `l`, `m`, and `n` columnscan be used to calculate
-the photolysis rate (*J*) as a function of the solar zenith angle (*X*, in radians) through the
-expression: `J = l * cos(X)^m * exp(-n * sec(X))`.
+- `l`, `m`, `n`: The parameter values given in the `l`, `m`, and `n` columns can be used to
+calculate the photolysis rate (*J*) as a function of the solar zenith angle (*X*, in radians)
+through the expression: `J = l * cos(X)^m * exp(-n * sec(X))`.
 - `quantum_yield`: In the context of photolysis reactions, this is the efficiency of a given
 photolytic reaction. In other words, it's the number of product molecules formed over the number of
 photons absorbed.
@@ -1180,6 +1405,22 @@ The `nuclides` dataset contains information on all known nuclides, providing dat
 structure and decay modes across 118 elements. There is data here on natural abundances, atomic
 mass, spin, half-life, and more. The typical users for such a dataset include researchers in fields
 such as nuclear physics, radiochemistry, and nuclear medicine.
+
+Many of the columns of `nuclides` are uncertainties, so it suits tables that set each value beside
+its uncertainty through [`cols_merge_uncert()`](`great_tables.GT.cols_merge_uncert`). The half-lives
+range from about 10⁻²² seconds to 10³² seconds, which calls for
+[`fmt_scientific()`](`great_tables.GT.fmt_scientific`) or for several formatters, each given its own
+`rows=`. The `nuclide` column ends with the neutron count (as in `^{1}_{1}H0`), so for
+[`fmt_chem()`](`great_tables.GT.fmt_chem`) it's best to build the symbol from the `z`, `n` and
+`element` columns.
+
+Imported from `great_tables.data`, `nuclides` is a Pandas DataFrame (or a Polars one, if Pandas
+isn't installed), and `data.pl.nuclides` gives it as a Polars DataFrame, as does
+[`load_dataset()`](`great_tables.load_dataset`) with `tbl_type="polars"`. The examples gallery makes
+tables from it in [From Yoctoseconds to Septillions of
+Years](../examples/physics/half-lives/index.qmd) and [The Stable Isotopes, Hydrogen to
+Oxygen](../examples/physics/stable-isotopes/index.qmd). The [*Working with
+Datasets*](../user-guide/datasets.qmd) page of the **User Guide** has more on getting the datasets.
 
 Details
 -------
@@ -1402,10 +1643,22 @@ def load_dataset(
     """
     Load a dataset from the library as a specified table type.
 
-    The Great Tables library includes several datasets that can be loaded using the `load_dataset()`
-    function. The datasets can be loaded as either a Pandas DataFrame or a Polars DataFrame. These
-    datasets are used throughout the documentation's examples and are useful for experimenting with
-    the library's functionality.
+    Each dataset can be imported by name from `great_tables.data`, but code that picks a dataset by
+    its name, as a string, or that needs one kind of DataFrame whatever else is installed, is
+    better served by a function. The `load_dataset()` function loads any of the 16 datasets by
+    name, as a Pandas DataFrame (the default) or as a Polars DataFrame. These datasets are used
+    throughout the documentation's examples and are useful for experimenting with the library's
+    functionality.
+
+    Each call reads the dataset anew, so the DataFrame it gives back can be changed without
+    changing what other code gets. (The `data.pd` and `data.pl` namespaces, by contrast, keep the
+    DataFrame they first load, and give back that same one each time.) An unknown dataset name or
+    table type raises a `ValueError` that lists the ones available.
+
+    Each dataset has its own page in this reference, with a description of its columns and an
+    interactive preview. The [*Using
+    `load_dataset()`*](../user-guide/datasets.qmd#using-load_dataset) section of the **User Guide**
+    has more on this.
 
     Parameters
     ----------
@@ -1433,10 +1686,15 @@ def load_dataset(
     exibble_pd = load_dataset(dataset="exibble", tbl_type="pandas")
     ```
 
-    Load the `"gtcars"` dataset as a Polars DataFrame:
+    Load the `"gtcars"` dataset as a Polars DataFrame, and make a table from its first five rows:
 
-    ```python
+    ```{python}
+    from great_tables import GT
+    from great_tables.data import load_dataset
+
     gtcars_pl = load_dataset(dataset="gtcars", tbl_type="polars")
+
+    GT(gtcars_pl.head(5))
     ```
     """
 

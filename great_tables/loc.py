@@ -1,3 +1,10 @@
+"""
+Locations in a table, for targeting with `GT.tab_style()` and `GT.tab_footnote()`.
+
+Each one (e.g., `loc.body()`, `loc.column_labels()`, `loc.stub()`) names a part of the table,
+and some narrow it to columns or rows. Pass them as the `locations=` of those methods.
+"""
+
 from __future__ import annotations
 
 from ._locations import (

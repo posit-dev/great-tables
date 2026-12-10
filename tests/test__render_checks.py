@@ -50,6 +50,53 @@ def test_check_quarto_cols_width():
         _render_check_quarto(gt)
 
 
+def test_infer_render_env_quarto_2(tmp_path):
+    # (Quarto 2 doesn't set QUARTO_BIN_PATH for its kernels, only QUARTO_EXECUTE_INFO)
+    with patch.dict(os.environ, {"QUARTO_EXECUTE_INFO": str(tmp_path / "info.json")}, clear=True):
+        assert infer_render_env() == "quarto"
+
+
+@pytest.mark.parametrize(
+    "render, warns",
+    [
+        ({"html-table-processing": "none"}, False),
+        ({"html-table-processing": "auto"}, True),
+        ({}, True),
+        (None, True),
+    ],
+)
+def test_check_quarto_html_table_processing(monkeypatch, tmp_path, render, warns):
+    import json
+
+    from great_tables import quarto
+
+    fmt = {"identifier": {"base-format": "html"}}
+    if render is not None:
+        fmt["render"] = render
+    info = tmp_path / "info.json"
+    info.write_text(json.dumps({"format": fmt}))
+    monkeypatch.setattr(quarto, "_kernel_format", None)
+    gt = GT(exibble).cols_width({"num": "100px"})
+
+    with patch.dict(os.environ, {"QUARTO_EXECUTE_INFO": str(info)}, clear=True):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            _render_check(gt)
+    assert any(issubclass(w.category, RenderWarning) for w in record) is warns
+
+
+def test_check_quarto_html_table_processing_from_kernel_setup(monkeypatch):
+    from great_tables import quarto
+
+    fmt = {"identifier": {"base-format": "html"}, "render": {"html-table-processing": "none"}}
+    monkeypatch.setattr(quarto, "_kernel_format", fmt)
+    gt = GT(exibble).cols_width({"num": "100px"})
+
+    with set_quarto_env(), warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _render_check(gt)
+
+
 def test_infer_render_env_databricks():
     with patch.dict(os.environ, {"DATABRICKS_RUNTIME_VERSION": "1"}, clear=True):
         assert infer_render_env() == "databricks"
@@ -70,7 +117,13 @@ def test_infer_render_env_default():
         k: v
         for k, v in os.environ.items()
         if k
-        not in {"QUARTO_BIN_PATH", "DATABRICKS_RUNTIME_VERSION", "POSITRON_VERSION", "VSCODE_PID"}
+        not in {
+            "QUARTO_BIN_PATH",
+            "QUARTO_EXECUTE_INFO",
+            "DATABRICKS_RUNTIME_VERSION",
+            "POSITRON_VERSION",
+            "VSCODE_PID",
+        }
     }
     with patch.dict(os.environ, clean_env, clear=True):
         with patch("great_tables._render.IPython", create=True) as mock_ipython:
@@ -87,7 +140,13 @@ def test_infer_render_env_ipython_terminal():
         k: v
         for k, v in os.environ.items()
         if k
-        not in {"QUARTO_BIN_PATH", "DATABRICKS_RUNTIME_VERSION", "POSITRON_VERSION", "VSCODE_PID"}
+        not in {
+            "QUARTO_BIN_PATH",
+            "QUARTO_EXECUTE_INFO",
+            "DATABRICKS_RUNTIME_VERSION",
+            "POSITRON_VERSION",
+            "VSCODE_PID",
+        }
     }
 
     mock_shell = MagicMock()
@@ -122,7 +181,13 @@ def test_infer_render_env_no_ipython():
         k: v
         for k, v in os.environ.items()
         if k
-        not in {"QUARTO_BIN_PATH", "DATABRICKS_RUNTIME_VERSION", "POSITRON_VERSION", "VSCODE_PID"}
+        not in {
+            "QUARTO_BIN_PATH",
+            "QUARTO_EXECUTE_INFO",
+            "DATABRICKS_RUNTIME_VERSION",
+            "POSITRON_VERSION",
+            "VSCODE_PID",
+        }
     }
 
     # Remove IPython from sys.modules and make the import fail

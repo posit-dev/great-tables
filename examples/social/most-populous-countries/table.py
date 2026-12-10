@@ -2,7 +2,7 @@ from great_tables import GT, data, nanoplot_options
 
 pops = data.pd.countrypops
 in_1960 = pops[pops["year"] == 1960].set_index("country_code_3")["population"]
-in_2022 = pops[pops["year"] == 2022]
+in_2025 = pops[pops["year"] == 2025]
 
 # Each country's population in every year as a multiple of its population in 1960, as one list
 # for the nanoplot
@@ -14,10 +14,10 @@ histories = (
 )
 
 top_ten = (
-    in_2022.nlargest(10, "population")
+    in_2025.nlargest(10, "population")
     .assign(
         rank=range(1, 11),
-        share=lambda df: df["population"] / in_2022["population"].sum(),
+        share=lambda df: df["population"] / in_2025["population"].sum(),
         growth=lambda df: df["population"] / df["country_code_3"].map(in_1960),
         history=lambda df: df["country_code_3"].map(histories),
     )
@@ -28,7 +28,7 @@ countries_table = (
     GT(top_ten)
     .tab_header(
         title="The World's Most Populous Countries",
-        subtitle="The ten largest in 2022, and how each has grown since 1960",
+        subtitle="The ten largest in 2025, and how each has grown since 1960",
     )
     .cols_label(
         rank="",
@@ -36,7 +36,7 @@ countries_table = (
         population="Population",
         share="Share of the world",
         growth="Growth since 1960",
-        history="1960 to 2022",
+        history="1960 to 2025",
     )
     .fmt_flag(columns="country_code_2")
     .cols_merge(columns=["country_code_2", "country_name"], pattern="{0} {1}")

@@ -167,12 +167,17 @@ def scrub_html(table_id: str) -> str:
 
 
 def lines_html(
-    table_id: str, wrap: object = "auto", group_by: str | None = None, **pagination
+    table_id: str,
+    wrap: object = "auto",
+    group_by: str | None = None,
+    links: bool = False,
+    **pagination,
 ) -> str:
     # The first 240 films in competition at Cannes, 8 to a page (30 pages): their titles (the
     # second's made longer than any other's), directors and countries, some long enough to wrap to
     # two lines or more, and their lengths; with text wrapped as `wrap` says, or without pages;
-    # grouped by a column, if given.
+    # grouped by a column, if given; the titles as `fmt_url()` links, if `links`; stacked below
+    # 420px.
     from great_tables import data
 
     films = data.films.head(240)
@@ -187,7 +192,16 @@ def lines_html(
             "length": films["run_time"],
         }
     )
-    gti = GTI(films, id=table_id).i_display(wrap=wrap).i_pagination(page_size=8, **pagination)
+    if links:
+        films["title"] = [f"[{t}](https://example.com/films/{i})" for i, t in enumerate(titles)]
+    gti = (
+        GTI(films, id=table_id)
+        .i_display(wrap=wrap)
+        .i_pagination(page_size=8, **pagination)
+        .i_responsive("stack")
+    )
+    if links:
+        gti = gti.fmt_url(columns="title")
     if group_by is not None:
         gti = gti.i_cols_controls(columns=group_by, groupable=True).i_view(group_by=group_by)
     return render_gti_html(gti, runtime="none")
@@ -1267,6 +1281,22 @@ def main() -> None:
             '<div style="overflow-x: auto">' + bar_html("c", parts=True) + "</div>\n" + runtime_src,
             head=styles,
         ),
+        # A GTI table, and a published one with a search and pages, in a container narrower than
+        # the table that scrolls sideways (and so cuts off what's outside it), as Quarto's does
+        "rings-bar.html": page(
+            '<div style="width: 400px; overflow-x: auto">'
+            + bar_html("c")
+            + "</div>\n"
+            + runtime_src,
+            head=styles,
+        ),
+        "rings-pager.html": page(
+            '<div style="width: 400px; overflow-x: auto">'
+            + pages_html("p")
+            + "</div>\n"
+            + runtime_src,
+            head=styles,
+        ),
         "bar-late.html": page(bar_html("c") + '\n<p id="after">After the table</p>', head=styles),
         # Pages to drag through: 4 pages (6 rows to a page), in a container 600px wide; 12, right to
         # left; and 4,500
@@ -1279,7 +1309,8 @@ def main() -> None:
         ),
         "scrub-many.html": page(scrub_html("s") + "\n" + runtime_src, head=styles),
         # Rows as many lines tall as the data needs (`wrap="auto"`), in a container up to 560px
-        # wide; two lines tall; wrapped freely; without pages; and grouped by year
+        # wide; two lines tall; wrapped freely; without pages; grouped by year; and one line tall,
+        # the titles links
         **{
             f"lines{suffix}.html": page(
                 '<div style="max-width: 560px">'
@@ -1294,6 +1325,7 @@ def main() -> None:
                 ("-free", {"wrap": True}),
                 ("-unpaged", {"enabled": False}),
                 ("-groups", {"group_by": "year"}),
+                ("-links", {"wrap": 1, "links": True}),
             ]
         },
         # Two lines tall, on a page whose elements are all border-box (as Bootstrap's are)
@@ -1533,9 +1565,8 @@ def main() -> None:
             + runtime_src,
             head=styles,
         ),
-        # Tables that could be stacked, in containers as wide as what's in them (not stacked): an
-        # "auto" one in a table's cell; one that's stacked in an inline block; and an "auto" one in
-        # an inline block, hidden until it's shown
+        # Tables that could be stacked, in containers as wide as what's in them (not stacked): in a
+        # table's cell; in an inline block; and in an inline block, hidden until it's shown
         **{
             f"stack-fit{suffix}.html": page(
                 start
@@ -1545,11 +1576,11 @@ def main() -> None:
                 head=styles,
             )
             for suffix, mode, start, end in [
-                ("", "auto", "<table><tr><td>", "</td></tr></table>\n"),
+                ("", "stack", "<table><tr><td>", "</td></tr></table>\n"),
                 ("-inline", "stack", '<div style="display: inline-block">', "</div>\n"),
                 (
                     "-hidden",
-                    "auto",
+                    "stack",
                     '<div hidden><div style="display: inline-block">',
                     "</div></div>\n",
                 ),

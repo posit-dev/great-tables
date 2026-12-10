@@ -92,6 +92,10 @@ def _details_html(value: Any, row: int, content: Any) -> str | None:
                 f"Row {row}'s details are an interactive table, which can't be in a row's "
                 "details: use a `GT` table, without `opt_interactive()`."
             )
+        # (The details are in a shadow root, where no shared CSS reaches: the table has all of its
+        # CSS)
+        if value._shared_css:
+            value = value._replace(_shared_css=False)
         return value._build_data(context="html")._render_as_html()
     if isinstance(value, (str, BaseText)):
         return _process_text(value)

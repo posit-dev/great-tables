@@ -2,26 +2,47 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from functools import partial, wraps
-from typing import TYPE_CHECKING, Any, Concatenate, ParamSpec, TypeAlias, overload
+from typing import TYPE_CHECKING, Any, Concatenate, Literal, ParamSpec, TypeAlias, overload
 
-# TODO: these imports make it so that vals.fmt_integer does not require pandas
-# as part of broader work to remove the pandas dependency from val functions.
 from ._formats import (
-    _get_locale_min_sep_threshold,
-    _get_locale_sep_mark,
-    _resolve_locale,
-    _validate_number_system,
-    fmt_integer_context,
+    _fmt_bytes_formatter,
+    _fmt_chem_formatter,
+    _fmt_currency_formatter,
+    _fmt_date_formatter,
+    _fmt_datetime_formatter,
+    _fmt_duration_formatter,
+    _fmt_email_formatter,
+    _fmt_engineering_formatter,
+    _fmt_fraction_formatter,
+    _fmt_image_formatter,
+    _fmt_index_formatter,
+    _fmt_integer_formatter,
+    _fmt_markdown_formatter,
+    _fmt_number_formatter,
+    _fmt_number_si_formatter,
+    _fmt_partsper_formatter,
+    _fmt_percent_formatter,
+    _fmt_roman_formatter,
+    _fmt_scientific_formatter,
+    _fmt_time_formatter,
+    _fmt_url_formatter,
+    _is_date,
+    _is_datetime,
+    _is_duration,
+    _is_number,
+    _is_str,
+    _is_time,
 )
-from ._gt_data import FramelessData, GTData
-from ._tbl_data import PlExpr, SeriesLike, to_frame
-from .gt import GT, _get_column_of_values
+from ._gt_data import FormatterSkipElement, FramelessData
+from ._tbl_data import PdDataFrame, PdSeries, PlExpr, SeriesLike, is_na, to_list
+from ._text import _process_text
 
 if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
     from ._formats import DateStyle, NumberSystem, TimeStyle
+    from ._text import BaseText
 
 
 X: TypeAlias = "Any | list[Any] | SeriesLike | PlExpr"
@@ -71,40 +92,60 @@ def expressive(
 # everything else ----
 
 
-def _upgrade_to_list(x: Any) -> list[Any]:
-    if not isinstance(x, (tuple, list, SeriesLike)):
-        return [x]
-    return x
-
-
-def _make_one_col_table(vals: X) -> GT:
+def _frameless(x: X) -> tuple[FramelessData, list[Any]]:
     """
-    Create a one-column table from a list of values.
-
-    Parameters
-    ----------
-    vals
-        The list of values to be converted into a table.
-
-    Returns
-    -------
-        GT: The GT object representing the one-column table.
+    The values of `x` to format (a single value is a list of one) and a stand-in for the table that
+    the formatters take. A Pandas Series has missing values of its own (like `pd.NaT`), so its
+    stand-in has an (empty) Pandas DataFrame for telling them.
     """
+    if isinstance(x, PdSeries):
+        return FramelessData(x.iloc[:0].to_frame()), to_list(x)
+    if isinstance(x, SeriesLike):
+        return FramelessData(), to_list(x)
+    if isinstance(x, (list, tuple)):
+        return FramelessData(), list(x)
+    return FramelessData(), [x]
 
-    # Upgrade a single value to a list
-    if not isinstance(vals, (tuple, list, SeriesLike)):
-        vals = [vals]
-    elif isinstance(vals, tuple):
-        # anticipating a tuple may be too defensive
-        vals = list(vals)
 
-    # TODO: remove pandas. if vals is not a SeriesLike, then we currently
-    # convert them to a pandas Series for backwards compatibility.
-    df = to_frame(vals, name="x")
+def _format_values(
+    values: list[Any],
+    data: FramelessData,
+    pf_format: Callable[..., Any],
+    compat: Callable[[Any], bool] | None = None,
+) -> list[str]:
+    """
+    Format values as the cells of a table's column are formatted, giving the text of each as the
+    table's body has it: a value that `compat` doesn't accept is left unformatted (but escaped for
+    the output context), and a missing value is given as the text of one.
+    """
+    context = _VALS_CONTEXT.get()
+    tbl_data = data._tbl_data
 
-    # Convert the list to a Pandas DataFrame and then to a GTData object
-    gt_obj = GT(df, auto_align=False)
-    return gt_obj
+    formatted: list[str] = []
+    for value in values:
+        # As in `fmt_by_context()`, missing values are given to the formatter, which handles them
+        if compat is None or is_na(tbl_data, value) or compat(value):
+            result = pf_format(value, context=context)
+        else:
+            result = FormatterSkipElement()
+
+        # An unformatted missing value stays as the body's own missing value (a null)
+        if isinstance(result, FormatterSkipElement):
+            result = None if is_na(tbl_data, value) else _process_text(str(value), context=context)
+
+        formatted.append(_missing_text(result, data) if is_na(tbl_data, result) else str(result))
+
+    return formatted
+
+
+def _missing_text(x: Any, data: FramelessData) -> str:
+    """
+    The text of a missing value in a table's body: a Pandas DataFrame's is `<NA>`, and any other
+    table's is `None` (or `NaN` for a float NaN).
+    """
+    if isinstance(data._tbl_data, PdDataFrame):
+        return "<NA>"
+    return "NaN" if isinstance(x, float) else str(x)
 
 
 @expressive
@@ -129,6 +170,12 @@ def val_fmt_number(
     """
     Format numeric values.
 
+    A number worked out in code often has to appear in text: a total in a table's title, a mean in a
+    source note, a value in a label. Python's own formatting can round a number and add commas, but
+    not group its digits the way a locale does, or shorten it to `1.23M`. The `vals.fmt_number()`
+    function formats numbers as a table's cells are formatted, and gives them back as strings, so
+    that `vals.fmt_number(1234.5)` is `["1,234.50"]`.
+
     With numeric values in a list, we can perform number-based formatting so that the values are
     rendered with some level of precision. The following major options are available:
 
@@ -142,6 +189,18 @@ def val_fmt_number(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in number formatting specific to
     the chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_number()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_number(pl.col("x")))`).
+
+    The [`fmt_number()`](`great_tables.GT.fmt_number`) method formats the cells of a table's columns
+    in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_number` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -231,10 +290,10 @@ def val_fmt_number(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_number(
-        columns="x",
+    pf_format = _fmt_number_formatter(
+        data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -247,14 +306,12 @@ def val_fmt_number(
         sep_mark=sep_mark,
         dec_mark=dec_mark,
         force_sign=force_sign,
-        locale=locale,
         min_sep_threshold=min_sep_threshold,
+        locale=locale,
         system=system,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -274,10 +331,14 @@ def val_fmt_integer(
     """
     Format values as integers.
 
-    With numeric values in a list, we can perform number-based formatting so that the input values
-    are always rendered as integer values. The following major options are available:
+    A count or a whole-number total often has to appear in text, like a title that says how many
+    rows a table has. The `vals.fmt_integer()` function formats numbers as integers, rounding them
+    as needed and grouping their digits, and gives them back as strings, so that
+    `vals.fmt_integer(56789.2)` is `["56,789"]`.
 
-    We can have fine control over integer formatting with the following options:
+    With numeric values in a list, we can perform number-based formatting so that the input values
+    are always rendered as integer values. We can have fine control over integer formatting
+    with the following options:
 
     - digit grouping separators: options to enable/disable digit separators and provide a choice of
     separator symbol
@@ -287,6 +348,18 @@ def val_fmt_integer(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in number formatting specific to
     the chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_integer()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_integer(pl.col("x")))`).
+
+    The [`fmt_integer()`](`great_tables.GT.fmt_integer`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_integer` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -352,34 +425,23 @@ def val_fmt_integer(
     ```
     """
 
-    x = _upgrade_to_list(x)
+    data, values = _frameless(x)
 
-    _validate_number_system(system)
-
-    # TODO: handle data init from fmt_integer()
-    # e.g. locale
-    locale = _resolve_locale(None, locale)
-    # Use locale-based marks if a locale ID is provided
-    sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
-    min_sep_threshold = _get_locale_min_sep_threshold(default=min_sep_threshold, locale=locale)
-
-    # data: GTData is used for ._tbl_data, so we just need to wrap Agnostic
-    pf = partial(
-        fmt_integer_context,
-        data=FramelessData(),
+    pf_format = _fmt_integer_formatter(
+        data,
         use_seps=use_seps,
-        accounting=accounting,
         scale_by=scale_by,
+        accounting=accounting,
         compact=compact,
         pattern=pattern,
         sep_mark=sep_mark,
-        min_sep_threshold=min_sep_threshold,
         force_sign=force_sign,
-        context=_VALS_CONTEXT.get(),
+        min_sep_threshold=min_sep_threshold,
+        locale=locale,
         system=system,
     )
 
-    return [pf(val) for val in x]
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -401,6 +463,11 @@ def val_fmt_scientific(
     """
     Format values to scientific notation.
 
+    Very large and very small numbers are hard to read in full, and a note or a label that quotes
+    one is easier to take in with the number in scientific notation. The `vals.fmt_scientific()`
+    function formats numbers that way and gives them back as strings, so that
+    `vals.fmt_scientific(2500000000)` is 2.50 × 10⁹.
+
     With numeric values in a list, we can perform formatting so that the input values are rendered
     in scientific notation, where extremely large or very small numbers can be expressed in a more
     practical fashion. Here, numbers are written in the form of a mantissa (`m`) and an exponent
@@ -418,6 +485,20 @@ def val_fmt_scientific(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in formatting specific to the
     chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_scientific()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_scientific(pl.col("x")))`). The strings are HTML (for the superscript
+    exponent, and the nonbreaking spaces around the `×`), so they go into a table's title or notes
+    as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_scientific()`](`great_tables.GT.fmt_scientific`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_scientific` formats
+    the values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -490,10 +571,10 @@ def val_fmt_scientific(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_scientific(
-        columns="x",
+    pf_format = _fmt_scientific_formatter(
+        data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -508,9 +589,7 @@ def val_fmt_scientific(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -530,6 +609,11 @@ def val_fmt_engineering(
 ) -> list[str]:
     """
     Format values to engineering notation.
+
+    A number quoted in a note or a label is often easiest to relate to units in engineering
+    notation, whose exponent is a multiple of 3 (as for milli-, micro- and kilo-). The
+    `vals.fmt_engineering()` function formats numbers that way and gives them back as strings, so
+    that `vals.fmt_engineering(0.0000345)` is 34.50 × 10⁻⁶.
 
     With numeric values in a list, we can perform formatting so that the input values are rendered
     in engineering notation, where numbers are written in the form of a mantissa (`m`) and an
@@ -551,6 +635,20 @@ def val_fmt_engineering(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in formatting specific to the
     chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_engineering()` takes a single value, a list
+    of values, or a Pandas or Polars Series, and returns a list of strings, one for each value.
+    Given a Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_engineering(pl.col("x")))`). The strings are HTML (for the superscript
+    exponent, and the nonbreaking spaces around the `×`), so they go into a table's title or notes
+    as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) method formats the cells of a
+    table's columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_engineering` formats
+    the values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -619,10 +717,10 @@ def val_fmt_engineering(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_engineering(
-        columns="x",
+    pf_format = _fmt_engineering_formatter(
+        data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -636,9 +734,7 @@ def val_fmt_engineering(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -661,11 +757,28 @@ def val_fmt_number_si(
     """
     Format values with SI (metric) prefixes.
 
+    A measurement quoted in text reads best with an SI prefix, as `5.2 kW` rather than `5200 W`. The
+    `vals.fmt_number_si()` function formats numbers with the prefix that fits each one (and a unit,
+    if given), and gives them back as strings, so that `vals.fmt_number_si(5200, unit="W")` is
+    `["5.20 kW"]`.
+
     Format numeric values with SI (International System of Units) prefixes, automatically selecting
     the appropriate prefix to keep the mantissa in a readable range. SI prefixes range from quetta
     (Q, 10^30) to quecto (q, 10^-30) and are commonly used in scientific and engineering contexts
     to represent very large or very small quantities with units (e.g., `"5.2 kW"`, `"3.8 ng"`,
     `"1.2 GHz"`, etc.).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_number_si()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_number_si(pl.col("x")))`).
+
+    The [`fmt_number_si()`](`great_tables.GT.fmt_number_si`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_number_si` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -758,10 +871,10 @@ def val_fmt_number_si(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_number_si(
-        columns="x",
+    pf_format = _fmt_number_si_formatter(
+        data,
         unit=unit,
         decimals=decimals,
         n_sigfig=n_sigfig,
@@ -777,9 +890,7 @@ def val_fmt_number_si(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -803,6 +914,10 @@ def val_fmt_percent(
     """
     Format values as a percentage.
 
+    A proportion quoted in text, like a share in a title or a rate in a footnote, usually reads best
+    as a percentage. The `vals.fmt_percent()` function formats proportions as percentages and gives
+    them back as strings, so that `vals.fmt_percent(0.0525, decimals=1)` is `["5.2%"]`.
+
     With numeric values in a list, we can perform percentage-based formatting. It is assumed the
     input numeric values are proportional values and, in this case, the values will be automatically
     multiplied by `100` before decorating with a percent sign (the other case is accommodated though
@@ -820,6 +935,18 @@ def val_fmt_percent(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in number formatting specific to
     the chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_percent()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_percent(pl.col("x")))`).
+
+    The [`fmt_percent()`](`great_tables.GT.fmt_percent`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_percent` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -896,16 +1023,17 @@ def val_fmt_percent(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_percent(
-        columns="x",
+    pf_format = _fmt_percent_formatter(
+        data,
         decimals=decimals,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
         scale_values=scale_values,
-        accounting=accounting,
         use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
         pattern=pattern,
         sep_mark=sep_mark,
         dec_mark=dec_mark,
@@ -913,12 +1041,9 @@ def val_fmt_percent(
         placement=placement,
         incl_space=incl_space,
         locale=locale,
-        min_sep_threshold=min_sep_threshold,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -941,6 +1066,11 @@ def val_fmt_partsper(
     """
     Format values as parts-per quantities.
 
+    Concentrations and other tiny proportions are usually given in parts per thousand, million or
+    billion, and a note that quotes one should use the same units as the table. The
+    `vals.fmt_partsper()` function formats proportions in those units and gives them back as
+    strings, so that `vals.fmt_partsper(0.000012, to_units="ppm")` is `["12.00 ppm"]`.
+
     With numeric values in a list, we can format the values so that they are rendered as
     parts-per quantities (per mille, ppm, ppb, etc.). The following keywords are available for
     the `to_units` parameter:
@@ -952,6 +1082,18 @@ def val_fmt_partsper(
     - `"ppb"`: Parts per billion (1 part in 1,000,000,000)
     - `"ppt"`: Parts per trillion (1 part in 1,000,000,000,000)
     - `"ppq"`: Parts per quadrillion (1 part in 1,000,000,000,000,000)
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_partsper()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_partsper(pl.col("x")))`).
+
+    The [`fmt_partsper()`](`great_tables.GT.fmt_partsper`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_partsper` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1030,10 +1172,10 @@ def val_fmt_partsper(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_partsper(
-        columns="x",
+    pf_format = _fmt_partsper_formatter(
+        data,
         to_units=to_units,
         symbol=symbol,
         decimals=decimals,
@@ -1049,9 +1191,7 @@ def val_fmt_partsper(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1077,6 +1217,10 @@ def val_fmt_currency(
     """
     Format values as currencies.
 
+    An amount of money quoted in text, like a total in a title, needs its currency's symbol and its
+    number of decimal places. The `vals.fmt_currency()` function formats numbers as amounts of a
+    currency and gives them back as strings, so that `vals.fmt_currency(12.5)` is `["$12.50"]`.
+
     With numeric values, we can perform currency-based formatting with the `vals.fmt_currency()`
     function. This supports both automatic formatting with a three-letter currency code. We have
     fine control over the conversion from numeric values to currency values, where we could take
@@ -1093,6 +1237,20 @@ def val_fmt_currency(
     - pattern: option to use a text pattern for decoration of the formatted currency values
     - locale-based formatting: providing a locale ID will result in currency formatting specific to
     the chosen locale; it will also retrieve the locale's currency if none is explicitly given
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_currency()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_currency(pl.col("x")))`). The strings are HTML (for symbols other than
+    `$`, written as character references (as `"&#8364;"` for `€`)), so they go into a table's title
+    or notes as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_currency()`](`great_tables.GT.fmt_currency`) method formats the cells of a table's
+    columns in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_currency` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1177,16 +1335,17 @@ def val_fmt_currency(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_currency(
-        columns="x",
+    pf_format = _fmt_currency_formatter(
+        data,
         currency=currency,
         use_subunits=use_subunits,
         decimals=decimals,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
-        accounting=accounting,
         use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
         scale_by=scale_by,
         compact=compact,
         pattern=pattern,
@@ -1196,12 +1355,9 @@ def val_fmt_currency(
         placement=placement,
         incl_space=incl_space,
         locale=locale,
-        min_sep_threshold=min_sep_threshold,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1213,7 +1369,20 @@ def val_fmt_roman(
     """
     Format values as Roman numerals.
 
+    Roman numerals still number things like volumes, acts and events, and text about them may need
+    the same numerals as the table. The `vals.fmt_roman()` function formats numbers as Roman
+    numerals and gives them back as strings, so that `vals.fmt_roman(2026)` is `["MMXXVI"]`.
+
     With numeric values we can transform those to Roman numerals, rounding values as necessary.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_roman()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_roman(pl.col("x")))`).
+
+    The [`fmt_roman()`](`great_tables.GT.fmt_roman`) method formats the cells of a table's columns
+    in the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1241,17 +1410,15 @@ def val_fmt_roman(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_roman(
-        columns="x",
+    pf_format = _fmt_roman_formatter(
+        data,
         case=case,
         pattern=pattern,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1268,10 +1435,24 @@ def val_fmt_fraction(
     """
     Format values as mixed fractions.
 
+    Some quantities, like recipe amounts and measurements in inches, are read as fractions rather
+    than decimals. The `vals.fmt_fraction()` function formats numbers as mixed fractions and gives
+    them back as strings, so that `vals.fmt_fraction(1.25)` is `["1 1/4"]`.
+
     With numeric values we can perform mixed-fraction-based formatting. The `accuracy` parameter
     controls the type of fractions generated: use a keyword (`"low"`, `"med"`, `"high"`) to get
     denominators of up to 1, 2, or 3 digits, or supply a positive integer to fix the denominator
     (e.g., `2` for halves, `4` for quarters).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_fraction()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_fraction(pl.col("x")))`).
+
+    The [`fmt_fraction()`](`great_tables.GT.fmt_fraction`) method formats the cells of a table's
+    columns in the same way, and says more about the options. The User Guide has more on this in
+    [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1313,10 +1494,10 @@ def val_fmt_fraction(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_fraction(
-        columns="x",
+    pf_format = _fmt_fraction_formatter(
+        data,
         accuracy=accuracy,
         simplify=simplify,
         layout=layout,
@@ -1326,9 +1507,7 @@ def val_fmt_fraction(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1338,10 +1517,24 @@ def val_fmt_chem(
     """
     Format chemical formulas.
 
+    A chemical formula in text needs its numbers as subscripts and its charges as superscripts,
+    which a plain string can't have. The `vals.fmt_chem()` function typesets formulas and gives them
+    back as strings, so that `vals.fmt_chem("CO2")` is CO₂.
+
     With string values in a list, we can transform chemical formula notation into properly typeset
     HTML with subscripted numbers, superscripted charges, reaction arrows, and more. The input text
     should conform to the chemistry notation described in
     [`fmt_chem()`](`great_tables.GT.fmt_chem`).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_chem()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_chem(pl.col("x")))`). The strings are HTML (for the subscripts and
+    superscripts), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The [`fmt_chem()`](`great_tables.GT.fmt_chem`) method formats the cells of a table's columns in
+    the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1362,13 +1555,11 @@ def val_fmt_chem(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_chem(columns="x")
+    pf_format = _fmt_chem_formatter(data)
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
 
 
 @expressive
@@ -1382,9 +1573,22 @@ def val_fmt_index(
     """
     Format values as index characters.
 
+    Items are often labeled with letters rather than numbers, as A, B, C, and text that refers to
+    them needs the same labels. The `vals.fmt_index()` function turns numbers into letters and gives
+    them back as strings, so that `vals.fmt_index(3)` is `["C"]`.
+
     With numeric values in a list, we can transform those to index values based on letters. The
     value `1` maps to `"A"`, `2` to `"B"`, and so on through the alphabet. When values exceed 26,
     the `index_algo` parameter controls how additional characters are generated.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_index()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_index(pl.col("x")))`).
+
+    The [`fmt_index()`](`great_tables.GT.fmt_index`) method formats the cells of a table's columns
+    in the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1414,25 +1618,23 @@ def val_fmt_index(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_index(
-        columns="x",
+    pf_format = _fmt_index_formatter(
+        data,
         case=case,
         index_algo=index_algo,
         pattern=pattern,
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
 def val_fmt_url(
     x: X,
-    label: str | Callable[[str], str] | None = None,
+    label: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -1444,8 +1646,19 @@ def val_fmt_url(
     """
     Format values as URL links.
 
-    The `vals.fmt_url()` function lets you format string values as clickable URL links. This is the
-    standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`).
+    A link in a table's title or notes has to be written as HTML. The `vals.fmt_url()` function
+    makes clickable links from URLs, styled as the links of a table's cells, and gives them back as
+    strings. It's the standalone version of [`GT.fmt_url()`](`great_tables.GT.fmt_url`), which
+    says more about the options.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_url()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_url(pl.col("x")))`). The strings are HTML (for the `<a>` elements of
+    the links), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1454,12 +1667,15 @@ def val_fmt_url(
     label
         An optional label to use for the link. If a string is provided, it will be used as the
         visible text for all links. If a callable is provided, it will be called with the URL string
-        and should return the display label. By default, the URL itself is the label.
+        and should return the display label. By default, the URL itself is the label. The label is
+        escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+        callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+        The color of the link text. The default `"auto"` gives regular links the color of the text
+        around them (so that a page's link color doesn't reach them) and buttons `"#FFFFFF"`
+        (white). Any CSS color name or hex value can be used.
     show_underline
         Should the link be underlined? The default `"auto"` uses `True` for regular links and
         `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -1506,10 +1722,10 @@ def val_fmt_url(
     ```
     """
 
-    gt_obj = _make_one_col_table(x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_url(
-        columns="x",
+    pf_format = _fmt_url_formatter(
+        data,
         label=label,
         as_button=as_button,
         color=color,
@@ -1520,15 +1736,13 @@ def val_fmt_url(
         target=target,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
 
 
 @expressive
 def val_fmt_email(
     x: X,
-    display_name: str | Callable[[str], str] | None = None,
+    display_name: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -1540,8 +1754,19 @@ def val_fmt_email(
     """
     Format values as email links.
 
-    The `vals.fmt_email()` function lets you format string values as clickable `mailto:` links.
-    This is the standalone version of [`GT.fmt_email()`](`great_tables.GT.fmt_email`).
+    An email address in a table's title or notes is most useful as a link that opens an email, which
+    has to be written as HTML. The `vals.fmt_email()` function makes such `mailto:` links and gives
+    them back as strings. It's the standalone version of
+    [`GT.fmt_email()`](`great_tables.GT.fmt_email`), which says more about the options.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_email()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_email(pl.col("x")))`). The strings are HTML (for the `<a>` elements of
+    the links), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1550,12 +1775,15 @@ def val_fmt_email(
     display_name
         An optional display name to use instead of the raw email address. If a string is
         provided, it will be used as the visible text for all links. If a callable is provided, it
-        will be called with the email address and should return the display text.
+        will be called with the email address and should return the display text. The text is
+        escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+        callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+        The color of the link text. The default `"auto"` gives regular links the color of the text
+        around them (so that a page's link color doesn't reach them) and buttons `"#FFFFFF"`
+        (white). Any CSS color name or hex value can be used.
     show_underline
         Should the link be underlined? The default `"auto"` uses `True` for regular links and
         `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -1598,10 +1826,10 @@ def val_fmt_email(
     ```
     """
 
-    gt_obj = _make_one_col_table(x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_email(
-        columns="x",
+    pf_format = _fmt_email_formatter(
+        data,
         display_name=display_name,
         as_button=as_button,
         color=color,
@@ -1612,15 +1840,13 @@ def val_fmt_email(
         target=target,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)
 
 
 @expressive
 def val_fmt_bytes(
     x: X,
-    standard: str = "decimal",
+    standard: Literal["decimal", "binary"] = "decimal",
     decimals: int = 1,
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = True,
@@ -1636,6 +1862,10 @@ def val_fmt_bytes(
 ) -> list[str]:
     """
     Format values as bytes.
+
+    File and memory sizes are hard to read as counts of bytes, and a note that quotes one reads
+    better as `1.5 MB`. The `vals.fmt_bytes()` function formats byte counts with units and gives
+    them back as strings, so that `vals.fmt_bytes(1500000)` is `["1.5 MB"]`.
 
     With numeric values in a list, we can transform those to values of bytes with human readable
     units. The `vals.fmt_bytes()` function allows for the formatting of byte sizes to either of two
@@ -1653,6 +1883,18 @@ def val_fmt_bytes(
     - pattern: option to use a text pattern for decoration of the formatted values
     - locale-based formatting: providing a locale ID will result in number formatting specific to
     the chosen locale
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_bytes()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_bytes(pl.col("x")))`).
+
+    The [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) method formats the cells of a table's columns
+    in the same way, and says more about the options. Given as `fmt=` to
+    [`summary_rows()`](`great_tables.GT.summary_rows`) or
+    [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`), `vals.fmt_bytes` formats the
+    values of summary rows. The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1728,28 +1970,26 @@ def val_fmt_bytes(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_bytes(
-        columns="x",
+    pf_format = _fmt_bytes_formatter(
+        data,
         standard=standard,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
         use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
         pattern=pattern,
         sep_mark=sep_mark,
         dec_mark=dec_mark,
         force_sign=force_sign,
         incl_space=incl_space,
         locale=locale,
-        min_sep_threshold=min_sep_threshold,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_number)
 
 
 @expressive
@@ -1769,9 +2009,23 @@ def val_fmt_duration(
     """
     Format values as time duration strings.
 
+    A length of time is easier to read as `1h 30m` than as 90 minutes or 5400 seconds, in text as in
+    a table. The `vals.fmt_duration()` function formats numbers as durations and gives them back as
+    strings, so that `vals.fmt_duration(90, input_units="minutes")` is `["1h 30m"]`.
+
     With numeric values in a list, we can transform those to values of time duration with various
     human readable styles. The `vals.fmt_duration()` function allows for formatting of duration
     values to narrow, wide, colon-separated, and ISO 8601 forms.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_duration()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_duration(pl.col("x")))`).
+
+    The [`fmt_duration()`](`great_tables.GT.fmt_duration`) method formats the cells of a table's
+    columns in the same way, and says more about the options. The User Guide has more on this in
+    [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1819,10 +2073,10 @@ def val_fmt_duration(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_duration(
-        columns="x",
+    pf_format = _fmt_duration_formatter(
+        data,
         input_units=input_units,
         output_units=output_units,
         duration_style=duration_style,
@@ -1835,9 +2089,7 @@ def val_fmt_duration(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_duration)
 
 
 @expressive
@@ -1850,8 +2102,22 @@ def val_fmt_date(
     """
     Format values as dates.
 
+    A date quoted in text, like the date of the data in a title, should be written the way readers
+    expect, not as Python prints it. The `vals.fmt_date()` function formats dates in a chosen style
+    and gives them back as strings, so that `vals.fmt_date("2024-01-05",
+    date_style="month_day_year")` is `["January 5, 2024"]`.
+
     Format input values to date values using one of 41 preset date styles. Input can be in the form
     of `date` type or as a ISO-8601 string (in the form of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`).
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_date()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_date(pl.col("x")))`).
+
+    The [`fmt_date()`](`great_tables.GT.fmt_date`) method formats the cells of a table's columns in
+    the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -1939,18 +2205,16 @@ def val_fmt_date(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_date(
-        columns="x",
+    pf_format = _fmt_date_formatter(
+        data,
         date_style=date_style,
         pattern=pattern,
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_date)
 
 
 @expressive
@@ -1963,8 +2227,21 @@ def val_fmt_time(
     """
     Format values as times.
 
+    A time quoted in text should be written the way readers expect, on a 12- or 24-hour clock. The
+    `vals.fmt_time()` function formats times in a chosen style and gives them back as strings, so
+    that `vals.fmt_time("13:05:00", time_style="h_m_p")` is `["1:05 PM"]`.
+
     Format input values to time values using one of 25 preset time styles. Input can be in the form
     of `time` values, or strings in the ISO 8601 forms of `HH:MM:SS` or `YYYY-MM-DD HH:MM:SS`.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_time()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_time(pl.col("x")))`).
+
+    The [`fmt_time()`](`great_tables.GT.fmt_time`) method formats the cells of a table's columns in
+    the same way, and says more about the options. The User Guide has more on this in [Formatting
+    Values Outside a Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -2042,18 +2319,16 @@ def val_fmt_time(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_time(
-        columns="x",
+    pf_format = _fmt_time_formatter(
+        data,
         time_style=time_style,
         pattern=pattern,
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_time)
 
 
 @expressive
@@ -2069,9 +2344,25 @@ def val_fmt_datetime(
     """
     Format values as datetimes.
 
+    A date and time quoted in text, like when the data was last updated, should be written the way
+    readers expect. The `vals.fmt_datetime()` function formats datetimes in a chosen date style and
+    time style (or with a format string) and gives them back as strings, so that
+    `vals.fmt_datetime("2024-01-05 13:05:00", date_style="month_day_year", time_style="h_m_p")` is
+    `["January 5, 2024 1:05 PM"]`.
+
     Format input values to datetime values using one of 41 preset date styles and one of 25 preset
     time styles, or with a format string. Input can be in the form of `datetime` values, or strings
     in the ISO 8601 forms of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_datetime()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_datetime(pl.col("x")))`).
+
+    The [`fmt_datetime()`](`great_tables.GT.fmt_datetime`) method formats the cells of a table's
+    columns in the same way, and says more about the options. The User Guide has more on this in
+    [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -2116,7 +2407,9 @@ def val_fmt_datetime(
     pattern, runs of letters are fields (e.g., `y` for the year, `MMMM` for the month's name, `d` for
     the day, `EEEE` for the weekday's name, `HH` for the hour, and `mm` for the minute) and literal
     text with letters must be put in single quotes. See
-    [`GT.fmt_datetime()`](`great_tables.GT.fmt_datetime`) for a table of the most common fields.
+    [`GT.fmt_datetime()`](`great_tables.GT.fmt_datetime`) for a table of the most common fields,
+    and the [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns)
+    section of the **User Guide** for all of them.
 
     Returns
     -------
@@ -2146,10 +2439,10 @@ def val_fmt_datetime(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_datetime(
-        columns="x",
+    pf_format = _fmt_datetime_formatter(
+        data,
         date_style=date_style,
         time_style=time_style,
         format_str=format_str,
@@ -2158,9 +2451,7 @@ def val_fmt_datetime(
         locale=locale,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_datetime)
 
 
 @expressive
@@ -2170,9 +2461,20 @@ def val_fmt_markdown(
     """
     Format Markdown text.
 
-    Any Markdown-formatted text can be transformed to HTML when using the `vals.fmt_markdown()`
-    function. This is the standalone version of [`GT.fmt_markdown()`](`great_tables.GT.fmt_markdown`),
-    which describes the Markdown it reads.
+    Text in Markdown has to become HTML before a page can show it. The `vals.fmt_markdown()`
+    function turns Markdown into HTML, as a table's cells are turned, and gives it back as strings,
+    so that `vals.fmt_markdown("*a*")` is `["<em>a</em>"]`. It's the standalone version of
+    [`GT.fmt_markdown()`](`great_tables.GT.fmt_markdown`), which describes the Markdown it reads.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_markdown()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_markdown(pl.col("x")))`). The strings are HTML (for the elements that
+    the Markdown becomes), so they go into a table's title or notes as
+    [`html()`](`great_tables.html`) text.
+
+    The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -2208,15 +2510,11 @@ def val_fmt_markdown(
     ```
     """
 
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_markdown(
-        columns="x",
-    )
+    pf_format = _fmt_markdown_formatter(data)
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format)
 
 
 @expressive
@@ -2231,8 +2529,11 @@ def val_fmt_image(
 ) -> list[str]:
     """Format image paths to generate images in cells.
 
-    The `vals.fmt_image()` function makes the HTML for images from references to image files. This
-    is the standalone version of [`GT.fmt_image()`](`great_tables.GT.fmt_image`), which inserts
+    An image in a table's title or notes, like a logo, has to be written as HTML. The
+    `vals.fmt_image()` function makes `<img>` elements from references to image files, sized and
+    aligned as the images of a table's cells, and gives them back as strings.
+
+    It's the standalone version of [`GT.fmt_image()`](`great_tables.GT.fmt_image`), which inserts
     graphics into body cells. Each value can make one or more images. The values need to contain
     some reference to an image file, either:
     (1) complete http/https or local paths to the files; (2) the file names, where a common path can
@@ -2242,6 +2543,15 @@ def val_fmt_image(
     as part of a larger block of text). Multiple images can be made from one value by separating
     image references by commas. The `sep=` argument allows for a common separator to be applied
     between images.
+
+    Like the other `vals.fmt_*()` functions, `vals.fmt_image()` takes a single value, a list of
+    values, or a Pandas or Polars Series, and returns a list of strings, one for each value. Given a
+    Polars expression, it returns an expression that formats the values (as in
+    `df.with_columns(vals.fmt_image(pl.col("x")))`). The strings are HTML (for the `<img>`
+    elements), so they go into a table's title or notes as [`html()`](`great_tables.html`) text.
+
+    The User Guide has more on this in [Formatting Values Outside a
+    Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
     Parameters
     ----------
@@ -2298,18 +2608,17 @@ def val_fmt_image(
     [img[:80] for img in imgs]
     ```
     """
-    gt_obj: GTData = _make_one_col_table(vals=x)
+    data, values = _frameless(x)
 
-    gt_obj_fmt = gt_obj.fmt_image(
-        columns="x",
+    pf_format = _fmt_image_formatter(
+        data,
         height=height,
         width=width,
         sep=sep,
         path=path,
         file_pattern=file_pattern,
         encode=encode,
+        alt=None,
     )
 
-    vals_fmt = _get_column_of_values(gt=gt_obj_fmt, column_name="x", context=_VALS_CONTEXT.get())
-
-    return vals_fmt
+    return _format_values(values, data, pf_format, compat=_is_str)

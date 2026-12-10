@@ -3,6 +3,7 @@ title: Formatting Values
 jupyter: python3
 html-table-processing: none
 guide-section: Formatting Data
+tags: [Formatting]
 ---
 
 Raw data values in a table are rarely in their ideal presentation form. Numbers might need

@@ -100,6 +100,11 @@ class GTI(GT):
     the widget's `view()` gives it), are of the frame's backend: a Polars DataFrame, for a
     LazyFrame, and a PyArrow table, for DuckDB and Ibis.
 
+    The [*GTI Tables*](../user-guide/gti-tables.qmd) page of the **User Guide** goes through what
+    readers can do with a `GTI` table, a feature at a time, and [*GTI in Python and
+    Apps*](../user-guide/gti-in-python-and-apps.qmd) shows how Python can read and set what they do,
+    in a notebook and in apps.
+
     :::{.callout-warning}
     `GTI()` is experimental: its methods, and what they do, may change.
     :::
@@ -271,11 +276,23 @@ class GTI(GT):
         """
         Make an interactive table from a `GT` table.
 
+        A table is often made with `GT()` first: in code shared with a static report, in a function
+        that returns one, or from a Polars DataFrame's `.style` property. Rather than making it
+        again as a `GTI` table, `GTI.from_gt()` turns the finished table into one, which the `i_`
+        methods can then set up.
+
         The new `GTI` table has everything the `GT` table has (its data, formats, styles, and
         options). Readers can do with it what they can with any new `GTI` table, unless
         [`opt_interactive()`](`great_tables.GT.opt_interactive`) was used on the `GT` table: then
         they can do what it set (sorting, searching, filtering, and so on), with `GTI`'s control
         bar, page controls and way of fitting a narrow container.
+
+        A `GTI` table given to it is returned as it is (or, with `preset="explorer"`, with the
+        explorer's settings over its own), and anything other than a `GT` table raises a
+        `TypeError`. The opening of the [*GTI Tables*](../user-guide/gti-tables.qmd) page of the
+        **User Guide** shows a table made this way, and [*Which One Do I
+        Want?*](../user-guide/interactive-tables.qmd#which-one-do-i-want) says when a table is
+        better as a `GTI` table than with `opt_interactive()`.
 
         Parameters
         ----------
@@ -357,6 +374,12 @@ class GTI(GT):
         """
         Let readers sort the table by its columns.
 
+        Sorting lets readers find the largest or smallest values, or the earliest or latest, in
+        whichever column they're curious about, without the table having to be made in that order.
+        Leaving it off suits a table whose order is its point, such as a ranking or a timeline. To
+        show the table sorted from the start, use [`i_view()`](`great_tables.GTI.i_view`) with
+        `sort=` (which sorts it even without this).
+
         A column is sorted with the arrows under its label (or by clicking the label itself): once
         for ascending order, again for descending, and a third time to go back to the table's own
         order. With Shift held, a column is added to the sort (and is sorted within the columns
@@ -365,6 +388,10 @@ class GTI(GT):
         table is sorted, and can put it back in its own order. Sorting is on by default; some
         columns can be left unsortable with
         [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+        The [*Sorting by Several Columns, and the
+        Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard) section
+        of the **User Guide** has more examples.
 
         Parameters
         ----------
@@ -392,12 +419,24 @@ class GTI(GT):
         """
         Let readers search the table.
 
+        A search is the quickest way for readers to find a row they already have in mind (a name, a
+        place, a code) in a table of many rows, without knowing which column it's in.
+
         A search shows only the rows with a cell that has the text searched for (as it's shown in
         the table, ignoring case and accents), and highlights the matches. The search is a button
         in the control bar below the table (or the `/` key, from within the table), which opens a
         search field; Esc clears the search, then closes the field. Searching is on by default;
         some columns can be left out of it with
         [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+        A search of more than one word keeps the rows that have every word somewhere in them, in one
+        cell or in several (so `italy coupe` keeps the Italian coupes in `gtcars`). Leaving the
+        search out suits a short table, or one whose column filters (from
+        [`i_cols_filter()`](`great_tables.GTI.i_cols_filter`)) say better what readers can look for.
+        The **User Guide** shows where the search is in [*The Parts of a `GTI`
+        Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table), and its keys in [*Sorting by
+        Several Columns, and the
+        Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard).
 
         Parameters
         ----------
@@ -425,10 +464,20 @@ class GTI(GT):
         """
         Let readers resize the table's columns.
 
+        Columns are as wide as the table's layout makes them (or as
+        [`cols_width()`](`great_tables.GT.cols_width`) sets them), which can leave a column of long
+        text wrapped over several lines, or cut short on one. Resizing lets readers widen the column
+        they're reading, or narrow the ones they aren't.
+
         A column is resized by dragging the handle at the end of its label (or, with the handle
         focused, with the arrow keys); double-clicking the handle sets the column back to its own
         width. Resizing is on by default; some columns can be kept at their width with
         [`i_cols_controls()`](`great_tables.GTI.i_cols_controls`).
+
+        Leaving resizing off keeps every column at the width the table gives it. The [*Choosing What
+        Readers Can Do with Each
+        Column*](../user-guide/gti-tables.qmd#choosing-what-readers-can-do-with-each-column) section
+        of the **User Guide** has more on setting this column by column.
 
         Parameters
         ----------
@@ -463,16 +512,27 @@ class GTI(GT):
         """
         Split the table's rows into pages.
 
+        Pages keep a long table to a height that fits on the screen, so that readers can see its
+        column labels and its controls as they read, and so that the page the table is on doesn't
+        run on for as many screens as the table has rows.
+
         With pagination, readers see a page of rows at a time, with arrows in the control bar below
-        the table to go from page to page (as do the arrow keys, Page Up and Page Down, and Home
-        and End, with the table clicked or focus in it). Between the arrows is the page and the
-        number of pages, which can be clicked to type the page to go to. Each page is as tall as a
-        full one, so the controls stay in place. The (i) button at the end of the bar opens the table's info panel, which says
-        which rows are shown and has the choice of page size. Readers can also drag the foot of
-        the page's rows (the line between the last row and the grand summary rows or footer) down
-        or up, for a row more or fewer on each page, from one row to all of them, or focus it and
-        use the arrow keys; Enter or a double click on it goes back to `page_size`, as does the
-        bar's reset. Pagination is on by default, with ten rows to a page.
+        the table to go from page to page (as do the arrow keys, Page Up and Page Down, and Home and
+        End, with the table clicked or focus in it). Between the arrows is the page and the number
+        of pages, which can be clicked to type the page to go to. Each page is as tall as a full
+        one, so the controls stay in place. The (i) button at the end of the bar opens the table's
+        info panel, which says which rows are shown and has the choice of page size. Readers can
+        also drag the foot of the page's rows (the line between the last row and the grand summary
+        rows or footer) down or up, for a row more or fewer on each page, from one row to all of
+        them, or focus it and use the arrow keys; Enter or a double click on it goes back to
+        `page_size`, as does the bar's reset. Pagination is on by default, with ten rows to a page.
+
+        Without pages, every row is shown at once, which suits a short table, or one that scrolls
+        within a height of its own (see [`i_scroll()`](`great_tables.GTI.i_scroll`); with both, each
+        page scrolls within the height). A table whose rows are kept in Python (see
+        [`i_scale()`](`great_tables.GTI.i_scale`)) always has pages. The **User Guide** shows the
+        page controls in [*The Parts of a `GTI`
+        Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table).
 
         Parameters
         ----------
@@ -520,11 +580,22 @@ class GTI(GT):
         """
         Let readers select the table's rows.
 
+        Selecting rows lets readers pick out the ones they care about, and the table can then do
+        something with them: export only them (see [`i_export()`](`great_tables.GTI.i_export`)),
+        filter linked tables to the rows that match them (see
+        [`i_link()`](`great_tables.GTI.i_link`)), or give them to Python, which reads the selection
+        from a widget (see [`i_as_widget()`](`great_tables.GTI.i_as_widget`)) or an app.
+
         Rows are selected by clicking them or their checkboxes, in a column before the others. With
         `"single"`, selecting a row clears the one selected before; with `"multiple"`, Shift-click
         selects a range of rows, and a checkbox in the column labels selects every row that matches
         the search. The info panel (from the (i) button in the control bar) says how many rows are
         selected, and can clear the selection. Selection is off by default.
+
+        The selection stays as the rows are sorted, searched, filtered and paged, and it isn't part
+        of the view that [`i_view_state()`](`great_tables.GTI.i_view_state`) keeps. The [*Selecting
+        Rows*](../user-guide/gti-tables.qmd#selecting-rows) section of the **User Guide** has more
+        examples.
 
         Parameters
         ----------
@@ -557,6 +628,10 @@ class GTI(GT):
         """
         Make the table's body scroll, within a height.
 
+        A long table pushes whatever comes after it down the page. Given a height, it takes up that
+        much room, wherever it is (in a dashboard, or beside other output), and its rows scroll
+        within it.
+
         The table takes up no more than `height`, and its body scrolls within it, with the column
         labels (and the table's header) staying in view. By default, a table grows with its rows.
 
@@ -565,6 +640,12 @@ class GTI(GT):
         all of the rows. Double-clicking it (or pressing Enter) puts `height` back, as resetting
         the view does; the height is kept with the view (see
         [`i_view_state()`](`great_tables.GTI.i_view_state`)).
+
+        Each row group's heading sticks below the column labels while its rows go by, and the grand
+        summary rows stick to the bottom; the footnotes and source notes scroll with the body. With
+        pages (see [`i_pagination()`](`great_tables.GTI.i_pagination`)), each page scrolls within
+        the height. The [*Scrolling in Place*](../user-guide/gti-tables.qmd#scrolling-in-place)
+        section of the **User Guide** has more examples.
 
         Parameters
         ----------
@@ -602,6 +683,10 @@ class GTI(GT):
         """
         Set how the table fits a narrow container.
 
+        A table made for a wide page often has to be read in a narrow one too: on a phone, in a
+        sidebar, or in a notebook's narrow output. This sets how it fits, without its having to be
+        made again for each.
+
         A table wider than its container can scroll sideways, with its stub (and any pinned
         columns) staying in view (`"scroll"`). Or, in a container narrower than `stack_below`
         pixels (on a phone, say), it can be stacked (`"stack"`): each row becomes a card, titled by
@@ -620,20 +705,23 @@ class GTI(GT):
         scrolls. Dropped columns are still searched, filtered and exported, and they're dropped by
         the table's script, so without it the table scrolls.
 
-        With `"auto"` (the default), the table drops columns if any have a priority; otherwise
-        it's stacked if it shows no more than six columns (not counting the stub), and scrolls if
-        it shows more. With `"stack"` or `"auto"`, a table in a container as wide as `stack_below`
-        or wider is as with `"scroll"`. So is one in a container that's only as wide as what's in
-        it (a table's cell, or an inline block), once its script runs: before that, such a table
-        has no width.
+        With `"auto"` (the default), the table drops columns if any have a priority, and scrolls
+        otherwise: it's only stacked with `"stack"`. With `"stack"`, a table in a container as wide
+        as `stack_below` or wider is as with `"scroll"`. So is one in a container that's only as
+        wide as what's in it (a table's cell, or an inline block), once its script runs: before
+        that, such a table has no width.
 
-        Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the
-        control bar folds its search, its filters as text and its "Columns" button into one
-        "Filter & sort" button, which opens a sheet from the foot of the window with all of them,
-        and the table's sort and filters; on a touch screen, so does a bar that's 30em wide or less.
-        A search stays in the sheet (the button is then in the accent color), and the keyboard
-        shortcuts and the naming of the table's parts are left out. There, a long press on a column's label opens a sheet for that column (to sort it, filter
-        it, or hide it), while a tap still sorts by it.
+        Whatever the mode, in a container narrower than 30em (480 pixels, at 16px text), the control
+        bar folds its search, its filters as text and its "Columns" button into one "Filter & sort"
+        button, which opens a sheet from the foot of the window with all of them, and the table's
+        sort and filters; on a touch screen, so does a bar that's 30em wide or less. A search stays
+        in the sheet (the button is then in the accent color), and the keyboard shortcuts and the
+        naming of the table's parts are left out. There, a long press on a column's label opens a
+        sheet for that column (to sort it, filter it, or hide it), while a tap still sorts by it.
+
+        The [*Wide Tables*](../user-guide/gti-tables.qmd#wide-tables) and [*Narrow
+        Containers*](../user-guide/gti-tables.qmd#narrow-containers) sections of the **User Guide**
+        show each of these.
 
         Parameters
         ----------
@@ -641,8 +729,7 @@ class GTI(GT):
             How the table fits a narrow container: `"scroll"`, `"stack"`, `"collapse"`, or
             `"auto"`.
         stack_below
-            The container width (in pixels) below which the table is stacked, with `"stack"` or
-            `"auto"`.
+            The container width (in pixels) below which the table is stacked, with `"stack"`.
 
         Returns
         -------
@@ -696,6 +783,22 @@ class GTI(GT):
     ) -> Self:
         """
         Set how the table's rows look, and whether its parts are named.
+
+        The defaults suit a table that's read: rows with the table's own padding and font, text
+        wrapped to as many lines as the data needs (and, in a table with pages, every page as tall
+        as the others), and the row under the pointer highlighted, which keeps the reader's place
+        across a wide table. A table for looking through data fits more of it in view with compact
+        rows, each one line high, in a monospaced font, as
+        [`GTI(preset="explorer")`](`great_tables.GTI`) has them.
+
+        With `parts=True`, the table is for a page that shows readers what a `GTI` table's parts
+        are, as a tutorial or a docs page does. Like the other `i_` methods (but for the `i_cols_`
+        ones), a call sets all of these, so those not given go back to their defaults:
+        `i_display(compact=True)` also puts back the highlight, if an earlier call took it away.
+
+        The [*How the Rows Look*](../user-guide/gti-tables.qmd#how-the-rows-look) section of the
+        **User Guide** has more examples, and [*The Parts of a `GTI`
+        Table*](../user-guide/gti-tables.qmd#the-parts-of-a-gti-table) names the parts.
 
         Parameters
         ----------
@@ -783,24 +886,33 @@ class GTI(GT):
         Show readers what's in the data: its rows' numbers, its columns' dtypes, its size, and where
         its values are missing.
 
+        A table that's a look at data, rather than a presentation of it, has to answer what a reader
+        looking through a DataFrame asks first: how much of it there is (and how much is left after
+        a filter), what kind of values each column has, which row is which, and where values are
+        missing. This shows each of them, as [`GTI(preset="explorer")`](`great_tables.GTI`) does.
+
         Row numbers are in a narrow column before the others (with the rows' checkboxes, with
         [`i_selection()`](`great_tables.GTI.i_selection`)), pinned with the stub as the table
         scrolls sideways: each row's is its place in the data, which stays with it as the rows are
         sorted, filtered and paged. A DataFrame's rows are numbered from 0, as its index is (and as
         Polars' `with_row_index()` numbers them), and a DuckDB relation's or an Ibis table's from 1,
-        as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype is under its column's label, as a short name
-        (as Polars prints it, for any DataFrame library): `"i64"`, `"f64"`, `"str"`, `"bool"`,
-        `"cat"`, `"date"`, `"datetime"`, and so on. The dimensions are in the status line above
-        the table: what the data is (a Polars DataFrame or LazyFrame, a Pandas DataFrame, a
-        PyArrow Table, a DuckDB relation or an Ibis table), its number of rows and columns (those
-        shown, of the stub and the data), and how many of them are left as readers search, filter
-        and hide columns ("Polars DataFrame · 12 of 47 rows × 6 columns"). A missing
-        value (`None`, or NaN in a column of floats) has its cell tinted, whatever the cell shows
-        (as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None of these are
-        searched or exported, and they're all off by default (but in `GTI(preset="explorer")`).
+        as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype is under
+        its column's label, as a short name (as Polars prints it, for any DataFrame library):
+        `"i64"`, `"f64"`, `"str"`, `"bool"`, `"cat"`, `"date"`, `"datetime"`, and so on. The
+        dimensions are in the status line above the table: what the data is (a Polars DataFrame or
+        LazyFrame, a Pandas DataFrame, a PyArrow Table, a DuckDB relation or an Ibis table), its
+        number of rows and columns (those shown, of the stub and the data), and how many of them are
+        left as readers search, filter and hide columns ("Polars DataFrame · 12 of 47 rows × 6
+        columns"). A missing value (`None`, or NaN in a column of floats) has its cell tinted,
+        whatever the cell shows (as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None
+        of these are searched or exported, and they're all off by default (but in
+        `GTI(preset="explorer")`).
 
         Like the other `i_` methods (but for the `i_cols_` ones), a call sets all of these: those
         not given are shown.
+
+        The **User Guide** shows these in an explorer, in [*An Explorer for Looking Through
+        Data*](../user-guide/gti-tables.qmd#an-explorer-for-looking-through-data).
 
         Parameters
         ----------
@@ -853,6 +965,11 @@ class GTI(GT):
         """
         Let readers filter the table by its columns.
 
+        A search looks for text anywhere in a row; filters let readers narrow the table by what's in
+        a column: a range of numbers or dates, a choice of its values, or text in it alone.
+        Together, they can keep the rows a question is about (the single-tier municipalities of over
+        10,000 people, say).
+
         A filtered column has a filter button in its label, which opens the column's filter. Its
         rows are filtered by the text they show (`"text"`: those with a cell containing what's
         typed, ignoring case and accents, as the search does), by a choice of the column's values
@@ -872,6 +989,9 @@ class GTI(GT):
 
         Each call sets the filters of the columns it's given, so that some columns can be filtered
         one way, and others another; a later call for a column replaces what an earlier one set.
+
+        The [*Filtering the Rows*](../user-guide/gti-tables.qmd#filtering-the-rows) section of the
+        **User Guide** has more examples, and the query that the filters can be written as.
 
         Parameters
         ----------
@@ -915,12 +1035,12 @@ class GTI(GT):
         import pandas as pd
         from great_tables.data import sp500
 
-        sp500_2015 = sp500[sp500["date"] >= "2015-01-01"].assign(
+        sp500_2025 = sp500[sp500["date"] >= "2025-01-01"].assign(
             date=lambda df: pd.to_datetime(df["date"])
         )
 
         (
-            GTI(sp500_2015[["date", "open", "close"]])
+            GTI(sp500_2025[["date", "open", "close"]])
             .fmt_date(columns="date", date_style="month_day_year")
             .fmt_currency(columns=["open", "close"])
             .i_cols_filter(columns="date")
@@ -1072,6 +1192,12 @@ class GTI(GT):
         left out of one thing, and others another; a later call for a column replaces what an
         earlier one set.
 
+        The [*Choosing What Readers Can Do with Each
+        Column*](../user-guide/gti-tables.qmd#choosing-what-readers-can-do-with-each-column),
+        [*Grouping Rows*](../user-guide/gti-tables.qmd#grouping-rows) and [*Colors from the Rows
+        Kept*](../user-guide/gti-tables.qmd#colors-from-the-rows-kept) sections of the **User
+        Guide** have more examples.
+
         Parameters
         ----------
         columns
@@ -1221,6 +1347,10 @@ class GTI(GT):
         """
         Pin columns to a side of the table, so they stay in view as it scrolls sideways.
 
+        In a wide table, a reader who scrolls to the columns on the right can lose sight of the ones
+        that say what each row is, or that they're comparing the others with. Pinned columns stay in
+        view, by the stub or at the other side.
+
         A table wider than its container scrolls sideways, with its stub (and the row group
         column, if row groups are shown as one) pinned to the left, in view. This pins other
         columns too: to the left, after the stub, or to the right. Pinned columns have to be next
@@ -1241,6 +1371,10 @@ class GTI(GT):
         Each call pins (or unpins) the columns it's given, so that some columns can be pinned to
         one side, and others to the other; a later call for a column replaces what an earlier one
         set.
+
+        The [*Pinned Columns*](../user-guide/gti-tables.qmd#pinned-columns) section of the **User
+        Guide** has more examples, and [*Wide Tables*](../user-guide/gti-tables.qmd#wide-tables)
+        shows how a wide table scrolls.
 
         Parameters
         ----------
@@ -1291,6 +1425,10 @@ class GTI(GT):
         """
         Give columns a priority, for when the table drops columns to fit its container.
 
+        On a phone, or in a narrow sidebar, a wide table has room for only some of its columns.
+        Priorities say which matter most, so that those stay in the table and the rest give way
+        first, rather than readers having to scroll sideways for them.
+
         A table that drops columns to fit a narrow container (with
         [`i_responsive("collapse")`](`great_tables.GTI.i_responsive`), or `"auto"`, the default,
         once any column has a priority) drops those without a priority first, from the last; then
@@ -1300,6 +1438,9 @@ class GTI(GT):
 
         Each call sets (or unsets) the priority of the columns it's given; a later call for a
         column replaces what an earlier one set.
+
+        The [*Narrow Containers*](../user-guide/gti-tables.qmd#narrow-containers) section of the
+        **User Guide** has more examples.
 
         Parameters
         ----------
@@ -1351,25 +1492,33 @@ class GTI(GT):
         """
         Show how the columns' values are spread, in a small plot under their labels.
 
-        A column's profile is a plot under its label of the values in the rows the table shows:
-        a histogram of its numbers or dates (`"histogram"`: how many rows have a value in each of
-        up to 20 equal ranges, from the column's lowest value to its highest; or one per value,
-        for whole numbers or days a few apart), or a strip of its most common values (`"top"`:
-        each value's segment as wide as its share of the column's rows, and named in it if the
-        name fits; the 5 that most rows have, with a segment for the other values in more than
-        one row and one for the values in one row each). A column with missing values has a red
-        bar of them too, last (marked "∅" under a histogram), and a column whose values are each
-        in one row (with more than 6 of them) says how many there are rather than drawing a
-        strip. Under the plot are the lowest and highest values the rows show (for a histogram)
-        or the number of values they have (for the others), as the table formats them, and the
-        share of the rows with a missing value. Pointing at a bar shows its values and its number
-        of rows. As the reader searches and
-        filters the table, the profiles show only the rows that are left (their ranges and
-        values stay the same, so that they're easy to compare), but not as the table is sorted,
-        or paged. Profiles are off by default, and aren't shown in a table stacked as cards.
+        Before readers sort or filter a column, a profile shows them what's in it: the range of its
+        numbers or dates and where most of them are, its most common values, and how many are
+        missing, so that they can see where to start.
+
+        A column's profile is a plot under its label of the values in the rows the table shows: a
+        histogram of its numbers or dates (`"histogram"`: how many rows have a value in each of up
+        to 20 equal ranges, from the column's lowest value to its highest; or one per value, for
+        whole numbers or days a few apart), or a strip of its most common values (`"top"`: each
+        value's segment as wide as its share of the column's rows, and named in it if the name fits;
+        the 5 that most rows have, with a segment for the other values in more than one row and one
+        for the values in one row each). A column with missing values has a red bar of them too,
+        last (marked "∅" under a histogram), and a column whose values are each in one row (with
+        more than 6 of them) says how many there are rather than drawing a strip. Under the plot are
+        the lowest and highest values the rows show (for a histogram) or the number of values they
+        have (for the others), as the table formats them, and the share of the rows with a missing
+        value. Pointing at a bar shows its values and its number of rows. As the reader searches and
+        filters the table, the profiles show only the rows that are left (their ranges and values
+        stay the same, so that they're easy to compare), but not as the table is sorted, or paged.
+        Profiles are off by default, and aren't shown in a table stacked as cards.
 
         Each call sets the profiles of the columns it's given, so that some columns can have one
         plot, and others another; a later call for a column replaces what an earlier one set.
+
+        A double click or a double tap on a profile (or Enter on it) opens a larger view of it,
+        under its column's label: its whole caption, and its plot, with axes and the number of rows
+        in each bar. The [*Column Profiles*](../user-guide/gti-tables.qmd#column-profiles) section
+        of the **User Guide** has more examples.
 
         Parameters
         ----------
@@ -1417,12 +1566,12 @@ class GTI(GT):
         import pandas as pd
         from great_tables.data import sp500
 
-        sp500_2015 = sp500[sp500["date"] >= "2015-01-01"].assign(
+        sp500_2025 = sp500[sp500["date"] >= "2025-01-01"].assign(
             date=lambda df: pd.to_datetime(df["date"])
         )
 
         (
-            GTI(sp500_2015[["date", "open", "close", "volume"]])
+            GTI(sp500_2025[["date", "open", "close", "volume"]])
             .fmt_date(columns="date", date_style="month_day_year")
             .fmt_currency(columns=["open", "close"])
             .fmt_number(columns="volume", compact=True)
@@ -1466,6 +1615,11 @@ class GTI(GT):
         """
         Show the table filtered and sorted, as readers first see it.
 
+        A table is often best first seen from one angle (the latest year, the largest values first,
+        one category) while readers can still see the rest. Filtering and sorting the data before
+        making the table would leave readers only those rows, in that order; with `i_view()`, the
+        table starts there, and the rest is a click away.
+
         The table is first shown with the rows that `filter=` keeps, in the order `sort=` gives
         them, without the columns `hidden=` hides, and with the rows grouped by the column
         `group_by=` names, which readers can then change (with the column filters, sort buttons,
@@ -1473,6 +1627,15 @@ class GTI(GT):
         their row groups, as they do when readers sort the table, and a table whose stub has cells
         merged across rows is shown as it is. Without arguments, the table is shown with all its
         rows and columns, in order (the default).
+
+        The view is checked against the table when it's rendered, so `i_view()` can come before or
+        after the methods it depends on (as [`i_cols_filter()`](`great_tables.GTI.i_cols_filter`));
+        a clause on a column without a filter of its type, or a sort by a column the table can't be
+        sorted by, is then an error. The [*Filtering the
+        Rows*](../user-guide/gti-tables.qmd#filtering-the-rows) section of the **User Guide** has
+        more on the query, and [*Sorting by Several Columns, and the
+        Keyboard*](../user-guide/gti-tables.qmd#sorting-by-several-columns-and-the-keyboard) on the
+        sort.
 
         Parameters
         ----------
@@ -1517,8 +1680,9 @@ class GTI(GT):
             values in parentheses, `>=`, `<=`, `>` or `<` and a number (or a date in double
             quotes), `top` or `bottom` and a whole number, or `is null` (e.g.,
             `'status in ("single-tier") and population_2021 >= 10000'`, `"name matches /^st\\./i"`,
-            `"population_2021 top 10"`, or `"population_2016 is null"`; `is not null` is `not` and `is null`, and so are
-            `not in`, `not contains` and `not matches`, as in `'status not in ("city")'`). Strings
+            `"population_2021 top 10"`, or `"population_2016 is null"`; `is not null` is `not`
+            and `is null`, and so are `not in`, `not contains` and `not matches`, as in
+            `'status not in ("city")'`). Strings
             are in double quotes, and values are written as in JSON (`null` for a missing value,
             `true` and `false`). A pattern's flag `i` is its `(?i)`, and a `/` in it is escaped
             (`\\/`) but in a class. A column name that isn't letters, digits and underscores goes in
@@ -1663,14 +1827,19 @@ class GTI(GT):
         Keep the reader's view of the table, for when the page is opened again, and let them undo
         their changes to it.
 
+        A reader who has filtered and sorted a table to find something loses it when the page is
+        reloaded, unless the view is kept; and one who wants to show someone else what they found
+        needs a link that opens the table as they see it.
+
         The view is the table's filters, sort, search, page, page size, hidden columns, and the
-        column its rows are grouped by, and the height of a body that scrolls (see [`i_scroll()`](`great_tables.GTI.i_scroll`)) as the
-        reader drags it (not the rows selected, or the columns' widths). As the reader changes it, it can be kept in
-        the page's URL (`url=`), so that reloading the page, or sharing its link, opens the table
-        as it was; and in the browser's storage (`storage=`), so that the reader finds it as they
-        left it when they come back to the page. The table's info panel then has a button that
-        goes back to the view the table is first shown with (see
-        [`i_view()`](`great_tables.GTI.i_view`)), which is also what's kept as no view at all.
+        column its rows are grouped by, and the height of a body that scrolls (see
+        [`i_scroll()`](`great_tables.GTI.i_scroll`)) as the reader drags it (not the rows selected,
+        or the columns' widths). As the reader changes it, it can be kept in the page's URL
+        (`url=`), so that reloading the page, or sharing its link, opens the table as it was; and in
+        the browser's storage (`storage=`), so that the reader finds it as they left it when they
+        come back to the page. The table's info panel then has a button that goes back to the view
+        the table is first shown with (see [`i_view()`](`great_tables.GTI.i_view`)), which is also
+        what's kept as no view at all.
 
         In the URL, the view is in the query string, with each part of it named after the table's
         ID (e.g., `?towny.filter=population_2021+%3E%3D+10000&towny.sort=-population_2021`, the
@@ -1689,6 +1858,9 @@ class GTI(GT):
         The view is kept by the table's ID, so the table needs one: set it with `GTI(id=)` (or
         [`with_id()`](`great_tables.GT.with_id`)). Undo alone (`url=False, storage=False`)
         doesn't need one.
+
+        The [*Keeping the View*](../user-guide/gti-tables.qmd#keeping-the-view) section of the
+        **User Guide** has more examples.
 
         Parameters
         ----------
@@ -1740,6 +1912,10 @@ class GTI(GT):
         """
         Let readers export the table's rows.
 
+        Readers who've found the rows they want often want to take them elsewhere: into a
+        spreadsheet, a document, a message, or code of their own. Exports give them those rows, as
+        they see them, rather than all of the data.
+
         An export button in the control bar below the table opens a panel that copies the rows
         (`"clipboard"`) or downloads them as a CSV, TSV or JSON file (`"csv"`, `"tsv"`, `"json"`).
         It exports the rows readers see: every row the search and filters keep (on every page, not
@@ -1764,6 +1940,9 @@ class GTI(GT):
         a `contains` or `matches` match is of a column's values as text (not of the text the
         table shows; and `contains` ignores case, but not accents); it doesn't keep rows within
         their row groups.
+
+        The [*Exporting the Rows*](../user-guide/gti-tables.qmd#exporting-the-rows) section of the
+        **User Guide** has more examples.
 
         Parameters
         ----------
@@ -1828,6 +2007,10 @@ class GTI(GT):
         """
         Let readers show more about each row, under it.
 
+        Some rows have more to them than fits in a column: a description, notes, or a small table of
+        their own. Kept as details, it's there for the reader who wants it, without making every row
+        taller or the table wider.
+
         Each row with details gets a button (in its first cell) that shows them under the row,
         across the table, and hides them again; on a touch screen, tapping the row does too (with
         [`i_selection()`](`great_tables.GTI.i_selection`), its checkbox selects it then). A row's
@@ -1852,6 +2035,9 @@ class GTI(GT):
         table that drops columns to fit a narrow container (see
         [`i_responsive()`](`great_tables.GTI.i_responsive`)), the details are under the columns
         dropped from the row.
+
+        The [*Row Details*](../user-guide/gti-tables.qmd#row-details) section of the **User Guide**
+        has more examples.
 
         Parameters
         ----------
@@ -1936,6 +2122,10 @@ class GTI(GT):
         """
         Link the table to others on the page, so that the rows selected in one filter the others.
 
+        A summary table and a detailed one (makes and their cars, regions and their towns) are often
+        shown together. Linked, the summary becomes a way into the details: selecting a row of one
+        shows the rows of the other that belong to it.
+
         Tables with the same `group=` are linked by their `on=` column, which each of them has in
         its data (it can be a hidden one). When a reader selects rows in one of them (which
         [`i_selection()`](`great_tables.GTI.i_selection`) lets them do), each of the others
@@ -1953,6 +2143,9 @@ class GTI(GT):
         of the table's own search and filters, and isn't part of its view: it isn't kept with the
         view (see [`i_view_state()`](`great_tables.GTI.i_view_state`)), undone, or in the code
         an export copies.
+
+        The [*Linked Tables*](../user-guide/gti-tables.qmd#linked-tables) section of the **User
+        Guide** has more examples.
 
         Parameters
         ----------
@@ -2029,17 +2222,18 @@ class GTI(GT):
         library), and sends the browser the page it shows, one at a time: so the table loads as
         quickly with a million rows as with a few.
 
-        In the kernel, a table always has pages (as [`i_pagination()`](`great_tables.GTI.i_pagination`)
-        sets them up), and its readers can't group its rows by a column, see its columns'
-        profiles, see rows' details, or export the rows themselves (they can copy the code that
-        filters and sorts the data as the view does, if the table has the `"code"` format); nor
-        do its `data_color()` colors change with the rows kept, or does it filter linked tables
-        (see [`i_link()`](`great_tables.GTI.i_link`)). A table with row groups, summary rows, or a
-        stub of more than one column is shown in the browser, as anywhere else, and so is a table
-        that isn't shown as a widget or in a Shiny app.
+        In the kernel, a table always has pages (as
+        [`i_pagination()`](`great_tables.GTI.i_pagination`) sets them up), and its readers can't
+        group its rows by a column, see its columns' profiles, see rows' details, or export the rows
+        themselves (they can copy the code that filters and sorts the data as the view does, if the
+        table has the `"code"` format); nor do its `data_color()` colors change with the rows kept,
+        or does it filter linked tables (see [`i_link()`](`great_tables.GTI.i_link`)). A table with
+        row groups, summary rows, or a stub of more than one column is shown in the browser, as
+        anywhere else, and so is a table that isn't shown as a widget or in a Shiny app.
 
         A table of a lazy frame (a Polars LazyFrame, a DuckDB relation or an Ibis table) keeps its
-        rows in the frame, and has only the page shown collected (see [`GTI()`](`great_tables.GTI`)).
+        rows in the frame, and has only the page shown collected (see
+        [`GTI()`](`great_tables.GTI`)).
 
         In the browser, a table of pages with more than 3,000 rows, or more than 10,000 cells (its
         rows times its columns), has the rows past its first page in its HTML as data, which the
@@ -2052,6 +2246,10 @@ class GTI(GT):
         with `as_raw_html()`), the table has its rows in its HTML. Until the file has come, the
         table shows its first page, and the search, filters and sorting wait for it; if it doesn't
         come, the table has only its first page.
+
+        The [*GTI in Python and Apps*](../user-guide/gti-in-python-and-apps.qmd) page of the **User
+        Guide** shows a table as a widget and in each kind of app, and what a table whose rows are
+        kept in Python needs in each (in Streamlit and Solara, to be made once).
 
         Parameters
         ----------
@@ -2149,6 +2347,12 @@ class GTI(GT):
         The widget needs the `anywidget` package (`pip install anywidget`, or
         `pip install great_tables[widget]`).
 
+        The [*Using the Table from
+        Python*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-from-python) section of
+        the **User Guide** has a notebook with a widget that can be run there, in the browser, and
+        the sections after it show the table in marimo and in Shiny, Streamlit, Panel and Solara
+        apps.
+
         Returns
         -------
         GTIWidget
@@ -2221,7 +2425,8 @@ class GTI(GT):
             block (and its script, which email clients don't run).
         make_page
             If `True`, the table will be wrapped in a complete HTML page with proper `<html>`,
-            `<head>`, and `<body>` tags.
+            `<head>`, and `<body>` tags. The page's `lang` is the table's locale, or `"en"` for a
+            table without one.
         all_important
             If `True`, the table's CSS declarations are marked with `!important` to ensure they
             take precedence over other styles that might be present in the document.
@@ -2259,12 +2464,15 @@ class GTI(GT):
                 "needs a <style> block and a script. Use `GT` for a table in an email."
             )
 
+        # (A page that the table makes has no shared stylesheet)
+        source = self._replace(_shared_css=False) if make_page else self
+
         rows = None
         if rows_src is None:
-            fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
+            fragment = render_gti_html(source, runtime=runtime, all_important=all_important)
         else:
             fragment, rows = render_gti_asset(
-                self, rows_src, runtime=runtime, all_important=all_important
+                source, rows_src, runtime=runtime, all_important=all_important
             )
         return (page_html(fragment, self) if make_page else fragment), rows
 

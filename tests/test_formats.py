@@ -1989,6 +1989,11 @@ def test_fmt_time_date_string_raises():
         # The error for an invalid time string is kept, not replaced by the datetime parser's
         ("25:00", "hour must be in 0..23"),
         ("garbage", "Invalid isoformat string: 'garbage'"),
+        # `fromisoformat()` would read these as 12:00, 12:30 and 12:00:00.5
+        ("12", "A time needs its hours and minutes"),
+        ("1230", "A time needs its hours and minutes"),
+        ("12.5", "A time needs its hours and minutes"),
+        ("2026-03-15 14", "A time needs its hours and minutes"),
     ],
 )
 def test_fmt_time_invalid_string_error(x_in: str, match: str):
@@ -2601,13 +2606,11 @@ def test_fmt_tf_pandas_bool_dtypes(x_in: list[Any], dtype: str, x_out: list[str]
     assert x == x_out
 
 
-def test_fmt_tf_column_invalid_type(frame_constructor: DataFrameConstructor):
+def test_fmt_tf_leaves_non_boolean_values_unformatted(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"x": [0, 1, 2]})
     gt = GT(df).fmt_tf(columns="x")
 
-    # The message ends with the cell's type: `numpy.int64` on plain and nullable pandas, else `int`
-    with pytest.raises(ValueError, match="Expected boolean value or NA, but got"):
-        _get_column_of_values(gt, column_name="x", context="html")
+    assert body_cells(gt) == ["0", "1", "2"]
 
 
 def test_fmt_tf_invalid_na_val_type():
@@ -2700,6 +2703,25 @@ def test_fmt_bytes_case(fmt_bytes_kwargs: dict[str, Any], x_in: list[float], x_o
     gt = GT(df).fmt_bytes(columns="x", **fmt_bytes_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="html")
     assert x == x_out
+
+
+@pytest.mark.parametrize("standard", ["si", "Decimal"])
+@pytest.mark.parametrize(
+    "fmt",
+    [
+        lambda standard: GT(pd.DataFrame({"x": [2048]})).fmt_bytes(columns="x", standard=standard),
+        lambda standard: vals.fmt_bytes(2048, standard=standard),
+    ],
+    ids=["GT", "vals"],
+)
+def test_fmt_bytes_bad_standard_raises(fmt: Any, standard: Any):
+    with pytest.raises(ValueError) as exc_info:
+        fmt(standard)
+
+    assert (
+        f"The `standard` argument must be either 'decimal' or 'binary' (not '{standard}')."
+        in exc_info.value.args[0]
+    )
 
 
 @pytest.mark.parametrize(
@@ -3058,6 +3080,40 @@ def test_fmt_icon_stroke_width():
     assert bool(re.search("stroke-width:2px", column_vals_px[0]))
 
     assert column_vals_px == column_vals_num
+
+
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_fmt_icon_semantic_by_default(DF):
+    # As in R gt, each icon is named after its Font Awesome label
+    gt = GT(DF({"x": ["circle-check,circle-xmark"]})).fmt_icon(columns="x")
+
+    val = _get_column_of_values(gt, column_name="x", context="html")[0]
+
+    assert 'aria-label="Circle Check" role="img"' in val
+    assert 'aria-label="Circle Xmark" role="img"' in val
+    assert "<title>Circle Check</title>" in val
+    assert "aria-hidden" not in val
+
+
+@pytest.mark.parametrize("DF", [pd.DataFrame, pl.DataFrame])
+def test_fmt_icon_a11y_decorative_and_none(DF):
+    df = DF({"x": ["circle-check"]})
+
+    deco = _get_column_of_values(
+        GT(df).fmt_icon(columns="x", a11y="decorative"), column_name="x", context="html"
+    )[0]
+    none = _get_column_of_values(
+        GT(df).fmt_icon(columns="x", a11y="none"), column_name="x", context="html"
+    )[0]
+
+    assert 'aria-hidden="true" role="img"' in deco
+    assert "aria-label" not in deco and "<title>" not in deco
+    assert "aria-" not in none and "role=" not in none and "<title>" not in none
+
+
+def test_fmt_icon_a11y_invalid_raises():
+    with pytest.raises(ValueError, match="`a11y=` must be one of"):
+        GT(pd.DataFrame({"x": ["hippo"]})).fmt_icon(columns="x", a11y="sem")
 
 
 def test_fmt_icon_fill_color():
@@ -4815,22 +4871,126 @@ def test_fmt_units_as_latex_has_no_html():
     assert "\nkg m\\textsuperscript{\\ensuremath{-}3} \\\\" in latex
 
 
-def test_fmt_date_invalid_date_object_raises(frame_constructor: DataFrameConstructor):
-    # ValueError when cell value is not a string or date object
-    with pytest.raises(ValueError, match="Invalid date object"):
-        GT(frame_constructor({"d": [42]})).fmt_date(columns="d").as_raw_html()
+_NOT_NUMBERS = [
+    "abc",
+    True,
+    date(2024, 3, 5),
+    datetime(2024, 3, 5, 14, 30),
+    time(14, 30),
+    timedelta(hours=2),
+]
+_NOT_STRINGS = [
+    12,
+    1234.5,
+    True,
+    date(2024, 3, 5),
+    datetime(2024, 3, 5, 14, 30),
+    time(14, 30),
+    timedelta(hours=2),
+]
 
 
-def test_fmt_time_invalid_time_object_raises(frame_constructor: DataFrameConstructor):
-    # ValueError when cell value is not a string or time object
-    with pytest.raises(ValueError, match="Invalid time object"):
-        GT(frame_constructor({"t": [42]})).fmt_time(columns="t").as_raw_html()
+@pytest.mark.parametrize(
+    "fmt_method, kwargs, values",
+    [
+        *[
+            (fmt_method, {}, _NOT_NUMBERS)
+            for fmt_method in [
+                "fmt_number",
+                "fmt_integer",
+                "fmt_scientific",
+                "fmt_engineering",
+                "fmt_number_si",
+                "fmt_percent",
+                "fmt_partsper",
+                "fmt_currency",
+                "fmt_roman",
+                "fmt_fraction",
+                "fmt_index",
+                "fmt_bytes",
+            ]
+        ],
+        *[
+            (fmt_method, {}, _NOT_STRINGS)
+            for fmt_method in [
+                "fmt_chem",
+                "fmt_url",
+                "fmt_email",
+                "fmt_units",
+                "fmt_image",
+                "fmt_flag",
+                "fmt_icon",
+            ]
+        ],
+        (
+            "fmt_duration",
+            {"input_units": "hours"},
+            ["abc", True, date(2024, 3, 5), datetime(2024, 3, 5, 14, 30), time(14, 30)],
+        ),
+        ("fmt_date", {}, [12, 1234.5, True, time(14, 30), timedelta(hours=2)]),
+        ("fmt_time", {}, [12, 1234.5, True, date(2024, 3, 5), timedelta(hours=2)]),
+        (
+            "fmt_datetime",
+            {},
+            [12, 1234.5, True, date(2024, 3, 5), time(14, 30), timedelta(hours=2)],
+        ),
+        (
+            "fmt_tf",
+            {},
+            [12, 1234.5, "abc", date(2024, 3, 5), time(14, 30), timedelta(hours=2)],
+        ),
+        (
+            "fmt_nanoplot",
+            {},
+            [True, date(2024, 3, 5), datetime(2024, 3, 5, 14, 30), timedelta(hours=2)],
+        ),
+    ],
+)
+def test_fmt_leaves_incompatible_values_unformatted(
+    frame_constructor: DataFrameConstructor, fmt_method: str, kwargs: dict[str, Any], values: list
+):
+    for value in values:
+        df = frame_constructor({"x": [value]})
+        gt = getattr(GT(df), fmt_method)(columns="x", **kwargs)
+
+        assert body_cells(gt) == body_cells(GT(df)), f"{fmt_method}() formatted {value!r}"
 
 
-def test_fmt_datetime_invalid_datetime_object_raises(frame_constructor: DataFrameConstructor):
-    # ValueError when cell value is not a string or datetime object
-    with pytest.raises(ValueError, match="Invalid datetime object"):
-        GT(frame_constructor({"dt": [42]})).fmt_datetime(columns="dt").as_raw_html()
+def test_fmt_number_formats_only_the_numbers_of_a_mixed_column():
+    df = pd.DataFrame({"x": [1234.5, "abc", True, None, Decimal("12.5"), np.int64(3)]})
+    gt = GT(df).fmt_number(columns="x", decimals=1)
+
+    assert body_cells(gt) == ["1,234.5", "abc", "True", "None", "12.5", "3.0"]
+
+
+def test_fmt_date_formats_only_the_dates_of_a_mixed_column():
+    df = pd.DataFrame({"x": [date(2024, 3, 5), "2024-03-06", 42, datetime(2024, 3, 7, 9)]})
+    gt = GT(df).fmt_date(columns="x", date_style="iso")
+
+    assert body_cells(gt) == ["2024-03-05", "2024-03-06", "42", "2024-03-07"]
+
+
+def test_fmt_nanoplot_leaves_incompatible_values_out_of_the_shared_scale():
+    # Box plots share a scale computed from all of the targeted cells
+    df = pd.DataFrame({"x": [[1, 2, 3], date(2024, 3, 5), "4 5 6"]})
+    gt = GT(df).fmt_nanoplot(columns="x", plot_type="boxplot")
+
+    cells = body_cells(gt)
+    assert cells[0].startswith("<div><svg") and cells[2].startswith("<div><svg")
+    assert cells[1] == "2024-03-05"
+
+
+def test_fmt_skips_incompatible_values_but_still_raises_on_invalid_ones():
+    # A string is a compatible value for `fmt_date()`, so one that isn't a date is an error
+    with pytest.raises(ValueError, match="Invalid isoformat string"):
+        GT(pl.DataFrame({"x": ["abc"]})).fmt_date(columns="x").as_raw_html()
+
+
+def test_fmt_skipping_incompatible_values_keeps_an_earlier_format():
+    df = pl.DataFrame({"x": [1.5, 2.25]})
+    gt = GT(df).fmt_number(columns="x", decimals=3).fmt_date(columns="x")
+
+    assert body_cells(gt) == ["1.500", "2.250"]
 
 
 def test_format_number_fixed_decimals_string_value():
@@ -5615,7 +5775,7 @@ def test_fmt_url_basic():
 
     assert 'href="https://example.com"' in x[0]
     assert 'href="https://google.com"' in x[1]
-    assert "#008B8B" in x[0]
+    assert "color:inherit" in x[0]
     assert "underline" in x[0]
     assert "example.com" in x[0]
 
@@ -5706,6 +5866,46 @@ def test_fmt_url_target_none():
     assert "target=" not in x[0]
 
 
+def test_fmt_url_noopener():
+    df = pd.DataFrame({"x": ["https://example.com"]})
+    blank = _get_column_of_values(GT(df).fmt_url(columns="x"), column_name="x", context="html")
+    same_tab = _get_column_of_values(
+        GT(df).fmt_url(columns="x", target=None), column_name="x", context="html"
+    )
+
+    assert 'target="_blank" rel="noopener noreferrer"' in blank[0]
+    assert "noopener" not in same_tab[0]
+
+
+def test_fmt_url_escapes_href_and_label(frame_constructor: DataFrameConstructor):
+    from great_tables import html as gt_html
+
+    df = frame_constructor({"x": ['https://e.x/?q="a"&b=<1>', "[<b>Site</b>](https://e.x)"]})
+
+    cells = body_cells(GT(df).fmt_url(columns="x"))
+    assert 'href="https://e.x/?q=&quot;a&quot;&amp;b=&lt;1&gt;"' in cells[0]
+    assert '>https://e.x/?q="a"&amp;b=&lt;1&gt;</a>' in cells[0]
+    assert ">&lt;b&gt;Site&lt;/b&gt;</a>" in cells[1]
+
+    assert ">&lt;b&gt;New&lt;/b&gt;</a>" in body_cells(GT(df).fmt_url("x", label="<b>New</b>"))[0]
+
+    # Text given with `html()` is used as is, whether it's the label or a callable's result
+    assert "><b>New</b></a>" in body_cells(GT(df).fmt_url("x", label=gt_html("<b>New</b>")))[0]
+    cells = body_cells(GT(df).fmt_url("x", label=lambda u: gt_html(f"<i>{u[:5]}</i>")))
+    assert "><i>https</i></a>" in cells[0]
+
+
+def test_fmt_url_html_label_latex():
+    from great_tables import html as gt_html
+
+    df = pd.DataFrame({"x": ["https://example.com"]})
+    gt = GT(df).fmt_url(columns="x", label=gt_html("<b>My_Site</b>"))
+
+    assert _get_column_of_values(gt, column_name="x", context="latex") == [
+        "\\href{https://example.com}{My\\_Site}"
+    ]
+
+
 def test_fmt_url_na(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"x": ["https://example.com", None]})
     gt = GT(df).fmt_url(columns="x")
@@ -5733,6 +5933,33 @@ def test_fmt_url_button_auto_text_color():
     assert "color:#FFFFFF" in x[0]
 
 
+@pytest.mark.parametrize(
+    "method, value", [("fmt_url", "https://example.com"), ("fmt_email", "user@example.com")]
+)
+def test_links_take_the_text_color(
+    frame_constructor: DataFrameConstructor, method: str, value: str
+):
+    # (So that a page's link color doesn't reach into the table)
+    gt = GT(frame_constructor({"x": [value]}))
+    fmt = getattr(gt, method)
+
+    assert 'style="color:inherit;text-decoration:underline;' in body_cells(fmt(columns="x"))[0]
+    assert 'style="color:#FF0000;' in body_cells(fmt(columns="x", color="red"))[0]
+    assert 'style="color:#FFFFFF;' in body_cells(fmt(columns="x", as_button=True))[0]
+
+
+def test_val_fmt_url_takes_the_text_color():
+    assert 'style="color:inherit;' in vals.fmt_url("https://example.com")[0]
+    assert 'style="color:inherit;' in vals.fmt_email("user@example.com")[0]
+
+
+def test_markdown_links_take_the_tables_link_style(frame_constructor: DataFrameConstructor):
+    gt = GT(frame_constructor({"x": ["[a](https://example.com)"]}), id="abc").fmt_markdown("x")
+
+    assert '<a href="https://example.com">a</a>' in body_cells(gt)[0]
+    assert "#abc .gt_table a {" in gt.as_raw_html()
+
+
 def test_fmt_url_latex():
     df = pd.DataFrame(
         {"x": ["https://example.com/a_b%20c?q=1&r=2#top", "[My Site](https://example.com)"]}
@@ -5758,7 +5985,7 @@ def test_fmt_email_basic():
     x = _get_column_of_values(gt, column_name="x", context="html")
 
     assert 'href="mailto:user@example.com"' in x[0]
-    assert "#008B8B" in x[0]
+    assert "color:inherit" in x[0]
     assert "underline" in x[0]
     assert ">user@example.com</a>" in x[0]
 
@@ -5838,6 +6065,24 @@ def test_fmt_email_latex():
     x = _get_column_of_values(gt, column_name="x", context="latex")
 
     assert x == ["\\href{mailto:first_last@example.com}{first\\_last}"]
+
+
+def test_fmt_email_escapes_address_and_text(frame_constructor: DataFrameConstructor):
+    from great_tables import html as gt_html
+
+    df = frame_constructor({"x": ['<i>me</i>"@c.com']})
+
+    cell = body_cells(GT(df).fmt_email(columns="x"))[0]
+    assert 'href="mailto:&lt;i&gt;me&lt;/i&gt;&quot;@c.com"' in cell
+    assert '>&lt;i&gt;me&lt;/i&gt;"@c.com</a>' in cell
+
+    assert (
+        ">&lt;b&gt;Me&lt;/b&gt;</a>"
+        in body_cells(GT(df).fmt_email("x", display_name="<b>Me</b>"))[0]
+    )
+    assert (
+        "><b>Me</b></a>" in body_cells(GT(df).fmt_email("x", display_name=gt_html("<b>Me</b>")))[0]
+    )
 
 
 # ==============================================================================
@@ -6161,3 +6406,15 @@ def test_fmt_nanoplot_accessible_name(frame_constructor: DataFrameConstructor):
         "Sales",
         "Line plot of 3 values from 1.00 to 3.00, ending at 3.00",
     ]
+
+
+@pytest.mark.parametrize("alt", [pl.col("d"), 5])
+@pytest.mark.parametrize("method", ["fmt_image", "fmt_nanoplot"])
+def test_fmt_graphics_alt_rejects_other_types(
+    frame_constructor: DataFrameConstructor, method: str, alt: Any
+):
+    # A Polars expression used to be read as a string, giving every image `alt="col("`
+    df = frame_constructor({"x": ["1,2,3"], "d": ["Sales"]})
+
+    with pytest.raises(TypeError, match=rf"`alt=` argument of `{method}\(\)`.*from_column"):
+        getattr(GT(df), method)("x", alt=alt)

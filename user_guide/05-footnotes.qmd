@@ -3,6 +3,7 @@ title: Footnotes
 jupyter: python3
 html-table-processing: none
 guide-section: Table Structure
+tags: [Structure]
 ---
 
 Footnotes provide a way to annotate specific cells, columns, or other table parts with additional

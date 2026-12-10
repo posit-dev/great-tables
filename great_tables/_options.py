@@ -7,7 +7,7 @@ from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING, Any, ClassVar, cast
 
 from . import _utils
-from ._helpers import FontStackName, GoogleFont, _scaled_px, px
+from ._helpers import FontStackName, GoogleFont, _scaled_px, px, system_fonts
 
 if TYPE_CHECKING:
     from ._gt_data import Options
@@ -203,15 +203,33 @@ def tab_options(
     """
     Modify the table output options.
 
-    Modify the options available in a table. These options are named by the components, the
-    subcomponents, and the element that can be adjusted. Every option is `None` by default, which
-    leaves its current value as it is (the defaults given below are the values a new table starts
-    with).
+    A table's look is made of many small settings: the width of the table, its fonts and font
+    sizes, the color and thickness of each border, the padding around every kind of row. The
+    `tab_options()` method changes any of them, for a whole part of the table at once, such as all
+    of the column labels, the heading, or the lines between body rows. To style particular cells
+    instead, use [`tab_style()`](`great_tables.GT.tab_style`).
+
+    Each option is named for the part of the table it belongs to, then what it changes:
+    `heading_title_font_size` is the font size of the title in the heading, and
+    `table_body_hlines_color` is the color of the lines between body rows. Every argument is `None`
+    by default, which leaves the option as it is, so each call changes only the options it's
+    given and keeps those set before (the defaults listed below are the values a new table starts
+    with). Lengths can be any CSS length, like `"3px"`, `"1em"` or `"100%"`, and a number means
+    pixels (`table_width=500` gives `"500px"`). A value of the wrong type, like a string for an
+    option that takes `True` or `False`, raises a `TypeError`.
+
+    Options apply to HTML output, and LaTeX output from
+    [`as_latex()`](`great_tables.GT.as_latex`) uses only `table_width`, `table_font_size`,
+    `stub_indent_length` and `row_group_as_column`. An option set here takes precedence over the
+    same option from a theme set with [`opt_theme()`](`great_tables.GT.opt_theme`), whichever is
+    called first.
 
     Many of these options have shortcuts in the `opt_*()` methods (e.g.,
-    [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`) or
+    [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`),
+    [`opt_row_striping()`](`great_tables.GT.opt_row_striping`) or
     [`opt_interactive()`](`great_tables.GT.opt_interactive`)), and a set of them can be kept as a
-    reusable [`Theme`](`great_tables.Theme`).
+    reusable [`Theme`](`great_tables.Theme`). The User Guide has more on this in [Table
+    Options](../user-guide/table-options.qmd).
 
     Parameters
     ----------
@@ -783,23 +801,24 @@ def opt_footnote_marks(self: GTSelf, marks: str | list[str] = "numbers") -> GTSe
     """
     Option to modify the set of footnote marks.
 
-    Alter the footnote marks for any footnotes that may be present in the table. Either a list
-    of marks can be provided (including Unicode characters), or, a specific keyword could be
-    used to signify a preset sequence. This method serves as a shortcut for using
-    `tab_options(footnotes_marks=<marks>)`.
+    Footnote marks are numbers by default, which suits most tables. But numbers can be mistaken
+    for exponents or part of a value in a table full of figures, and some publications call for
+    letters or the traditional symbols. The `opt_footnote_marks()` method chooses the set of marks
+    used for the footnotes added with [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
-    We can supply a list of strings that will represent the series of marks. The series of footnote
-    marks is recycled when its usage goes beyond the length of the set. At each cycle, the marks
-    are simply doubled, tripled, and so on (e.g., `*` -> `**` -> `***`). The option exists for
-    providing keywords for certain types of footnote marks. The keywords are
+    The `marks=` argument takes a keyword or a list of marks. The keywords are `"numbers"` (the
+    default: `1`, `2`, `3`, ...), `"letters"` (`a` to `z`), `"LETTERS"` (`A` to `Z`), `"standard"`
+    (`*`, `†`, `‡` and `§`) and `"extended"` (the standard four with `‖` and `¶`). A list, like
+    `["α", "β", "γ"]`, gives marks of your own, used in order. When a table has more footnotes than
+    a set has marks, the marks repeat, doubled and then tripled: the 27th letter mark is `aa`, and
+    the fifth standard mark is `**`. Numbers never run out.
 
-    - `"numbers"`: numeric marks, they begin from 1 and these marks are not subject to recycling
-    behavior
-    - `"letters"`: lowercase alphabetic marks, the 26 lowercase letters of the Roman alphabet
-    - `"LETTERS"`: uppercase alphabetic marks, the 26 uppercase letters of the Roman alphabet
-    - `"standard"`: symbolic marks, four symbols in total
-    - `"extended"`: symbolic marks, extends the standard set by adding two more symbols, making
-    six
+    This method is a shortcut for `tab_options(footnotes_marks=)`. The look of the marks (such as
+    superscript, bold, or parentheses around them) is set with
+    [`opt_footnote_spec()`](`great_tables.GT.opt_footnote_spec`), and the order of the notes in the
+    footer with [`opt_footnote_order()`](`great_tables.GT.opt_footnote_order`). The User Guide has
+    more on this in [Choosing the Footnote
+    Marks](../user-guide/footnotes.qmd#choosing-the-footnote-marks).
 
     Parameters
     ----------
@@ -863,19 +882,24 @@ def opt_footnote_spec(
     """
     Option to modify the formatting of footnote marks.
 
-    Control how footnote marks are styled in two independent contexts: inline references next to
-    cell content (`spec_ref`) and marks in the footer listing (`spec_ftr`). Each takes a compact
-    DSL string composed of formatting codes.
+    By default, footnote marks are small italic superscripts, both next to the cell content and in
+    front of the notes in the footer. Some style guides want something else: bold marks, marks in
+    parentheses at the size of the text, or a period after the mark in the footer. The
+    `opt_footnote_spec()` method sets the look of the marks in the table (`spec_ref=`) and in the
+    footer (`spec_ftr=`) separately.
 
-    The spec DSL codes are:
+    Each spec is a short string of codes: `^` for superscript, `b` for bold, `i` for italic, `()`
+    or `[]` for parentheses or square brackets around the mark, and `.` for a period after it. An
+    `x` can stand for the mark to make a spec easier to read, so `"(x)"` is the same as `"()"`.
+    The default for both is `"^i"`. With `"(x)"`, the mark `1` shows as `(1)` at the baseline;
+    with `"[x]."`, it shows as `[1].`; and with `"^b"`, as a bold superscript. Without `^`, the
+    mark is at the full size of the text. Any other character raises a `ValueError`, and a spec
+    given as `None` is left as it is.
 
-    - `"^"`: superscript
-    - `"b"`: bold
-    - `"i"`: italic
-    - `"()"` or `"(x)"`: parentheses around the mark
-    - `"[]"` or `"[x]"`: square brackets around the mark
-    - `"."`: trailing period
-    - `"x"`: optional placeholder for readability (ignored in parsing)
+    This method is a shortcut for the `footnotes_spec_ref` and `footnotes_spec_ftr` options of
+    [`tab_options()`](`great_tables.GT.tab_options`). The marks themselves (numbers, letters or
+    symbols) are chosen with [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`), and
+    footnotes are added with [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
     Parameters
     ----------
@@ -973,8 +997,22 @@ def opt_footnote_order(
     """
     Option to modify the ordering of footnotes.
 
-    Control the arrangement of marked footnotes (those attached to cells) relative to unmarked
-    footnotes (general notes added with `tab_footnote()` without `locations=`) in the footer.
+    A table's footer can hold two kinds of footnotes: marked ones, linked by their mark to a cell
+    or label, and unmarked ones, general notes added with
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) without `locations=`. The
+    `opt_footnote_order()` method sets how the two kinds are arranged in the footer.
+
+    With `"marks_last"` (the default), the unmarked notes come first, so general remarks introduce
+    the specific ones. With `"marks_first"`, the marked notes come first. In both, the marked notes
+    are listed in mark order, and marks are given in reading order (title first, then the column
+    labels, then the body from top to bottom). With `"preserve_order"`, every note is listed in the
+    order the `tab_footnote()` calls were made, and the marks are given in that order too, so a
+    note added first gets mark `1` wherever its cell is.
+
+    This method is a shortcut for `tab_options(footnotes_order=)`, and an order that isn't one of
+    the three raises a `ValueError`. The marks are chosen with
+    [`opt_footnote_marks()`](`great_tables.GT.opt_footnote_marks`) and their look with
+    [`opt_footnote_spec()`](`great_tables.GT.opt_footnote_spec`).
 
     Parameters
     ----------
@@ -1038,9 +1076,21 @@ def opt_row_striping(self: GTSelf, row_striping: bool = True) -> GTSelf:
     """
     Option to add or remove row striping.
 
-    By default, a table does not have row striping enabled. However, this method allows us to easily
-    enable or disable striped rows in the table body. It's a convenient shortcut for
-    `tab_options(row_striping_include_table_body=<True|False>)`.
+    In a wide table with many rows, the eye can slip from one row to the next while following a
+    row across. Striping, a light background on every second row, makes each row easier to
+    follow. The `opt_row_striping()` method turns striping on (or off, with `row_striping=False`).
+
+    Tables aren't striped by default. With striping on, the second, fourth and every other
+    even-numbered body row get the stripe color, `#F4F4F4` unless the
+    `row_striping_background_color=` option of [`tab_options()`](`great_tables.GT.tab_options`)
+    changes it. The rows are counted through the whole table, so with row groups the striping
+    carries on from one group to the next rather than restarting. The row labels in the stub
+    aren't striped unless the `row_striping_include_stub=True` option is set too.
+
+    This method is a shortcut for `tab_options(row_striping_include_table_body=)`. To color
+    particular rows instead, use [`tab_style()`](`great_tables.GT.tab_style`) with
+    [`loc.body()`](`great_tables.loc.body`). The User Guide has more on this in [Stripe the
+    Rows](../user-guide/table-options.qmd#stripe-the-rows).
 
     Parameters
     ----------
@@ -1088,10 +1138,22 @@ def opt_align_table_header(self: GTSelf, align: str = "center") -> GTSelf:
     """
     Option to align the table header.
 
-    By default, an added table header will have center alignment for both the title and the subtitle
-    elements. This method allows us to easily set the horizontal alignment of the title and subtitle
-    to the left, right, or center by using the `"align"` argument. This method serves as a
-    convenient shortcut for `tab_options(heading_align=<align>)`.
+    A table header, added with [`tab_header()`](`great_tables.GT.tab_header`), is centered over
+    the table by default. A left-aligned title often reads better, though: it lines up with the
+    first column and with left-aligned text around the table, as in many reports and
+    publications. The `opt_align_table_header()` method sets the alignment of the title and the
+    subtitle together.
+
+    The `align=` argument takes `"left"`, `"center"` (the default) or `"right"`, and any other
+    value raises a `ValueError`. The alignment is stored with the table's options, so it can be set
+    before or after the header is added, and it applies to HTML output (in LaTeX output, the
+    header becomes the table's caption).
+
+    This method is a shortcut for `tab_options(heading_align=)`. To align only the title or only
+    the subtitle, use [`tab_style()`](`great_tables.GT.tab_style`) with
+    `style.text(align="left")` and [`loc.title()`](`great_tables.loc.title`) or
+    [`loc.subtitle()`](`great_tables.loc.subtitle`). The User Guide has more on this in [Align
+    the Table Header](../user-guide/table-options.qmd#align-the-table-header).
 
     Parameters
     ----------
@@ -1141,10 +1203,26 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     """
     Option to scale the vertical padding of the table.
 
-    This method allows us to scale the vertical padding of the table by a factor of `scale`. The
-    default value is `1.0` and this method serves as a convenient shortcut for
-    `tab_options(heading_padding=<new_val>, column_labels_padding=<new_val>,
-    data_row_padding=<new_val>, row_group_padding=<new_val>, source_notes_padding=<new_val>)`.
+    The space above and below the text in a table's rows sets how dense the table looks. A table
+    with many rows fits better on a page or slide with less of it, and a short table can look more
+    relaxed with more. The `opt_vertical_padding()` method changes this space throughout the table
+    at once, by scaling it with a single factor.
+
+    The `scale=` factor multiplies the current top and bottom padding of the heading, the column
+    labels, the body rows, the row group labels and the source notes. With `scale=0.5`, the body
+    rows' default of `8px` becomes `4px` and the heading's `4px` becomes `2px`. Since the factor
+    applies to the current values, calls add up: calling `opt_vertical_padding(scale=0.5)` twice
+    leaves the body rows at `2px`. The factor must be between `0` and `3`, and the padding values
+    being scaled must be in pixels (a value set in other units with
+    [`tab_options()`](`great_tables.GT.tab_options`) raises a `ValueError`).
+
+    This method is a shortcut for setting the `heading_padding=`, `column_labels_padding=`,
+    `data_row_padding=`, `row_group_padding=` and `source_notes_padding=` options of
+    [`tab_options()`](`great_tables.GT.tab_options`), which can also set any of them on its own.
+    The space to the left and right of the text is scaled with
+    [`opt_horizontal_padding()`](`great_tables.GT.opt_horizontal_padding`). The User Guide has
+    more on this in [Reduce or Expand
+    Padding](../user-guide/table-options.qmd#reduce-or-expand-padding).
 
     Parameters
     ----------
@@ -1238,11 +1316,27 @@ def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     """
     Option to scale the horizontal padding of the table.
 
-    This method allows us to scale the horizontal padding of the table by a factor of `scale`. The
-    default value is `1.0` and this method serves as a convenient shortcut for `tab_options(
-    heading_padding_horizontal=<new_val>, column_labels_padding_horizontal=<new_val>,
-    data_row_padding_horizontal=<new_val>, row_group_padding_horizontal=<new_val>,
-    source_notes_padding_horizontal=<new_val>)`.
+    The space to the left and right of the text in each cell keeps neighboring columns apart. A
+    table with many columns may need less of it to fit the page, while a table of short values can
+    look cramped without more. The `opt_horizontal_padding()` method changes this space throughout
+    the table at once, by scaling it with a single factor.
+
+    The `scale=` factor multiplies the current left and right padding of the heading, the column
+    labels, the body cells, the row group labels and the source notes, which are all `5px` by
+    default: `scale=0.5` makes them `2.5px` and `scale=2` makes them `10px`. Since the factor
+    applies to the current values, calls add up. The factor must be between `0` and `3`, and the
+    padding values being scaled must be in pixels (a value set in other units with
+    [`tab_options()`](`great_tables.GT.tab_options`) raises a `ValueError`).
+
+    This method is a shortcut for setting the `heading_padding_horizontal=`,
+    `column_labels_padding_horizontal=`, `data_row_padding_horizontal=`,
+    `row_group_padding_horizontal=` and `source_notes_padding_horizontal=` options of
+    [`tab_options()`](`great_tables.GT.tab_options`), which can also set any of them on its own.
+    The space above and below the text is scaled with
+    [`opt_vertical_padding()`](`great_tables.GT.opt_vertical_padding`), and the widths of
+    particular columns are set with [`cols_width()`](`great_tables.GT.cols_width`). The User Guide
+    has more on this in [Reduce or Expand
+    Padding](../user-guide/table-options.qmd#reduce-or-expand-padding).
 
     Parameters
     ----------
@@ -1342,17 +1436,32 @@ def opt_all_caps(
     """
     Option to use all caps in select table locations.
 
-    Sometimes an all-capitalized look is suitable for a table. By using `opt_all_caps()`, we can
-    transform characters in the column labels, the stub, and in all row groups in this way (and
-    there's control over which of these locations are transformed). This method serves as a
-    convenient shortcut for `tab_options(<location>_text_transform="uppercase",
-    <location>_font_size="80%", <location>_font_weight="bolder")` (for all `locations` selected).
+    Small capital letters are a common way to set the labels of a table apart from its data: the
+    column labels, row labels and group labels read as headings, while the values stay as they
+    are. The `opt_all_caps()` method gives the labels this look without changing their text.
+
+    The labels are shown in uppercase, at 80% of the font size and with a bolder weight; the text
+    itself isn't changed, so the column names used to select columns stay the same. By default
+    this applies to the column labels, the stub and the row group labels, and `locations=` picks
+    some of them, given as the classes [`loc.column_labels`](`great_tables.loc.column_labels`),
+    [`loc.stub`](`great_tables.loc.stub`) and [`loc.row_groups`](`great_tables.loc.row_groups`)
+    (not called, so `loc.stub` rather than `loc.stub()`). With `all_caps=False`, the three
+    locations go back to their regular look, whatever `locations=` says. The location names as
+    strings (like `"stub"`) still work but are deprecated.
+
+    This method is a shortcut for setting the `*_text_transform=`, `*_font_size=` and
+    `*_font_weight=` options of [`tab_options()`](`great_tables.GT.tab_options`) for the chosen
+    locations. To change the case or the font of other parts of the table, use
+    [`tab_style()`](`great_tables.GT.tab_style`) with `style.text(transform="uppercase")`. The
+    User Guide has more on this in [Make Text ALL
+    CAPS](../user-guide/table-options.qmd#make-text-all-caps).
 
     Parameters
     ----------
     all_caps
         Indicates whether the text transformation to all caps should be performed (`True`, the
-        default) or reset to default values (`False`) for the `locations` targeted.
+        default) or reset to default values (`False`). The reset applies to all three locations,
+        whatever is given in `locations=`.
 
     locations
         Which locations should undergo this text transformation? By default it includes all of
@@ -1507,10 +1616,23 @@ def opt_table_outline(
     """
     Option to wrap an outline around the entire table.
 
-    The `opt_table_outline()` method puts an outline of consistent `style=`, `width=`, and `color=`
-    around the entire table. It'll write over any existing outside lines so long as the `width=`
-    value is larger that of the existing lines. The default value of `style=` (`"solid"`) will draw
-    a solid outline, whereas using `"none"` will remove any present outline.
+    By default, a table has lines above and below it but none at its sides, which suits a table
+    that sits within running text. When a table stands on its own (in a dashboard, beside other
+    tables, or on a slide), a full outline can frame it better. The `opt_table_outline()` method
+    draws a line of the same style, width and color on all four sides of the table.
+
+    The `style=` argument takes `"solid"` (the default), `"dashed"`, `"dotted"` or `"none"`, and
+    any other value raises a `ValueError`; `"none"` removes the outline on all four sides,
+    including the default top and bottom lines. The `width=` argument takes a CSS length, like
+    `"4px"` or `"0.25em"`. The defaults draw a solid `3px` line in light gray (`#D3D3D3`), which
+    replaces the table's default `2px` top and bottom lines.
+
+    This method is a shortcut for setting the `table_border_*_style=`, `table_border_*_width=` and
+    `table_border_*_color=` options of [`tab_options()`](`great_tables.GT.tab_options`) for the
+    top, bottom, left and right sides, so `tab_options()` can set a side on its own. Lines inside
+    the table are styled with [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`style.borders()`](`great_tables.style.borders`). The User Guide has more on this in [Set a
+    Table Outline](../user-guide/table-options.qmd#set-a-table-outline).
 
     Parameters
     ----------
@@ -1518,11 +1640,11 @@ def opt_table_outline(
         The style of the table outline. The default value is `"solid"`. The valid values are
         `"solid"`, `"dashed"`, `"dotted"`, and `"none"`.
     width
-        The width of the table outline. The default value is `"3px"`. The value must be in pixels
-        and it must be an integer value.
+        The width of the table outline. The default value is `"3px"`. The value can be any CSS
+        length, like `"4px"` or `"0.25em"`.
     color
-        The color of the table outline, where the default is `"#D3D3D3"`. The value must either a
-        hexadecimal color code or a color name.
+        The color of the table outline, where the default is `"#D3D3D3"`. The value must be either
+        a hexadecimal color code or a color name.
 
     Returns
     -------
@@ -1592,14 +1714,29 @@ def opt_table_font(
 ) -> GTSelf:
     """Options to define font choices for the entire table.
 
-    The `opt_table_font()` method makes it possible to define fonts used for an entire table. Any
-    font names supplied in `font=` will (by default, with `add=True`) be placed before the names
-    present in the existing font stack (i.e., they will take precedence). You can choose to base the
-    font stack on those provided by the [`system_fonts()`](`system_fonts.md`) helper function by
-    providing a valid keyword for a themed set of fonts. Take note that you could still have
-    entirely different fonts in specific locations of the table. To make that possible you would
-    need to use [`tab_style()`](`great_tables.GT.tab_style`) in conjunction with
-    [`style.text()`](`great_tables.style.text`).
+    A table's font does much to set its tone: a serif face suits a formal report, a rounded one a
+    friendly dashboard, and a monospaced one a table of code or identifiers. A table can also
+    match the fonts of the page or slide it sits in. The `opt_table_font()` method sets the font
+    for the whole table, along with its weight and style if you like.
+
+    A table's font is a list of names (a font stack), and the browser uses the first one that's
+    available. The names given in `font=` go at the front of the current stack, so the table's
+    default fonts (starting with `-apple-system`) remain as fallbacks; with `add=False`, the given
+    names replace the stack instead. A font from Google Fonts can be given with
+    [`google_font()`](`great_tables.google_font`), which also adds the import that loads it. The
+    `stack=` argument replaces the stack with one of the themed stacks of
+    [`system_fonts()`](`great_tables.system_fonts`), listed below, made of fonts commonly
+    installed on different systems (any `font=` names go in front of it). One of `font=` or
+    `stack=` must be given, or a `ValueError` is raised.
+
+    The `weight=` argument applies to the body and the column labels, and `style=` (like
+    `"italic"`) to the whole table. These settings are options of the HTML table
+    (`table_font_names=`, `table_font_weight=` and `table_font_style=` in
+    [`tab_options()`](`great_tables.GT.tab_options`)), so they don't change LaTeX output. To give
+    particular parts of the table a different font, use
+    [`tab_style()`](`great_tables.GT.tab_style`) with
+    [`style.text(font=)`](`great_tables.style.text`). The User Guide has more on this in [Set the
+    Table Font](../user-guide/table-options.qmd#set-the-table-font).
 
     Parameters
     ----------
@@ -1609,9 +1746,9 @@ def opt_table_font(
         helper function. The default value is `None` since you could instead opt to use `stack` to
         define a list of fonts.
     stack
-        A name that is representative of a font stack (obtained via internally via the
-        `system_fonts()` helper function. If provided, this new stack will replace any defined fonts
-        and any `font=` values will be prepended.
+        A name that is representative of a font stack (obtained internally via the
+        `system_fonts()` helper function). If provided, this new stack will replace any defined
+        fonts and any `font=` values will be prepended.
     style
         An option to modify the text style. Can be one of either `"normal"`, `"italic"`, or
         `"oblique"`.
@@ -1634,12 +1771,13 @@ def opt_table_font(
     Possibilities for the `stack` argument
     --------------------------------------
 
-    There are several themed font stacks available via the [`system_fonts()`](`system_fonts.md`)
-    helper function. That function can be used to generate all or a segment of a list supplied to
-    the `font=` argument. However, using the `stack=` argument with one of the 15 keywords for the
-    font stacks available in [`system_fonts()`](`system_fonts.md`), we could be sure that the
-    typeface class will work across multiple computer systems. Any of the following keywords can be
-    used with `stack=`:
+    There are several themed font stacks available via the
+    [`system_fonts()`](`great_tables.system_fonts`) helper function. That function can be used to
+    generate all or a segment of a list supplied to the `font=` argument. However, using the
+    `stack=` argument with one of the 15 keywords for the font stacks available in
+    [`system_fonts()`](`great_tables.system_fonts`), we could be sure that the typeface class will
+    work across multiple computer systems. Any of the following keywords can be used with
+    `stack=`:
 
     - `"system-ui"`
     - `"transitional"`
@@ -1764,8 +1902,6 @@ def opt_table_font(
         # Case where value is given to `stack=` and this is a keyword that returns a
         # list of fonts (i.e., the font stack); in this case we combine with `font=` values
         # (if provided) and we *always* replace the existing fonts (`add=` is ignored)
-        from great_tables._helpers import system_fonts
-
         font_stack = system_fonts(name=stack)
         combined_fonts = font + font_stack
     elif add:
@@ -1801,15 +1937,25 @@ def opt_stylize(
     """
     Stylize your table with a colorful look.
 
-    With the `opt_stylize()` method you can quickly style your table with a carefully curated set of
-    background colors, line colors, and line styles. There are six styles to choose from and they
-    largely vary in the extent of coloring applied to different table locations. Some have table
-    borders applied, some apply darker colors to the table stub and summary sections, and, some even
-    have vertical lines. In addition to choosing a `style` preset, there are six `color` variations
-    that each use a range of five color tints. Each of the color tints have been fine-tuned to
-    maximize the contrast between text and its background. There are 36 combinations of `style` and
-    `color` to choose from. For examples of each style, see the
-    [*Themes*](../user-guide/themes.qmd) page of the **User Guide**.
+    Choosing background colors, line colors and line styles that work well together takes time,
+    and a table often just needs to look finished and distinct. The `opt_stylize()` method gives a
+    table a complete, coordinated look in one call, from a set of premade styles.
+
+    There are six styles, numbered `1` to `6` with `style=`, and they differ mostly in how much of
+    the table they color. Some color the column labels or the stub, styles `2`, `4` and `5` put a
+    `3px` outline around the table and add vertical lines between the body columns, and all of
+    them color the grand summary rows. Each style comes in six colors, chosen with `color=`
+    (`"blue"`, the default, `"cyan"`, `"pink"`, `"green"`, `"red"` or `"gray"`), whose tints were
+    picked so that text stays readable on them. The body rows are striped as well, unless
+    `add_row_striping=False`. A style or a color that isn't one of these raises a `ValueError`.
+
+    The style is a set of options of [`tab_options()`](`great_tables.GT.tab_options`), applied when
+    `opt_stylize()` is called: options set before it are replaced, and options set after it (with
+    `tab_options()` or another `opt_*()` method) change the style. For a look of your own that can
+    be reused across tables, and that can follow light and dark pages, write a
+    [`Theme`](`great_tables.Theme`) and apply it with
+    [`opt_theme()`](`great_tables.GT.opt_theme`). Examples of the styles are in the [Premade
+    Themes](../user-guide/themes.qmd#premade-themes-with-opt_stylize) section of the User Guide.
 
     Parameters
     ----------
@@ -1927,12 +2073,23 @@ def opt_css(
     """
     Option to add custom CSS for the table.
 
-    `opt_css()` makes it possible to add extra CSS rules to a table. This CSS will be added after
-    the compiled CSS that Great Tables generates automatically when the object is transformed to an
-    HTML output table.
+    The options of [`tab_options()`](`great_tables.GT.tab_options`) cover most of a table's look,
+    but not everything CSS can do: a hover effect, a rule for a class added by your own HTML, or a
+    change to a part of the table that has no option. The `opt_css()` method adds CSS rules of
+    your own to the table's `<style>` element, after the CSS that Great Tables writes, so a rule
+    of yours wins over a built-in rule that is just as specific.
 
-    If you want to set CSS styles on a specific table location, use `tab_style()` with `style.css()`
-    instead.
+    The rules apply to the whole page the table is in, so they should start with the table's ID
+    (as in `#one .gt_table`), which keeps them from reaching other tables. Without an ID, the table
+    gets a random one each time it's rendered, so set one with `GT(id=)` (or
+    [`with_id()`](`great_tables.GT.with_id`)) to have something fixed to write the rules against.
+    Each call adds to the CSS from earlier calls, the same CSS isn't added twice (unless
+    `allow_duplicates=True`), and `add=False` replaces the earlier CSS. The rules are part of the
+    HTML output only, and with `as_raw_html(inline_css=True)` they're inlined like the rest.
+
+    To style particular cells, use [`tab_style()`](`great_tables.GT.tab_style`) with
+    [`style.css()`](`great_tables.style.css`), which needs no selectors. The User Guide has more
+    on this in [Adding Your Own CSS](../user-guide/table-options.qmd#adding-your-own-css).
 
     Parameters
     ----------
@@ -2043,11 +2200,27 @@ def opt_interactive(
     documents, and in HTML files written with
     [`write_raw_html()`](`great_tables.GT.write_raw_html`).
 
-    The options here are those of R gt's `opt_interactive()`, so that a published table can be
-    made browsable without changing what it is. For a table that's more of an interface (with
-    filters chosen column by column, exports, views that can be saved and shared, pinned and
-    hideable columns, and a control bar that brings these together), use `GTI`, or turn a
-    finished table into one with `GTI.from_gt()`. Both render the table with the same engine.
+    The options here are those of R gt's `opt_interactive()`, so that a published table can be made
+    browsable without changing what it is. For a table that's more of an interface (with filters
+    chosen column by column, exports, views that can be saved and shared, pinned and hideable
+    columns, and a control bar that brings these together), use [`GTI`](`great_tables.GTI`), or turn
+    a finished table into one with [`GTI.from_gt()`](`great_tables.GTI.from_gt`). Both render the
+    table with the same engine.
+
+    Each call sets all of the options, so that a later `opt_interactive()` puts back the defaults of
+    those it isn't given (`opt_interactive(use_search=True)` followed by
+    `opt_interactive(use_filters=True)` has filters, but no search). The table is interactive only
+    as HTML: as LaTeX (with [`as_latex()`](`great_tables.GT.as_latex`)), it's the table it would be
+    without `opt_interactive()`. A `GTI` table has its `i_` methods instead, and raises an error
+    with this one.
+
+    Its tables can be read and set from Python in marimo and in Shiny, Streamlit, Panel and Solara
+    apps, as `GTI` tables can (see [*GTI in Python and
+    Apps*](../user-guide/gti-in-python-and-apps.qmd)). The [*Making Tables
+    Interactive*](../user-guide/interactive-tables.qmd) page of the **User Guide** has more
+    examples, and its [*Which One Do I
+    Want?*](../user-guide/interactive-tables.qmd#which-one-do-i-want) section says when to use `GTI`
+    instead.
 
     Parameters
     ----------

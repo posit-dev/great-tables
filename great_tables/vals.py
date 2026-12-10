@@ -1,5 +1,12 @@
 # ruff: noqa: F401, I001
 
+"""
+Formatting for single values (or lists of them), outside of a table.
+
+Each `vals.fmt_*()` function takes the same options as the `GT.fmt_*()` method of its name,
+and gives a list of formatted strings.
+"""
+
 from __future__ import annotations
 
 from ._formats_vals import (

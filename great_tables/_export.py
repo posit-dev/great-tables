@@ -86,14 +86,29 @@ def show(
 ):
     """Display the table in a notebook or a web browser.
 
-    Note that this function is often unnecessary in a notebook. However, it's sometimes useful for
-    manually triggering display within a code cell.
+    In a notebook, a table is shown when it's the last value of a cell, so a cell shows one table
+    at most, and a table made in a loop or a function isn't shown at all. In a Python console or a
+    script, there's nowhere to draw a table. The `show()` method shows the table wherever it's
+    called: in the cell's output in a notebook (so one cell can show several tables), or in a web
+    browser otherwise.
+
+    With `target="auto"` (the default), the table goes to the notebook when there is one (Jupyter,
+    VS Code, Quarto, marimo and others) and to the browser when there isn't (as in a plain Python
+    console, or IPython in a terminal). In a browser, the table is a page of its own, served once
+    from a local address. Either way the table has all of
+    its CSS, even when made with [`opt_shared_css()`](`great_tables.GT.opt_shared_css`).
+
+    To get the table's HTML instead of showing it, use
+    [`as_raw_html()`](`great_tables.GT.as_raw_html`), and to save it as a file, use
+    [`write_raw_html()`](`great_tables.GT.write_raw_html`) or (for an image or a PDF)
+    [`gtsave()`](`great_tables.GT.gtsave`).
 
     Parameters
     ----------
-    target:
-        Where to show the table. If "auto", infer whether the table can be displayed inline (e.g. in
-        a notebook), or whether a browser is needed (e.g. in a console).
+    target
+        Where to show the table: `"auto"` (the default) to choose between the two, `"notebook"`
+        for the output of the cell, or `"browser"` for a web browser. Another value raises a
+        `ValueError`.
 
     Returns
     -------
@@ -117,21 +132,25 @@ def show(
     if target == "auto":
         target = _infer_render_target()
 
+    # (The table is shown apart from the page: in an iframe in a notebook, or on a page of its own,
+    # where no shared CSS can reach it)
+    table = self._replace(_shared_css=False) if self._shared_css else self
+
     if target == "notebook" and _running_in_marimo():
         import marimo
 
-        marimo.output.append(self)
+        marimo.output.append(table)
     elif target == "notebook":
         from IPython.core.display import display_html
 
-        html = self._repr_html_()
+        html = table._repr_html_()
 
         # https://github.com/ipython/ipython/pull/10962
         display_html(  # pyright: ignore[reportUnknownVariableType]
             html, raw=True, metadata={"text/html": {"isolated": True}}
         )
     elif target == "browser":
-        html = self.as_raw_html(make_page=True)
+        html = table.as_raw_html(make_page=True)
         with tempfile.TemporaryDirectory() as tmp_dir:
             f_path = Path(tmp_dir) / "index.html"
             f_path.write_text(html, encoding="utf-8")
@@ -161,7 +180,8 @@ def as_raw_html(
 
     By default, the method returns an HTML fragment containing just the table and its associated
     CSS styles in a `<style>` block. However, the method provides several parameters for customizing
-    the output format--like `inline_css=`, `make_page=`, and `all_important=`.
+    the output format: `inline_css=` for email, `make_page=` for a page of its own, and
+    `all_important=` for a page whose CSS would otherwise restyle the table.
 
     Body cells that have not been processed by a `fmt_*()` method are automatically HTML-escaped to
     prevent cross-site scripting (XSS). Cells that have been formatted (e.g., with
@@ -170,6 +190,10 @@ def as_raw_html(
     raw HTML in unformatted cells, use the `html()` helper (e.g., `html("<b>bold</b>")`) via a
     `fmt_*()` method or `text_transform()`.
 
+    To save the HTML as a file, use [`write_raw_html()`](`great_tables.GT.write_raw_html`), and for
+    a page with many tables, see [`opt_shared_css()`](`great_tables.GT.opt_shared_css`), which
+    leaves the CSS that every table has to the page.
+
     Parameters
     ----------
     inline_css
@@ -177,14 +201,16 @@ def as_raw_html(
         literal values for the table's mode (`"auto"` gives the light table). Use it for email and
         for older renderers: the default `<style>` block is written with CSS custom properties,
         which email clients such as Gmail and Outlook and old engines such as wkhtmltopdf don't
-        support, so they draw the table unstyled. It doesn't apply to an interactive table (one made with
-        [`opt_interactive()`](`great_tables.GT.opt_interactive`)), which needs its `<style>` block
+        support, so they draw the table unstyled. It doesn't apply to an interactive table (one
+        made with [`opt_interactive()`](`great_tables.GT.opt_interactive`)), which needs its
+        `<style>` block
         and its script: it's ignored, with a warning (for a table in an email, use
         `opt_interactive(active=False)`).
     make_page
         If `True`, the table will be wrapped in a complete HTML page with proper `<html>`, `<head>`,
         and `<body>` tags. This is useful when you want to display the table in a web browser or
-        save it as a standalone HTML file.
+        save it as a standalone HTML file. The page's `lang` is the table's locale (see
+        [`with_locale()`](`great_tables.GT.with_locale`)), or `"en"` for a table without one.
     all_important
         If `True`, all CSS declarations are marked with `!important` to ensure they take precedence
         over other styles that might be present in the document.
@@ -277,7 +303,9 @@ def as_raw_html(
                 stacklevel=2,
             )
 
-        fragment = render_gti_html(self, runtime=runtime, all_important=all_important)
+        # (A page that the table makes has no shared stylesheet)
+        source = self._replace(_shared_css=False) if make_page else self
+        fragment = render_gti_html(source, runtime=runtime, all_important=all_important)
         return page_html(fragment, self) if make_page else fragment
 
     built_table = self._build_data(context="html")
@@ -315,9 +343,23 @@ def as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) 
     """
     Output a GT object as LaTeX
 
-    The `as_latex()` method outputs a GT object as a LaTeX fragment. This method is useful for when
-    you need to include a table as part of a LaTeX document. The LaTeX fragment contains the table
-    as a string.
+    A table for a paper, a thesis or a PDF report is often typeset with LaTeX, and making it by
+    hand means escaping every `&` and `%` and lining up every column again whenever the data
+    changes. The `as_latex()` method gives the table as LaTeX code, in a string, to put in a LaTeX
+    document (with `\\input{}`, or by writing it into the document's source).
+
+    The code is a fragment, not a whole document: a `table` float holding a `booktabs` tabular
+    (with `\\toprule`, `\\midrule` and `\\bottomrule`), with the title and subtitle in a
+    `\\caption*{}` and the source notes below. With `use_longtable=True`, it's a `longtable`
+    instead, which can break across pages. The cell values are formatted as they are for HTML, and
+    the characters that LaTeX treats specially are escaped, while Markdown text from
+    [`md()`](`great_tables.md`) becomes the matching LaTeX.
+
+    Not everything in an HTML table reaches LaTeX: styles and most options are left out, and a few
+    methods raise an error (see *Limitations* below). For other formats, see
+    [`as_raw_html()`](`great_tables.GT.as_raw_html`) and
+    [`as_gridwell()`](`great_tables.GT.as_gridwell`), and the User Guide has more on this in
+    [LaTeX Output](../user-guide/exporting-and-saving.qmd#latex-output).
 
     :::{.callout-warning}
     `as_latex()` is still experimental.
@@ -537,7 +579,9 @@ def save(  # pragma: no cover
 
     # Get the HTML content from the displayed output
     # Prepend utf-8 charset so the Chrome webdriver renders unicode correctly
-    html_content = "<meta charset='utf-8'>" + as_raw_html(pin_mode(self))
+    html_content = "<meta charset='utf-8'>" + as_raw_html(
+        pin_mode(self)._replace(_shared_css=False)
+    )
 
     wdriver = _get_web_driver(web_driver)
 
@@ -673,9 +717,19 @@ def write_raw_html(
     """
     Write the table to an HTML file.
 
-    This helper function saves the output of [`as_raw_html()`](`great_tables.GT.as_raw_html`) to an
-    HTML file specified by the user. Its `inline_css=`, `make_page=`, `all_important=` and
-    `runtime=` arguments are those of `as_raw_html()`, which describes them in more detail.
+    A table often has to leave Python as a file: a page to open in a browser or send to someone, a
+    fragment for a static site to include, or the body of an email. The `write_raw_html()` method
+    writes the table's HTML, as [`as_raw_html()`](`great_tables.GT.as_raw_html`) gives it, to a
+    file, so that `write_raw_html("table.html", make_page=True)` makes a page that opens on its own.
+
+    Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of
+    `as_raw_html()`, which describes them in more detail. By default the file is a fragment (the
+    table and its `<style>` block), written as UTF-8 with the system's line endings; `encoding=`
+    and `newline=` change those. A file that's already there is replaced.
+
+    For an image, a PDF or a document (Word, Excel and others) instead, use
+    [`gtsave()`](`great_tables.GT.gtsave`). The User Guide has more on this in [Writing HTML to a
+    File](../user-guide/exporting-and-saving.qmd#writing-html-to-a-file).
 
     Parameters
     ----------
@@ -693,7 +747,7 @@ def write_raw_html(
         The newline character to use when writing the file. Defaults to `os.linesep`.
     make_page
         If `True`, the table is wrapped in a complete HTML page, with `<html>`, `<head>` and
-        `<body>` tags.
+        `<body>` tags. The page's `lang` is the table's locale, or `"en"` for a table without one.
     all_important
         If `True`, all CSS declarations are marked with `!important`.
     runtime
@@ -791,16 +845,29 @@ def gtsave(
     """
     Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 
-    The `gtsave()` method renders the table to an image or PDF using a headless Chrome browser via
-    the `nokap` package. This provides a reliable way to produce high-resolution image files of
-    tables without requiring Selenium or Playwright. Chrome or Chromium must be installed on the
-    system for these formats.
+    A table is made in Python but is often needed elsewhere: as an image in a slide deck or a
+    social media post, as a PDF to print, or as a table in a Word document or an Excel workbook
+    that others edit. The `gtsave()` method saves the table as a file in any of these formats,
+    chosen by the file's extension, so that `gtsave("table.png")` makes an image and
+    `gtsave("table.docx")` a Word document.
+
+    For images and PDF, the method renders the table to an image or PDF using a headless Chrome
+    browser via the `nokap` package. This provides a reliable way to produce high-resolution image
+    files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
+    on the system for these formats. The image is of the table as its HTML draws it, with all of
+    its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
+    arguments set what's captured and how.
 
     The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
     [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
     [`as_gridwell()`](`great_tables.GT.as_gridwell`)), with no browser needed. Install gridwell with
     `pip install "great_tables[gridwell]"`. SVG output is experimental in gridwell, and its
     styling may change between gridwell releases.
+
+    For an HTML file, use [`write_raw_html()`](`great_tables.GT.write_raw_html`), and for LaTeX,
+    [`as_latex()`](`great_tables.GT.as_latex`). The User Guide has more on this in [Saving as an
+    Image](../user-guide/exporting-and-saving.qmd#saving-as-an-image) and [Saving as Word, Excel,
+    PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.qmd#saving-documents).
 
     Parameters
     ----------
@@ -910,7 +977,7 @@ def gtsave(
     import nokap
 
     # Get the HTML content of the table
-    html_content = as_raw_html(pin_mode(self))
+    html_content = as_raw_html(pin_mode(self)._replace(_shared_css=False))
 
     # Use nokap.from_html() to render the table to an image or PDF
     nokap.from_html(

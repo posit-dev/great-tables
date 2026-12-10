@@ -432,7 +432,13 @@ def test_quarto_kernel_setup_format_wins_over_execute_info(
 
 @pytest.mark.parametrize(
     "msg",
-    [{}, {"content": {"data": {}}}, {"content": {"data": {"options": None}}}, kernel_setup_msg(1)],
+    [
+        {},
+        {"content": {"data": {}}},
+        {"content": {"data": {"options": None}}},
+        {"content": {"data": {"options": {"format": "html"}}}},
+        kernel_setup_msg(1),
+    ],
 )
 def test_quarto_kernel_setup_without_format_is_not_html(monkeypatch, tmp_path, msg):
     import json

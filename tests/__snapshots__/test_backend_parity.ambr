@@ -223,13 +223,13 @@
   '''
   <tbody class="gt_table_body">
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">1h</td>
+      <td headers="parity-x" class="gt_row gt_right">1h</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">None</td>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">2d 5m</td>
+      <td headers="parity-x" class="gt_row gt_right">2d 5m</td>
     </tr>
   </tbody>
   '''
@@ -575,7 +575,8 @@
    #parity .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
    #parity .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
    #parity .gt_asterisk { font-size: 100%; vertical-align: 0; }
-   
+   #parity .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+  
   </style>
   <table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
   <thead>
@@ -943,13 +944,13 @@
   '''
   <tbody class="gt_table_body">
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">1:00:00</td>
+      <td headers="parity-x" class="gt_row gt_right">1:00:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">2 days, 0:05:00</td>
+      <td headers="parity-x" class="gt_row gt_right">2 days, 0:05:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">None</td>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
     </tr>
   </tbody>
   '''
@@ -958,13 +959,13 @@
   '''
   <tbody class="gt_table_body">
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">0 days 01:00:00</td>
+      <td headers="parity-x" class="gt_row gt_right">0 days 01:00:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">2 days 00:05:00</td>
+      <td headers="parity-x" class="gt_row gt_right">2 days 00:05:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">None</td>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
     </tr>
   </tbody>
   '''
@@ -973,13 +974,13 @@
   '''
   <tbody class="gt_table_body">
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">0 days 01:00:00</td>
+      <td headers="parity-x" class="gt_row gt_right">0 days 01:00:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">2 days 00:05:00</td>
+      <td headers="parity-x" class="gt_row gt_right">2 days 00:05:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">None</td>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
     </tr>
   </tbody>
   '''
@@ -988,13 +989,13 @@
   '''
   <tbody class="gt_table_body">
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">0 days 01:00:00</td>
+      <td headers="parity-x" class="gt_row gt_right">0 days 01:00:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">2 days 00:05:00</td>
+      <td headers="parity-x" class="gt_row gt_right">2 days 00:05:00</td>
     </tr>
     <tr>
-      <td headers="parity-x" class="gt_row gt_center">None</td>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
     </tr>
   </tbody>
   '''

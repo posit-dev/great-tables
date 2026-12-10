@@ -13,7 +13,8 @@ _Absolutely Delightful Table-making in Python_
 [![Codecov branch](https://img.shields.io/codecov/c/github/posit-dev/great-tables/main.svg)](https://codecov.io/gh/posit-dev/great-tables)
 [![Repo Status](https://www.repostatus.org/badges/latest/active.svg)](https://www.repostatus.org/#active)
 [![Documentation](https://img.shields.io/badge/docs-project_website-blue.svg)](https://posit-dev.github.io/great-tables/)
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/posit-dev/great-tables)
+[![Great Tables Book](https://img.shields.io/badge/book-Great_Tables_Book-blue.svg)](https://rich-iannone.github.io/great-tables-the-book/)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue.svg)](https://deepwiki.com/posit-dev/great-tables)
 
 [![Contributors](https://img.shields.io/github/contributors/posit-dev/great-tables)](https://github.com/posit-dev/great-tables/graphs/contributors)
 [![Discord](https://img.shields.io/discord/1086103944280952992?color=%237289da&label=Discord)](https://discord.com/invite/Ux7nrcXHVV)
@@ -38,13 +39,13 @@ With **Great Tables** anyone can make wonderful-looking tables in Python. The ph
 - **Style anything**, from a single cell to the whole table, with `tab_style()`, `tab_options()`, and premade themes from `opt_stylize()` ([User Guide](https://posit-dev.github.io/great-tables/user-guide/themes.html)).
 - **Summarize** groups of rows, and the whole table, with summary rows ([User Guide](https://posit-dev.github.io/great-tables/user-guide/summary-rows.html)).
 - **Make it interactive** with `GTI`: sorting, searching, column filters, column profiles, pagination, and row selection, in the browser or in Shiny, Streamlit, Panel, Solara, and marimo apps ([User Guide](https://posit-dev.github.io/great-tables/user-guide/interactive-tables.html)).
-- **Export** to HTML, LaTeX, or an image or PDF file ([User Guide](https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html)).
+- **Export** to HTML, LaTeX, or an image or PDF file, and save as a Word document, an Excel workbook, a PowerPoint slide, Typst, RTF, or SVG ([User Guide](https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html)).
 
 <div align="center">
 <img src="https://posit-dev.github.io/great-tables/assets/the_components_of_a_table.svg" width="800px">
 </div>
 
-It all begins with **table data** in the form of a Polars or Pandas DataFrame, or a PyArrow table. You then decide how to compose your output table with the elements and formatting you need for the task at hand. Finally, the table is rendered to HTML (the default option), to LaTeX, or to an image file.
+It all begins with **table data** in the form of a Polars or Pandas DataFrame, or a PyArrow table. You then decide how to compose your output table with the elements and formatting you need for the task at hand. Finally, the table is rendered to HTML (the default option), to LaTeX, to an image file, or to a document, spreadsheet, or slide of its own.
 
 ## A Quick Example
 
@@ -129,6 +130,21 @@ The table works on its own in the browser: in a notebook, a Quarto document, or 
 
 To get started, see [Making Tables Interactive](https://posit-dev.github.io/great-tables/user-guide/interactive-tables.html) in the User Guide. [GTI Tables](https://posit-dev.github.io/great-tables/user-guide/gti-tables.html) goes through each feature. [GTI in Python and Apps](https://posit-dev.github.io/great-tables/user-guide/gti-in-python-and-apps.html) has an app for each framework, and most of them run right in your browser.
 
+## Word, Excel, PowerPoint, Typst, and SVG
+
+A table can leave the web page, too. With [gridwell](https://github.com/rich-iannone/gridwell) installed, `gtsave()` saves it as a Word document, an Excel workbook, a PowerPoint slide, Typst, RTF, or SVG, and the file's extension picks the format. Each file has a table of that format's own kind, written without a browser:
+
+- **Word and PowerPoint** get native tables that can be edited. In Word, the title and notes have paragraph styles of their own, so the document's look can be changed there.
+- **Excel** gets cells that hold the numbers behind the formatted text, with number formats to show them, so the values can still be summed and sorted.
+- **Typst** gets a `#table()` to include in a Typst document, or in a Quarto document rendered to PDF with Typst.
+- **SVG** gets a vector image of the table that stays sharp at any size, with its text kept as text.
+
+<div align="center">
+<a href="https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html#saving-documents"><img src="https://posit-dev.github.io/great-tables/assets/readme_formats.webp" width="880px" alt="One table of pizza sales by type and quarter, saved by gtsave() in six file formats. It is shown as a Word page, an Excel sheet with its row and column headings, a PowerPoint slide, a Typst page, and an SVG image. Each has the title, the Quarter spanner, the colored Total column, the All types grand summary row, and the source note."></a>
+</div>
+
+The table's code, and each of these files to download, are in [Exporting and Saving Tables](https://posit-dev.github.io/great-tables/user-guide/exporting-and-saving.html#saving-documents) in the User Guide.
+
 ## Datasets
 
 There are 16 datasets provided by **Great Tables**: `countrypops`, `sza`, `gtcars`, `sp500`, `pizzaplace`, `exibble`, `towny`, `peeps`, `films`, `metro`, `gibraltar`, `constants`, `illness`, `reactions`, `photolysis`, and `nuclides`. Each one is available as a Polars DataFrame (e.g., `data.pl.gtcars`) or as a Pandas DataFrame (e.g., `data.pd.gtcars`).
@@ -144,6 +160,10 @@ All of this tabular data is great for experimenting with the functionality avail
 Beyond the methods shown here, there are many possible ways to create super-customized tables. Check out the [documentation website](https://posit-dev.github.io/great-tables/) to get started via the [User Guide](https://posit-dev.github.io/great-tables/user-guide/introduction.html), and see the [Examples](https://posit-dev.github.io/great-tables/examples/) for complete tables made with **Great Tables**. There's a handy [_Reference_](https://posit-dev.github.io/great-tables/reference/) section that has detailed help for every method and function in the package.
 
 [![Documentation Site](https://img.shields.io/badge/Project%20Website-Documentation%20and%20Reference-blue?style=social)](https://posit-dev.github.io/great-tables/)
+
+For a longer read, there's [_The Great Tables Book_](https://rich-iannone.github.io/great-tables-the-book/). Its chapters work through the package from start to finish, from the parts of a table to formatting, styling, nanoplots, interactive tables and saving in other formats.
+
+[![The Great Tables Book](https://img.shields.io/badge/The%20Great%20Tables%20Book-Read%20it%20online-blue?style=social)](https://rich-iannone.github.io/great-tables-the-book/)
 
 ## Community
 
@@ -175,6 +195,12 @@ You can also install [Great Tables from Conda-Forge](https://anaconda.org/conda-
 
 ```bash
 conda install conda-forge::great_tables
+```
+
+Saving a table as a Word, Excel, PowerPoint, RTF, Typst, or SVG file needs the `gridwell` extra:
+
+```bash
+pip install "great_tables[gridwell]"
 ```
 
 Some ways of using interactive tables from Python need an extra: `great_tables[widget]` for a Jupyter widget, or `great_tables[streamlit]`, `great_tables[panel]`, `great_tables[solara]`, or `great_tables[marimo]` for those apps (e.g., `pip install "great_tables[widget]"`).

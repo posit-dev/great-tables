@@ -3,6 +3,7 @@ title: "The Regulars of Cannes"
 description: "The directors with the most films in competition made in Polars, grouped by the decade of their first, with flags, languages and a link to their latest film."
 image: thumbnail.webp
 categories: [Arts and Media, flags, links, row groups, merging]
+tags: [Structure, Formatting]
 dataset: films
 order: 1
 jupyter: python3
@@ -14,13 +15,15 @@ html-table-processing: none
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
 
+{{< hr preset="fade" >}}
+
 ## About the data
 
-The `films` dataset has the 1,851 films in competition at the Cannes Film Festival from 1946 to
-2024, with each one's director, its countries of origin, its languages, its running time and its
-page on IMDb. Ten directors have had eight or more films in competition, and Ken Loach the most,
-with 15 from 1981 to 2023. Seven of the ten made their films in more than one country, and half
-of them in more than one language.
+The `films` dataset has the 1,895 films in competition at the Cannes Film Festival from 1946 to
+2026, with each one's director, its countries of origin, its languages, its running time and its
+page on IMDb. Eleven directors have had eight or more films in competition, and Ken Loach the
+most, with 15 from 1981 to 2023. Eight of the eleven made their films in more than one country,
+and six in more than one language.
 
 ## How it's built
 

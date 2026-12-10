@@ -3,6 +3,7 @@ title: Styling the Table Body
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling]
 ---
 
 Visual styling helps draw attention to important values and makes patterns in your data easier to
@@ -30,7 +31,7 @@ DataFrame) to set up a `GT` object.
 
 ```{python}
 import polars as pl
-from great_tables import GT, data, from_column, loc, style
+from great_tables import GT, data, from_column, loc, style, system_fonts
 
 weather_head = data.pl.gibraltar.head().select(
     "date", "time", "temp", "humidity", "wind_speed", "pressure"
@@ -96,9 +97,19 @@ gt_weather.tab_style(
 )
 ```
 
-The `humidity` column text appears in green, bold, and in the Times New Roman font. The
-`style.text()` function supports additional options like `size=`, `style=` (italic), and `decorate=`
-(underline, line-through).
+The `humidity` column text appears in green, bold, and in the Times New Roman font. A reader without
+that font would see the browser's default instead, so `font=` also takes a list of fonts in order of
+preference, like one of the themed stacks from `system_fonts()`.
+
+```{python}
+gt_weather.tab_style(
+    style=style.text(font=system_fonts("monospace-code")),
+    locations=loc.body(columns="humidity")
+)
+```
+
+The `style.text()` function supports additional options like `size=`, `style=` (italic), and
+`decorate=` (underline, line-through).
 
 ## Column-Based Styles
 

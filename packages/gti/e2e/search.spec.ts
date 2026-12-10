@@ -190,10 +190,11 @@ test("the search box lines up with the table, in its font", async ({ page }) => 
       fonts: [getComputedStyle(table).fontFamily, getComputedStyle(input).fontFamily],
     };
   });
-  // GT centers the table; the toolbar spans it, with the search box at its end
+  // GT centers the table; the toolbar spans it, with the search box at its end (inside it by as
+  // much as the box's focus ring reaches out of it)
   expect(boxes.toolbar.left).toBeCloseTo(boxes.table.left, 0);
   expect(boxes.toolbar.width).toBeCloseTo(boxes.table.width, 0);
-  expect(boxes.input.right).toBeCloseTo(boxes.table.right, 0);
+  expect(boxes.input.right).toBeCloseTo(boxes.table.right - 3, 0);
   expect(boxes.input.bottom).toBeLessThanOrEqual(boxes.table.top);
   expect(boxes.fonts[1]).toBe(boxes.fonts[0]);
 
@@ -207,7 +208,7 @@ test("the search box lines up with the table, in its font", async ({ page }) => 
         return Math.round(input.right - Math.min(table.right, node.getBoundingClientRect().right));
       }),
     )
-    .toBe(0);
+    .toBe(-3);
   expect(errors).toEqual([]);
 });
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from functools import singledispatch
 from numbers import Real
 from typing import TYPE_CHECKING, Literal
@@ -28,8 +28,10 @@ ALIGNMENT_MAP: dict[AlignmentClass, Literal["right", "left", "center"]] = {
     "other": "center",
 }
 
-# Used with re.match, so it anchors at the start: "timestamp[us]" is numeric, "list(int64)" isn't
-NUMERIC_DTYPE_PATTERN = re.compile(r"int|uint|float|date|double|timestamp")
+# Used with re.match, so it anchors at the start: "timestamp[us]" is numeric, "list(int64)" isn't.
+# Durations (polars "duration(...)", pandas "timedelta64[ns]", pyarrow "duration[us]") are amounts,
+# so they're numeric too
+NUMERIC_DTYPE_PATTERN = re.compile(r"int|uint|float|date|double|timestamp|duration|timedelta")
 
 # "object" is pandas 2 text, "str" pandas 3 text, and "[pyarrow]" names come from pandas ArrowDtype
 STRING_DTYPES = {
@@ -103,10 +105,10 @@ def _classify_pandas(data: PdDataFrame, column: str) -> AlignmentClass:
     elif dtype == "object":
         values = [v for v in to_list(data[column]) if not is_na(data, v)]
         # An object column without strings is classified by what it holds, as the typed columns
-        # of the other backends are: dates and numbers are numeric, anything else (booleans with
-        # a missing value, times, decimals, lists, only missing values) is "other"
+        # of the other backends are: dates, durations and numbers are numeric, anything else
+        # (booleans with a missing value, times, decimals, lists, only missing values) is "other"
         if not any(isinstance(v, str) for v in values):
-            if values and all(isinstance(v, date) for v in values):
+            if values and all(isinstance(v, (date, timedelta)) for v in values):
                 return "numeric"
             if values and all(isinstance(v, Real) and not isinstance(v, bool) for v in values):
                 return "numeric"

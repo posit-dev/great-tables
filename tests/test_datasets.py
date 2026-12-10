@@ -62,6 +62,37 @@ def test_datasets_pd_pl_same_missing_values(name: str):
     assert pd_missing == pl_missing
 
 
+@pytest.mark.parametrize("name", _DATASET_NAMES)
+def test_dataset_docs_give_its_shape(name: str):
+    import re
+
+    doc = getattr(data, name).__doc__
+    ((nrows, ncols),) = re.findall(r"This is a dataset with ([\d,]+) rows and (\d+) columns\.", doc)
+    shape = (int(nrows.replace(",", "")), int(ncols))
+    assert getattr(data.pd, name).shape == shape
+    assert getattr(data.pl, name).shape == shape
+
+
+def test_sp500_has_one_row_a_day_newest_first():
+    for dates in (data.pd.sp500["date"].to_list(), data.pl.sp500["date"].to_list()):
+        assert dates == sorted(set(dates), reverse=True)
+        assert (dates[-1], dates[0]) == ("1950-01-03", "2025-12-31")
+
+
+def test_metro_stations_are_in_ile_de_france():
+    for df in (data.pd.metro, data.pl.metro):
+        assert len(set(df["name"])) == len(df)
+        assert df["latitude"].min() > 48.6 and df["latitude"].max() < 49.0
+        assert df["longitude"].min() > 2.1 and df["longitude"].max() < 2.6
+
+
+def test_countrypops_has_every_year_for_each_country():
+    for df in (data.pd.countrypops, data.pl.countrypops):
+        rows = set(zip(df["country_code_3"].to_list(), df["year"].to_list()))
+        assert len(rows) == len(df) == 215 * 66
+        assert (min(df["year"]), max(df["year"])) == (1960, 2025)
+
+
 def test_countrypops_keeps_namibias_code():
     for df in (data.countrypops, data.pd.countrypops):
         namibia = df[df["country_name"] == "Namibia"]

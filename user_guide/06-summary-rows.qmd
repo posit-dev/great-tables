@@ -3,6 +3,7 @@ title: Summary Rows
 jupyter: python3
 html-table-processing: none
 guide-section: Table Structure
+tags: [Structure]
 ---
 
 Summary rows provide aggregated values (such as totals, means, or counts) directly in the table,

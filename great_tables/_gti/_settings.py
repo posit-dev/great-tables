@@ -56,8 +56,8 @@ PIN_SIDES: tuple[PinSide, ...] = ("left", "right")
 
 # How the table fits a narrow container: by scrolling sideways (with the stub pinned), as cards
 # (one per row) below a width, by dropping its least important columns (shown under each row on
-# demand), or as fits the table: dropping columns if they have priorities, else as cards there only
-# if it has few columns
+# demand), or as fits the table: dropping columns if they have priorities, else scrolling (it's only
+# stacked as cards when that's asked for)
 ResponsiveMode = Literal["scroll", "stack", "collapse", "auto"]
 
 RESPONSIVE_MODES: tuple[ResponsiveMode, ...] = ("scroll", "stack", "collapse", "auto")

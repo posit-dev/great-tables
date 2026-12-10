@@ -1,5 +1,6 @@
 ---
 title: Examples
+description: Tables made with Great Tables, grouped by the field their data comes from, each with its complete code.
 toc: false
 listing:
   - id: physics

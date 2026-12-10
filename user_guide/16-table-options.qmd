@@ -4,6 +4,7 @@ description-meta: Use tab_options() to set the colors, fonts, borders, and spaci
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling]
 # The font stacks table wraps its text instead, to show the samples at full size
 scale-to-fit:
   - ".gt_table:not(gt-table .gt_table):not(#font-stacks .gt_table)"
@@ -99,7 +100,7 @@ Here are the parts supported in `~~GT.tab_options()`:
 
 * `container`, `table`
 * `heading`, `column_labels`, `row_group`
-* `stub`, `stub_row`, `table_body`, `data_row`
+* `stub`{.gd-no-link}, `stub_row`, `table_body`, `data_row`
 * `summary_row`, `grand_summary_row`
 * `footnotes`, `source_notes`
 * `row_striping`
@@ -290,7 +291,8 @@ gives them the same *kind* of font, since each of the fifteen stacks lists fonts
 come with macOS, Windows, Linux, and Android, and ends with a generic family like `serif` that every
 browser has. The stacks come from the
 [Modern Font Stacks](https://github.com/system-fonts/modern-font-stacks) project, which has pictures
-of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list.
+of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list, which
+`style.text(font=)` also takes, to set a stack for only some cells.
 
 The *On This Device* column of the table below has a sample of each stack. Your browser draws the
 samples with the fonts on your device, so they look different on another system, and under each
@@ -376,6 +378,7 @@ stacks = (
 ```
 
 ```{=html}
+<div>
 <script>
 // Name the font of each stack that this device uses: the first font that it has installed
 document.fonts.ready.then(() => {
@@ -404,6 +407,7 @@ document.fonts.ready.then(() => {
   }
 });
 </script>
+</div>
 ```
 
 ### Each Stack in a Table
@@ -413,6 +417,7 @@ that stack. Opening a stack closes the one that was open, so you can go through 
 a time.
 
 ```{=html}
+<div>
 <style>
 /* A closed stack inside an open group keeps the closed look (great-docs styles it as open) */
 .gd-details:not([open]) > .gd-details-summary .gd-details-chevron::before {
@@ -422,6 +427,7 @@ a time.
   border-bottom: none;
 }
 </style>
+</div>
 ```
 
 :::: {.details summary="Sans-serif stacks" icon="type" gradient="sky"}

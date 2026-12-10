@@ -12,12 +12,22 @@ def tab_stubhead(self: GTSelf, label: str | Text | list[str | Text]) -> GTSelf:
     """
     Add label text to the stubhead.
 
-    Add a label to the stubhead of a table. The stubhead is the lone element that is positioned
-    left of the column labels, and above the stub. If a stub does not exist, then there is no
-    stubhead (so no change will be made when using this method in that case). We have the
-    flexibility to use Markdown formatting for the stubhead label (through use of the
-    [`md()`](`great_tables.md`) helper function). Furthermore, we can use HTML for the stubhead
-    label so long as we also use the [`html()`](`great_tables.html`) helper function.
+    When a table has a stub (the row labels set with `rowname_col=` in `GT()`), the stub column
+    gets no column label of its own: the cell above it, the stubhead, is empty. That's often fine,
+    but a label there tells the reader what the row labels are, like `"Car"` above a column of car
+    models. The `tab_stubhead()` method sets that label.
+
+    The label can be plain text (with markup characters escaped), or Markdown or HTML through
+    [`md()`](`great_tables.md`) and [`html()`](`great_tables.html`). With a hierarchical stub
+    (where `rowname_col=` is a list of columns), a single label spans all of the stub columns,
+    while a list of labels gives each stub column its own: with `rowname_col=["mfr", "model"]`,
+    `tab_stubhead(["Maker", "Model"])` labels both. A later call replaces the label set before.
+    Without a stub there's no stubhead, so the label isn't shown.
+
+    The stubhead can be styled with [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`loc.stubhead()`](`great_tables.loc.stubhead`), and the label is removed with
+    [`rm_stubhead()`](`great_tables.GT.rm_stubhead`). The User Guide has more on this in [The Stub:
+    Row Labels](../user-guide/header-footer-stub.qmd#the-stub-row-labels).
 
     Parameters
     ----------

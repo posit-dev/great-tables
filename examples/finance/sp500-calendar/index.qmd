@@ -3,6 +3,7 @@ title: "Ten Years of the S&P 500, Month by Month"
 description: "A calendar of monthly returns made in Polars, with gains and losses on a diverging palette and the year's return set apart by a rule."
 image: thumbnail.webp
 categories: [Finance, colors, pivoting, styling]
+tags: [Styling, Colors]
 dataset: sp500
 order: 1
 jupyter: python3
@@ -14,20 +15,22 @@ html-table-processing: none
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
 
+{{< hr preset="fade" >}}
+
 ## About the data
 
 The `sp500` dataset has the daily prices of the S&P 500 index, an index of 500 large U.S.
-companies, from 1950 to 2015. These ten years take in the financial crisis: the index lost 38.5%
-in 2008, falling 16.9% in October alone, and then rose in four of the next five years, by the
-most in 2013, at 29.6%.
+companies, from 1950 to 2025. These ten years take in the pandemic: the index fell 12.5% in March
+2020 and rose 12.7% in April, its largest moves in a month of the ten years. It lost 19.4% in 2022,
+but rose in eight of the ten years, by the most in 2019, at 28.9%.
 
 ## How it's built
 
 The table uses Polars.
 
 1. **Each month is reduced to its last close.** `group_by_dynamic()` buckets the days by month,
-   and `last()` keeps the close of each month's last trading day. Starting from December 2005
-   gives January 2006 a month before it to be measured from.
+   and `last()` keeps the close of each month's last trading day. Starting from December 2015
+   gives January 2016 a month before it to be measured from.
 2. **The changes are computed, then pivoted.** `pct_change()` gives each month's change from the
    month before, and `pivot()` turns the long table of months into one row a year with a column
    for each month. The year's own change, from the December closes, is joined on as a last column.

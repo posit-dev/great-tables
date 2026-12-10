@@ -50,6 +50,7 @@ from ._gridwell import as_gridwell
 from ._gt_data import GTData
 from ._heading import tab_header
 from ._helpers import random_id
+from ._locale import page_lang
 from ._locations import (
     LocBody,
     LocColumnLabels,
@@ -86,6 +87,7 @@ from ._pipe import pipe
 from ._render import infer_render_env_defaults
 from ._render_checks import _render_check
 from ._rm import rm_footnotes, rm_header, rm_source_notes, rm_spanners, rm_stubhead
+from ._shared_css import opt_shared_css
 from ._source_notes import tab_source_note
 from ._spanners import (
     cols_hide,
@@ -275,9 +277,20 @@ class GT(
     """
     Create a **Great Tables** object.
 
-    The `GT()` class creates the `GT` object when provided with tabular data. Using this class is
-    the the first step in a typical **Great Tables** workflow. Once we have this object, we can
-    take advantage of numerous methods to get the desired display table for publication.
+    A DataFrame is made for working with data, and a table is made for reading it: with a title,
+    labels that say what the columns hold, values formatted for people, and notes on where the
+    data came from. The `GT()` class creates the `GT` object when provided with tabular data (a
+    Polars or Pandas DataFrame, or a PyArrow Table; other types raise a `NotImplementedError`).
+    Using this class is the first step in a typical **Great Tables** workflow. Once we have this
+    object, we can take advantage of numerous methods to get the desired display table for
+    publication.
+
+    Each method returns a new `GT` object and leaves the one it's called on as it was, so the
+    methods can be chained, as in `GT(df).tab_header(title="Sales").fmt_currency(columns="price")`,
+    and a table can be the start of several others. The table is drawn as HTML when shown in a
+    notebook, and [`as_raw_html()`](`great_tables.GT.as_raw_html`),
+    [`as_latex()`](`great_tables.GT.as_latex`) and [`gtsave()`](`great_tables.GT.gtsave`) give it
+    in other forms.
 
     There are a few table structuring options we can consider at this stage. We can choose to create
     a table stub containing row labels through the use of the `rowname_col=` argument. Further to
@@ -452,6 +465,7 @@ class GT(
 
     opt_stylize = opt_stylize
     opt_theme = opt_theme
+    opt_shared_css = opt_shared_css
     opt_align_table_header = opt_align_table_header
     opt_all_caps = opt_all_caps
     opt_css = opt_css
@@ -629,6 +643,19 @@ class GT(
         self,
         context: str,
     ) -> str:
+        """
+        Render the table as an HTML fragment (the `<div>` holding its styles and `<table>`).
+
+        Parameters
+        ----------
+        context
+            The output its values are formatted for, usually `"html"`.
+
+        Returns
+        -------
+        str
+            The table's HTML. Use `as_raw_html()` for more control over it.
+        """
         # Note ideally, this function will forward to things like .as_raw_html(), using a
         # context dataclass to set the options on those functions. E.g. a LatexContext
         # would have the options for a .as_latex() method, etc..
@@ -698,7 +725,14 @@ class GT(
         # Compile the SCSS as CSS
         from ._scss import compile_scss
 
-        css = compile_scss(data=self, id=id, all_important=all_important, variables=variables)
+        # (A page that the table makes has no shared stylesheet, so the table has its own CSS)
+        shared = self._shared_css and variables and not make_page
+
+        css = compile_scss(
+            data=self, id=id, all_important=all_important, variables=variables, shared=shared
+        )
+        class_attr = ' class="gt_shared"' if shared else ""
+        style = f"<style>\n{css}\n</style>\n" if css or not shared else ""
 
         # Obtain options set for overflow and container dimensions
 
@@ -709,11 +743,8 @@ class GT(
         container_width = self._options.container_width.value
         container_height = self._options.container_height.value
 
-        finalized_table = f"""<div id="{id}" style="padding-left:{container_padding_x};padding-right:{container_padding_x};padding-top:{container_padding_y};padding-bottom:{container_padding_y};overflow-x:{container_overflow_x};overflow-y:{container_overflow_y};width:{container_width};height:{container_height};">
-<style>
-{css}
-</style>
-{html_table}
+        finalized_table = f"""<div id="{id}"{class_attr} style="padding-left:{container_padding_x};padding-right:{container_padding_x};padding-top:{container_padding_y};padding-bottom:{container_padding_y};overflow-x:{container_overflow_x};overflow-y:{container_overflow_y};width:{container_width};height:{container_height};">
+{style}{html_table}
 </div>
 """
 
@@ -721,9 +752,12 @@ class GT(
             # Declare which color schemes the page supports, so that its own chrome follows suit
             color_scheme = color_scheme_style_attr(self, variables)
 
+            # Declare the table's language (from its locale), for screen readers and translators
+            lang = page_lang(self)
+
             # Create an HTML page and place the table within it
             finalized_table = f"""<!DOCTYPE html>
-<html lang="en"{color_scheme}>
+<html lang="{lang}"{color_scheme}>
 <head>
 <meta charset="utf-8"/>
 </head>

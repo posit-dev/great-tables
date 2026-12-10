@@ -3,13 +3,14 @@ title: Dark Mode and Web Pages
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Styling, Colors]
 ---
 
 A table follows the light or dark look of the page it is shown in, with no code from you. This page
 covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
-mode, the CSS variables that let a web page restyle the tables on it, and the outputs and pages where
-a table can't follow the page. To write a theme of your own, with colors for dark mode, see
-[Themes](./17-themes.qmd).
+mode, the CSS variables that let a web page restyle the tables on it, how a page with many tables
+can have their CSS once, and the outputs and pages where a table can't follow the page. To write a
+theme of your own, with colors for dark mode, see [Themes](./17-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
@@ -127,12 +128,14 @@ anything the Python code left alone. The page below sets a border color and tigh
 table inside `.tight`.
 
 ```{=html}
+<div>
 <style>
 .tight {
     --gt-color-border: #C0392B;
     --gt-data-row-padding: 2px;
 }
 </style>
+</div>
 ```
 
 ::: {.tight}
@@ -166,12 +169,14 @@ should set the text color with it. `--gt-color-foreground` is the text color, in
 part whose background was not set from Python. The page below makes every table inside `.ink` dark.
 
 ```{=html}
+<div>
 <style>
 .ink {
     --gt-color-background: #101418;
     --gt-color-foreground: #E6E6E6;
 }
 </style>
+</div>
 ```
 
 ::: {.ink}
@@ -194,6 +199,67 @@ cell as raw HTML) reads the variables that Python set on the outer table. The ro
 interactive tables are the exception: the outer table's variables are reset around them. That reset
 also blocks page CSS, so a variable that the outer table sets does not reach a table in its row
 details from the page either.
+
+## Many Tables on One Page
+
+Each table comes with all of its CSS, about 20 KB of it, and most of that is the same for every
+table. On a page with many tables, the page can have that CSS once: `~~shared_css()` gives it, and a
+table made with `~~GT.opt_shared_css()` leaves it out.
+
+```{python}
+from great_tables import shared_css
+
+own = gt_small.as_raw_html()
+shared = gt_small.opt_shared_css().as_raw_html()
+
+len(own), len(shared), len(shared_css())
+```
+
+A table with no theme and no options set has no CSS of its own. A table with a theme, with options
+set by `~~GT.tab_options()`, or with CSS added by `~~GT.opt_css()`, keeps only the CSS for those, and
+it takes precedence over the shared CSS wherever that CSS is on the page.
+
+The shared CSS is a string, the CSS itself, for a page's `<head>` or a `.css` file, and a `<style>`
+element when it is displayed in a notebook. Put it after the page's other stylesheets. A page's
+rule as specific as the shared ones (`#content .gt_row`, say) doesn't restyle a table that has all
+of its CSS, and it doesn't restyle the tables when the shared CSS comes after it. When it comes
+after the shared CSS, it wins.
+
+```python
+page = f"""
+<html>
+<head><style>{shared_css()}</style></head>
+<body>{shared}</body>
+</html>
+"""
+```
+
+The shared CSS can also have a theme for the page's tables. Give the theme to `shared_css()`, and
+give the same theme to each table as `opt_shared_css(theme=)`. The table then has that theme and
+none of its CSS.
+
+```{python}
+from great_tables import Theme
+
+theme = Theme(border="#CC3333", data_row_padding="2px", dark=Theme(background="#101418"))
+
+page_css = shared_css(theme)
+themed = gt_small.opt_shared_css(theme=theme).as_raw_html()
+
+"--gt-color-border: #CC3333" in page_css, "<style>" in themed
+```
+
+A table that has a theme of its own, from `~~GT.opt_theme()`, keeps it on such a page, and has the
+CSS for what differs from the page's theme. Tables made without `theme=` are for shared CSS with the
+built-in colors, so give them the page's theme when its shared CSS has one.
+
+In a notebook, display `shared_css()` in a cell of its own. The tables are unstyled if that cell's
+output is cleared. A table also has all of its CSS, whatever the option, where its HTML has to work
+alone: a page that the table makes (`as_raw_html(make_page=True)`), `~~GT.show()` (which shows
+the table in an iframe in a notebook, or on a page of its own), inlined CSS
+(`as_raw_html(inline_css=True)`), images, and the shadow roots that Great Tables makes (a
+`~~GTI.i_row_details()` table, Panel's `GTIPane`). The shared CSS does not reach into other shadow
+roots or iframes, so tables shown in one need it there too.
 
 ## Limits
 

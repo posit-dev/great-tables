@@ -3,6 +3,7 @@ title: "The Populations of Oceania"
 description: "Long data pivoted to one column per year, with the countries grouped by region and a total for each."
 image: thumbnail.webp
 categories: [Social Sciences, row groups, summary rows, spanners]
+tags: [Structure]
 dataset: countrypops
 order: 2
 jupyter: python3
@@ -14,12 +15,14 @@ html-table-processing: none
 get_ipython().run_cell(open("table.py").read()).raise_error()
 ```
 
+{{< hr preset="fade" >}}
+
 ## About the data
 
-The `countrypops` dataset is long: a row for each country in each year, from 1960 to 2022. This
+The `countrypops` dataset is long: a row for each country in each year, from 1960 to 2025. This
 table takes the seventeen countries of Oceania in three of those years. Australia and New Zealand
-hold more than two thirds of the region's people, and Papua New Guinea has grown fastest. Three
-of the islands of Micronesia have fewer people now than in 2000.
+hold more than two thirds of the region's people, and Papua New Guinea has grown fastest. Four
+of the islands of Micronesia had fewer people in 2020 than in 2000.
 
 ## How it's built
 

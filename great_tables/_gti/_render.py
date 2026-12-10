@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
 from .._gt_data import ColInfoTypeEnum, Options
+from .._locale import page_lang
 from .._render_checks import RenderWarning
 from .._text import _process_text
 from .._theme import color_scheme_style_attr
@@ -31,9 +32,6 @@ COMPACT_PADDING = {
     "grand_summary_row_padding": "4px",
     "row_group_padding": "4px",
 }
-
-# The most data columns an "auto" table shows and is still stacked (in a narrow container)
-STACK_COLUMNS = 6
 
 # What a stacked table's CSS template (gti-stack.css) has for the table's ID and stacking width
 STACK_ROOT = "#gt-i-table"
@@ -216,11 +214,8 @@ def gti_element(
         attrs += " data-gti-parts"
     height = spec["layout"]["height"]
     responsive = _responsive(spec)
-    if responsive in ("stack", "auto"):
+    if responsive == "stack":
         attrs += " data-gti-stack"
-        # (Until the runtime counts the columns shown, as the reader hides them)
-        if responsive == "auto" and _shown_columns(spec) > STACK_COLUMNS:
-            attrs += " data-gti-stack-off"
         table_html += f"<style>\n{stack_css(data, spec, table_html)}</style>\n"
     # (Each row's details, inert until the reader opens them, and not shown without the runtime)
     table_html += "".join(details_template(row, html) for row, html in details.items())
@@ -437,9 +432,10 @@ _MERGED = re.compile(r'<t[dh]\b(?![^>]*\bgt_stub_row_group\b)[^>]*\browspan="(?!
 
 def page_html(fragment: str, data: GTData) -> str:
     """A whole page, with a table's HTML (as `render_gti_html()` makes it) as its body, and the
-    table's color scheme declared."""
+    table's language and color scheme declared."""
     return (
-        f'<!DOCTYPE html>\n<html lang="en"{color_scheme_style_attr(data)}>\n<head>\n'
+        "<!DOCTYPE html>\n"
+        f'<html lang="{page_lang(data)}"{color_scheme_style_attr(data)}>\n<head>\n'
         '<meta charset="utf-8"/>\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1"/>\n'
         f"</head>\n<body>\n{fragment}</body>\n</html>\n"
@@ -609,18 +605,12 @@ def _scripted(found: re.Match[str]) -> str:
 
 def _responsive(spec: Spec) -> str | None:
     """What the table does when it doesn't fit (`spec.layout.responsive`), with an "auto" table
-    whose columns have priorities as "collapse", since it drops them rather than being stacked."""
+    as "collapse" if its columns have priorities, and as "scroll" if not (it's never stacked,
+    which is asked for with "stack")."""
     responsive = spec["layout"]["responsive"]
-    if responsive == "auto" and any(column["priority"] for column in spec["columns"]):
-        return "collapse"
+    if responsive == "auto":
+        return "collapse" if any(column["priority"] for column in spec["columns"]) else "scroll"
     return responsive
-
-
-def _shown_columns(spec: Spec) -> int:
-    """The data columns the table shows at first (not the stub, nor those its view hides)."""
-    view = spec.get("view")
-    hidden = set(view.get("hidden", [])) if view is not None else set()
-    return sum(1 for c in spec["columns"] if c["role"] == "data" and c["id"] not in hidden)
 
 
 def _css_id(ident: str) -> str:

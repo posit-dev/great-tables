@@ -108,10 +108,17 @@ class Loc:
 class LocHeader(Loc):
     """Target the table header (title and subtitle).
 
-    With `loc.header()`, we can target the table header which contains the title and the subtitle.
-    This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The header, added with [`tab_header()`](`great_tables.GT.tab_header`), holds the table's title
+    and subtitle. The `loc.header()` location targets both of them at once, for use in the
+    `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`): a fill or a font set
+    this way applies to the title and the subtitle alike.
+
+    To style only one of the two, use [`loc.title()`](`great_tables.loc.title`) or
+    [`loc.subtitle()`](`great_tables.loc.subtitle`). A style can be set before the header is
+    added, and it applies once there is one. Since a footnote mark needs a particular piece of
+    text to go on, [`tab_footnote()`](`great_tables.GT.tab_footnote`) takes `loc.title()` or
+    `loc.subtitle()` rather than `loc.header()`. The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
@@ -149,10 +156,17 @@ class LocHeader(Loc):
 class LocTitle(Loc):
     """Target the table title.
 
-    With `loc.title()`, we can target the part of table containing the title (within the table
-    header). This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The title is the first line of the table's header, added with
+    [`tab_header()`](`great_tables.GT.tab_header`). The `loc.title()` location targets it, for use
+    in the `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) (to change its
+    font, color or background, say) or of [`tab_footnote()`](`great_tables.GT.tab_footnote`) (to
+    put a footnote mark after it).
+
+    A style can be set before the header is added, and it applies once there is one; on a table
+    without a title, it has no effect. The subtitle is targeted with
+    [`loc.subtitle()`](`great_tables.loc.subtitle`), and both together with
+    [`loc.header()`](`great_tables.loc.header`). The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
@@ -190,10 +204,16 @@ class LocTitle(Loc):
 class LocSubTitle(Loc):
     """Target the table subtitle.
 
-    With `loc.subtitle()`, we can target the part of table containing the subtitle (within the table
-    header). This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The subtitle is the second line of the table's header, added with the `subtitle=` argument of
+    [`tab_header()`](`great_tables.GT.tab_header`). The `loc.subtitle()` location targets it, for
+    use in the `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) (to put a footnote mark after it).
+
+    A style can be set before the header is added, and it applies once there is one; on a table
+    without a subtitle, it has no effect. The title is targeted with
+    [`loc.title()`](`great_tables.loc.title`), and both together with
+    [`loc.header()`](`great_tables.loc.header`). The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
@@ -231,10 +251,18 @@ class LocSubTitle(Loc):
 class LocStubhead(Loc):
     """Target the stubhead.
 
-    With `loc.stubhead()`, we can target the part of table that resides both at the top of the
-    stub and also beside the column header. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The stubhead is the cell above the stub, beside the column labels, where a label for the row
+    labels can go (set with [`tab_stubhead()`](`great_tables.GT.tab_stubhead`)). The
+    `loc.stubhead()` location targets it, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    The stubhead exists only in a table with a stub (made with `rowname_col=` in `GT()` or with
+    [`tab_stub()`](`great_tables.GT.tab_stub`)), so on a table without one, a style here has no
+    effect. The row labels below it are targeted with [`loc.stub()`](`great_tables.loc.stub`),
+    and the column labels beside it with
+    [`loc.column_labels()`](`great_tables.loc.column_labels`). The User Guide has more on this in
+    [Location Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
@@ -280,10 +308,18 @@ class LocStubheadLabel(Loc):
 class LocColumnHeader(Loc):
     """Target column spanners and column labels.
 
-    With `loc.column_header()`, we can target the column header which contains all of the column
-    labels and any spanner labels that are present. This is useful for applying custom styling with
-    the [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument
-    and this class should be used there to perform the targeting.
+    The column header is the part of the table above the body that holds the column labels and,
+    above them, any spanner labels. The `loc.column_header()` location targets all of these at
+    once, for use in the `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`), so
+    that the whole column header can be given one look.
+
+    The stubhead, beside the column labels, isn't part of it, and is targeted with
+    [`loc.stubhead()`](`great_tables.loc.stubhead`). To target only some of the labels, use
+    [`loc.column_labels()`](`great_tables.loc.column_labels`) or
+    [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`), which also work with
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) (a footnote mark needs a particular label
+    to go on). The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd).
 
     Returns
     -------
@@ -331,15 +367,28 @@ class LocColumnHeader(Loc):
 class LocColumnLabels(Loc):
     """Target column labels.
 
-    With `loc.column_labels()`, we can target the cells containing the column labels. This is useful
-    for applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`) method. That
-    method has a `locations=` argument and this class should be used there to perform the targeting.
+    The column labels sit at the top of each column, naming what's in it. The `loc.column_labels()`
+    location targets them, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`) (a footnote on a label often explains a
+    column's units or how its values were measured).
+
+    By default, every column label is targeted, and `columns=` picks some of them, in the same
+    ways as in the `columns=` arguments of the formatting methods: by name, by position, or with a
+    Polars selector (like `cs.starts_with("n")`). A name that isn't a column of the table raises a
+    `ValueError`. The stub and row group columns have no column label, so they're skipped; the
+    label above the stub is the stubhead, targeted with
+    [`loc.stubhead()`](`great_tables.loc.stubhead`). The spanner labels above the column labels
+    are targeted with [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`), and both
+    together with [`loc.column_header()`](`great_tables.loc.column_header`). The User Guide has
+    more on this in [Location Selection](../user-guide/location-selection.qmd#column-labels).
 
     Parameters
     ----------
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list. If no columns are specified, all columns are targeted.
+        provided in a list, as well as column positions or a Polars selector. If no columns are
+        specified, all columns are targeted.
 
     Returns
     -------
@@ -375,14 +424,26 @@ class LocColumnLabels(Loc):
 class LocSpannerLabels(Loc):
     """Target spanner labels.
 
-    With `loc.spanner_labels()`, we can target the cells containing the spanner labels. This is
-    useful for applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`) method.
-    That method has a `locations=` argument and this class should be used there to perform the
-    targeting.
+    Spanner labels sit above the column labels, each spanning the group of columns it names (made
+    with [`tab_spanner()`](`great_tables.GT.tab_spanner`) or
+    [`tab_spanner_delim()`](`great_tables.GT.tab_spanner_delim`)). The `loc.spanner_labels()`
+    location targets some of them by their IDs, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    The `ids=` argument selects spanners by their IDs, where a spanner's ID is its label unless
+    another was given with `id=` in `tab_spanner()`. It also takes index positions, a function of
+    the ID, or a Polars selector (or a list mixing these), and leaving it as `None` targets every
+    spanner. However they're selected, the spanners come back in the table's order. An ID that
+    isn't in the table raises a `ValueError` and a position past the last spanner raises an
+    `IndexError`. To style every spanner along with the column labels, use
+    [`loc.column_header()`](`great_tables.loc.column_header`), and to target column labels, use
+    [`loc.column_labels()`](`great_tables.loc.column_labels`). The User Guide has more on this in
+    [Location Selection](../user-guide/location-selection.qmd#column-labels).
 
     Parameters
     ----------
-    ids:
+    ids
         The spanner labels to target. Can either be a single ID value or index position, a list of
         these, a function that takes a spanner ID and returns `True` or `False`, or a Polars
         selector. Providing `None` (the default) targets all spanner labels.
@@ -397,8 +458,8 @@ class LocSpannerLabels(Loc):
     --------
     Let's use a subset of the `gtcars` dataset in a new table. We create two spanner labels through
     two separate calls of the [`tab_spanner()`](`great_tables.GT.tab_spanner`) method. In each of
-    those, the text supplied to `label=` argument is used as the ID value (though they have to be
-    explicitly set via the `id=` argument). We will style only the spanner label having the text
+    those, the text supplied to `label=` argument is used as the ID value (since no `id=` is
+    given). We will style only the spanner label having the text
     `"performance"` by using `locations=loc.spanner_labels(ids=["performance"])` within
     [`tab_style()`](`great_tables.GT.tab_style`).
 
@@ -433,10 +494,25 @@ class LocSpannerLabels(Loc):
 class LocStub(Loc):
     """Target the table stub.
 
-    With `loc.stub()` we can target the cells containing the row labels, which reside in the table
-    stub. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    The stub is the column of row labels at the left of the table, made with `rowname_col=` in
+    `GT()` or with [`tab_stub()`](`great_tables.GT.tab_stub`). The `loc.stub()` location targets
+    its cells, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every row label is targeted, and `rows=` picks some of them: by label (like
+    `"banana"`), by row index (from `0`, in the order of the data), with a Polars expression on the
+    data's columns (like `pl.col("n") > 3`), or with a list that mixes labels and indices. A label
+    that isn't in the stub matches nothing, and on a table without a stub, a style here has no
+    effect. With a hierarchical stub (`rowname_col=` given a list of columns), `columns=` picks the
+    stub columns to target.
+
+    The labels of the summary rows are targeted with
+    [`loc.summary_stub()`](`great_tables.loc.summary_stub`) and
+    [`loc.grand_summary_stub()`](`great_tables.loc.grand_summary_stub`), the cell above the stub
+    with [`loc.stubhead()`](`great_tables.loc.stubhead`), and the rest of a row with
+    [`loc.body()`](`great_tables.loc.body`). The User Guide has more on this in [Location
+    Selection](../user-guide/location-selection.qmd#row-and-group-names).
 
     Parameters
     ----------
@@ -510,16 +586,29 @@ class LocStub(Loc):
 class LocRowGroups(Loc):
     """Target row groups.
 
-    With `loc.row_groups()` we can target the cells containing the row group labels, which span
-    across the table body. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    In a table with row groups (made with `groupname_col=` in `GT()` or with
+    [`tab_stub()`](`great_tables.GT.tab_stub`)), each group's rows are introduced by a label that
+    spans the table. The `loc.row_groups()` location targets these group labels, for use in the
+    `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every group label is targeted, and `rows=` picks some of them: by group name, or by
+    the rows of the data, in which case the groups that those rows belong to are targeted. So
+    `rows=1` targets the group of the data's second row, and `rows=pl.col("group") == "b"` targets
+    group `"b"`. A name that isn't a group matches nothing, and on a table without row groups, a
+    style here has no effect.
+
+    The rows within the groups are targeted with [`loc.stub()`](`great_tables.loc.stub`) and
+    [`loc.body()`](`great_tables.loc.body`), and a group's summary rows with
+    [`loc.summary()`](`great_tables.loc.summary`). The User Guide has more on this in [Groups by
+    Name and Position](../user-guide/location-selection.qmd#groups-by-name-and-position).
 
     Parameters
     ----------
     rows
         The row groups to target. Can either be a single group name or a series of group names
-        provided in a list. If no groups are specified, all are targeted.
+        provided in a list, as well as row indices or a Polars expression (the groups that the
+        selected rows belong to are targeted). If no groups are specified, all are targeted.
 
     Returns
     -------
@@ -564,10 +653,23 @@ class LocRowGroups(Loc):
 class LocSummaryStub(Loc):
     """Target the group summary stub.
 
-    With `loc.summary_stub()` we can target the cells containing the group summary row labels,
-    which reside in the table stub. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    Group summary rows, added with [`summary_rows()`](`great_tables.GT.summary_rows`), each have a
+    label in the stub (like `"Min"` or `"Max"`). The `loc.summary_stub()` location targets these
+    labels, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, the labels of every group's summary rows are targeted. The `groups=` argument
+    picks the groups by name, and `rows=` picks summary rows by label or by position within each
+    group's summary rows (from `0`), so `rows="Max"` targets the `"Max"` label of every group. A
+    group or a label that doesn't match matches nothing, and on a table without group summary rows,
+    a style here has no effect.
+
+    The values in the summary rows are targeted with [`loc.summary()`](`great_tables.loc.summary`),
+    and the labels of the grand summary rows with
+    [`loc.grand_summary_stub()`](`great_tables.loc.grand_summary_stub`). The User Guide has more on
+    this in [Styling the Whole
+    Table](../user-guide/styling-the-whole-table.qmd#group-summary-rows).
 
     Parameters
     ----------
@@ -626,10 +728,22 @@ class LocSummaryStub(Loc):
 class LocGrandSummaryStub(Loc):
     """Target the grand summary stub.
 
-    With `loc.grand_summary_stub()` we can target the cells containing the grand summary row labels,
-    which reside in the table stub. This is useful for applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting.
+    Grand summary rows, added with [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`),
+    summarize the whole table, and each has a label in the stub (like `"Total"`). The
+    `loc.grand_summary_stub()` location targets these labels, for use in the `locations=` argument
+    of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every grand summary row's label is targeted, and `rows=` picks some of them by
+    label or by position (from `0`). Positions count the rows at the top of the table
+    (`side="top"`) first, then those at the bottom. A label that doesn't match matches nothing,
+    and on a table without grand summary rows, a style here has no effect.
+
+    The values in the grand summary rows are targeted with
+    [`loc.grand_summary()`](`great_tables.loc.grand_summary`), and the labels of the group summary
+    rows with [`loc.summary_stub()`](`great_tables.loc.summary_stub`). The User Guide has more on
+    this in [Styling the Whole
+    Table](../user-guide/styling-the-whole-table.qmd#grand-summary-rows).
 
     Parameters
     ----------
@@ -685,9 +799,28 @@ class LocBody(Loc):
     # TODO: these can be tidyselectors
     """Target data cells in the table body.
 
-    With `loc.body()`, we can target the data cells in the table body. This is useful for applying
-    custom styling with the [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a
-    `locations=` argument and this class should be used there to perform the targeting.
+    The body holds the table's data cells, the values of each row and column. The `loc.body()`
+    location targets them, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) (to highlight a column, the rows that meet a
+    condition, or particular cells) or of [`tab_footnote()`](`great_tables.GT.tab_footnote`) (to
+    explain a particular value).
+
+    By default, every body cell is targeted. The `columns=` argument picks columns by name, by
+    position, or with a Polars selector, and a name that isn't a column raises a `ValueError`. The
+    `rows=` argument picks rows by index (from `0`, in the order of the data, with `-1` for the
+    last row), by stub label, with a Polars expression (like `pl.col("n") > 3`), or with a
+    function that takes the Pandas DataFrame and returns a boolean Series; a label that doesn't
+    match matches nothing. The cells targeted are those in both the chosen columns and the chosen
+    rows. With a Polars table, `mask=` targets cells by a condition on each cell instead (like
+    `mask=cs.numeric() > 25`, for every numeric cell over 25), and it can't be combined with
+    `columns=` or `rows=` (doing so raises a `ValueError`).
+
+    Styles on hidden columns aren't shown, and to style cells by their values without writing the
+    condition as a location, use [`tab_style_body()`](`great_tables.GT.tab_style_body`). The row
+    labels are targeted with [`loc.stub()`](`great_tables.loc.stub`), and the summary rows with
+    [`loc.summary()`](`great_tables.loc.summary`) and
+    [`loc.grand_summary()`](`great_tables.loc.grand_summary`). The User Guide has more on this in
+    [Styling the Table Body](../user-guide/styling-the-table-body.qmd).
 
     :::{.callout-warning}
     `mask=` is still experimental.
@@ -703,7 +836,8 @@ class LocBody(Loc):
         them.
     rows
         The rows to target. Can either be a single row name or a series of row names provided in a
-        list.
+        list, as well as row indices, a Polars expression, or a function that takes the Pandas
+        DataFrame and returns a boolean Series. If no rows are specified, all rows are targeted.
     mask
         The cells to target. If the underlying wrapped DataFrame is a Polars DataFrame,
         you can pass a Polars expression for cell-based selection. This argument must be used
@@ -752,10 +886,22 @@ class LocBody(Loc):
 class LocSummary(Loc):
     """Target the data cells in group summary rows.
 
-    With `loc.summary()` we can target the cells containing the group summary data.
-    This is useful for applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method. That method has a `locations=` argument and this class should be used there to perform
-    the targeting.
+    Group summary rows, added with [`summary_rows()`](`great_tables.GT.summary_rows`), show values
+    computed from each group's rows (like a group's minimum or total). The `loc.summary()` location
+    targets the cells with these values, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every cell of every group's summary rows is targeted. The `groups=` argument picks
+    the groups by name, `columns=` picks columns as in [`loc.body()`](`great_tables.loc.body`),
+    and `rows=` picks summary rows by label (like `"Max"`) or by position within each group's
+    summary rows (from `0`). A group or a label that doesn't match matches nothing, and on a table
+    without group summary rows, a style here has no effect.
+
+    The labels of the summary rows are targeted with
+    [`loc.summary_stub()`](`great_tables.loc.summary_stub`), and the grand summary rows with
+    [`loc.grand_summary()`](`great_tables.loc.grand_summary`). The User Guide has more on this in
+    [Styling the Whole Table](../user-guide/styling-the-whole-table.qmd#group-summary-rows).
 
     Parameters
     ----------
@@ -764,10 +910,10 @@ class LocSummary(Loc):
         If `None`, all groups with summary rows are targeted.
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        provided in a list. If no columns are specified, all columns are targeted.
     rows
-        The rows to target. Can either be a single row name or a series of row names provided in a
-        list.
+        The rows to target, by the labels of the summary rows or by their positions (from `0`)
+        within each group's summary rows. If no rows are specified, all summary rows are targeted.
 
     Returns
     -------
@@ -817,16 +963,28 @@ class LocSummary(Loc):
 class LocGrandSummary(Loc):
     """Target the data cells in grand summary rows.
 
-    With `loc.grand_summary()` we can target the cells containing the grand summary data.
-    This is useful for applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method. That method has a `locations=` argument and this class should be used there to perform
-    the targeting.
+    Grand summary rows, added with [`grand_summary_rows()`](`great_tables.GT.grand_summary_rows`),
+    show values computed from all of the table's rows (like a total for each column). The
+    `loc.grand_summary()` location targets the cells with these values, for use in the
+    `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) or of
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+
+    By default, every cell of the grand summary rows is targeted. The `columns=` argument picks
+    columns as in [`loc.body()`](`great_tables.loc.body`), and `rows=` picks rows by label (like
+    `"Total"`) or by position (from `0`), where the rows at the top of the table (`side="top"`)
+    come first, then those at the bottom. A label that doesn't match matches nothing, and on a
+    table without grand summary rows, a style here has no effect.
+
+    The labels of the grand summary rows are targeted with
+    [`loc.grand_summary_stub()`](`great_tables.loc.grand_summary_stub`), and the group summary
+    rows with [`loc.summary()`](`great_tables.loc.summary`). The User Guide has more on this in
+    [Styling the Whole Table](../user-guide/styling-the-whole-table.qmd#grand-summary-rows).
 
     Parameters
     ----------
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        provided in a list. If no columns are specified, all columns are targeted.
     rows
         The rows to target. Can either be a single row name or a series of row names provided in a
         list. Note that if rows are targeted by index, top and bottom grand summary rows are indexed
@@ -884,14 +1042,19 @@ class LocGrandSummary(Loc):
 class LocFooter(Loc):
     """Target the entire table footer.
 
-    With `loc.footer()` we can target the table's footer, which contains both the footnotes and
-    source notes sections. This is useful when applying custom styling with the
-    [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a `locations=` argument and
-    this class should be used there to perform the targeting. The 'footer' location encompasses
-    content generated by both [`tab_footnote()`](`great_tables.GT.tab_footnote`) and
-    [`tab_source_note()`](`great_tables.GT.tab_source_note`). To target only one of these sections,
+    The footer, below the table body, holds the footnotes (added with
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`)) and the source notes (added with
+    [`tab_source_note()`](`great_tables.GT.tab_source_note`)). The `loc.footer()` location targets
+    both sections at once, for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), so that the notes can be set in a smaller or
+    lighter style than the data, say.
+
+    On a table without notes, a style here has no effect. To target only one of the two sections,
     use [`loc.footnotes()`](`great_tables.loc.footnotes`) or
-    [`loc.source_notes()`](`great_tables.loc.source_notes`) instead.
+    [`loc.source_notes()`](`great_tables.loc.source_notes`). The footer locations are for styling:
+    a footnote mark needs a title, label or cell to go on, so they aren't places for
+    `tab_footnote()`. The User Guide has more on this in [Styling the Whole
+    Table](../user-guide/styling-the-whole-table.qmd#footer).
 
     Returns
     -------
@@ -925,12 +1088,17 @@ class LocFooter(Loc):
 class LocFootnotes(Loc):
     """Target the footnotes section of the footer.
 
-    With `loc.footnotes()`, we can target only the footnotes in the table's footer. This is useful
-    when applying custom styling with the [`tab_style()`](`great_tables.GT.tab_style`) method. That
-    method has a `locations=` argument and this class should be used there to perform the targeting.
-    The 'footnotes' location is generated by
-    [`tab_footnote()`](`great_tables.GT.tab_footnote`). To target both the footnotes and source
-    notes sections together, use [`loc.footer()`](`great_tables.loc.footer`) instead.
+    Footnotes, added with [`tab_footnote()`](`great_tables.GT.tab_footnote`), are listed in the
+    table's footer, each with its mark. The `loc.footnotes()` location targets this list (and not
+    the source notes below it), for use in the `locations=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`).
+
+    The style applies to all of the footnotes together, those with marks and those without; on a
+    table without footnotes, it has no effect. The source notes are targeted with
+    [`loc.source_notes()`](`great_tables.loc.source_notes`), and both sections together with
+    [`loc.footer()`](`great_tables.loc.footer`). The marks themselves are styled with
+    [`opt_footnote_spec()`](`great_tables.GT.opt_footnote_spec`). The User Guide has more on this
+    in [Styling the Whole Table](../user-guide/styling-the-whole-table.qmd#footer).
 
     Returns
     -------
@@ -997,11 +1165,15 @@ class LocFootnotes(Loc):
 class LocSourceNotes(Loc):
     """Target the source notes.
 
-    With `loc.source_notes()`, we can target the source notes in the table. This is useful when
-    applying custom with the [`tab_style()`](`great_tables.GT.tab_style`) method. That method has a
-    `locations=` argument and this class should be used there to perform the targeting. The
-    'source_notes' location is generated by
-    [`tab_source_note()`](`great_tables.GT.tab_source_note`).
+    Source notes, added with [`tab_source_note()`](`great_tables.GT.tab_source_note`), sit at the
+    bottom of the table's footer, below any footnotes. The `loc.source_notes()` location targets
+    them, for use in the `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`).
+
+    The style applies to all of the source notes together; on a table without source notes, it has
+    no effect. The footnotes are targeted with [`loc.footnotes()`](`great_tables.loc.footnotes`),
+    and both sections together with [`loc.footer()`](`great_tables.loc.footer`). The User Guide has
+    more on this in [Styling the Whole
+    Table](../user-guide/styling-the-whole-table.qmd#footer).
 
     Returns
     -------

@@ -2,6 +2,7 @@ import warnings
 
 from ._gt_data import GTData
 from ._render import infer_render_env
+from .quarto import quarto_table_processing_disabled
 
 
 class RenderWarning(Warning):
@@ -19,13 +20,15 @@ def _render_check_quarto(data: GTData):
     * Quarto uses Pandoc internally to handle tables, and Pandoc tables do not support pixel widths.
       As a result, when cols_width is used in a Quarto environment, widths need to be converted to
       percentages.
-    * Alternatively, users may set the option quarto_disable_processing to True.
+    * Alternatively, users may set the option quarto_disable_processing to True (or the document
+      may set `html-table-processing: none`).
     * Disabling table processing also helps with pieces like table striping, but means Quarto will
       not process cross-references, etc..
     """
 
-    # quarto_disable_processing is set, no need to warn ----
-    if data._options["quarto_disable_processing"]:
+    # quarto_disable_processing is set (or the document disables table processing), no need to
+    # warn ----
+    if data._options["quarto_disable_processing"] or quarto_table_processing_disabled():
         return
 
     # cols_widths set ----

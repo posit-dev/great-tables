@@ -1,3 +1,10 @@
+"""
+Styles for table cells, applied with `GT.tab_style()`.
+
+`style.fill()` sets the background color, `style.text()` the text's font, color, size and
+alignment, `style.borders()` the borders, and `style.css()` any CSS rule.
+"""
+
 from __future__ import annotations
 
 from ._styles import (

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING, Any, Literal, TypeAlias, Union
 
 from ._helpers import GoogleFont, px
 from ._tbl_data import PlExpr, TblData, _get_cell, eval_transform, is_na
+from ._utils import _as_css_font_family_attr
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -23,6 +24,28 @@ ColumnExpr: TypeAlias = Union["FromColumn", PlExpr, "FromValues"]
 @dataclass
 class FromColumn:
     """Specify that a style value should be fetched from a column in the data.
+
+    A style set with a single value gives every targeted cell the same look. Often, though, the
+    look should differ by row: each country's row in its flag's color, a status column that says
+    which rows to highlight, a size that grows with a value. With `from_column()`, a style takes
+    its value for each cell from a column of the data, in the cell's row, so that
+    `style.fill(color=from_column("color"))` gives each cell the color in the `color` column.
+
+    It works for any argument of [`style.text()`](`great_tables.style.text`),
+    [`style.fill()`](`great_tables.style.fill`) and
+    [`style.borders()`](`great_tables.style.borders`), with the cells chosen by
+    [`loc.body()`](`great_tables.loc.body`) (the other locations have no rows of data to take values
+    from). The column can be hidden with [`cols_hide()`](`great_tables.GT.cols_hide`) and still be
+    used, so the data can carry styling that isn't shown. The column's values are used as they are,
+    unless `fn=` is given to turn each value into a style value (as with `fn=px` for sizes), which
+    is how a missing value (given to `fn=` as `None`) can be given a style of its own.
+
+    With a Polars DataFrame, a Polars expression (like `pl.col("color")`, or one that works out the
+    values) can be given instead. The images of
+    [`fmt_image()`](`great_tables.GT.fmt_image`) and the plots of
+    [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) can also take their alternative text from a
+    column with `from_column()`, in `alt=`. The User Guide has more on this in [Column-Based
+    Styles](../user-guide/styling-the-table-body.qmd#column-based-styles).
 
     Parameters
     ----------
@@ -148,15 +171,28 @@ class CellStyle:
 class CellStyleCss(CellStyle):
     """A style specification for custom CSS rules.
 
-    The `style.css()` class is to be used with the `tab_style()` method, which itself allows for
-    the setting of custom styles to one or more cells. With `style.css()`, you can specify any CSS
-    rule that you would like to apply to the targeted cells.
+    The other style classes cover the common CSS properties, but CSS has many more: letter
+    spacing, small capitals, text shadows, padding, and so on. The `style.css()` class applies CSS
+    declarations of your own to targeted cells, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
+
+    The `rule=` argument takes one or more CSS declarations, written as they would be in a `style`
+    attribute, like `"letter-spacing: 0.05em; font-variant: small-caps;"`. It's added to the cells
+    as it is, without being checked, so end each declaration with a semicolon (including the last,
+    if other styles go with it in a list).
+
+    For the properties they cover, [`style.text()`](`great_tables.style.text`),
+    [`style.fill()`](`great_tables.style.fill`) and
+    [`style.borders()`](`great_tables.style.borders`) are simpler, and can take their values from
+    a column. To add CSS rules for the whole table (with selectors, hover effects and so on), use
+    [`opt_css()`](`great_tables.GT.opt_css`). The User Guide has more on this in [Styling the
+    Table Body](../user-guide/styling-the-table-body.qmd).
 
     Parameters
     ----------
     rule
-        The CSS rule to apply to the targeted cells. This can be any valid CSS rule, such as
-        `background-color: red;` or `font-size: 14px;`.
+        The CSS declarations to apply to the targeted cells, such as `"background-color: red;"` or
+        `"font-size: 14px;"`. Each declaration should end with a semicolon.
 
     Returns
     -------
@@ -194,14 +230,26 @@ class CellStyleCss(CellStyle):
 class CellStyleText(CellStyle):
     """A style specification for cell text.
 
-    The `style.text()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method, which itself allows for the setting of custom styles to one or more cells. With it, you
-    can specify the color of the text, the font family, the font size, and the horizontal and
-    vertical alignment of the text and more.
+    The text of a cell says as much through its look as through its words: bold for a total,
+    italics for an estimate, a muted color for a value that matters less. The `style.text()` class
+    sets how the text of targeted cells looks, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
 
-    Each argument can also take its values from a column, with
-    [`from_column()`](`great_tables.from_column`) (or, for a Polars DataFrame, a Polars expression),
-    so that each targeted cell gets the value in its row.
+    It covers the text's color, font, size, alignment (horizontal and vertical), style, weight,
+    stretch, decoration, case and white-space handling, and only the arguments that are given are
+    set. Each is written as the matching CSS property, so the values are those CSS takes, and
+    they aren't checked. A font from [`google_font()`](`great_tables.google_font`) also adds the
+    import that loads it. Each argument can take its values from a column, with
+    [`from_column()`](`great_tables.from_column`) (or, for a Polars DataFrame, a Polars
+    expression), so that each targeted cell gets the value in its row.
+
+    A text style can be combined with others by giving `tab_style()` a list, as in
+    `[style.text(weight="bold"), style.fill("lightyellow")]`, and a text color given here takes
+    the place of the one that [`style.fill()`](`great_tables.style.fill`) would choose. For a CSS
+    property that isn't covered here, use [`style.css()`](`great_tables.style.css`), and to set the
+    font of the whole table, use [`opt_table_font()`](`great_tables.GT.opt_table_font`). The User
+    Guide has more on this in [Customizing
+    Text](../user-guide/styling-the-table-body.qmd#customizing-text).
 
     Parameters
     ----------
@@ -210,8 +258,10 @@ class CellStyleText(CellStyle):
         value, such as a hex code, a named color, or an RGB value.
     font
         The font family, as a CSS `font-family` value (e.g., `"Georgia, serif"`, where the names
-        after the first are fallbacks), or a Google Font from
-        [`google_font()`](`great_tables.google_font`).
+        after the first are fallbacks), a Google Font from
+        [`google_font()`](`great_tables.google_font`), or a list of font names and Google Fonts
+        (e.g., a themed font stack from [`system_fonts()`](`great_tables.system_fonts`)), in order
+        of preference.
     size
         The size of the font, as a CSS length (e.g., `"14px"`, which the
         [`px()`](`great_tables.px`) helper function gives for `px(14)`, or `"80%"`). We can also use
@@ -279,7 +329,7 @@ class CellStyleText(CellStyle):
     """
 
     color: str | ColumnExpr | None = None
-    font: str | ColumnExpr | GoogleFont | None = None
+    font: str | list[str | GoogleFont] | ColumnExpr | GoogleFont | None = None
     size: str | ColumnExpr | None = None
     align: Literal["center", "left", "right", "justify"] | ColumnExpr | None = None
     v_align: Literal["middle", "top", "bottom"] | ColumnExpr | None = None
@@ -323,6 +373,11 @@ class CellStyleText(CellStyle):
             elif isinstance(font, GoogleFont):
                 # Case where `font=` is a GoogleFont
                 font_name = font.get_font_name()
+            elif isinstance(font, list) and all(isinstance(x, (str, GoogleFont)) for x in font):
+                # Case where `font=` is a list of fonts (like a stack from `system_fonts()`), whose
+                # names are quoted as CSS needs
+                names = [x.get_font_name() if isinstance(x, GoogleFont) else x for x in font]
+                font_name = _as_css_font_family_attr(names, value_only=True)
             else:
                 # Case where font is of an invalid type
                 raise ValueError(f"Invalid font type '{type(font)}' provided.")
@@ -353,10 +408,24 @@ class CellStyleText(CellStyle):
 class CellStyleFill(CellStyle):
     """A style specification for the background fill of targeted cells.
 
-    The `style.fill()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method, which itself allows for the setting of custom styles to one or more cells.
-    Specifically, the call to `style.fill()` should be bound to the `style=` argument of
-    `tab_style()`.
+    A background color draws the eye: it can mark the rows that matter, set a column apart, or
+    show what a value means (red for a loss, say). The `style.fill()` class gives targeted cells a
+    background color, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
+
+    The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or
+    an `rgb()` value), or the colors in a column of the data, with
+    [`from_column()`](`great_tables.from_column`) or a Polars expression, so that each cell gets
+    the color in its row. Unless a text color is also set for the cells (with
+    [`style.text()`](`great_tables.style.text`)), the text is given a light or a dark color to
+    stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
+
+    A fill can be combined with other styles by giving `tab_style()` a list, as in
+    `[style.fill("lightyellow"), style.text(weight="bold")]`. To color cells along a scale by their
+    values, use [`data_color()`](`great_tables.GT.data_color`) instead, and to color whole parts
+    of the table (like the column labels), use the background options of
+    [`tab_options()`](`great_tables.GT.tab_options`). The User Guide has more on this in [Styling
+    the Table Body](../user-guide/styling-the-table-body.qmd).
 
     Parameters
     ----------
@@ -430,10 +499,24 @@ class _FillWithoutContrastText(CellStyleFill):
 class CellStyleBorders(CellStyle):
     """A style specification for cell borders.
 
-    The `style.borders()` class is to be used with the [`tab_style()`](`great_tables.GT.tab_style`)
-    method, which itself allows for the setting of custom styles to one or more cells. The `sides` argument is where we define
-    which borders should be modified (e.g., `"left"`, `"right"`, etc.). With that selection, the
-    `color`, `style`, and `weight` of the selected borders can then be modified.
+    Lines can divide a table where its content changes: below a header row of data, between a
+    group of columns and the next, or around a cell that needs attention. The `style.borders()`
+    class draws lines on the sides of targeted cells, for use in the `style=` argument of
+    [`tab_style()`](`great_tables.GT.tab_style`), with the cells chosen by its `locations=`.
+
+    The `sides=` argument picks the sides, as `"top"`, `"bottom"`, `"left"`, `"right"` or a list of
+    them, or `"all"` (the default) for all four; another side raises a `ValueError` when the table
+    is rendered. The line is a solid, black, `1px` one unless `color=`, `style=` and `weight=` say
+    otherwise, where a number for `weight=` is taken as pixels. Each of these can also take its
+    values from a column, with [`from_column()`](`great_tables.from_column`) or a Polars
+    expression.
+
+    A line drawn this way is on the targeted cells only, so a line under a whole row needs
+    `loc.body(rows=...)` (and, for the row label, [`loc.stub()`](`great_tables.loc.stub`) too).
+    For the lines of the table's own parts (like the line under the column labels, or the
+    outline), use the border options of [`tab_options()`](`great_tables.GT.tab_options`) or
+    [`opt_table_outline()`](`great_tables.GT.opt_table_outline`). The User Guide has more on this
+    in [Customizing Borders](../user-guide/styling-the-table-body.qmd#customizing-borders).
 
     Parameters
     ----------

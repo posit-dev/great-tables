@@ -50,7 +50,14 @@ from ._tbl_data import (
     is_series,
     to_list,
 )
-from ._text import _html_escape, _latex_escape, _md_html, _md_latex, escape_pattern_str_latex
+from ._text import (
+    BaseText,
+    _html_escape,
+    _latex_escape,
+    _md_html,
+    _md_latex,
+    escape_pattern_str_latex,
+)
 from ._utils import _str_detect, _str_replace, is_valid_http_schema
 from ._utils_nanoplots import _generate_nanoplot
 
@@ -152,17 +159,39 @@ def fmt(
     """
     Set a column format with a formatter function.
 
-    The `fmt()` method provides a way to execute custom formatting functionality with raw data
-    values in a way that can consider all output contexts.
+    The `fmt_*()` methods cover the most common ways of formatting values, but a table sometimes
+    calls for a presentation that none of them provides, like a format specific to a field or a
+    rule that depends on the value itself. The [`fmt()`](`great_tables.GT.fmt`) method formats the
+    targeted cells with a function of our own, which receives each raw value and returns the text
+    to show in its place. So `fns=lambda x: f"{x:.1f} kg"` turns `12.345` into `"12.3 kg"`.
 
-    Along with the `columns` and `rows` arguments that provide some precision in targeting data
-    cells, the `fns` argument allows you to define a function for manipulating the raw data.
+    The function is called once for every targeted cell, with the cell's value as it is in the
+    DataFrame (before any other formatting). Missing values (`None`, `NaN`, `NaT`, and `pd.NA`) are
+    given to the function as `None`, so it can decide how they are shown (`"n/a"` or an empty
+    string, for instance). Whatever the function returns is converted to a string, so a function
+    that returns the number `7` gives `"7"`.
+
+    The text returned by the function is used as it is, without the escaping that is applied to
+    unformatted cells. This lets the function return HTML, so that `fns=lambda x: f"<b>{x}</b>"`
+    shows the values in bold in HTML output. It also means that the function has to deal with any
+    special characters itself: a returned `"AT&T"` isn't escaped to `"AT&amp;T"` in HTML output, and
+    a returned `"50%"` begins a comment in LaTeX output (where it should be `"50\\%"`).
+
+    Apart from the body cells, `columns=` can target the column given as `rowname_col=` in
+    [`GT()`](`great_tables.GT`) (formatting the row labels in the stub) and the column given as
+    `groupname_col=` (formatting the row group labels). The
+    [*Custom Formatting with `fmt()`*](../user-guide/more-formatting.qmd#custom-formatting-with-fmt)
+    section of the **User Guide** has more examples. To change the text of cells after they have
+    been formatted, use [`text_transform()`](`great_tables.GT.text_transform`), and to replace
+    particular values with other text, use [`sub_values()`](`great_tables.GT.sub_values`) or one
+    of the other `sub_*()` methods.
 
     Parameters
     ----------
     fns
-        A formatting function to apply to the targeted cells. It gets a missing value (`NaN`,
-        `NaT`, `pd.NA`) as `None`.
+        A formatting function to apply to the targeted cells. It takes a single cell value and
+        returns the formatted text (any other return value is converted to a string). It gets a
+        missing value (`NaN`, `NaT`, `pd.NA`) as `None`.
     columns
         The columns to target. Can either be a single column name or a series of column names
         provided in a list.
@@ -172,7 +201,9 @@ def fmt(
         Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames)
         a Polars expression such as `pl.col("x") > 0`.
     is_substitution
-        Whether the formatter is a substitution. Substitutions are run last, after other formatters.
+        Whether the formatter is a substitution. Substitutions are run last, after other formatters,
+        which is how the `sub_*()` methods replace the output of any formatter applied to the same
+        cells, whichever is called first.
 
     Returns
     -------
@@ -180,10 +211,23 @@ def fmt(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt()`](`great_tables.GT.fmt`) is compatible with body cells of any type, since every
+    targeted value is given to the function. A function that only works with certain types (like
+    numbers) should therefore check the type of the value or be used with `columns=` and `rows=`
+    that target only those values. Any error raised by the function (like the `TypeError` from
+    adding a number to a string) is raised when the table is rendered.
+
+    Since every targeted cell is formatted, this method replaces the output of any formatter applied
+    to the same cells earlier, and a formatter applied later replaces its output in turn wherever
+    that formatter applies.
+
     Examples
     --------
-    Let's use the `exibble` dataset to create a table. With the `fmt()` method, we'll add a prefix
-    `^` and a suffix `$` to the `row` and `group` columns.
+    Let's use the `exibble` dataset to create a table. With the
+    [`fmt()`](`great_tables.GT.fmt`) method, we'll add a prefix `^` and a suffix `$` to the `row`
+    and `group` columns.
 
     ```{python}
     from great_tables import GT, exibble
@@ -192,6 +236,21 @@ def fmt(
         GT(exibble)
         .fmt(lambda x: f"^{x}$", columns=["row", "group"])
     )
+    ```
+
+    A formatting function can apply its own rules, and deal with missing values (given to it as
+    `None`) however it likes. Here, values of `1000` or more in the `num` column are shown in bold
+    and the missing value is shown as `"no value"`.
+
+    ```{python}
+    def bold_large(x):
+        if x is None:
+            return "no value"
+        if x >= 1000:
+            return f"<strong>{x:,.1f}</strong>"
+        return f"{x:,.1f}"
+
+    GT(exibble[["num", "char"]]).fmt(bold_large, columns="num")
     ```
     """
 
@@ -248,20 +307,34 @@ def fmt_number(
     """
     Format numeric values.
 
-    With numeric values within a table's body cells, we can perform number-based formatting so that
-    the targeted values are rendered with a higher consideration for tabular presentation.
-    Furthermore, there is finer control over numeric formatting with the following options:
+    Numbers in a table are easiest to read and compare when they share a consistent presentation,
+    and [`fmt_number()`](`great_tables.GT.fmt_number`) is the general-purpose formatter for that
+    task. It rounds each value to a fixed number of decimal places (two by default) and groups the
+    digits with separators, so `1234567.891` becomes `"1,234,567.89"`, or `"1,234,567.9"` with
+    `decimals=1`.
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - large-number suffixing: larger figures (thousands, millions, etc.) can be autoscaled and
-    decorated with the appropriate suffixes
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    A number of significant figures can be used instead of decimal places through `n_sigfig=`
+    (`0.000123456` with `n_sigfig=3` becomes `"0.000123"`), and `drop_trailing_zeros=True` removes
+    zeros that carry no information (`12.5` with `decimals=3` stays as `"12.5"`). Large figures can
+    be shortened with `compact=True`, which scales them and adds a suffix, so `1234567.891` becomes
+    `"1.23M"` and `2430000000` becomes `"2.43B"`. Negative values are given a true minus sign
+    (rather than a hyphen) or, with `accounting=True`, are wrapped in parentheses (`-1234.5` becomes
+    `"(1,234.50)"`), and `force_sign=True` puts a plus sign on positive values (`"+1,234.50"`).
+
+    Values can be multiplied by a constant with `scale_by=` before they are formatted, which is
+    handy for changing units, and `pattern=` decorates the result with text (`pattern="~{x}"` gives
+    `"~1,234.50"`). The digit separator and the decimal mark can be set with `sep_mark=` and
+    `dec_mark=`, digit grouping can be turned off with `use_seps=False` or saved for larger numbers
+    with `min_sep_threshold=`, and `system="ind"` groups digits in the Indian numbering system
+    (`12345678.9` becomes `"1,23,45,678.90"`). Finally, a `locale=` value applies the conventions of
+    a language and region all at once, so that `1234567.891` is written as `"1.234.567,89"` in
+    German (`"de"`) and as `"1’234’567.89"` in Swiss German (`"de-CH"`).
+
+    For integer-only output there is [`fmt_integer()`](`great_tables.GT.fmt_integer`), and the
+    formatters for percentages, currencies, and other kinds of quantities share most of the options
+    described here. More examples are in the
+    [*Formatting Values*](../user-guide/formatting-values.qmd) section of the **User Guide**, which
+    covers precision, signs, large numbers, and locales.
 
     Parameters
     ----------
@@ -342,24 +415,44 @@ def fmt_number(
         The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
         `use_seps=False`.
 
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_number()`](`great_tables.GT.fmt_number`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are (use [`fmt_tf()`](`great_tables.GT.fmt_tf`) for them), as are numbers
+    stored as strings (like `"12.5"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `1234.5` is `"1.234,50"` with `locale="de"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values.
+
+    The locale also sets the minimum number of digits needed for digit grouping in place of
+    `min_sep_threshold=`, so that `1234.5` is `"1234,50"` with `locale="es"` (while `12345.5` is
+    `"12.345,50"`). Note that the locale doesn't change the numbering system, which is only set by
+    `system=`.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -393,9 +486,54 @@ def fmt_number(
     )
     ```
     """
+    pf_format = _fmt_number_formatter(
+        self,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        use_seps=use_seps,
+        accounting=accounting,
+        scale_by=scale_by,
+        compact=compact,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        min_sep_threshold=min_sep_threshold,
+        locale=locale,
+        system=system,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_number_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    use_seps: bool,
+    accounting: bool,
+    scale_by: float,
+    compact: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    min_sep_threshold: int,
+    locale: str | None,
+    system: NumberSystem,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_number()` and `vals.fmt_number()` format each value with (given
+    the value and the output context).
+    """
     _validate_number_system(system)
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -404,7 +542,7 @@ def fmt_number(
 
     pf_format = partial(
         fmt_number_context,
-        data=self,
+        data=data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -421,12 +559,12 @@ def fmt_number(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_number_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -518,19 +656,30 @@ def fmt_integer(
     """
     Format values as integers.
 
-    With numeric values in one or more table columns, we can perform number-based formatting so that
-    the targeted values are always rendered as integer values.
+    Many quantities are counts (people, items, votes, or events) and they read best as whole
+    numbers, without decimal places that suggest a precision the data doesn't have. The
+    [`fmt_integer()`](`great_tables.GT.fmt_integer`) method rounds every targeted value to an
+    integer and groups its digits with separators, so `1234567.891` becomes `"1,234,568"`. The
+    rounding goes to the nearest integer and, for values exactly halfway between two integers, to
+    the even one (`2.5` becomes `"2"` and `3.5` becomes `"4"`).
 
-    We can have fine control over integer formatting with the following options:
+    Large counts can be shortened with `compact=True`, which scales them and adds a suffix
+    (`1234567.891` becomes `"1M"`), and the Indian numbering system can be used with `system="ind"`
+    (`12345678` becomes `"1,23,45,678"`). Negative values are given a true minus sign or, with
+    `accounting=True`, are wrapped in parentheses (`-1234` becomes `"(1,234)"`), and
+    `force_sign=True` adds a plus sign to positive values.
 
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - large-number suffixing: larger figures (thousands, millions, etc.) can be autoscaled and
-    decorated with the appropriate suffixes
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    With `scale_by=`, values are multiplied before they are rounded, and `pattern=` can add text
+    around the result, so a value of `1234567` with `scale_by=0.001` and `pattern="{x}K"` gives
+    `"1,235K"`. The digit separator is set with `sep_mark=`, `use_seps=False` turns digit grouping
+    off, and `min_sep_threshold=` saves the separators for larger numbers. A `locale=` value applies
+    the digit grouping of a language and region (e.g., `1234567` is `"1 234 567"` in French, with a
+    narrow no-break space as the separator).
+
+    This method works like [`fmt_number()`](`great_tables.GT.fmt_number`) with `decimals=0`, and
+    that method can be used when trailing decimal marks or significant figures are needed. More
+    examples are in the [*Integers*](../user-guide/formatting-values.qmd#integers) section of the
+    **User Guide**.
 
     Parameters
     ----------
@@ -588,23 +737,41 @@ def fmt_integer(
         The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
         `use_seps=False`.
 
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_integer()`](`great_tables.GT.fmt_integer`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are (use [`fmt_tf()`](`great_tables.GT.fmt_tf`) for them), as are numbers
+    stored as strings (like `"12"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator marks will be correct for the given locale. Should any value be
-    provided in `sep_mark`, it will be overridden by the locale's preferred value.
+    locale ID here means separator marks will be correct for the given locale (e.g., `1234567` is
+    `"1.234.567"` with `locale="de"`). Should any value be provided in `sep_mark`, it will be
+    overridden by the locale's preferred value. The locale also sets the minimum number of digits
+    needed for digit grouping in place of `min_sep_threshold=` (so `1234` stays as `"1234"` with
+    `locale="es"`), but it doesn't change the numbering system, which is only set by `system=`.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -622,9 +789,44 @@ def fmt_integer(
     ```
     """
 
+    pf_format = _fmt_integer_formatter(
+        self,
+        use_seps=use_seps,
+        scale_by=scale_by,
+        accounting=accounting,
+        compact=compact,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        force_sign=force_sign,
+        min_sep_threshold=min_sep_threshold,
+        locale=locale,
+        system=system,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_integer_formatter(
+    data: PFrameData,
+    *,
+    use_seps: bool,
+    scale_by: float,
+    accounting: bool,
+    compact: bool,
+    pattern: str,
+    sep_mark: str,
+    force_sign: bool,
+    min_sep_threshold: int,
+    locale: str | None,
+    system: NumberSystem,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_integer()` and `vals.fmt_integer()` format each value with (given
+    the value and the output context).
+    """
     _validate_number_system(system)
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -632,7 +834,7 @@ def fmt_integer(
 
     pf_format = partial(
         fmt_integer_context,
-        data=self,
+        data=data,
         use_seps=use_seps,
         scale_by=scale_by,
         accounting=accounting,
@@ -644,7 +846,7 @@ def fmt_integer(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_integer_context(
@@ -739,23 +941,33 @@ def fmt_scientific(
     """
     Format values to scientific notation.
 
-    With numeric values in a table, we can perform formatting so that the targeted values are
-    rendered in scientific notation, where extremely large or very small numbers can be expressed in
-    a more practical fashion. Here, numbers are written in the form of a mantissa (`m`) and an
-    exponent (`n`) with the construction *m* x 10^*n* or *m*E*n*. The mantissa component is a number
-    between `1` and `10`. For instance, `2.5 x 10^9` can be used to represent the value
-    2,500,000,000 in scientific notation. In a similar way, 0.00000012 can be expressed as
-    `1.2 x 10^-7`. Due to its ability to describe numbers more succinctly and its ease of
-    calculation, scientific notation is widely employed in scientific and technical domains.
+    Very large and very small numbers are hard to read when written out in full, and their
+    magnitudes are hard to compare when a column has many digits and leading zeros. Scientific
+    notation solves this by writing each number as a mantissa (*m*, a number from `1` up to `10`)
+    multiplied by a power of ten (with the exponent *n*), and the
+    [`fmt_scientific()`](`great_tables.GT.fmt_scientific`) method formats values in this way.
 
-    We have fine control over the formatting task, with the following options:
+    By default, the mantissa has two decimal places and the exponent is shown as a superscript, so
+    `2500000000` is displayed as 2.50 × 10⁹ and `0.00000012` as 1.20 × 10⁻⁷. Values with an exponent
+    of zero don't need the power of ten and are shown without it (e.g., `5.5` becomes `"5.50"`).
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in formatting specific to the
-    chosen locale
+    The precision of the mantissa can be set with `decimals=` or with `n_sigfig=` (a number of
+    significant figures), and `drop_trailing_zeros=True` removes any zeros at its end. The notation
+    itself can be changed with `exp_style=`, which takes a letter for E notation (`"E"` gives
+    `"1.20E−07"` and `"e1"`, with a minimum exponent width of one digit, gives `"1.20e−7"`) or
+    `"low-ten"` for a small *10* between the mantissa and the exponent. Plus signs can be added to
+    positive mantissas with `force_sign_m=True` and to positive exponents with `force_sign_n=True`
+    (giving 2.50 × 10⁺⁹), and `scale_by=` multiplies the values before they're formatted.
+
+    The output can also be decorated with text through `pattern=`, and a `locale=` value sets the
+    decimal mark of the mantissa (e.g., 2,50 × 10⁹ with `locale="de"`). Scientific notation is
+    common in the physical and life sciences, in engineering, and anywhere that measurements span
+    many orders of magnitude.
+
+    If the exponents should be multiples of three (to match prefixes like *kilo-* and *milli-*),
+    use [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) instead. The
+    [*Scientific Notation*](../user-guide/formatting-values.qmd#scientific-notation) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -826,16 +1038,33 @@ def fmt_scientific(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_scientific()`](`great_tables.GT.fmt_scientific`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"2.5e9"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    a value be provided in `dec_mark` it will be overridden by the locale's preferred values.
+    locale ID here means the decimal mark will be correct for the given locale (e.g., `0.00000012`
+    is shown as 1,20 × 10⁻⁷ with `locale="fr"`). Should a value be provided in `dec_mark` it will
+    be overridden by the locale's preferred value. Since the mantissa is always smaller than `10`,
+    the locale's digit separator never appears.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -853,14 +1082,53 @@ def fmt_scientific(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_scientific_formatter(
+        self,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_by=scale_by,
+        exp_style=exp_style,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign_m=force_sign_m,
+        force_sign_n=force_sign_n,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_scientific_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_by: float,
+    exp_style: str,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign_m: bool,
+    force_sign_n: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_scientific()` and `vals.fmt_scientific()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
     dec_mark = _get_locale_dec_mark(default=dec_mark, locale=locale)
 
     pf_format = partial(
         fmt_scientific_context,
-        data=self,
+        data=data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -873,13 +1141,13 @@ def fmt_scientific(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 # Generate a function that will operate on single `x` values in the table body
 def fmt_scientific_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -1007,26 +1275,33 @@ def fmt_engineering(
     """
     Format values to engineering notation.
 
-    With numeric values in a table, we can perform formatting so that the targeted values are
-    rendered in engineering notation, where numbers are written in the form of a mantissa (`m`) and
-    an exponent (`n`). When combined the construction is either of the form *m* x 10^*n* or *m*E*n*.
-    The mantissa is a number between `1` and `1000` and the exponent is a multiple of `3`. For
-    example, the number `0.0000345` can be written in engineering notation as `34.50 x 10^-6`. This
-    notation helps to simplify calculations and make it easier to compare numbers that are on very
-    different scales.
+    Engineering notation is a form of scientific notation in which the exponent is always a multiple
+    of three, so that every value lines up with an SI prefix and can be read directly in units like
+    *milli-*, *micro-*, *kilo-*, or *mega-*. The
+    [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) method writes each targeted value as a
+    mantissa (*m*, a number from `1` up to `1000`) multiplied by a power of ten (with the exponent
+    *n*), and the exponent is shown as a superscript.
 
-    Engineering notation is particularly useful as it aligns with SI prefixes (e.g., *milli-*,
-    *micro-*, *kilo-*, *mega-*). For instance, numbers in engineering notation with exponent `-3`
-    correspond to milli-units, while those with exponent `6` correspond to mega-units.
+    As an example, `0.0000345` is displayed as 34.50 × 10⁻⁶ (that's 34.5 micro-units) and `1234567`
+    as 1.23 × 10⁶ (1.23 mega-units), while values that need no power of ten are shown without one
+    (e.g., `12.5` becomes `"12.50"`). This is convenient in electronics, signal processing, and
+    other fields where quantities are spoken of in prefixed units, and it makes values across a wide
+    range easy to compare.
 
-    We have fine control over the formatting task, with the following options:
+    The precision of the mantissa is set with `decimals=` (two places by default) or with
+    `n_sigfig=` (a number of significant figures), and `drop_trailing_zeros=True` removes any zeros
+    at its end. Other notations can be chosen with `exp_style=`, such as E notation with `"E"`
+    (giving `"1.23E06"`) or `"e1"` (giving `"1.23e6"`), or `"low-ten"` for a small *10* between the
+    mantissa and the exponent. Plus signs can be added to positive mantissas and exponents with
+    `force_sign_m=` and `force_sign_n=`, `scale_by=` multiplies the values before they're formatted,
+    `pattern=` decorates the output with text, and a `locale=` value sets the decimal mark (e.g.,
+    34,50 × 10⁻⁶ with `locale="fr"`).
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in formatting specific to the
-    chosen locale
+    To have the SI prefix written out as a symbol instead (as in `"34.50 µg"`), use
+    [`fmt_number_si()`](`great_tables.GT.fmt_number_si`), and for exponents that aren't restricted
+    to multiples of three, use [`fmt_scientific()`](`great_tables.GT.fmt_scientific`). The
+    [*Engineering Notation*](../user-guide/more-formatting.qmd#engineering-notation) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -1093,16 +1368,33 @@ def fmt_engineering(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"3.45e-5"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means decimal marks will be correct for the given locale. Should a value be
-    provided in `dec_mark` it will be overridden by the locale's preferred values.
+    locale ID here means the decimal mark will be correct for the given locale (e.g., `0.0000345`
+    is shown as 34,50 × 10⁻⁶ with `locale="fr"`). Should a value be provided in `dec_mark` it will
+    be overridden by the locale's preferred value. Since the mantissa is always smaller than
+    `1000`, the locale's digit separator never appears.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -1176,14 +1468,51 @@ def fmt_engineering(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_engineering_formatter(
+        self,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_by=scale_by,
+        exp_style=exp_style,
+        pattern=pattern,
+        dec_mark=dec_mark,
+        force_sign_m=force_sign_m,
+        force_sign_n=force_sign_n,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_engineering_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_by: float,
+    exp_style: str,
+    pattern: str,
+    dec_mark: str,
+    force_sign_m: bool,
+    force_sign_n: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_engineering()` and `vals.fmt_engineering()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
     dec_mark = _get_locale_dec_mark(default=dec_mark, locale=locale)
 
     pf_format = partial(
         fmt_engineering_context,
-        data=self,
+        data=data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -1196,13 +1525,13 @@ def fmt_engineering(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 # Generate a function that will operate on single `x` values in the table body
 def fmt_engineering_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -1340,24 +1669,31 @@ def fmt_number_si(
     """
     Format values with SI (metric) prefixes.
 
-    Format numeric values with SI (International System of Units) prefixes, automatically selecting
-    the appropriate prefix to keep the mantissa in a readable range. SI prefixes range from quetta
-    (Q, 10^30) to quecto (q, 10^-30) and are commonly used in scientific and engineering contexts
-    to represent very large or very small quantities with units (e.g., `"5.2 kW"`, `"3.8 ng"`,
-    `"1.2 GHz"`, etc.).
+    Measured quantities are usually reported with an SI prefix (the *k* in *kW* or the *n* in *ng*)
+    rather than with long runs of digits or a power of ten, since the prefix keeps the number short
+    while still giving its magnitude. The [`fmt_number_si()`](`great_tables.GT.fmt_number_si`)
+    method chooses the prefix for each value that brings its number into a readable range, and then
+    writes the number, the prefix symbol, and an optional unit given in `unit=`. With `unit="W"`,
+    `5200` becomes `"5.20 kW"`, and with other units `0.0000000038` becomes `"3.80 ng"` (`unit="g"`)
+    and `1200000000` becomes `"1.20 GHz"` (`unit="Hz"`).
 
-    This function provides fine control over SI prefix formatting with the following options:
+    Every prefix from quecto (*q*, 10⁻³⁰) to quetta (*Q*, 10³⁰) is available, and values that need
+    no prefix are written with the unit alone (`12.5` becomes `"12.50 W"`). By default, only the
+    prefixes for powers of 1000 are used, but `prefix_mode="decimal"` adds hecto, deca, deci, and
+    centi, so that `0.05` with `unit="m"` becomes `"5.00 cm"` instead of `"50.00 mm"`.
 
-    - unit specification: define a unit to append after the SI prefix (e.g., `"g"` for grams,
-    `"W"` for watts, `"Hz"` for hertz, `"m"` for meters)
-    - prefix selection: choose between all SI prefixes or only engineering prefixes (powers of
-    1000)
-    - precision control: specify decimal places for consistent formatting
-    - spacing: customize the separator between number, prefix, and unit
-    - scaling: we can choose to scale targeted values by a multiplier value (useful for unit
-    conversions)
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: use locale-specific decimal and thousands separators
+    The precision is set with `decimals=` (two places by default) or with `n_sigfig=`, as in
+    `"5.2 kW"` with `n_sigfig=2`, and `drop_trailing_zeros=True` removes any zeros at the end. A
+    space separates the number from the prefix and unit (as the SI convention recommends) and
+    `incl_space=False` removes it (giving `"5.20kW"`). Values can also be converted to the base unit
+    with `scale_by=` before they're formatted (e.g., kilograms to grams with `scale_by=1000`),
+    `force_sign=True` adds plus signs to positive values, `pattern=` decorates the result with text,
+    and a `locale=` value sets the decimal mark and the digit separator (`"5,20 kW"` with
+    `locale="de"`).
+
+    The *SI prefix modes* section below lists all of the prefixes. When a power of ten is wanted
+    instead of a prefix symbol, [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) gives the
+    same scaling in a numeric form.
 
     Parameters
     ----------
@@ -1400,7 +1736,7 @@ def fmt_number_si(
     prefix_mode
         The type of SI prefixes to use. Use `"engineering"` (the default) for prefixes that
         correspond to powers of 1000 only. Use `"decimal"` to include all SI prefixes (also those
-        for powers of 10 and 100). See the *SI Prefix Modes* section for details.
+        for powers of 10 and 100). See the *SI prefix modes* section for details.
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -1432,35 +1768,72 @@ def fmt_number_si(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
-    SI Prefix Modes
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_number_si()`](`great_tables.GT.fmt_number_si`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"5200"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    SI prefix modes
     ---------------
-    The `prefix_mode=` argument controls which SI prefixes are used:
+    The `prefix_mode=` argument controls which SI prefixes are used. With `"engineering"` (the
+    default), only the prefixes for powers of 1000 are used, which is the usual convention in
+    science and engineering. With `"decimal"`, the prefixes for 10, 100, 0.1, and 0.01 (*da*, *h*,
+    *d*, and *c*) are used as well, following the complete set of SI prefixes; this is common for
+    lengths and volumes (as in centimeters and deciliters) but rare elsewhere. The following table
+    lists every prefix, along with the output for a value of that size with `unit="g"`.
 
-    - `"engineering"`: Uses only prefixes for powers of 1000. This includes:
+    | Prefix | Symbol | Factor | Output       | Prefix mode                  |
+    |--------|--------|--------|--------------|------------------------------|
+    | quetta | `Q`    | 10³⁰   | `"1.00 Qg"`  | `"engineering"`, `"decimal"` |
+    | ronna  | `R`    | 10²⁷   | `"1.00 Rg"`  | `"engineering"`, `"decimal"` |
+    | yotta  | `Y`    | 10²⁴   | `"1.00 Yg"`  | `"engineering"`, `"decimal"` |
+    | zetta  | `Z`    | 10²¹   | `"1.00 Zg"`  | `"engineering"`, `"decimal"` |
+    | exa    | `E`    | 10¹⁸   | `"1.00 Eg"`  | `"engineering"`, `"decimal"` |
+    | peta   | `P`    | 10¹⁵   | `"1.00 Pg"`  | `"engineering"`, `"decimal"` |
+    | tera   | `T`    | 10¹²   | `"1.00 Tg"`  | `"engineering"`, `"decimal"` |
+    | giga   | `G`    | 10⁹    | `"1.00 Gg"`  | `"engineering"`, `"decimal"` |
+    | mega   | `M`    | 10⁶    | `"1.00 Mg"`  | `"engineering"`, `"decimal"` |
+    | kilo   | `k`    | 10³    | `"1.00 kg"`  | `"engineering"`, `"decimal"` |
+    | hecto  | `h`    | 10²    | `"1.00 hg"`  | `"decimal"`                  |
+    | deca   | `da`   | 10¹    | `"1.00 dag"` | `"decimal"`                  |
+    | deci   | `d`    | 10⁻¹   | `"1.00 dg"`  | `"decimal"`                  |
+    | centi  | `c`    | 10⁻²   | `"1.00 cg"`  | `"decimal"`                  |
+    | milli  | `m`    | 10⁻³   | `"1.00 mg"`  | `"engineering"`, `"decimal"` |
+    | micro  | `µ`    | 10⁻⁶   | `"1.00 µg"`  | `"engineering"`, `"decimal"` |
+    | nano   | `n`    | 10⁻⁹   | `"1.00 ng"`  | `"engineering"`, `"decimal"` |
+    | pico   | `p`    | 10⁻¹²  | `"1.00 pg"`  | `"engineering"`, `"decimal"` |
+    | femto  | `f`    | 10⁻¹⁵  | `"1.00 fg"`  | `"engineering"`, `"decimal"` |
+    | atto   | `a`    | 10⁻¹⁸  | `"1.00 ag"`  | `"engineering"`, `"decimal"` |
+    | zepto  | `z`    | 10⁻²¹  | `"1.00 zg"`  | `"engineering"`, `"decimal"` |
+    | yocto  | `y`    | 10⁻²⁴  | `"1.00 yg"`  | `"engineering"`, `"decimal"` |
+    | ronto  | `r`    | 10⁻²⁷  | `"1.00 rg"`  | `"engineering"`, `"decimal"` |
+    | quecto | `q`    | 10⁻³⁰  | `"1.00 qg"`  | `"engineering"`, `"decimal"` |
 
-      - greater than 1: k (kilo), M (mega), G (giga), T (tera), P (peta), E (exa), Z (zetta),
-        Y (yotta), R (ronna), Q (quetta)
-      - less than 1: m (milli), µ (micro), n (nano), p (pico), f (femto), a (atto), z (zepto),
-        y (yocto), r (ronto), q (quecto)
-      - this is the most common convention in scientific and engineering contexts
-
-    - `"decimal"`: Uses all SI prefixes including those for powers of 10 and 100:
-
-      - additional prefixes for greater-than-1 values: da (deca), h (hecto)
-      - additional prefixes for less-than-1 values: d (deci), c (centi)
-      - this mode is less commonly used but follows the complete SI standard
+    Values beyond the largest prefix keep it and show a larger number (`5e33` becomes
+    `"5,000.00 Qg"`), and the value zero is shown without a prefix (`"0.00 g"`).
 
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `5200` with `unit="W"` is `"5,20 kW"` with `locale="de"`). Should any values be provided in
+    `sep_mark` or `dec_mark`, they will be overridden by the locale's preferred values. The prefix
+    symbols are the same in every locale.
 
     Note that a `locale=` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale=` argument (it is settable there as a value received
-    by all other methods that have a `locale=` argument).
+    by all other methods that have a `locale=` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -1513,8 +1886,8 @@ def fmt_number_si(
     )
     ```
 
-    You can combine [`fmt_number_si()`](`great_tables.GT.fmt_number_si`) with `fmt_units()` and
-    `cols_merge()` to format measurements with SI prefixes on units that need special typesetting.
+    Without a `unit=`, only the SI prefix is written after each number. This is useful when the
+    units differ from row to row and are kept in a column of their own.
 
     ```{python}
     measurements_df = pl.DataFrame(
@@ -1543,7 +1916,48 @@ def fmt_number_si(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_number_si_formatter(
+        self,
+        unit=unit,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_by=scale_by,
+        prefix_mode=prefix_mode,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_number_si_formatter(
+    data: PFrameData,
+    *,
+    unit: str | None,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_by: float,
+    prefix_mode: str,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_number_si()` and `vals.fmt_number_si()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=True, locale=locale)
@@ -1556,7 +1970,7 @@ def fmt_number_si(
 
     pf_format = partial(
         fmt_number_si_context,
-        data=self,
+        data=data,
         unit=unit,
         decimals=decimals,
         n_sigfig=n_sigfig,
@@ -1572,7 +1986,7 @@ def fmt_number_si(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 # SI prefix definitions
@@ -1672,7 +2086,7 @@ def _get_next_si_prefix(exp: int, si_table: list[tuple[int, str]]) -> tuple[int,
 
 def fmt_number_si_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     unit: str | None,
     decimals: int,
     n_sigfig: int | None,
@@ -1781,23 +2195,27 @@ def fmt_percent(
     """
     Format values as a percentage.
 
-    With numeric values in a **gt** table, we can perform percentage-based formatting. It is assumed
-    the input numeric values are proportional values and, in this case, the values will be
-    automatically multiplied by `100` before decorating with a percent sign (the other case is
-    accommodated though setting `scale_values` to `False`). For more control over percentage
-    formatting, we can use the following options:
+    Shares, rates, and changes are often computed as proportions (where `1` is the whole), but they
+    are usually easier to read as percentages. The [`fmt_percent()`](`great_tables.GT.fmt_percent`)
+    method takes each value to be a proportion, multiplies it by `100`, and adds a percent sign, so
+    `0.2345` becomes `"23.45%"` and `12.345` becomes `"1,234.50%"`. If the values are already
+    percentages, `scale_values=False` skips the multiplication (`23.45` then becomes `"23.45%"`).
 
-    - percent sign placement: the percent sign can be placed after or before the values and a space
-    can be inserted between the symbol and the value.
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - value scaling toggle: choose to disable automatic value scaling in the situation that values
-    are already scaled coming in (and just require the percent symbol)
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    The number of decimal places is set with `decimals=` (two by default), so `decimals=0` gives
+    `"23%"`, and `drop_trailing_zeros=True` removes any zeros at the end. The percent sign is put
+    after the value by default, though it can be moved in front with `placement="left"` (giving
+    `"%23.45"`) and separated from the value by a space with `incl_space=True` (giving `"23.45 %"`).
+
+    Negative values get a true minus sign or, with `accounting=True`, parentheses (`-0.2345` becomes
+    `"(23.45%)"`), and `force_sign=True` adds a plus sign to positive values, which helps with
+    columns of changes (`"+23%"` with `decimals=0`). The digit separator and the decimal mark can be
+    set with `sep_mark=` and `dec_mark=`, `use_seps=False` and `min_sep_threshold=` control digit
+    grouping, and `pattern=` decorates the result with text. A `locale=` value applies the number
+    conventions of a language and region, so `0.2345` becomes `"23,45%"` with `locale="de"`.
+
+    For quantities that are better expressed per thousand, per million, and so on, there is
+    [`fmt_partsper()`](`great_tables.GT.fmt_partsper`). More examples are in the
+    [*Percentages*](../user-guide/formatting-values.qmd#percentages) section of the **User Guide**.
 
     Parameters
     ----------
@@ -1866,24 +2284,41 @@ def fmt_percent(
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_percent()`](`great_tables.GT.fmt_percent`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are, as are numbers stored as strings (like `"0.25"` or `"25%"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `0.2345` is `"23,45%"` with `locale="fr"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values. The locale also sets the
+    minimum number of digits needed for digit grouping in place of `min_sep_threshold=`. It doesn't
+    change the placement of the percent sign or add a space before it, so for the spacing used in
+    French and some other languages, `incl_space=True` is needed as well.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -1904,7 +2339,50 @@ def fmt_percent(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_percent_formatter(
+        self,
+        decimals=decimals,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_values=scale_values,
+        use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        placement=placement,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_percent_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_values: bool,
+    use_seps: bool,
+    min_sep_threshold: int,
+    accounting: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    placement: str,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_percent()` and `vals.fmt_percent()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -1915,7 +2393,7 @@ def fmt_percent(
 
     pf_format = partial(
         fmt_percent_context,
-        data=self,
+        data=data,
         decimals=decimals,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
@@ -1931,12 +2409,12 @@ def fmt_percent(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_percent_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
@@ -2049,30 +2527,33 @@ def fmt_partsper(
     """
     Format values as parts-per quantities.
 
-    With numeric values in a **gt** table, we can format the values so that they are rendered as
-    parts-per quantities (per mille, ppm, ppb, etc.). The following keywords are available for
-    the `to_units` parameter:
+    Very small proportions, like the concentration of a trace gas in air or of a contaminant in
+    water, are awkward to read as percentages, and they are usually given in parts per thousand, per
+    million, or per billion instead. The [`fmt_partsper()`](`great_tables.GT.fmt_partsper`) method
+    takes each value to be a proportion, scales it to the quantity chosen in `to_units=`, and adds
+    the matching symbol or abbreviation. By default, values are given in per mille, so `0.0045`
+    becomes `"4.50‰"`, and with `to_units="ppm"` a value of `0.0000045` becomes `"4.50 ppm"`.
 
-    - `"per-mille"`: Per mille (1 part in 1,000)
-    - `"per-myriad"`: Per myriad (1 part in 10,000)
-    - `"pcm"`: Per cent mille (1 part in 100,000)
-    - `"ppm"`: Parts per million (1 part in 1,000,000)
-    - `"ppb"`: Parts per billion (1 part in 1,000,000,000)
-    - `"ppt"`: Parts per trillion (1 part in 1,000,000,000,000)
-    - `"ppq"`: Parts per quadrillion (1 part in 1,000,000,000,000,000)
+    The other quantities are per myriad (`"per-myriad"`, giving `"‱"`), per cent mille (`"pcm"`),
+    and parts per billion, trillion, and quadrillion (`"ppb"`, `"ppt"`, and `"ppq"`), as listed in
+    the *Parts-per quantities* section below. When the values are already in the chosen quantity,
+    `scale_values=False` leaves them unscaled, so `4.5` with `to_units="ppm"` becomes `"4.50 ppm"`.
+    The symbol can be replaced with `symbol=`, which is helpful for conventions such as volume-based
+    units (`symbol="ppbV"`) or mass ratios (`symbol="μg/g"` gives `"4.50 μg/g"` for the earlier ppm
+    value).
 
-    The function provides a lot of formatting control and we can use the following options:
+    The space between the value and the symbol is set automatically, with none before `‰` and `‱`
+    and one before text abbreviations like `ppm`, and `incl_space=` can turn it on or off for every
+    quantity. The number of decimal places is set with `decimals=` (two by default) and
+    `drop_trailing_zeros=True` removes zeros at the end, while `sep_mark=`, `dec_mark=`,
+    `use_seps=`, `force_sign=`, and `pattern=` work as they do in the other numeric formatters. A
+    `locale=` value applies the number conventions of a language and region (e.g., `0.0045` becomes
+    `"4,50‰"` with `locale="de"`).
 
-    - custom symbol/units: override the automatic symbol or units display with a custom choice
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-      of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-      separator symbol
-    - value scaling toggle: choose to disable automatic value scaling in the situation that values
-      are already scaled coming in (and just require the appropriate symbol or unit display)
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-      the chosen locale
+    For proportions that are better shown as percentages, there is
+    [`fmt_percent()`](`great_tables.GT.fmt_percent`). The
+    [*Parts-Per Formatting*](../user-guide/more-formatting.qmd#parts-per-formatting) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -2144,17 +2625,50 @@ def fmt_partsper(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_partsper()`](`great_tables.GT.fmt_partsper`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"4.5 ppm"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    Parts-per quantities
+    --------------------
+    The following table lists the keywords for `to_units=`, the number of parts that the whole is
+    divided into (a proportion is multiplied by this factor when `scale_values=True`), and an
+    example input with its output (using the default `symbol="auto"` and `incl_space="auto"`).
+
+    | Keyword        | Quantity              | 1 part in | Input     | Output       |
+    |----------------|-----------------------|-----------|-----------|--------------|
+    | `"per-mille"`  | per mille             | 10³       | `0.0045`  | `"4.50‰"`    |
+    | `"per-myriad"` | per myriad            | 10⁴       | `0.00045` | `"4.50‱"`    |
+    | `"pcm"`        | per cent mille        | 10⁵       | `4.5e-05` | `"4.50 pcm"` |
+    | `"ppm"`        | parts per million     | 10⁶       | `4.5e-06` | `"4.50 ppm"` |
+    | `"ppb"`        | parts per billion     | 10⁹       | `4.5e-09` | `"4.50 ppb"` |
+    | `"ppt"`        | parts per trillion    | 10¹²      | `4.5e-12` | `"4.50 ppt"` |
+    | `"ppq"`        | parts per quadrillion | 10¹⁵      | `4.5e-15` | `"4.50 ppq"` |
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `0.0045` is `"4,50‰"` with `locale="de"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values. The locale also sets the
+    minimum number of digits needed for digit grouping, though the symbols and abbreviations of the
+    quantities are the same in every locale.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -2193,6 +2707,47 @@ def fmt_partsper(
     ```
     """
 
+    pf_format = _fmt_partsper_formatter(
+        self,
+        to_units=to_units,
+        symbol=symbol,
+        decimals=decimals,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_values=scale_values,
+        use_seps=use_seps,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_partsper_formatter(
+    data: PFrameData,
+    *,
+    to_units: str,
+    symbol: str,
+    decimals: int,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_values: bool,
+    use_seps: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    incl_space: str | bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_partsper()` and `vals.fmt_partsper()` format each value with (given
+    the value and the output context).
+    """
     # Validate the `to_units` parameter
     if to_units not in _PARTSPER_UNITS:
         raise ValueError(
@@ -2200,7 +2755,7 @@ def fmt_partsper(
             f"Must be one of: {', '.join(_PARTSPER_UNITS.keys())}."
         )
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -2221,7 +2776,7 @@ def fmt_partsper(
 
     pf_format = partial(
         fmt_partsper_context,
-        data=self,
+        data=data,
         decimals=decimals,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
@@ -2236,12 +2791,12 @@ def fmt_partsper(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_partsper_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
@@ -2345,22 +2900,35 @@ def fmt_currency(
     """
     Format values as currencies.
 
-    With numeric values in a **gt** table, we can perform currency-based formatting with the
-    [`fmt_currency()`](`great_tables.GT.fmt_currency`) method. This supports both automatic
-    formatting with a three-letter currency code. We have fine control over the conversion from
-    numeric values to currency values, where we could take advantage of the following options:
+    Monetary amounts are among the most common values in a table, and they are expected to carry the
+    symbol of their currency and the right number of decimal places for it. The
+    [`fmt_currency()`](`great_tables.GT.fmt_currency`) method formats numbers as currency values,
+    with U.S. dollars being used by default, so `1234.5` becomes `"$1,234.50"`.
 
-    - the currency: providing a currency code will procure the correct currency symbol and number of
-    currency subunits
-    - currency symbol placement: the currency symbol can be placed before or after the values
-    - decimals/subunits: choice of the number of decimal places, and a choice of the decimal symbol,
-    and an option on whether to include or exclude the currency subunits (the decimal portion)
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - scaling: we can choose to scale targeted values by a multiplier value
-    - pattern: option to use a text pattern for decoration of the formatted currency values
-    - locale-based formatting: providing a locale ID will result in currency formatting specific to
-    the chosen locale; it will also retrieve the locale's currency if none is explicitly given
+    A different currency is chosen with a three-letter currency code (in uppercase) in `currency=`,
+    which supplies both the symbol and the number of subunit digits: `"EUR"` gives `"€1,234.50"`,
+    `"CHF"` gives `"SFr.1,234.50"`, `"JPY"` gives `"¥1,234"` (the yen has no subunits), and `"KWD"`
+    gives `"K.D.1,234.500"` (the Kuwaiti dinar has three subunit digits). The subunits can be
+    dropped with `use_subunits=False` (giving `"£1,234"` for `"GBP"`), or the number of decimal
+    places can be set exactly with `decimals=`.
+
+    The symbol is placed before the value, and it can be moved after it with `placement="right"`,
+    where `incl_space=True` adds a space between the two (as in `"1,234.50 €"`). Negative values
+    have a minus sign before the symbol (`"−$1,234.50"`), or are put in parentheses with
+    `accounting=True` (`"($1,234.50)"`), and `force_sign=True` shows a plus sign for positive values
+    (`"+$1,234.50"`).
+
+    Large amounts can be shortened with `compact=True`, so `2430000000` becomes `"$2.43B"`, and
+    `scale_by=` multiplies the values before formatting (useful for amounts that are stored in
+    thousands). The `sep_mark=`, `dec_mark=`, `use_seps=`, and `pattern=` arguments work as they do
+    in [`fmt_number()`](`great_tables.GT.fmt_number`) (e.g., `pattern="{x}/unit"` gives `"€12/unit"`
+    for `12` in euros with `decimals=0`). A `locale=` value applies the number conventions of a
+    language and region, and it also supplies the currency of the locale's territory when
+    `currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`.
+
+    The number formatting options are shared with
+    [`fmt_number()`](`great_tables.GT.fmt_number`), and more examples are found in the
+    [*Currencies*](../user-guide/formatting-values.qmd#currencies) section of the **User Guide**.
 
     Parameters
     ----------
@@ -2440,12 +3008,26 @@ def fmt_currency(
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_currency()`](`great_tables.GT.fmt_currency`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers stored as strings (like `"1234.50"` or
+    `"$1,234.50"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Adapting output to a specific `locale`
     --------------------------------------
@@ -2453,12 +3035,21 @@ def fmt_currency(
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
     locale ID here means separator and decimal marks will be correct for the given locale. Should
     any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values. In addition to number formatting, providing a `locale` value and not providing
-    a `currency` allows **Great Tables** to obtain the currency code from the locale's territory.
+    preferred values.
+
+    In addition to number formatting, providing a `locale` value and not providing a `currency`
+    allows **Great Tables** to obtain the currency code from the locale's territory. For example,
+    `1234.5` is `"€1.234,50"` with `locale="de"`, `"£1,234.50"` with `locale="en-GB"`,
+    `"SFr.1’234.50"` with `locale="de-CH"`, and `"₹1,234.50"` with `locale="hi"`. When a currency is
+    given, only the number conventions come from the locale, so `currency="EUR"` with `locale="fr"`
+    gives `"€1 234,50"`. The locale doesn't change the placement of the symbol or add a space after
+    it, and these are set with `placement=` and `incl_space=` (e.g., `placement="right"` and
+    `incl_space=True` give the French-style `"1 234,50 €"`).
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -2480,7 +3071,54 @@ def fmt_currency(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_currency_formatter(
+        self,
+        currency=currency,
+        use_subunits=use_subunits,
+        decimals=decimals,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
+        scale_by=scale_by,
+        compact=compact,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        placement=placement,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_currency_formatter(
+    data: PFrameData,
+    *,
+    currency: str | None,
+    use_subunits: bool,
+    decimals: int | None,
+    drop_trailing_dec_mark: bool,
+    use_seps: bool,
+    min_sep_threshold: int,
+    accounting: bool,
+    scale_by: float,
+    compact: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    placement: str,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_currency()` and `vals.fmt_currency()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -2505,7 +3143,7 @@ def fmt_currency(
 
     pf_format = partial(
         fmt_currency_context,
-        data=self,
+        data=data,
         currency=currency_resolved,
         decimals=decimals,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
@@ -2522,12 +3160,12 @@ def fmt_currency(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_currency_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     currency: str,
     decimals: int,
     drop_trailing_dec_mark: bool,
@@ -2629,8 +3267,26 @@ def fmt_roman(
     """
     Format values as Roman numerals.
 
-    With numeric values in a **gt** table we can transform those to Roman numerals, rounding values
-    as necessary.
+    Roman numerals are still used for things like regnal and event numbers, volume and chapter
+    numbers, the front matter pages of books, and copyright years in film credits. The
+    [`fmt_roman()`](`great_tables.GT.fmt_roman`) method transforms numeric values to Roman numerals,
+    so `2026` becomes `"MMXXVI"` and `3899` (the largest value that can be written) becomes
+    `"MMMDCCCXCIX"`.
+
+    Values that aren't whole numbers are first rounded to the nearest integer, with halves rounded
+    up (`3.7` gives `"IV"` and `2.5` gives `"III"`). Since there are no negative Roman numerals, the
+    sign of a negative value is dropped and its absolute value is used, so `-5` becomes `"V"`. Zero
+    is written as `"N"` (for *nulla*, as used in medieval tables), and values of `3900` or more are
+    shown as `"ex terminis"` since they can't be represented with the standard set of numerals.
+
+    The numerals are uppercase by default, and `case="lower"` gives lowercase numerals (`14` becomes
+    `"xiv"`), which are often used for list items and page numbers. Finally, `pattern=` decorates
+    the result with other text, so that `pattern="Chapter {x}"` turns `4` into `"Chapter IV"`.
+
+    To label rows with letters instead (as in `"A"`, `"B"`, `"C"`), use
+    [`fmt_index()`](`great_tables.GT.fmt_index`). The
+    [*Roman Numeral Formatting*](../user-guide/more-formatting.qmd#roman-numeral-formatting) section
+    of the **User Guide** has more examples.
 
     Parameters
     ----------
@@ -2656,6 +3312,20 @@ def fmt_roman(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_roman()`](`great_tables.GT.fmt_roman`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are, as are numbers stored as strings (like `"14"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Examples
     --------
     Let's first create a DataFrame containing small numeric values and then introduce that to
@@ -2675,22 +3345,41 @@ def fmt_roman(
     ```
     """
 
+    pf_format = _fmt_roman_formatter(
+        self,
+        case=case,
+        pattern=pattern,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_roman_formatter(
+    data: PFrameData,
+    *,
+    case: str,
+    pattern: str,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_roman()` and `vals.fmt_roman()` format each value with (given
+    the value and the output context).
+    """
     # Check that the `case` value is valid and only consists of the string 'upper' or 'lower'
     _validate_case(case=case)
 
     pf_format = partial(
         fmt_roman_context,
-        data=self,
+        data=data,
         case=case,
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_roman_context(
     x: float,
-    data: GTData,
+    data: PFrameData,
     case: str,
     pattern: str,
     context: str,
@@ -2750,20 +3439,34 @@ def fmt_fraction(
     """
     Format values as mixed fractions.
 
-    With numeric values in a **gt** table, we can perform mixed-fraction-based formatting. There are
-    several options for setting the accuracy of the fractions. Furthermore, there is an option for
-    choosing a layout (i.e., typesetting style) for the mixed-fraction output.
+    Fractions are the natural way to give measurements in fields like cooking, carpentry, and
+    finance (where share prices were once quoted in eighths), and they can be easier to grasp at a
+    glance than decimals. The [`fmt_fraction()`](`great_tables.GT.fmt_fraction`) method formats
+    numeric values as mixed fractions, which have a whole-number part followed by a proper fraction,
+    so `0.75` becomes `"3/4"` and `1.5` becomes `"1 1/2"`.
 
-    The `accuracy=` parameter controls the type of fractions generated. It can be one of the
-    keywords `"low"`, `"med"`, or `"high"` (to generate fractions with denominators of up to 1, 2,
-    or 3 digits, respectively) or an integer value greater than zero to obtain fractions with a
-    fixed denominator (`2` yields halves, `3` is for thirds, `4` is quarters, etc.). If choosing to
-    provide a numeric value for `accuracy=`, the option to simplify the fraction (where possible)
-    can be taken with `simplify=True` (the default for this is `True`).
+    The fraction is the closest one that can be made with the denominators allowed by `accuracy=`,
+    which can be `"low"` (denominators of one digit, the default), `"med"` (up to two digits), or
+    `"high"` (up to three digits). For example, `3.14159` becomes `"3 1/7"`, `"3 14/99"`, and
+    `"3 71/500"` with these three settings.
 
-    For HTML output, the `"inline"` layout (the default) places the numerals of the fraction on the
-    baseline and uses a standard slash character. The `"diagonal"` layout will generate fractions
-    that are typeset with raised and lowered numerals and a virgule (i.e., a fraction slash).
+    An integer value for `accuracy=` fixes the denominator instead, so `accuracy=10` gives tenths
+    (`0.3` becomes `"3/10"`), and since such fractions are reduced by default (`0.5` with
+    `accuracy=4` is `"1/2"`), `simplify=False` keeps the fixed denominator for every value (giving
+    `"2/4"`). A value that is closer to a whole number than to any allowed fraction is shown as that
+    whole number (`0.04` gives `"0"` at the `"low"` accuracy but `"1/25"` with `"med"`).
+
+    Negative values have a minus sign (`-0.25` becomes `"−1/4"`), and the whole-number part has
+    digit grouping separators (`1234.5` becomes `"1,234 1/2"`), which can be turned off with
+    `use_seps=False` or changed with `sep_mark=`. The `"inline"` layout writes the fraction on the
+    baseline with a slash, and `layout="diagonal"` typesets it in HTML output with a raised
+    numerator, a lowered denominator, and a fraction slash (`⁄`) between them. A `pattern=` can add
+    other text, such as `pattern="{x} cups"` (`2.5` becomes `"2 1/2 cups"`), and a `locale=` value
+    sets the digit grouping separator of a language and region.
+
+    For decimal output, there is [`fmt_number()`](`great_tables.GT.fmt_number`). The
+    [*Fraction Formatting*](../user-guide/more-formatting.qmd#fraction-formatting) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -2782,9 +3485,9 @@ def fmt_fraction(
         that value (e.g., `accuracy=8` gives eighths). The default is `"low"`.
     simplify
         When `accuracy=` is an integer, should the fraction be simplified via GCD reduction? For
-        while `simplify=False` yields `"2/4"`. Has no effect when `accuracy=` is a keyword example,
-        with `accuracy=4` and a value of `0.5`, `simplify=True` yields a `"1/2"` string
-        representation. The default is `True`.
+        example, with `accuracy=4` and a value of `0.5`, `simplify=True` yields `"1/2"` while
+        `simplify=False` yields `"2/4"`. This has no effect when `accuracy=` is a keyword. The
+        default is `True`.
     layout
         The layout of the fraction. `"inline"` renders the fraction on the baseline with a standard
         slash (e.g., `3/4`). `"diagonal"` renders a diagonal fraction with a raised numerator,
@@ -2807,6 +3510,36 @@ def fmt_fraction(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_fraction()`](`great_tables.GT.fmt_fraction`) is compatible with body cells that hold
+    numbers (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and
+    decimal columns of Pandas and Polars DataFrames). Any other types of body cells are ignored
+    during formatting. This is to say that cells of incompatible data types may be targeted, but
+    there will be no attempt to format them. Boolean values aren't taken to be numbers, so `True`
+    and `False` are left as they are, as are numbers and fractions stored as strings (like `"0.75"`
+    or `"3/4"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    Adapting output to a specific `locale`
+    --------------------------------------
+    This formatting method can adapt outputs according to a provided `locale` value. Examples
+    include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
+    locale ID here means that the digit grouping separator in the whole-number part will be correct
+    for the given locale (e.g., `1234.5` is `"1 234 1/2"` with `locale="fr"`), and any value
+    provided in `sep_mark` will be overridden by the locale's preferred value. Only the separator is
+    taken from the locale, as the fraction itself is always written with Western Arabic digits and
+    a slash.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
+    [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -2907,6 +3640,35 @@ def fmt_fraction(
     )
     ```
     """
+    pf_format = _fmt_fraction_formatter(
+        self,
+        accuracy=accuracy,
+        simplify=simplify,
+        layout=layout,
+        use_seps=use_seps,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_fraction_formatter(
+    data: PFrameData,
+    *,
+    accuracy: str | int,
+    simplify: bool,
+    layout: str,
+    use_seps: bool,
+    pattern: str,
+    sep_mark: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_fraction()` and `vals.fmt_fraction()` format each value with (given
+    the value and the output context).
+    """
     if isinstance(accuracy, str) and accuracy not in ("low", "med", "high"):
         raise ValueError(
             f"accuracy must be 'low', 'med', 'high', or a positive integer, got {accuracy!r}"
@@ -2916,13 +3678,13 @@ def fmt_fraction(
     if layout not in ("inline", "diagonal"):
         raise ValueError(f"layout must be 'inline' or 'diagonal', got {layout!r}")
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
     min_sep_threshold = _get_locale_min_sep_threshold(default=1, locale=locale)
 
     pf_format = partial(
         fmt_fraction_context,
-        data=self,
+        data=data,
         accuracy=accuracy,
         simplify=simplify,
         layout=layout,
@@ -2932,7 +3694,7 @@ def fmt_fraction(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def _gcd(a: int, b: int) -> int:
@@ -2966,7 +3728,7 @@ def _make_diagonal_fraction_html(numerator: str, denominator: str) -> str:
 
 def fmt_fraction_context(
     x: float,
-    data: GTData,
+    data: PFrameData,
     accuracy: str | int,
     simplify: bool,
     layout: str,
@@ -3059,12 +3821,33 @@ def fmt_chem(
     """
     Format chemical formulas.
 
-    With [`fmt_chem()`](`great_tables.GT.fmt_chem`) you can format chemical formulas and reactions
-    in the table body. Often the input text will be in a common form representing single compounds
-    (like `"C2H4O"` for acetaldehyde) but chemical reactions can also be used (e.g., `"2 CH3OH ->
-    CH3OCH3 + H2O"`). So long as the text within the targeted cells conforms to the specialized
-    chemistry notation, the appropriate conversions will occur. Details on chemistry notation can be
-    found in the section entitled *How to use chemistry notation*.
+    Chemical formulas are usually stored as plain text, such as `"C2H4O"` for acetaldehyde, since
+    the subscripts and superscripts that they need can't be held in a data column. The
+    [`fmt_chem()`](`great_tables.GT.fmt_chem`) method reads text written in a compact chemistry
+    notation and typesets it, so that `"C2H4O"` is displayed as C₂H₄O and a whole reaction like
+    `"2 CH3OH -> CH3OCH3 + H2O"` is displayed as 2 CH₃OH → CH₃OCH₃ + H₂O.
+
+    Numbers following an element or a closing bracket become subscripts, while charges are written
+    with a trailing `"+"` or `"-"` (as in `"H+"` or `"[AgCl2]-"`) or after a caret (as in
+    `"CrO4^2-"`), and they become superscripts with a true minus sign (giving CrO₄²⁻). A number
+    placed before a formula is a stoichiometric coefficient, and it is set apart from the formula
+    with a thin space (as in `"2H2O2"` and `"1/2 H2O"`). Isotopes are written with their mass and
+    atomic numbers before the element symbol (`"^{227}_{90}Th"` or `"^227_90Th"`), and these are
+    stacked one over the other.
+
+    Reactions can use a range of arrows, including `"->"` for →, `"<=>"` for the equilibrium arrow
+    ⇌, and `"<->"` for ↔, and addition compounds can be joined with a center dot by writing a `"."`
+    or `"*"` with spaces around it (as in `"KCr(SO4)2 . 12 H2O"`). Variables like the *x* in
+    `"NO_x"` are set in italics, Greek letters are written by name between colons (as in
+    `":delta: ^13C"`), and single and double bonds (written as `"-"` and `"="`) are kept as they
+    are. The notation is described in full in the *How to use chemistry notation* section below, and
+    it is typeset in both HTML and LaTeX output.
+
+    Chemistry notation can also be used in labels and in units within `"%"` characters (e.g.,
+    `"{{%O3%}}"` in [`cols_label()`](`great_tables.GT.cols_label`)), and
+    [`fmt_units()`](`great_tables.GT.fmt_units`) formats body cells holding units of measurement.
+    The [*Chemical Formulas*](../user-guide/more-formatting.qmd#chemical-formulas) section of the
+    **User Guide** has more examples.
 
     Parameters
     ----------
@@ -3083,37 +3866,52 @@ def fmt_chem(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_chem()`](`great_tables.GT.fmt_chem`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
+    ignored during formatting. This is to say that cells of incompatible data types may be targeted,
+    but there will be no attempt to format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     How to use chemistry notation
     -----------------------------
     The chemistry notation involves a shorthand for writing chemical formulas and reactions. It
     should feel familiar in its basic usage and the more advanced typesetting tries to limit the
-    amount of syntax needed. Here are examples of the supported features:
+    amount of syntax needed. The following table shows the supported features, with inputs and an
+    approximation of how they are displayed (the subscripts and superscripts are set with HTML
+    elements, rather than with the Unicode characters used here).
 
-    - `"CH3O2"` and `"(NH4)2S"` will render with subscripted numerals
+    | Feature          | Input                                    | Displayed as                  |
+    |------------------|------------------------------------------|-------------------------------|
+    | Subscripts       | `"CH3O2"`, `"(NH4)2S"`                   | CH₃O₂, (NH₄)₂S                |
+    | Charges          | `"H+"`, `"[AgCl2]-"`                     | H⁺, [AgCl₂]⁻                  |
+    | Numbered charges | `"CrO4^2-"`, `"Fe^n+"`, `"Y^{99+}"`      | CrO₄²⁻, Feⁿ⁺, Y⁹⁹⁺            |
+    | Stoichiometry    | `"2H2O2"`, `"2 H2O2"`, `"0.5 H2O"`       | 2 H₂O₂, 0.5 H₂O               |
+    | Fractions        | `"1/2 H2O"`, `"(1/2) H2O"`               | 1/2 H₂O, (1/2) H₂O            |
+    | Italics          | `"NO_x"`, `"x Na(NH4)HPO4"`, `"*n* H2O"` | NOₓ, *x* Na(NH₄)HPO₄, *n* H₂O |
+    | Isotopes         | `"^{227}_{90}Th"`, `"^227_90Th"`         | ²²⁷₉₀Th (stacked)             |
+    | Nuclides         | `"^{0}_{-1}n^{-}"`, `"^0_-1n-"`          | ⁰₋₁n⁻ (stacked)               |
+    | Arrows           | `"->"`, `"<-"`, `"<->"`, `"<-->"`        | →, ←, ↔, ↔                    |
+    | Equilibria       | `"<=>"`, `"<=>>"`, `"<<=>"`              | ⇌, ⇀, ↽                       |
+    | Center dots      | `"CuSO4 . 5 H2O"`, `"CuSO4 * 5 H2O"`     | CuSO₄ · 5 H₂O                 |
+    | Bonds            | `"C6H5-CHO"`, `"CH3CH=CH2"`              | C₆H₅-CHO, CH₃CH=CH₂           |
+    | Greek letters    | `":delta: ^13C"`                         | δ¹³C                          |
 
-    - Charges can be expressed with terminating `"+"` or `"-"`, as in `"H+"` and `"[AgCl2]-"`;
-      numbered charges use: `"CrO4^2-"`, `"Fe^n+"`, `"Y^99+"`, or `"Y^{99+}"`
+    A stoichiometric value is separated from its formula by a thin space, whether or not there is a
+    space between them in the input. Standalone lowercase letters that are variables (like the *x*
+    in `"NO_x"`) are italicized automatically, and any other text can be italicized by putting it
+    between `"*"` characters. Isotopes and nuclides have their mass number placed above their atomic
+    number, both to the left of the element symbol (with `"^13C"`, only the mass number is given).
 
-    - Stoichiometric values can prepend formulas: `"2H2O2"`, `"2 H2O2"`, `"0.5 H2O"`,
-      `"1/2 H2O"`, `"(1/2) H2O"`
-
-    - Certain standalone lowercase letters are automatically italicized: `"NO_x"` and
-      `"x Na(NH4)HPO4"` will have italic *x* characters; you can always italicize with `"*"`
-      (as in `"*n* H2O"`)
-
-    - Chemical isotopes can be rendered as: `"^{227}_{90}Th"` or `"^227_90Th"`; nuclides are
-      similar: `"^{0}_{-1}n^{-}"`, `"^0_-1n-"`
-
-    - Chemical reactions can use `"+"` signs and a variety of reaction arrows:
-      `"->"`, `"<-"`, `"<->"`, `"<-->"`, `"<=>"`, `"<=>>"`, `"<<=>"`
-
-    - Center dots (for addition compounds) use a single `"."` or `"*"` surrounded by spaces:
-      `"KCr(SO4)2 . 12 H2O"` or `"KCr(SO4)2 * 12 H2O"`
-
-    - Single and double bonds between adjacent characters use `"-"` or `"="`:
-      `"C6H5-CHO"`, `"CH3CH=CH2"`
-
-    - Greek letters can be inserted using colon notation: `":delta: ^13C"`
+    In a reaction, the `"+"` signs between the reactants or products should have a space on either
+    side, since a `"+"` that ends a formula is read as a charge (as in `"Na+ + Cl-"`, which is
+    displayed as Na⁺ + Cl⁻). The arrows are given a space on either side in the output, whether or
+    not they have them in the input.
 
     Examples
     --------
@@ -3234,13 +4032,24 @@ def fmt_chem(
     ```
     """
 
+    pf_format = _fmt_chem_formatter(self)
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
+
+
+def _fmt_chem_formatter(data: PFrameData) -> Callable[..., Any]:
+    """
+    The function that `fmt_chem()` and `vals.fmt_chem()` format each value with (given
+    the value and the output context).
+    """
+
     def fmt_chem_fn(x: str, context: str = "html"):
-        if is_na(self._tbl_data, x):
+        if is_na(data._tbl_data, x):
             return x
 
         return _chem_to_latex(x) if context == "latex" else _chem_to_html(x)
 
-    return fmt_by_context(self, pf_format=fmt_chem_fn, columns=columns, rows=rows)
+    return fmt_chem_fn
 
 
 # Reaction arrows, longest first so that `<-->` isn't read as `<-` and `->`; the HTML and LaTeX
@@ -3501,13 +4310,29 @@ def fmt_index(
     """
     Format values as index characters.
 
-    With numeric values in a **gt** table, we can transform those to index values, usually based
-    on letters. These characters can be derived from a specified locale and they are intended for
-    ordering (often leaving out characters with diacritical marks). For example, the value `1` would
-    map to `"A"`, `2` to `"B"`, and so on. When the value exceeds the number of characters in the
-    index set, the algorithm set by `index_algo` determines how to proceed: with `"repeat"`,
-    characters are repeated (e.g., 27 becomes `"AA"`, 28 becomes `"BB"`); with `"excel"`,
-    Excel-style column naming is used (e.g., 27 becomes `"AA"`, 28 becomes `"AB"`).
+    Letters are often used in place of numbers to label things that are ordered or enumerated, such
+    as the panels of a figure, the options in a survey, the appendices of a report, or the footnote
+    marks of a table. The [`fmt_index()`](`great_tables.GT.fmt_index`) method transforms numeric
+    values to such index characters, so that `1` becomes `"A"`, `2` becomes `"B"`, and `26` becomes
+    `"Z"`.
+
+    Values beyond the 26 letters of the alphabet are handled by the algorithm chosen in
+    `index_algo=`. The default `"repeat"` algorithm repeats the letter once more for each pass
+    through the alphabet (`27` becomes `"AA"`, `28` becomes `"BB"`, and `53` becomes `"AAA"`), which
+    is the convention for labeling lists in documents. The `"excel"` algorithm uses the column
+    naming of spreadsheets instead, where `27` becomes `"AA"`, `28` becomes `"AB"`, and `53` becomes
+    `"BA"`.
+
+    Values that aren't whole numbers are rounded to the nearest integer (with halves rounded up, so
+    `2.5` gives `"C"`), negative values are taken as their absolute value (`-3` gives `"C"`), and
+    zero gives an empty string. The letters are uppercase by default, and `case="lower"` gives
+    lowercase letters. The `pattern=` argument places other text around the letters, so that `3`
+    with `case="lower"` and `pattern="({x})"` becomes `"(c)"` (the pattern isn't applied to the
+    empty string from a zero). The index characters are always the letters `A` through `Z`, and the
+    `locale=` argument is currently reserved for future use.
+
+    To show the values as Roman numerals instead, use
+    [`fmt_roman()`](`great_tables.GT.fmt_roman`).
 
     Parameters
     ----------
@@ -3538,6 +4363,27 @@ def fmt_index(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_index()`](`great_tables.GT.fmt_index`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are, as are numbers and letters stored as strings (like `"3"` or `"C"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    Adapting output to a specific `locale`
+    --------------------------------------
+    The `locale` argument is accepted (and a locale set in [`GT()`](`great_tables.GT`) is
+    received), but it currently has no effect on the output. The index characters are the English
+    letters `A` through `Z` for every locale, so `3` becomes `"C"` with `locale="el"` or
+    `locale="ru"` just as it does with `locale="en"`. The argument is reserved for future use.
 
     Examples
     --------
@@ -3599,22 +4445,45 @@ def fmt_index(
     )
     ```
     """
+    pf_format = _fmt_index_formatter(
+        self,
+        case=case,
+        index_algo=index_algo,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_index_formatter(
+    data: PFrameData,
+    *,
+    case: str,
+    index_algo: str,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_index()` and `vals.fmt_index()` format each value with (given
+    the value and the output context).
+    """
     if case not in ("upper", "lower"):
         raise ValueError(f"case must be 'upper' or 'lower', got {case!r}")
     if index_algo not in ("repeat", "excel"):
         raise ValueError(f"index_algo must be 'repeat' or 'excel', got {index_algo!r}")
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     pf_format = partial(
         fmt_index_context,
-        data=self,
+        data=data,
         case=case,
         index_algo=index_algo,
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def _index_repeat(x: int, idx_set: list[str]) -> str:
@@ -3640,7 +4509,7 @@ def _index_excel(x: int, idx_set: list[str]) -> str:
 
 def fmt_index_context(
     x: float,
-    data: GTSelf,
+    data: PFrameData,
     case: str,
     index_algo: str,
     pattern: str,
@@ -3674,7 +4543,8 @@ def fmt_index_context(
 # fmt_url / fmt_email helpers
 # ==============================================================================
 
-_URL_DEFAULT_COLOR = "#008B8B"
+# (A link takes the color of the text around it)
+_URL_DEFAULT_COLOR = "inherit"
 _URL_DEFAULT_BUTTON_FILL = "#4682B4"
 
 
@@ -3695,7 +4565,7 @@ def _normalize_color(color: str) -> str:
 
 def _build_link_html(
     href: str,
-    label: str,
+    label: str | BaseText,
     color: str,
     show_underline: bool,
     as_button: bool,
@@ -3703,7 +4573,6 @@ def _build_link_html(
     button_width: str | None,
     button_outline: str | None,
     target: str | None,
-    extra_attrs: str = "",
 ) -> str:
     styles: list[str] = [f"color:{color}"]
 
@@ -3733,28 +4602,41 @@ def _build_link_html(
 
     style_str = ";".join(styles)
 
-    target_attr = f' target="{target}"' if target else ""
+    target_attr = f' target="{html.escape(target)}"' if target else ""
+
+    # A page opened in a new tab can't reach back to this one through `window.opener`
+    if target == "_blank":
+        target_attr += ' rel="noopener noreferrer"'
+
+    # Text given with `html()` is used as is; any other label is escaped (quotes can stay, as
+    # they're outside of an attribute)
+    if isinstance(label, BaseText):
+        label_html = label.to_html()
+    else:
+        label_html = html.escape(str(label), quote=False)
 
     return (
         f'<span style="white-space:pre;">'
-        f'<a href="{href}"{target_attr}{extra_attrs} style="{style_str}">'
-        f"{label}</a></span>"
+        f'<a href="{html.escape(href)}"{target_attr} style="{style_str}">'
+        f"{label_html}</a></span>"
     )
 
 
-def _build_link_latex(href: str, label: str) -> str:
+def _build_link_latex(href: str, label: str | BaseText) -> str:
     # `%`, `#` and `&` would otherwise start a comment, a macro parameter or a new cell;
     # hyperref drops the backslashes again when writing the link target
     href = re.sub(r"([%#&])", r"\\\1", href)
 
-    return f"\\href{{{href}}}{{{_latex_escape(label)}}}"
+    label_latex = label.to_latex() if isinstance(label, BaseText) else _latex_escape(str(label))
+
+    return f"\\href{{{href}}}{{{label_latex}}}"
 
 
 def fmt_url(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    label: str | Callable[[str], str] | None = None,
+    label: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -3766,13 +4648,31 @@ def fmt_url(
     """
     Format values as URL links.
 
-    With [`fmt_url()`](`great_tables.GT.fmt_url`), input URL strings in the table body are
-    transformed into HTML anchor elements (`<a>` tags). The URLs can be displayed as-is, with a
-    static label, or with a label generated by a function. The links can also be styled as buttons
-    with customizable colors and dimensions.
+    Tables often list web addresses, such as the home pages of organizations, the sources of data,
+    or the download pages of software, and a reader expects to be able to click on them. The
+    [`fmt_url()`](`great_tables.GT.fmt_url`) method turns URL strings in the table body into links,
+    so that `"https://posit.co"` is displayed as an underlined link with that same text.
 
-    In LaTeX output, the links are written with the `href` command (so the **hyperref** package
-    needs to be loaded) and the styling options only apply to HTML output.
+    A link opens in a new browser tab by default, and `target=None` makes it open in the same tab.
+    The text of a link can be changed in three ways: `label=` takes a string that is used for every
+    link in the targeted cells (e.g., `label="Website"`), or a function that receives each URL and
+    returns its label (such as one that removes the `"https://"` prefix), and a cell holding a
+    Markdown-style link like `"[Posit](https://posit.co)"` gets its own label (`"Posit"`). A label
+    is shown as written (so `"<b>New</b>"` isn't read as HTML) unless it's given with
+    [`html()`](`great_tables.html`). A URL is used as it is, so it should include its scheme (like
+    `"https://"`) to work as an external link.
+
+    Links take the color of the text around them by default (so that a web page's link color doesn't
+    reach into the table), and they are underlined, though `color=` sets a different color and
+    `show_underline=False` removes the underline. With `as_button=True`, each link is styled as a
+    button, which is steel blue (`"#4682B4"`) with white text by default. The button's fill color is
+    set with `button_fill=` (where the text color is then chosen for contrast), its width with
+    `button_width=` (e.g., `"150px"`), and its outline with `button_outline=`. In LaTeX output, the
+    links are written with the `href` command (so the **hyperref** package needs to be loaded), and
+    the styling options only apply to HTML output.
+
+    For email addresses, there is [`fmt_email()`](`great_tables.GT.fmt_email`), which writes
+    `mailto:` links with the same styling options.
 
     Parameters
     ----------
@@ -3787,12 +4687,14 @@ def fmt_url(
     label
         An optional label to use for the link. If a string is provided, it will be used as the
         visible text for all links. If a callable is provided, it will be called with the URL string
-        and should return the display label.
+        and should return the display label. The label is escaped, so any HTML in it is shown as
+        text, unless it's wrapped in `html()` (which a callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+        The color of the link text. The default `"auto"` gives regular links the color of the text
+        around them (so that a page's link color doesn't reach into the table) and buttons
+        `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
     show_underline
         Should the link be underlined? The default `"auto"` uses `True` for regular links and
         `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -3814,6 +4716,18 @@ def fmt_url(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_url()`](`great_tables.GT.fmt_url`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
+    ignored during formatting. This is to say that cells of incompatible data types may be targeted,
+    but there will be no attempt to format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Examples
     --------
@@ -3886,6 +4800,37 @@ def fmt_url(
     ```
     """
 
+    pf_format = _fmt_url_formatter(
+        self,
+        label=label,
+        as_button=as_button,
+        color=color,
+        show_underline=show_underline,
+        button_fill=button_fill,
+        button_width=button_width,
+        button_outline=button_outline,
+        target=target,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
+
+
+def _fmt_url_formatter(
+    data: PFrameData,
+    *,
+    label: str | BaseText | Callable[[str], str | BaseText] | None,
+    as_button: bool,
+    color: str,
+    show_underline: str | bool,
+    button_fill: str,
+    button_width: str | None,
+    button_outline: str | None,
+    target: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_url()` and `vals.fmt_url()` format each value with (given
+    the value and the output context).
+    """
     # Resolve color settings
     if color == "auto":
         resolved_color = "#FFFFFF" if as_button else _URL_DEFAULT_COLOR
@@ -3907,7 +4852,7 @@ def fmt_url(
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
     def fmt_url_fn(x: str, context: str):
-        if is_na(self._tbl_data, x):
+        if is_na(data._tbl_data, x):
             return x
 
         url = str(x).strip()
@@ -3941,14 +4886,14 @@ def fmt_url(
             target=target,
         )
 
-    return fmt_by_context(self, pf_format=fmt_url_fn, columns=columns, rows=rows)
+    return fmt_url_fn
 
 
 def fmt_email(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    display_name: str | Callable[[str], str] | None = None,
+    display_name: str | BaseText | Callable[[str], str | BaseText] | None = None,
     as_button: bool = False,
     color: str = "auto",
     show_underline: str | bool = "auto",
@@ -3960,12 +4905,30 @@ def fmt_email(
     """
     Format values as email links.
 
-    The [`fmt_email()`](`great_tables.GT.fmt_email`) method transforms email addresses in the table
-    body into clickable `mailto:` links. Like [`fmt_url()`](`great_tables.GT.fmt_url`), the links
-    can be styled as buttons or as plain underlined text, with customizable colors.
+    A table of contacts, such as a staff directory or a list of the authors of a report, is more
+    useful when its email addresses can be clicked to start writing a message. The
+    [`fmt_email()`](`great_tables.GT.fmt_email`) method turns email addresses in the table body into
+    `mailto:` links, so that `"ann@example.com"` is displayed as an underlined link that opens the
+    reader's email program with a new message to that address.
 
-    In LaTeX output, the links are written with the `href` command (so the **hyperref** package
-    needs to be loaded) and the styling options only apply to HTML output.
+    The address itself is the text of the link by default, and `display_name=` can replace it with a
+    string used for every link (e.g., `display_name="Send Email"`) or with a function that receives
+    each address and returns the text to show (`lambda x: x.split("@")[0]` gives `"ann"`). This text
+    is shown as written (so `"<b>Ann</b>"` isn't read as HTML) unless it's given with
+    [`html()`](`great_tables.html`). Links take the color of the text around them by default, and
+    they are underlined, though `color=` sets a different color and `show_underline=False` removes
+    the underline.
+
+    With `as_button=True`, each link is styled as a button, which is steel blue (`"#4682B4"`) with
+    white text by default, and its fill color, width, and outline are set with `button_fill=`,
+    `button_width=`, and `button_outline=` (the text color is chosen for contrast with a custom
+    fill). The links have `target="_blank"` by default (so a webmail service opens in a new tab),
+    and `target=None` removes the attribute. In LaTeX output, the links are written with the `href`
+    command (so the **hyperref** package needs to be loaded), and the styling options only apply to
+    HTML output.
+
+    For web addresses, there is [`fmt_url()`](`great_tables.GT.fmt_url`), which has the same
+    styling options.
 
     Parameters
     ----------
@@ -3980,12 +4943,15 @@ def fmt_email(
     display_name
         An optional display name to use instead of the raw email address. If a string is
         provided, it will be used as the visible text for all links. If a callable is provided, it
-        will be called with the email address and should return the display text.
+        will be called with the email address and should return the display text. The text is
+        escaped, so any HTML in it is shown as text, unless it's wrapped in `html()` (which a
+        callable can also return).
     as_button
         Should the link be styled as a button? By default this is `False`.
     color
-        The color of the link text. The default `"auto"` uses `"#008B8B"` (dark cyan) for regular
-        links and `"#FFFFFF"` (white) for buttons. Any CSS color name or hex value can be used.
+        The color of the link text. The default `"auto"` gives regular links the color of the text
+        around them (so that a page's link color doesn't reach into the table) and buttons
+        `"#FFFFFF"` (white). Any CSS color name or hex value can be used.
     show_underline
         Should the link be underlined? The default `"auto"` uses `True` for regular links and
         `False` for buttons. Set explicitly to `True` or `False` to override.
@@ -4007,6 +4973,20 @@ def fmt_email(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_email()`](`great_tables.GT.fmt_email`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
+    ignored during formatting. This is to say that cells of incompatible data types may be targeted,
+    but there will be no attempt to format them, so a number like `12` is left as it is. The strings
+    aren't checked to be valid email addresses, so every string in the targeted cells becomes a
+    link.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Examples
     --------
@@ -4091,6 +5071,37 @@ def fmt_email(
     ```
     """
 
+    pf_format = _fmt_email_formatter(
+        self,
+        display_name=display_name,
+        as_button=as_button,
+        color=color,
+        show_underline=show_underline,
+        button_fill=button_fill,
+        button_width=button_width,
+        button_outline=button_outline,
+        target=target,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
+
+
+def _fmt_email_formatter(
+    data: PFrameData,
+    *,
+    display_name: str | BaseText | Callable[[str], str | BaseText] | None,
+    as_button: bool,
+    color: str,
+    show_underline: str | bool,
+    button_fill: str,
+    button_width: str | None,
+    button_outline: str | None,
+    target: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_email()` and `vals.fmt_email()` format each value with (given
+    the value and the output context).
+    """
     # Resolve color settings (same logic as fmt_url)
     if color == "auto":
         resolved_color = "#FFFFFF" if as_button else _URL_DEFAULT_COLOR
@@ -4112,7 +5123,7 @@ def fmt_email(
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
     def fmt_email_fn(x: str, context: str):
-        if is_na(self._tbl_data, x):
+        if is_na(data._tbl_data, x):
             return x
 
         email = str(x).strip()
@@ -4127,10 +5138,6 @@ def fmt_email(
         if context == "latex":
             return _build_link_latex(href=f"mailto:{email}", label=display)
 
-        extra_attrs = ""
-        if target == "_blank":
-            extra_attrs = ' rel="noopener noreferrer"'
-
         return _build_link_html(
             href=f"mailto:{email}",
             label=display,
@@ -4141,17 +5148,16 @@ def fmt_email(
             button_width=button_width,
             button_outline=button_outline,
             target=target,
-            extra_attrs=extra_attrs,
         )
 
-    return fmt_by_context(self, pf_format=fmt_email_fn, columns=columns, rows=rows)
+    return fmt_email_fn
 
 
 def fmt_bytes(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    standard: str = "decimal",
+    standard: Literal["decimal", "binary"] = "decimal",
     decimals: int = 1,
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = True,
@@ -4168,22 +5174,34 @@ def fmt_bytes(
     """
     Format values as bytes.
 
-    With numeric values in a table, we can transform those to values of bytes with human readable
-    units. The [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) method allows for the formatting of byte
-    sizes to either of two common representations: (1) with decimal units (powers of 1000, examples
-    being `"kB"` and `"MB"`), and (2) with binary units (powers of 1024, examples being `"KiB"` and
-    `"MiB"`). It is assumed the input numeric values represent the number of bytes and automatic
-    truncation of values will occur. The numeric values will be scaled to be in the range of 1 to
-    <1000 and then decorated with the correct unit symbol according to the standard chosen. For more
-    control over the formatting of byte sizes, we can use the following options:
+    File sizes, memory usage, storage capacities, and amounts of transferred data are counted in
+    bytes, and these counts quickly become too long to read when written out in full. The
+    [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) method takes each value to be a number of bytes and
+    expresses it with the largest unit that keeps the number at one or more, so `1500` becomes
+    `"1.5 kB"` and `3200000000` becomes `"3.2 GB"`, while values under one kilobyte keep the `"B"`
+    unit (`500` becomes `"500 B"`).
 
-    - decimals: choice of the number of decimal places, option to drop trailing zeros, and a choice
-    of the decimal symbol
-    - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
-    - pattern: option to use a text pattern for decoration of the formatted values
-    - locale-based formatting: providing a locale ID will result in number formatting specific to
-    the chosen locale
+    Two standards are available: the default `"decimal"` standard uses powers of 1000 with the units
+    `kB`, `MB`, `GB`, and so on up to `YB`, and `standard="binary"` uses powers of 1024 with the
+    units `KiB`, `MiB`, `GiB`, and so on up to `YiB`, the latter being how operating systems
+    commonly report memory (`1500` becomes `"1.5 KiB"`). Byte counts are whole numbers, so any
+    fractional part of a value is dropped before scaling (`1023.9` is taken as `1023` bytes).
+
+    The scaled values have one decimal place by default, with trailing zeros dropped (`2000` becomes
+    `"2 kB"`), and `decimals=` sets the number of decimal places while `drop_trailing_zeros=False`
+    keeps all of them (giving `"2.0 kB"`). Alternatively, `n_sigfig=` gives a fixed number of
+    significant figures, as in `"1.23 MB"` for `1234567` with `n_sigfig=3`. If rounding a value
+    would bring it up to 1000 of a unit, the next unit is used instead (`999999` becomes `"1 MB"`),
+    and values beyond the largest unit are given in that unit (`1.5e30` becomes `"1,500,000 YB"`).
+
+    A space separates the number from the unit, which `incl_space=False` removes (giving `"1.5kB"`),
+    and `pattern=` can add other text (e.g., `pattern="{x}/s"` for a data rate gives `"1.5 kB/s"`).
+    The `sep_mark=`, `dec_mark=`, `use_seps=`, and `force_sign=` arguments work as they do in the
+    other numeric formatters, and a `locale=` value applies the number conventions of a language and
+    region (e.g., `1500` becomes `"1,5 kB"` with `locale="de"`).
+
+    The [*Byte Size Formatting*](../user-guide/more-formatting.qmd#byte-size-formatting) section of
+    the **User Guide** has more examples.
 
     Parameters
     ----------
@@ -4258,17 +5276,33 @@ def fmt_bytes(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_bytes()`](`great_tables.GT.fmt_bytes`) is compatible with body cells that hold numbers
+    (`int`, `float`, and `Decimal` values, as found in the integer, floating-point, and decimal
+    columns of Pandas and Polars DataFrames). Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them. Boolean values aren't taken to be numbers, so `True` and `False`
+    are left as they are, as are numbers and sizes stored as strings (like `"1500"` or `"1.5 kB"`).
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
     include `"en"` for English (United States) and `"fr"` for French (France). The use of a valid
-    locale ID here means separator and decimal marks will be correct for the given locale. Should
-    any values be provided in `sep_mark` or `dec_mark`, they will be overridden by the locale's
-    preferred values.
+    locale ID here means separator and decimal marks will be correct for the given locale (e.g.,
+    `1500` is `"1,5 kB"` with `locale="fr"`). Should any values be provided in `sep_mark` or
+    `dec_mark`, they will be overridden by the locale's preferred values. The unit symbols are the
+    same in every locale, as they are international symbols.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -4286,7 +5320,48 @@ def fmt_bytes(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_bytes_formatter(
+        self,
+        standard=standard,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_bytes_formatter(
+    data: PFrameData,
+    *,
+    standard: Literal["decimal", "binary"],
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    use_seps: bool,
+    min_sep_threshold: int,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_bytes()` and `vals.fmt_bytes()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -4296,6 +5371,9 @@ def fmt_bytes(
     # Stop if `n_sigfig` does not have a valid value
     if n_sigfig is not None:
         _validate_n_sigfig(n_sigfig=n_sigfig)
+
+    # Stop if `standard` does not have a valid value
+    _validate_bytes_standard(standard=standard)
 
     # Get the `base` value and the `byte_units` list based on the `standard` value
     if standard == "decimal":
@@ -4309,7 +5387,7 @@ def fmt_bytes(
 
     pf_format = partial(
         fmt_bytes_context,
-        data=self,
+        data=data,
         base=base,
         byte_units=byte_units,
         decimals=decimals,
@@ -4325,12 +5403,12 @@ def fmt_bytes(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_bytes_context(
     x: float,
-    data: GTData,
+    data: PFrameData,
     base: int,
     byte_units: list[str],
     decimals: int,
@@ -4587,11 +5665,38 @@ def fmt_duration(
     """
     Format numeric or duration values as styled time duration strings.
 
-    Format input values to time duration values whether those input values are numbers or of the
-    `timedelta` class. We can specify which time units any numeric input values have (as weeks,
-    days, hours, minutes, or seconds) and the output can be customized with a duration style
-    (corresponding to narrow, wide, colon-separated, and ISO forms) and a choice of output units
-    ranging from weeks to seconds.
+    Elapsed times, like the length of a flight, the run time of a job, or a finishing time in a
+    race, are easiest to read when they are broken down into weeks, days, hours, minutes, and
+    seconds. The [`fmt_duration()`](`great_tables.GT.fmt_duration`) method does this for `timedelta`
+    values (and the duration columns of Pandas and Polars DataFrames), and for numbers when
+    `input_units=` states the unit that they are in (one of `"seconds"`, `"minutes"`, `"hours"`,
+    `"days"`, or `"weeks"`). For example, `3.5` with `input_units="hours"` becomes `"3h 30m"`, and
+    `100000` with `input_units="seconds"` becomes `"1d 3h 46m 40s"`.
+
+    There are four styles to choose from in `duration_style=`: the default `"narrow"` style uses
+    short unit abbreviations, `"wide"` spells out the unit names in the singular or plural
+    (`"3 hours 30 minutes"`), `"colon-sep"` gives a clock-like display (`"03:30:00"`, with any days
+    placed before a slash, as in `"1/03:46:40"`), and `"iso"` gives an ISO 8601 duration
+    (`"PT3H30M"`).
+
+    The units that may be used are set with `output_units=`, where the largest one carries the time
+    of any larger units that aren't included (so `["hours", "minutes"]` turns the 100,000 seconds
+    into `"27h 46m"`), and any time smaller than the smallest unit is dropped. Units with a value of
+    zero are left out by default, and `trim_zero_units=` can keep them all (`False`) or remove only
+    the leading, trailing, or internal ones. Long durations can be shortened with
+    `max_output_units=`, which keeps the largest units only (`max_output_units=2` gives `"1d 3h"`
+    for the 100,000 seconds).
+
+    Negative durations have a minus sign (`"−3h 30m"`), and `force_sign=True` adds a plus sign to
+    positive ones (`"+3h 30m"`), while `use_seps=` and `sep_mark=` control the digit grouping of
+    large values (as in `"1,500w"`) and `pattern=` can add other text (`pattern="{x} left"` gives
+    `"3h 30m left"`). The `locale=` argument translates the unit names and abbreviations of the
+    narrow and wide styles (e.g., `"3 Stunden 30 Minuten"` with `locale="de"` and the wide style).
+
+    The [*Durations*](../user-guide/formatting-dates-and-times.qmd#durations) section of the
+    **User Guide** has more examples. To format points in time rather than spans of time, there are
+    [`fmt_date()`](`great_tables.GT.fmt_date`), [`fmt_time()`](`great_tables.GT.fmt_time`), and
+    [`fmt_datetime()`](`great_tables.GT.fmt_datetime`).
 
     Parameters
     ----------
@@ -4666,6 +5771,21 @@ def fmt_duration(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_duration()`](`great_tables.GT.fmt_duration`) is compatible with body cells that hold
+    `datetime.timedelta` values (as found in the duration columns of Polars DataFrames and the
+    timedelta columns of Pandas DataFrames) or numbers (`int`, `float`, and `Decimal` values, which
+    need `input_units=`). Any other types of body cells are ignored during formatting. This is to
+    say that cells of incompatible data types may be targeted, but there will be no attempt to
+    format them, so durations stored as strings (like `"3h 30m"` or `"PT3H30M"`) are left as they
+    are.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Output units for the colon-separated duration style
     ---------------------------------------------------
     The colon-separated duration style (enabled when `duration_style="colon-sep"`) is essentially a
@@ -4673,23 +5793,38 @@ def fmt_duration(
     will, by default, display duration values in the `(D/)HH:MM:SS` format. Any duration values
     greater than or equal to 24 hours will have the number of days prepended with an adjoining slash
     mark. While this output format is versatile, it can be changed somewhat with the `output_units=`
-    option. The following combinations of output units are permitted:
+    option. The following table lists the permitted combinations of output units, with the output
+    for a duration of 1 day, 8 hours, 24 minutes, and 5 seconds.
 
-    - `["minutes", "seconds"]` -> `MM:SS`
-    - `["hours", "minutes"]` -> `HH:MM`
-    - `["hours", "minutes", "seconds"]` -> `HH:MM:SS`
-    - `["days", "hours", "minutes"]` -> `(D/)HH:MM`
+    | `output_units=`                          | Format        | Output        |
+    |------------------------------------------|---------------|---------------|
+    | `["days", "hours", "minutes", "seconds"]` | `(D/)HH:MM:SS` | `"1/08:24:05"` |
+    | `["days", "hours", "minutes"]`           | `(D/)HH:MM`   | `"1/08:24"`   |
+    | `["hours", "minutes", "seconds"]`        | `HH:MM:SS`    | `"32:24:05"`  |
+    | `["hours", "minutes"]`                   | `HH:MM`       | `"32:24"`     |
+    | `["minutes", "seconds"]`                 | `MM:SS`       | `"1944:05"`   |
 
-    Any other specialized combinations will result in the default set being used, which is
-    `["days", "hours", "minutes", "seconds"]`. The largest unit carries any larger ones that
-    aren't shown, so with `["hours", "minutes", "seconds"]` a duration of 1 day, 8 hours, and 24
-    minutes is displayed as `32:24:00`.
+    Any other combination results in the default set being used, which is the one in the first row.
+    The largest unit carries any larger ones that aren't shown, as the outputs above show. Every
+    field is always written with at least two digits, so `trim_zero_units=` can only remove the
+    hours when they are zero (with `trim_zero_units="leading"`, 125 seconds is `"02:05"` instead of
+    `"00:02:05"`), and `max_output_units=` has no effect with this style.
 
-    Compatibility of formatting function with data values
-    -----------------------------------------------------
-    [`fmt_duration()`](`great_tables.GT.fmt_duration`) is compatible with body cells that are of
-    `int`, `float`, or `datetime.timedelta` types. Any other types of body cells are ignored during
-    formatting.
+    Adapting output to a specific `locale`
+    --------------------------------------
+    This formatting method can adapt outputs according to a provided `locale` value. Examples
+    include `"en"` for English (United States) and `"fr"` for French (France). With the narrow and
+    wide styles, the unit names and abbreviations are taken from the locale, as is their spacing,
+    so 3.5 hours is `"3 Stunden 30 Minuten"` in the wide style with `locale="de"` and
+    `"3 heures 30 minutes"` with `locale="fr"`, while it is `"3h 30 Min."` in the narrow style with
+    `locale="de"`. The locale also supplies the digit grouping separator (overriding any value in
+    `sep_mark`), so 1,500 weeks is `"1.500 W"` with `locale="de"`. The colon-separated and ISO 8601
+    styles are the same in every locale.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
+    [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -4805,7 +5940,44 @@ def fmt_duration(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_duration_formatter(
+        self,
+        input_units=input_units,
+        output_units=output_units,
+        duration_style=duration_style,
+        trim_zero_units=trim_zero_units,
+        max_output_units=max_output_units,
+        pattern=pattern,
+        use_seps=use_seps,
+        sep_mark=sep_mark,
+        force_sign=force_sign,
+        locale=locale,
+    )
+
+    return fmt_by_context(
+        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_duration
+    )
+
+
+def _fmt_duration_formatter(
+    data: PFrameData,
+    *,
+    input_units: str | None,
+    output_units: str | list[str] | None,
+    duration_style: DurationStyle,
+    trim_zero_units: bool | str | list[str],
+    max_output_units: int | None,
+    pattern: str,
+    use_seps: bool,
+    sep_mark: str,
+    force_sign: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_duration()` and `vals.fmt_duration()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -4906,7 +6078,7 @@ def fmt_duration(
 
     pf_format = partial(
         fmt_duration_context,
-        data=self,
+        data=data,
         input_units=input_units,
         output_units=resolved_output_units,
         duration_style=duration_style,
@@ -4921,12 +6093,12 @@ def fmt_duration(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_duration_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     input_units: str | None,
     output_units: list[str],
     duration_style: str,
@@ -5272,8 +6444,34 @@ def fmt_date(
     """
     Format values as dates.
 
-    Format input values to date values using one of 41 preset date styles. Input can be in the form
-    of `date` type or as a ISO-8601 string (in the form of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`).
+    Dates are stored in a form that suits computers, like the ISO 8601 form `"2000-02-29"`, but a
+    table's readers may expect a form that suits them, which varies with the purpose of the table
+    and with the language and region of its readers. The [`fmt_date()`](`great_tables.GT.fmt_date`)
+    method formats dates with one of 41 preset date styles chosen in `date_style=`.
+
+    The default `"iso"` style keeps the ISO 8601 form, and other styles write the date with the
+    names of the month and day of the week, as in `"February 29, 2000"` (`"month_day_year"`),
+    `"Tue, Feb 29, 2000"` (`"wd_m_day_year"`), and `"29 February 2000"` (`"day_month_year"`). Parts
+    of a date can be shown on their own, such as the year (`"year"`), the month (`"month"`), or the
+    month and day (`"MMMd"` gives `"Feb 29"`), and there are styles for the ISO 8601 week date
+    (`"2000-W09"`) and for quarters (`"2000-Q1"` and `"1st quarter 2000"`).
+
+    The styles named with letters, like `"yMMMd"`, are flexible styles, which adapt the order of the
+    fields, the punctuation, and the abbreviations to the locale, so `"yMMMd"` gives
+    `"Feb 29, 2000"` in English, `"29. Feb. 2000"` with `locale="de"`, and `"2000年2月29日"` with
+    `locale="ja"`. The other styles keep the same order of fields in every locale and only translate
+    the names in them.
+
+    The dates can be `date` or `datetime` values (as found in the date and datetime columns of
+    Pandas and Polars DataFrames), where only the date part of a `datetime` is shown, or strings in
+    an ISO 8601 form such as `"2000-02-29"` or `"2000-02-29 14:35:00"`. The result can be decorated
+    with other text through `pattern=`, so `pattern="Due {x}"` with the `"m_day_year"` style gives
+    `"Due Feb 29, 2000"`.
+
+    The [*Formatting Dates*](../user-guide/formatting-dates-and-times.qmd#formatting-dates) section
+    of the **User Guide** shows the date styles in use. For times, there is
+    [`fmt_time()`](`great_tables.GT.fmt_time`), and both a date and a time can be formatted
+    together with [`fmt_datetime()`](`great_tables.GT.fmt_datetime`).
 
     Parameters
     ----------
@@ -5287,7 +6485,8 @@ def fmt_date(
         DataFrames) a Polars expression such as `pl.col("x") > 0`.
     date_style
         The date style to use. By default this is the short name `"iso"` which corresponds to
-        ISO 8601 date formatting. There are 41 date styles in total.
+        ISO 8601 date formatting. There are 41 date styles in total, and they are listed in the
+        *Formatting with the `date_style=` argument* section.
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -5296,18 +6495,39 @@ def fmt_date(
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
+    Returns
+    -------
+    GT
+        The GT object is returned. This is the same object that the method is called on so that we
+        can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_date()`](`great_tables.GT.fmt_date`) is compatible with body cells that hold `date` or
+    `datetime` values (as found in the date and datetime columns of Pandas and Polars DataFrames) or
+    strings. A string needs to be a date in an ISO 8601 form (`"YYYY-MM-DD"`, optionally followed by
+    a time), and any other string raises an error. Any other types of body cells are ignored during
+    formatting. This is to say that cells of incompatible data types may be targeted, but there will
+    be no attempt to format them, so a number like `20000229` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Formatting with the `date_style=` argument
     ------------------------------------------
     We need to supply a preset date style to the `date_style=` argument. The date styles are
     numerous and can handle localization to any supported locale. A large segment of date styles
     are termed flexible date formats and this means that their output will adapt to any `locale=`
     provided: the order of the fields, the punctuation, and even which fields are abbreviated
-    follow the locale's conventions (e.g., `"yMMMd"` is `"Feb 29, 2000"` in English and
-    `"29. Feb. 2000"` in German). That feature makes the flexible date formats a better option for
-    locales other than `"en"` (the default locale).
+    follow the locale's conventions. That feature makes the flexible date formats a better option
+    for locales other than `"en"` (the default locale).
 
     The following table provides a listing of all date styles and their output values
-    (corresponding to an input date of `2000-02-29`).
+    (corresponding to an input date of `2000-02-29`). These styles can be seen in a table in the
+    [*Date Styles*](../user-guide/formatting-dates-and-times.qmd#date-styles) section of the
+    **User Guide**.
 
     |    | Date Style             | Output                         | Notes    |
     |----|------------------------|--------------------------------|----------|
@@ -5361,19 +6581,24 @@ def fmt_date(
     `G` is the era, `y` the year, `Q` the quarter, `M` the month, `d` the day of the month, and `E`
     the day of the week. A longer run of `Q`, `M`, or `E` gives a longer form of that field.
 
-    Returns
-    -------
-    GT
-        The GT object is returned. This is the same object that the method is called on so that we
-        can facilitate method chaining.
-
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
-    include `"en"` for English (United States) and `"fr"` for French (France). Note that a `locale`
-    value provided here will override any global locale setting performed in
+    include `"en"` for English (United States) and `"fr"` for French (France). The flexible date
+    styles are the ones that are fully localized, as they follow the locale's conventions for the
+    order of the fields, their punctuation, and their abbreviations. For instance, the `"yMd"` style
+    gives `"2/29/2000"` with `"en"`, `"29/02/2000"` with `locale="en-GB"`, and `"29.2.2000"` with
+    `locale="de"`, while `"yMMMEd"` gives `"mar. 29 févr. 2000"` with `locale="fr"`.
+
+    The other styles only have their month and weekday names translated, so the `"month_day_year"`
+    style gives `"Februar 29, 2000"` with `locale="de"`, keeping the English order of the fields.
+    The `"iso"`, `"year_week"`, and `"year_quarter"` styles are the same in every locale.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Dates in Other Locales*](../user-guide/formatting-dates-and-times.qmd#dates-in-other-locales)
+    section of the **User Guide**.
 
     Examples
     --------
@@ -5403,25 +6628,46 @@ def fmt_date(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_date_formatter(
+        self,
+        date_style=date_style,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_date)
+
+
+def _fmt_date_formatter(
+    data: PFrameData,
+    *,
+    date_style: DateStyle,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_date()` and `vals.fmt_date()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Get the date format string based on the `date_style` value
     date_format_str = _get_date_format(date_style=date_style, locale=locale)
 
     pf_format = partial(
         fmt_date_context,
-        data=self,
+        data=data,
         date_format_str=date_format_str,
         pattern=pattern,
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_date_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     date_format_str: str,
     pattern: str,
     locale: str | None,
@@ -5461,11 +6707,33 @@ def fmt_time(
     """
     Format values as times.
 
-    Format input values to time values using one of 25 preset time styles. Input can be in the form
-    of `time` values, or strings in the ISO 8601 forms of `HH:MM:SS` or `YYYY-MM-DD HH:MM:SS`.
-    For `datetime` values (and datetime strings), the time part is formatted. Dates without a time
-    (e.g., `"2024-01-05"`) raise an error; use [`fmt_date()`](`great_tables.GT.fmt_date`) for
-    those.
+    Times of day are often stored in the 24-hour ISO 8601 form `"14:35:09"`, and that form may need
+    to change for a table's readers, perhaps to a 12-hour clock, to a shorter form without the
+    seconds, or to the conventions of another language. The
+    [`fmt_time()`](`great_tables.GT.fmt_time`) method formats times with one of 25 preset time
+    styles chosen in `time_style=`.
+
+    The default `"iso"` style keeps the ISO 8601 form (`"14:35:09"`), and `"iso-short"` drops the
+    seconds (`"14:35"`). The 12-hour styles give `"2:35:09 PM"` (`"h_m_s_p"`), `"2:35 PM"`
+    (`"h_m_p"`), and `"2 PM"` (`"h_p"`), and there are styles that name the period of the day
+    instead, like `"Bhm"`, which gives `"2:35 in the afternoon"`.
+
+    The styles named with letters, like `"hm"`, are flexible styles, which adapt the order of the
+    fields and the way that the period of the day is written to the locale, so `"hm"` gives
+    `"2:35 PM"` in English, `"午後2:35"` with `locale="ja"`, and `"PM 2:35"` with `locale="ko"`. Some
+    of the flexible styles add the day of the week (`"Ehm"` gives `"Sun 2:35 PM"` for a time on a
+    Sunday) or the time zone (`"Hmv"` gives `"14:35 UTC"` for a time without a time zone).
+
+    The times can be `time` values or `datetime` values (as found in the time and datetime columns
+    of Pandas and Polars DataFrames), where only the time part of a `datetime` is shown, or strings
+    in an ISO 8601 form such as `"14:35:09"`, `"14:35"`, or `"2026-03-15 14:35:09"`. The result can
+    be decorated with other text through `pattern=`, so `pattern="{x} ET"` with the `"h_m_p"` style
+    gives `"2:35 PM ET"`.
+
+    The [*Formatting Times*](../user-guide/formatting-dates-and-times.qmd#formatting-times) section
+    of the **User Guide** shows the time styles in use. For dates, there is
+    [`fmt_date()`](`great_tables.GT.fmt_date`), and both a date and a time can be formatted
+    together with [`fmt_datetime()`](`great_tables.GT.fmt_datetime`).
 
     Parameters
     ----------
@@ -5479,7 +6747,8 @@ def fmt_time(
         DataFrames) a Polars expression such as `pl.col("x") > 0`.
     time_style
         The time style to use. By default this is the short name `"iso"` which corresponds to how
-        times are formatted within ISO 8601 datetime values. There are 25 time styles in total.
+        times are formatted within ISO 8601 datetime values. There are 25 time styles in total, and
+        they are listed in the *Formatting with the `time_style=` argument* section.
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -5488,14 +6757,35 @@ def fmt_time(
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
 
+    Returns
+    -------
+    GT
+        The GT object is returned. This is the same object that the method is called on so that we
+        can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_time()`](`great_tables.GT.fmt_time`) is compatible with body cells that hold `time` or
+    `datetime` values (as found in the time and datetime columns of Pandas and Polars DataFrames) or
+    strings. A string needs to be a time or a date and time in an ISO 8601 form (`"HH:MM:SS"`,
+    `"HH:MM"`, or `"YYYY-MM-DD HH:MM:SS"`), and any other string raises an error, as does a date
+    without a time (like `"2026-03-15"`), which [`fmt_date()`](`great_tables.GT.fmt_date`) can
+    format instead. Any other types of body cells are ignored during formatting. This is to say that
+    cells of incompatible data types may be targeted, but there will be no attempt to format them,
+    so a number like `1435` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Formatting with the `time_style=` argument
     ------------------------------------------
     We need to supply a preset time style to the `time_style=` argument. The time styles are
     numerous and can handle localization to any supported locale. Many of the time styles are
     termed flexible time formats and this means that their output will adapt to any `locale=`
-    provided (e.g., `"hm"` is `"2:35 PM"` in English and `"午後2:35"` in Japanese). That feature
-    makes the flexible time formats a better option for locales other than `"en"` (the default
-    locale).
+    provided. That feature makes the flexible time formats a better option for locales other than
+    `"en"` (the default locale).
 
     The following table provides a listing of all time styles and their output values
     (corresponding to an input of `2000-02-29 14:35:00`). It is noted which of these represent 12-
@@ -5540,19 +6830,24 @@ def fmt_time(
     like `"UTC"` or an offset like `"-0500"` for a zone without one. A naive value is taken to be in
     UTC.
 
-    Returns
-    -------
-    GT
-        The GT object is returned. This is the same object that the method is called on so that we
-        can facilitate method chaining.
-
     Adapting output to a specific `locale`
     --------------------------------------
     This formatting method can adapt outputs according to a provided `locale` value. Examples
-    include `"en"` for English (United States) and `"fr"` for French (France). Note that a `locale`
-    value provided here will override any global locale setting performed in
+    include `"en"` for English (United States) and `"fr"` for French (France). The flexible time
+    styles are the ones that are localized, as they follow the locale's conventions for the order of
+    the fields and for the way that the period of the day and the day of the week are written. For
+    instance, the `"hm"` style gives `"2:35 pm"` with `locale="en-GB"` and `"午後2:35"` with
+    `locale="ja"`, the `"Bhm"` style gives `"2:35 après-midi"` with `locale="fr"`, and the `"EHm"`
+    style gives `"So., 14:35"` with `locale="de"` for a time on a Sunday.
+
+    The `"iso"`, `"iso-short"`, `"h_m_s_p"`, `"h_m_p"`, and `"h_p"` styles are the same in every
+    locale, so `"h_m_p"` gives `"2:35 PM"` with `locale="de"` as well. The choice between a 12-hour
+    and a 24-hour clock is always made by the time style and not by the locale.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
-    all other methods that have a `locale` argument).
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -5582,7 +6877,28 @@ def fmt_time(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_time_formatter(
+        self,
+        time_style=time_style,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_time)
+
+
+def _fmt_time_formatter(
+    data: PFrameData,
+    *,
+    time_style: TimeStyle,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_time()` and `vals.fmt_time()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Get the time format pattern based on the `time_style` value
     time_pattern = _DatetimePattern.from_pattern(
@@ -5591,19 +6907,19 @@ def fmt_time(
 
     pf_format = partial(
         fmt_time_context,
-        data=self,
+        data=data,
         time_pattern=time_pattern,
         pattern=pattern,
         locale=locale,
         context=None,  # Ensure the 'context' parameter is explicitly handled
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_time_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     time_pattern: _DatetimePattern,
     pattern: str,
     locale: str | None,
@@ -5659,9 +6975,34 @@ def fmt_datetime(
     """
     Format values as datetimes.
 
-    Format input values to datetime values using one of 41 preset date styles and one of 25 preset
-    time styles, or with a format string. Input can be in the form of `datetime` values, or strings
-    in the ISO 8601 forms of `YYYY-MM-DD HH:MM:SS` or `YYYY-MM-DD`.
+    Datetimes, such as timestamps of events or of updates to records, are commonly stored in the ISO
+    8601 form `"2026-03-15 14:35:09"`, which is precise but not always the most readable form for a
+    table.
+
+    The [`fmt_datetime()`](`great_tables.GT.fmt_datetime`) method formats both parts of a datetime
+    in one of two ways. The first combines one of the 41 preset date styles of
+    [`fmt_date()`](`great_tables.GT.fmt_date`) (in `date_style=`) with one of the 25 preset time
+    styles of [`fmt_time()`](`great_tables.GT.fmt_time`) (in `time_style=`), joining the formatted
+    date and time with a space, or with the string given to `sep=`. With the defaults, the output is
+    in the ISO 8601 form (`"2026-03-15 14:35:09"`), while `date_style="m_day_year"` and
+    `time_style="h_m_p"` give `"Mar 15, 2026 2:35 PM"`, and adding `sep=" at "` gives
+    `"Mar 15, 2026 at 2:35 PM"`.
+
+    The second way is to give a pattern to `format_str=`, which sets every field and the text
+    between them, so the CLDR pattern `"EEEE, MMMM d 'at' h:mm a"` gives
+    `"Sunday, March 15 at 2:35 PM"` and the pattern `"QQQQ y"` gives `"1st quarter 2026"`. A
+    `strftime()` format string, like `"%Y-%m-%d %H:%M"` (giving `"2026-03-15 14:35"`), can be used
+    in `format_str=` as well.
+
+    The datetimes can be `datetime` values (as found in the datetime columns of Pandas and Polars
+    DataFrames) or strings in an ISO 8601 form, where a string without a time (like `"2026-03-15"`)
+    is taken to be at midnight. The preset styles and the CLDR patterns adapt to a locale, and the
+    result can be decorated with other text through `pattern=`, so `pattern="Updated {x}"` gives
+    `"Updated Mar 15, 2026 2:35 PM"` with the styles above.
+
+    The [*Date-Times*](../user-guide/formatting-dates-and-times.qmd#date-times) and
+    [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns) sections
+    of the **User Guide** show datetimes being formatted with both styles and patterns.
 
     Parameters
     ----------
@@ -5675,7 +7016,8 @@ def fmt_datetime(
         DataFrames) a Polars expression such as `pl.col("x") > 0`.
     date_style
         The date style to use. By default this is the short name `"iso"` which corresponds to
-        ISO 8601 date formatting. There are 41 date styles in total.
+        ISO 8601 date formatting. There are 41 date styles in total, and they are listed in the
+        *Formatting with the `date_style=` and `time_style=` arguments* section.
     time_style
         The time style to use. By default this is the short name `"iso"` which corresponds to how
         times are formatted within ISO 8601 datetime values. There are 25 time styles in total.
@@ -5697,6 +7039,29 @@ def fmt_datetime(
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
         This can't be used with a `strftime()` format string in `format_str=`, since that isn't
         localized (with one, a table locale set in [`GT()`](`great_tables.GT`) is ignored).
+
+    Returns
+    -------
+    GT
+        The GT object is returned. This is the same object that the method is called on so that we
+        can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_datetime()`](`great_tables.GT.fmt_datetime`) is compatible with body cells that hold
+    `datetime` values (as found in the datetime columns of Pandas and Polars DataFrames) or strings.
+    A string needs to be in an ISO 8601 form (`"YYYY-MM-DD HH:MM:SS"`, with either a space or a `T`
+    between the date and the time, or `"YYYY-MM-DD"` for midnight), and any other string raises an
+    error. Any other types of body cells are ignored during formatting. This is to say that cells of
+    incompatible data types may be targeted, but there will be no attempt to format them, so `date`
+    and `time` values (which [`fmt_date()`](`great_tables.GT.fmt_date`) and
+    [`fmt_time()`](`great_tables.GT.fmt_time`) can format) and numbers such as Unix timestamps are
+    left as they are.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Formatting with the `date_style=` and `time_style=` arguments
     -------------------------------------------------------------
@@ -5817,24 +7182,36 @@ def fmt_datetime(
     | second            | `ss`                     | `"07"`                                        |
     | time zone         | `z`, `zzzz`, `xxx`       | `"UTC"`, `"Coordinated Universal Time"`, `"+00:00"` |
 
-    The full list of fields is in the [CLDR date field symbol
-    table](https://unicode.org/reports/tr35/tr35-dates.html#Date_Field_Symbol_Table). The generic
-    time zone fields (`v` and `vvvv`, e.g., `"ET"` and `"Eastern Time"` for `America/New_York`)
-    and the location ones (`V` and `VVVV`) fall back to the `z` and `zzzz` forms for a zone
-    without a generic name, as with the time styles. The short GMT offset `O` gives forms like
-    `"GMT-5"`, `"GMT+5:30"` and `"GMT"`, and `g` is the modified Julian day (days since
-    1858-11-17). The output of a pattern is localized (e.g., `"EEEE, d MMMM y"` gives
+    Every field, with all of its forms and their output, is described in the
+    [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns) section
+    of the **User Guide**. The output of a pattern is localized (e.g., `"EEEE, d MMMM y"` gives
     `"Dienstag, 29 Februar 2000"` with `locale="de"`), though the pattern itself fixes the order of
     the fields and the punctuation.
 
     A `strftime()` format string can be used instead (any value with `%` is treated as one). Its
     output isn't localized, so it can't be used together with `locale=`.
 
-    Returns
-    -------
-    GT
-        The GT object is returned. This is the same object that the method is called on so that we
-        can facilitate method chaining.
+    Adapting output to a specific `locale`
+    --------------------------------------
+    This formatting method can adapt outputs according to a provided `locale` value. Examples
+    include `"en"` for English (United States) and `"fr"` for French (France). The date and time
+    styles are localized just as they are in [`fmt_date()`](`great_tables.GT.fmt_date`) and
+    [`fmt_time()`](`great_tables.GT.fmt_time`), so the flexible styles follow the locale's order of
+    fields and punctuation while the others only have their names translated. As an example,
+    `date_style="yMMMd"` and `time_style="Hm"` give `"15. März 2026 14:35"` with `locale="de"` and
+    `"2026年3月15日 14:35"` with `locale="ja"`, while `date_style="month_day_year"` gives
+    `"März 15, 2026 14:35:09"` with `locale="de"`.
+
+    With a CLDR pattern in `format_str=`, the names of months, weekdays, and periods of the day are
+    translated, though the pattern keeps its order of fields and its punctuation
+    (`"EEEE d MMMM y, HH:mm"` gives `"dimanche 15 mars 2026, 14:35"` with `locale="fr"`). A
+    `strftime()` format string isn't localized at all, and so giving one along with `locale=` raises
+    an error.
+
+    Note that a `locale` value provided here will override any global locale setting performed in
+    [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
+    all other methods that have a `locale` argument). More on this can be found in the
+    [*Locales*](../user-guide/formatting-values.qmd#locales) section of the **User Guide**.
 
     Examples
     --------
@@ -5869,6 +7246,35 @@ def fmt_datetime(
     ```
     """
 
+    pf_format = _fmt_datetime_formatter(
+        self,
+        date_style=date_style,
+        time_style=time_style,
+        format_str=format_str,
+        sep=sep,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(
+        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_datetime
+    )
+
+
+def _fmt_datetime_formatter(
+    data: PFrameData,
+    *,
+    date_style: DateStyle,
+    time_style: TimeStyle,
+    format_str: str | None,
+    sep: str,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_datetime()` and `vals.fmt_datetime()` format each value with (given
+    the value and the output context).
+    """
     # A `format_str=` value with a `%` is a `strftime()` format string and any other is a CLDR pattern
     strftime_str = None
     format_pattern = None
@@ -5889,7 +7295,7 @@ def fmt_datetime(
         _validate_cldr_pattern(format_str)
         format_pattern = _DatetimePattern.from_pattern(format_str)
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Get the date format string based on the `date_style` value
     date_format_str = _get_date_format(date_style=date_style, locale=locale)
@@ -5901,7 +7307,7 @@ def fmt_datetime(
 
     pf_format = partial(
         fmt_datetime_context,
-        data=self,
+        data=data,
         date_format_str=date_format_str,
         time_pattern=time_pattern,
         strftime_str=strftime_str,
@@ -5911,12 +7317,12 @@ def fmt_datetime(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return pf_format
 
 
 def fmt_datetime_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     date_format_str: str,
     time_pattern: _DatetimePattern,
     strftime_str: str | None,
@@ -5974,18 +7380,31 @@ def fmt_tf(
     colors: list[str] | None = None,
 ) -> GTSelf:
     """
-    Format True and False values
+    Format True and False values.
 
-    There can be times where boolean values are useful in a display table. You might want to express
-    a 'yes' or 'no', a 'true' or 'false', or, perhaps use pairings of complementary symbols that
-    make sense in a table. The `fmt_tf()` method has a set of `tf_style=` presets that can be used
-    to quickly map `True`/`False` values to strings, or, symbols like up/down or left/right arrows
-    and open/closed shapes.
+    Boolean values are useful in a display table, where they can say whether a target was met,
+    whether a feature is supported, or which way a value moved, but the bare `True` and `False` of
+    Python don't read well there. The [`fmt_tf()`](`great_tables.GT.fmt_tf`) method maps them to
+    words or to pairs of complementary symbols chosen with one of ten `tf_style=` presets.
 
-    While the presets are nice, you can provide your own mappings through the `true_val=` and
-    `false_val=` arguments. For extra customization, you can also apply color to the individual
-    `True`, `False`, and NA mappings. Just supply a list of colors (up to a length of 3) to the
-    `colors=` argument.
+    The default `"true-false"` style gives the words `"true"` and `"false"`, and the `"yes-no"` and
+    `"up-down"` styles give `"yes"` and `"no"` and `"up"` and `"down"`. The other styles give
+    symbols, such as a check mark and a cross (`"✔"` and `"✘"` with `"check-mark"`), filled and open
+    shapes (`"●"` and `"⭘"` with `"circles"`), or arrows (`"↑"` and `"↓"` with `"arrows"`), which
+    make a column of booleans quick to scan.
+
+    Our own text can replace that of a style through `true_val=` and `false_val=` (either one, or
+    both), so `true_val="Pass"` gives `"Pass"` for `True` while `False` keeps the style's `"false"`.
+    Missing values are left alone by the styles, but they can be given a text of their own with
+    `na_val=`. With `colors=`, the formatted values are colored, where one color applies to every
+    value, two colors apply to the `True` and `False` values in turn, and a third color applies to
+    the `na_val=` text, so `colors=["green", "red"]` with the `"arrows"` style gives green up arrows
+    and red down arrows. The result can be decorated with other text through `pattern=`, so
+    `pattern="({x})"` with the `"yes-no"` style gives `"(yes)"` for `True`.
+
+    The [*True/False Formatting*](../user-guide/more-formatting.qmd#truefalse-formatting) section
+    of the **User Guide** shows the styles in use, and the symbols can be made more prominent by
+    styling them through [`tab_style()`](`great_tables.GT.tab_style`).
 
     Parameters
     ----------
@@ -6001,7 +7420,7 @@ def fmt_tf(
         The `True`/`False` mapping style to use. By default this is the short name `"true-false"`
         which corresponds to the words `"true"` and `"false"`. Two other `tf_style=` values produce
         words: `"yes-no"` and `"up-down"`. The remaining options involve pairs of symbols (e.g.,
-        `"check-mark"` displays a check mark for `True` and an ✗ symbol for `False`).
+        `"check-mark"` displays a check mark for `True` and an ✘ symbol for `False`).
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -6033,23 +7452,36 @@ def fmt_tf(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_tf()`](`great_tables.GT.fmt_tf`) is compatible with body cells that hold boolean values
+    (as found in the boolean columns of Pandas and Polars DataFrames). Any other types of body cells
+    are ignored during formatting. This is to say that cells of incompatible data types may be
+    targeted, but there will be no attempt to format them, so the numbers `1` and `0` and the string
+    `"True"` are left as they are.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted unless `na_val=` is given, and they can otherwise be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
     Formatting with the `tf_style=` argument
     ----------------------------------------
     We need to supply a preset `tf_style=` value. The following table provides a listing of all
     `tf_style=` values and their output `True` and `False` values.
 
-    |    | TF Style        | Output                  |
-    |----|-----------------|-------------------------|
-    | 1  | `"true-false"`  | `"true" / `"false"`     |
-    | 2  | `"yes-no"`      | `"yes" / `"no"`         |
-    | 3  | `"up-down"`     | `"up" / `"down"`        |
-    | 4  | `"check-mark"`  | `"✓" / `"✗"`            |
-    | 5  | `"circles"`     | `"●" / `"○"`            |
-    | 6  | `"squares"`     | `"■" / `"□"`            |
-    | 7  | `"diamonds"`    | `"◆" / `"◇"`            |
-    | 8  | `"arrows"`      | `"↑" / `"↓"`            |
-    | 9  | `"triangles"`   | `"▲" / `"▼"`            |
-    | 10 | `"triangles-lr"`| `"▶" / `"◀"`            |
+    |    | TF Style         | Output for `True` | Output for `False` |
+    |----|------------------|-------------------|--------------------|
+    | 1  | `"true-false"`   | `"true"`          | `"false"`          |
+    | 2  | `"yes-no"`       | `"yes"`           | `"no"`             |
+    | 3  | `"up-down"`      | `"up"`            | `"down"`           |
+    | 4  | `"check-mark"`   | `"✔"`             | `"✘"`              |
+    | 5  | `"circles"`      | `"●"`             | `"⭘"`              |
+    | 6  | `"squares"`      | `"■"`             | `"□"`              |
+    | 7  | `"diamonds"`     | `"◆"`             | `"◇"`              |
+    | 8  | `"arrows"`       | `"↑"`             | `"↓"`              |
+    | 9  | `"triangles"`    | `"▲"`             | `"▼"`              |
+    | 10 | `"triangles-lr"` | `"▶"`             | `"◀"`              |
 
     Examples
     --------
@@ -6097,7 +7529,7 @@ def fmt_tf(
         colors=colors,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_bool)
 
 
 def fmt_tf_context(
@@ -6279,14 +7711,31 @@ def fmt_markdown(
     """
     Format Markdown text.
 
-    Any Markdown-formatted text in the incoming cells will be transformed during render when using
-    the `fmt_markdown()` method. The text is read as CommonMark (with GitHub-style tables), so cells
-    can have emphasis, links, code, lists and headings, and any HTML in them is kept as it is. Text
-    in *units notation*, inside `{{ }}`, is formatted as units (see
-    [`fmt_units()`](`great_tables.GT.fmt_units`) for that notation). Missing values aren't
-    formatted, so [`sub_missing()`](`great_tables.GT.sub_missing`) can still replace them. When the
-    table is rendered as LaTeX (with [`as_latex()`](`great_tables.GT.as_latex`)), the Markdown is
-    converted to LaTeX.
+    Text in a table often needs a little formatting of its own, like a word in bold, a name in
+    italics, a link to a source, or a bit of code, and Markdown is a compact and readable way of
+    writing that formatting into the cells of a DataFrame. The
+    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) method renders the Markdown text in the
+    targeted cells when the table is rendered. The text is read as CommonMark (with GitHub-style
+    tables), so `"**bold** and *italic*"` gives **bold** and *italic* text, a backtick-quoted
+    `` "`code`" `` gives code in a monospace font, and `"[docs](https://posit.co)"` gives a link
+    with the text "docs".
+
+    The block elements of Markdown are rendered too, so a cell can hold headings, paragraphs,
+    bulleted and numbered lists, and even a small table, which makes the method useful for cells
+    with longer passages of text. Any HTML in the text is kept as it is, and a character with a
+    meaning in Markdown can be kept as a literal character by escaping it with a backslash
+    (`"\\*not emphasized\\*"`).
+
+    Text in *units notation*, inside `{{ }}`, is formatted as units, so `"Speed in {{m s^-1}}"`
+    gives the units with a superscript exponent (see [`fmt_units()`](`great_tables.GT.fmt_units`)
+    for that notation). When the table is rendered as LaTeX (with
+    [`as_latex()`](`great_tables.GT.as_latex`)), the Markdown is converted to LaTeX, so `"**bold**"`
+    gives `\\textbf{bold}` and a link gives an `\\href{}{}` command.
+
+    The [*Markdown in Cells*](../user-guide/more-formatting.qmd#markdown-in-cells) section of the
+    **User Guide** has more on this method. Markdown can also be used in the other parts of a table
+    (like the header, the column labels, and the footnotes) by wrapping their text in the
+    [`md()`](`great_tables.md`) helper function.
 
     Parameters
     ----------
@@ -6304,6 +7753,16 @@ def fmt_markdown(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) is compatible with body cells of any type.
+    Strings (as found in the string columns of Pandas and Polars DataFrames) are read as Markdown,
+    and any other value is converted to a string first, so a number like `3.5` gives `"3.5"` and
+    the boolean `True` gives `"True"`. Missing values are left unformatted, and they can be
+    replaced with [`sub_missing()`](`great_tables.GT.sub_missing`). Since every cell is formatted,
+    this method replaces the output of any formatter applied to the same cells earlier, so it is
+    best used on columns of text.
 
     Examples
     --------
@@ -6357,17 +7816,27 @@ def fmt_markdown(
     ```
     """
 
-    pf_format = partial(
-        fmt_markdown_context,
-        data=self,
-    )
+    pf_format = _fmt_markdown_formatter(self)
 
     return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
 
 
+def _fmt_markdown_formatter(data: PFrameData) -> Callable[..., Any]:
+    """
+    The function that `fmt_markdown()` and `vals.fmt_markdown()` format each value with (given
+    the value and the output context).
+    """
+    pf_format = partial(
+        fmt_markdown_context,
+        data=data,
+    )
+
+    return pf_format
+
+
 def fmt_markdown_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     context: str,
 ) -> str:
     if is_na(data._tbl_data, x):
@@ -6392,12 +7861,33 @@ def fmt_units(
     """
     Format measurement units.
 
-    The `fmt_units()` method lets you better format measurement units in the table body. These must
-    conform to the **Great Tables** *units notation*; as an example of this, `"J Hz^-1 mol^-1"` can
-    be used to generate units for the *molar Planck constant*. The notation here provides several
-    conveniences for defining units, so as long as the values to be formatted conform to this
-    syntax, you'll obtain nicely-formatted inline units. Details pertaining to *units notation* can
-    be found in the section entitled *How to use units notation*.
+    Measurement units are a part of many scientific and technical tables, and they are best shown
+    with proper typography (superscript exponents, subscripts, and symbols like `"µ"` and `"Ω"`),
+    yet a column of units in a DataFrame is usually written in plain text. The
+    [`fmt_units()`](`great_tables.GT.fmt_units`) method formats text written in the **Great Tables**
+    *units notation*, a shorthand that is quick to type and that reads well before it is formatted.
+
+    In the notation, units are separated by spaces, an exponent follows a `"^"`, and a subscript
+    follows a `"_"`, so `"m s^-1"` gives "m s⁻¹" and `"J Hz^-1 mol^-1"` gives the units of the
+    *molar Planck constant*, "J Hz⁻¹ mol⁻¹". A unit that follows a `"/"` with a space before it (as
+    in `"m /s"`) is given a negative exponent as well, while `"m/s"` and `"m / s"` both keep the
+    slash ("m/s").
+
+    Some units that are hard to type are converted to their proper symbols, so `"ug"` gives "µg" and
+    `"degC"` gives "°C", and symbols and Greek letters can be named between colons, as in `":ohm:"`
+    for "Ω" and `":beta:"` for "β". A chemical formula can be part of the units when it is put
+    between `"%"` characters, so `"g/L %C6H12O6%"` gives "g/L C₆H₁₂O₆", and any part of the units
+    can be italicized or emboldened with `"*"` and `"**"`. The result can be decorated with other
+    text through `pattern=`, so `pattern="({x})"` puts the units in parentheses, and the units are
+    formatted for LaTeX output as well when the table is rendered with
+    [`as_latex()`](`great_tables.GT.as_latex`).
+
+    The notation is described in full in the *How to use units notation* section, and the
+    [*Scientific Units*](../user-guide/more-formatting.qmd#scientific-units) section of the
+    **User Guide** has more examples. The same notation can be used in column labels and other
+    parts of the table by enclosing it in `"{{ }}"` (as in `"Speed, {{m s^-1}}"`), and in body
+    cells with Markdown through [`fmt_markdown()`](`great_tables.GT.fmt_markdown`). Chemical
+    formulas on their own can be formatted with [`fmt_chem()`](`great_tables.GT.fmt_chem`).
 
     Parameters
     ----------
@@ -6414,38 +7904,50 @@ def fmt_units(
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
         characters will be interpreted as string literals.
 
-    How to use units notation
-    -------------------------
-    The **Great Tables** units notation involves a shorthand of writing units that feels familiar
-    and is fine-tuned for the task at hand. Each unit is treated as a separate entity (parentheses
-    and other symbols included) and the addition of subscript text and exponents is flexible and
-    relatively easy to formulate. This is all best shown with examples:
-
-    - `"m/s"` and `"m / s"` both render as `"m/s"`
-    - `"m s^-1"` will appear with the `"-1"` exponent intact
-    - `"m /s"` gives the the same result, as `"/<unit>"` is equivalent to `"<unit>^-1"`
-    - `"E_h"` will render an `"E"` with the `"h"` subscript
-    - `"t_i^2.5"` provides a `t` with an `"i"` subscript and a `"2.5"` exponent
-    - `"m[_0^2]"` will use overstriking to set both scripts vertically
-    - `"g/L %C6H12O6%"` uses a chemical formula (enclosed in a pair of `"%"` characters) as a unit
-    partial, and the formula will render correctly with subscripted numbers
-    - Common units that are difficult to write using ASCII text may be implicitly converted to the
-    correct characters (e.g., the `"u"` in `"ug"`, `"um"`, `"uL"`, and `"umol"` will be converted to
-    the Greek *mu* symbol; `"degC"` and `"degF"` will render a degree sign before the temperature
-    unit)
-    - We can transform shorthand symbol/unit names enclosed in `":"` (e.g., `":angstrom:"`,
-    `":ohm:"`, etc.) into proper symbols
-    - Greek letters can added by enclosing the letter name in `":"`; you can use lowercase letters
-    (e.g., `":beta:"`, `":sigma:"`, etc.) and uppercase letters too (e.g., `":Alpha:"`, `":Zeta:"`,
-    etc.)
-    - The components of a unit (unit name, subscript, and exponent) can be fully or partially
-    italicized/emboldened by surrounding text with `"*"` or `"**"`
-
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_units()`](`great_tables.GT.fmt_units`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
+    ignored during formatting. This is to say that cells of incompatible data types may be targeted,
+    but there will be no attempt to format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`).
+
+    How to use units notation
+    -------------------------
+    The **Great Tables** units notation involves a shorthand of writing units that feels familiar
+    and is fine-tuned for the task at hand. Each unit is treated as a separate entity (parentheses
+    and other symbols included) and the addition of subscript text and exponents is flexible and
+    relatively easy to formulate. The following table shows the features of the notation.
+
+    | Feature           | Input                                   | Displayed as               |
+    |-------------------|-----------------------------------------|----------------------------|
+    | Division          | `"m/s"`, `"m / s"`                      | m/s                        |
+    | Exponents         | `"m^2"`, `"m s^-1"`, `"m /s"`           | m², m s⁻¹, m s⁻¹           |
+    | Subscripts        | `"E_h"`, `"t_i^2.5"`                    | Eₕ, tᵢ with a 2.5 exponent |
+    | Stacked scripts   | `"m[_0^2]"`                             | m with ² set above ₀       |
+    | Chemical formulas | `"g/L %C6H12O6%"`                       | g/L C₆H₁₂O₆                |
+    | Micro prefix      | `"ug"`, `"um"`, `"uL"`, `"umol"`        | µg, µm, µL, µmol           |
+    | Temperatures      | `"degC"`, `"degF"`                      | °C, °F                     |
+    | Named symbols     | `":angstrom:"`, `":ohm:"`, `":micro:g"` | Å, Ω, µg                   |
+    | Greek letters     | `":beta:"`, `":sigma:"`, `":Alpha:"`    | β, σ, Α                    |
+    | Multiplication    | `"x10^9 / L"`                           | ×10⁹/L                     |
+    | Emphasis          | `"*m*"`, `"**m**"`, `"m_*e*"`           | *m*, **m**, mₑ (italic ₑ)  |
+
+    A space separates one unit from the next, so it matters where spaces go: `"m /s"` gives a
+    negative exponent to the `"s"` while `"m/s"` and `"m / s"` keep the slash, and the micro prefix
+    is only converted in a unit that stands on its own (`"ug / L"` gives "µg/L", but `"ug/L"` is
+    left as it is). Greek letters are named in lowercase (like `":sigma:"`) for the lowercase
+    letters and with an initial capital (like `":Alpha:"`) for the uppercase ones.
 
     Examples
     --------
@@ -6533,7 +8035,7 @@ def fmt_units(
 
         return x_formatted
 
-    return fmt_by_context(self, pf_format=fmt_units_fn, columns=columns, rows=rows)
+    return fmt_by_context(self, pf_format=fmt_units_fn, columns=columns, rows=rows, compat=_is_str)
 
 
 def _apply_value_pattern(x_formatted: str, pattern: str, context: str) -> str:
@@ -7427,13 +8929,15 @@ def _normalize_locale(locale: str | None = None) -> str | None:
     return supplied_locale
 
 
-def _resolve_locale(x: GTData | None, locale: str | None = None) -> str | None:
-    if x is None and locale is None:
-        return None
+def _resolve_locale(x: GTData | PFrameData | None, locale: str | None = None) -> str | None:
+    if locale is None:
+        # Values formatted outside a table (as by `vals.fmt_*()`) have no table locale
+        if not isinstance(x, GTData):
+            return None
 
-    # Get the locale from the locale value set globally; note that this may also be None
-    # but a None value will eventually be resolved to the 'en' locale
-    locale = x._locale._locale if locale is None else locale
+        # Get the locale from the locale value set globally; note that this may also be None
+        # but a None value will eventually be resolved to the 'en' locale
+        locale = x._locale._locale
 
     # An 'undetermined' locale should map back to the 'en' locale
     if locale == "und":
@@ -7714,6 +9218,22 @@ def _validate_case(case: str) -> None:
     """
     if case not in ("upper", "lower"):
         raise ValueError(f"The `case` argument must be either 'upper' or 'lower' (not '{case}').")
+
+
+def _validate_bytes_standard(standard: str) -> None:
+    """
+    Validates the standard argument for the `fmt_bytes()` method.
+
+    Args:
+        standard (str): The standard argument to validate.
+
+    Raises:
+        ValueError: If the standard argument is not 'decimal' or 'binary'.
+    """
+    if standard not in ("decimal", "binary"):
+        raise ValueError(
+            f"The `standard` argument must be either 'decimal' or 'binary' (not '{standard}')."
+        )
 
 
 # The `year_week` date style: an ISO 8601 week date (e.g., `2000-W09`), written with the CLDR fields
@@ -8182,13 +9702,19 @@ def _validate_time_style(time_style: str) -> None:
         raise ValueError(f"time_style must be one of: {', '.join(time_styles)}")
 
 
+# `fromisoformat()` also reads `"12"` and `"1230"` as times, and `"12.5"` as 12:00:00.5, so a time
+# needs its hours and minutes separated by a colon (after the date, in a datetime)
+_ISO_HH_MM = re.compile(r"(\d{4}-\d{2}-\d{2}[T ])?\d{2}:\d{2}")
+
+
 def _iso_str_to_time(x: str) -> time | datetime:
     """
     Converts a string in ISO format to a time object (or a datetime object).
 
     The string can be a time (`HH:MM:SS`) or a datetime (`YYYY-MM-DD HH:MM:SS`), which is kept as a
     datetime so that a time style showing the weekday can be used. A date without a time
-    (`YYYY-MM-DD`) is rejected rather than read as midnight.
+    (`YYYY-MM-DD`) is rejected rather than read as midnight, and so is a time without its minutes
+    (`HH`).
 
     Args:
         x (str): The string to be converted.
@@ -8196,10 +9722,17 @@ def _iso_str_to_time(x: str) -> time | datetime:
     Returns:
         time | datetime: The converted time (or datetime) object.
     """
-    try:
-        return time.fromisoformat(x)
-    except ValueError as e:
-        time_error = e
+    has_hh_mm = _ISO_HH_MM.match(x) is not None
+
+    if has_hh_mm:
+        try:
+            return time.fromisoformat(x)
+        except ValueError as e:
+            time_error = e
+    else:
+        time_error = ValueError(
+            f"Invalid isoformat string: '{x}'. A time needs its hours and minutes (`HH:MM`)."
+        )
 
     # A date in a time column is more likely a mistake than midnight
     try:
@@ -8211,11 +9744,14 @@ def _iso_str_to_time(x: str) -> time | datetime:
             f"Invalid time string: '{x}' is a date without a time. Use `fmt_date()` to format dates."
         )
 
-    try:
-        return datetime.fromisoformat(x)
-    except ValueError:
-        # The string is neither a time nor a datetime, so report the error for a time string
-        raise time_error from None
+    if has_hh_mm:
+        try:
+            return datetime.fromisoformat(x)
+        except ValueError:
+            pass
+
+    # The string is neither a time nor a datetime, so report the error for a time string
+    raise time_error
 
 
 def _iso_str_to_datetime(x: str) -> datetime:
@@ -8295,6 +9831,16 @@ def _validate_datetime_obj(x: Any) -> None:
         raise ValueError(f"Invalid datetime object: '{x}'. The object must be a datetime object.")
 
 
+def _check_alt(alt: object, method: str) -> None:
+    # Anything else, like a Polars expression, would be read as a string (giving `alt="col("`)
+    if alt is not None and not isinstance(alt, (str, FromColumn)):
+        raise TypeError(
+            f"The `alt=` argument of `{method}()` takes a string or `from_column()`, not "
+            f"{type(alt).__name__}. To take each row's text from a column, use "
+            '`alt=from_column("column_name")`.'
+        )
+
+
 def fmt_image(
     self: GTSelf,
     columns: SelectExpr = None,
@@ -8309,16 +9855,36 @@ def fmt_image(
 ) -> GTSelf:
     """Format image paths to generate images in cells.
 
-    To more easily insert graphics into body cells, we can use the
-    [`fmt_image()`](`great_tables.GT.fmt_image`) method. This allows for one or more images to be
-    placed in the targeted cells. The cells need to contain some reference to an image file, either:
-    (1) local paths to the files; (2) complete http/https to the files; (3) the file names, where a
-    common path can be provided via `path=`; or (4) a fragment of the file name, where the
-    `file_pattern=` argument helps to compose the entire file name and `path=` provides the path
-    information. This should be expressly used on columns that contain *only* references to image
-    files (i.e., no image references as part of a larger block of text). Multiple images can be
-    included per cell by separating image references by commas. The `sep=` argument allows for a
-    common separator to be applied between images.
+    Images can say more than text in some tables, such as logos beside the names of companies,
+    photos of products, or symbols for the lines that serve a station, and a column of a DataFrame
+    can hold references to those images. The [`fmt_image()`](`great_tables.GT.fmt_image`) method
+    replaces each reference in the targeted cells with the image itself.
+
+    A reference can be a complete HTTP or HTTPS URL to an image, a path to a local image file, or a
+    file name that is joined to a common location given in `path=` (a local directory or a URL), so
+    the reference `"logo.png"` with `path="https://example.com/img"` gives an image from
+    `"https://example.com/img/logo.png"`. The `file_pattern=` argument composes a file name from a
+    fragment in the cell, where `"{}"` stands for the fragment, so the reference `"1"` with
+    `file_pattern="metro_{}.svg"` is taken to be the file `"metro_1.svg"`. A cell can hold several
+    references separated by commas (like `"1, 4, 7"`), and the images are then placed side by side,
+    with the string in `sep=` (a space by default) between them.
+
+    The images are 2em tall by default, which suits the height of a line of text, and they can be
+    sized with `height=` or `width=`, where a number is taken as a length in pixels (`height=30`
+    gives a height of `30px`) and a string can be any CSS length (like `"3em"`). Local images are
+    embedded in the HTML with Base64 encoding, so the table works without the image files once it is
+    saved or shared, and `encode=False` links to the files by their paths instead.
+
+    Since an image can't be read by a screen reader, it can be given alternative text through
+    `alt=`, either as a string where `{x}` stands for the reference (so `alt="Line {x}"` gives
+    `"Line 1"`) or as text taken from another column with
+    [`from_column()`](`great_tables.from_column`).
+
+    The [*Images in Cells*](../user-guide/more-formatting.qmd#images-in-cells) section of the
+    **User Guide** has more on this method, and the [*Images, Icons, Flags,
+    and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
+    section explains when alternative text is needed. For icons and country flags, there are
+    [`fmt_icon()`](`great_tables.GT.fmt_icon`) and [`fmt_flag()`](`great_tables.GT.fmt_flag`).
 
     Parameters
     ----------
@@ -8361,6 +9927,38 @@ def fmt_image(
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
 
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_image()`](`great_tables.GT.fmt_image`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames), and every string is taken to be
+    one or more references to images. Any other types of body cells are ignored during formatting.
+    This is to say that cells of incompatible data types may be targeted, but there will be no
+    attempt to format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`). A reference to a local file that doesn't exist
+    raises an error when the table is rendered (unless `encode=False`), and the images are only
+    shown in HTML output, since this method isn't implemented for LaTeX output (where it leaves the
+    cells as they are, with a warning).
+
+    Compatibility of arguments with the `from_column()` helper function
+    -------------------------------------------------------------------
+    [`from_column()`](`great_tables.from_column`) can be used with the `alt=` argument of
+    [`fmt_image()`](`great_tables.GT.fmt_image`) to obtain the alternative text of each row from a
+    column in the table, so that every image can be described in its own way. The column needs to
+    hold strings (or values that can be converted to strings), and the `fn=` argument of
+    [`from_column()`](`great_tables.from_column`) can transform them first, so
+    `alt=from_column("name", fn=lambda s: f"Logo of {s}")` gives an alternative text like
+    `"Logo of Posit"`.
+
+    A missing value in the column gives an empty alternative text, which marks that row's images as
+    decorative. The column with the alternative text can be hidden from the final display with
+    [`cols_hide()`](`great_tables.GT.cols_hide`). The other arguments of this method don't support
+    [`from_column()`](`great_tables.from_column`), and Polars expressions (like `pl.col("name")`)
+    can't be used in place of it.
+
     Examples
     --------
     Using a small portion of `metro` dataset, let's create a new table. We will only include a few
@@ -8398,29 +9996,20 @@ def fmt_image(
 
     # TODO: most parameter options should allow a polars expression (or from_column) ----
     # can other fmt functions do this kind of thing?
-    expr_cols = [height, width, sep, path, file_pattern, encode]
-
-    if any(isinstance(x, PlExpr) for x in expr_cols):
-        raise NotImplementedError(
-            "fmt_image currently does not support polars expressions for arguments other than"
-            " columns and rows"
-        )
-
-    if height is None and width is None:
-        height = "2em"
+    _check_alt(alt, "fmt_image")
 
     def format_images(gt: GTSelf, alt_text: str | None, rows: RowSelectExpr) -> GTSelf:
-        formatter = FmtImage(
-            gt._tbl_data, height, width, sep, path, file_pattern, encode, alt=alt_text
-        )
-        return fmt(
+        pf_format = _fmt_image_formatter(
             gt,
-            fns=FormatFns(
-                html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html
-            ),
-            columns=columns,
-            rows=rows,
+            height=height,
+            width=width,
+            sep=sep,
+            path=path,
+            file_pattern=file_pattern,
+            encode=encode,
+            alt=alt_text,
         )
+        return fmt_by_context(gt, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
 
     if not isinstance(alt, FromColumn):
         return format_images(self, alt, rows)
@@ -8441,6 +10030,40 @@ def fmt_image(
     for text, alt_rows in rows_by_alt.items():
         res = format_images(res, text, alt_rows)
     return res
+
+
+def _fmt_image_formatter(
+    data: PFrameData,
+    *,
+    height: str | int | None,
+    width: str | int | None,
+    sep: str,
+    path: str | Path | None,
+    file_pattern: str,
+    encode: bool,
+    alt: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_image()` and `vals.fmt_image()` format each value with (given the
+    value and the output context).
+    """
+    expr_cols = [height, width, sep, path, file_pattern, encode]
+
+    if any(isinstance(x, PlExpr) for x in expr_cols):
+        raise NotImplementedError(
+            "fmt_image currently does not support polars expressions for arguments other than"
+            " columns and rows"
+        )
+
+    if height is None and width is None:
+        height = "2em"
+
+    formatter = FmtImage(data._tbl_data, height, width, sep, path, file_pattern, encode, alt=alt)
+
+    def fmt_image_fn(x: Any, context: str) -> str | FormatterSkipElement:
+        return formatter.to_latex(x) if context == "latex" else formatter.to_html(x)
+
+    return fmt_image_fn
 
 
 @dataclass
@@ -8568,21 +10191,40 @@ def fmt_icon(
     fill_alpha: float | None = None,
     margin_left: str | None = None,
     margin_right: str | None = None,
+    a11y: Literal["semantic", "decorative", "none"] = "semantic",
 ) -> GTSelf:
     """Use icons within a table's body cells.
 
-    We can draw from a library of thousands of icons and selectively insert them into a table. The
-    `fmt_icon()` method makes this possible by mapping input cell labels to an icon name. We are
-    exclusively using Font Awesome (version 7) icons here so the reference is the short icon name
-    (e.g., `"star"`). Some icons come in both a regular and a solid style, and for these the
-    regular icon is used; a full name like `"fas fa-star"` (or `"far fa-star"`) can be given to
-    choose the style. Earlier names for icons are also accepted (e.g., `"user-large"` gives the
-    `"user"` icon). Multiple icons can be included per cell by separating icon names with commas
-    (e.g., `"hard-drive,clock"`). The `sep=` argument allows for a common separator to be applied
-    between icons.
+    Icons are a compact way to show categories, states, or directions in a table, like a city or a
+    house for a type of municipality, a check mark for a passed test, or an arrow for a rising or
+    falling value. The [`fmt_icon()`](`great_tables.GT.fmt_icon`) method replaces the icon names in
+    the targeted cells with the icons themselves, drawing from the thousands of icons of Font
+    Awesome (version 7).
 
-    The icon data is included in Great Tables, so icons are generated without any web requests.
-    Font Awesome Free icons are licensed under CC BY 4.0 (<https://fontawesome.com/license/free>).
+    A cell holds the short name of an icon, like `"star"` or `"city"`, and a cell can hold several
+    names separated by commas (like `"hard-drive,clock"`), so that its icons are placed side by side
+    with the string in `sep=` (a space by default) between them. Some icons come in both a regular
+    and a solid style, and for these the regular icon is used, though a full name like
+    `"fas fa-star"` (or `"far fa-star"`) can be given to choose the style, and earlier names for
+    icons are accepted as well (so `"user-large"` gives the `"user"` icon).
+
+    The icons are 1em tall by default, the height of a line of text, and `height=` can make them
+    larger or smaller (as with `height="2em"`). Their fill color follows the color of the text
+    unless one is set in `fill_color=`, either as a single color for all icons or as a dictionary
+    that maps icon names to colors (like `{"arrow-up": "green", "arrow-down": "red"}`), and they can
+    also be given an outline with `stroke_color=` and `stroke_width=`, transparency with
+    `fill_alpha=` and `stroke_alpha=`, and space around them with `margin_left=` and
+    `margin_right=`. The icons are drawn as inline SVG, and the icon data is included in **Great
+    Tables**, so no web requests are made to get them.
+
+    Each icon is named after its Font Awesome label (so `"circle-check"` is announced by screen
+    readers as "Circle Check", and the label is shown as a tooltip), while `a11y="decorative"`
+    hides the icons from screen readers, for icons whose meaning is already given in text. The
+    [*Icons in Cells*](../user-guide/more-formatting.qmd#icons-in-cells) section of the **User
+    Guide** has more on this method, and the [*Images, Icons, Flags,
+    and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
+    section covers the accessibility of the icons. Font Awesome Free icons are licensed under CC BY
+    4.0 (<https://fontawesome.com/license/free>).
 
     Parameters
     ----------
@@ -8602,7 +10244,7 @@ def fmt_icon(
         The icon stroke is essentially the outline of the icon. The color of the stroke can be
         modified by applying a single color here. If not provided then no stroke is drawn.
     stroke_width
-        The `stroke_width=` option allows for setting the color of the icon outline stroke. By
+        The `stroke_width=` option allows for setting the width of the icon outline stroke. By
         default, the stroke width is very small at "1px" so a size adjustment here can sometimes be
         useful. If an integer value is provided then it is assumed to be in pixels.
     stroke_alpha
@@ -8612,7 +10254,7 @@ def fmt_icon(
         The fill color of the icon can be set with `fill_color=`; providing a single color here will
         change the color of the fill but not of the icon's 'stroke' or outline (use `stroke_color=`
         to modify that). A dictionary comprising the icon names with corresponding fill colors can
-        alternatively be used here (e.g., `{"circle-check" = "green", "circle-xmark" = "red"}`. If
+        alternatively be used here (e.g., `{"circle-check": "green", "circle-xmark": "red"}`). If
         nothing is provided then the default value of `"currentColor"` is applied so that the fill
         matches the color of the parent HTML element's color attribute.
     fill_alpha
@@ -8626,12 +10268,33 @@ def fmt_icon(
         The length value for the margin right of the icon. By default, `"auto"` is used but if
         space is needed on the right-hand side then a length of `"0.2em"` is recommended as a
         starting point.
+    a11y
+        The accessibility mode of the icons. With `"semantic"` (the default) each icon is given its
+        Font Awesome label as a name (an `aria-label` and a `<title>`) and `role="img"`, so that
+        screen readers announce it. With `"decorative"` the icons are hidden from screen readers
+        (with `aria-hidden="true"`), and with `"none"` no accessibility attributes are added.
 
     Returns
     -------
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_icon()`](`great_tables.GT.fmt_icon`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames), and every string is taken to be
+    one or more icon names. A name that isn't that of a Font Awesome icon raises an error. Any other
+    types of body cells are ignored during formatting. This is to say that cells of incompatible
+    data types may be targeted, but there will be no attempt to format them, so a number like `12`
+    is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`). The icons are only shown in HTML output, since
+    this method isn't implemented for LaTeX output (where it leaves the icon names as they are, with
+    a warning).
 
     Examples
     --------
@@ -8697,7 +10360,7 @@ def fmt_icon(
 
     A fairly common thing to do with icons in tables is to indicate whether a quantity is either
     higher or lower than another. Up and down arrow symbols can serve as good visual indicators for
-    this purpose. We can make use of the `"up-arrow"` and `"down-arrow"` icons here. As those
+    this purpose. We can make use of the `"arrow-up"` and `"arrow-down"` icons here. As those
     strings are available in the `dir` column of the table derived from the `sp500` dataset,
     `fmt_icon()` can be used. We set the `fill_color` argument with a dictionary that indicates
     which color should be used for each icon.
@@ -8732,6 +10395,11 @@ def fmt_icon(
     ```
     """
 
+    if a11y not in ("semantic", "decorative", "none"):
+        raise ValueError(
+            f"`a11y=` must be one of 'semantic', 'decorative', or 'none' (got {a11y!r})."
+        )
+
     formatter = FmtIcon(
         self._tbl_data,
         height=height,
@@ -8743,11 +10411,13 @@ def fmt_icon(
         fill_alpha=fill_alpha,
         margin_left=margin_left,
         margin_right=margin_right,
+        a11y=a11y,
     )
 
+    fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
     return fmt(
         self,
-        fns=FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html),
+        fns=_skip_incompatible(fns, _is_str, self._tbl_data),
         columns=columns,
         rows=rows,
     )
@@ -8765,8 +10435,15 @@ class FmtIcon:
     fill_alpha: float | None = None
     margin_left: str | None = None
     margin_right: str | None = None
+    a11y: Literal["semantic", "decorative", "none"] = "semantic"
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
+
+    A11Y_MODES: ClassVar[dict[str, Literal["sem", "deco", "none"]]] = {
+        "semantic": "sem",
+        "decorative": "deco",
+        "none": "none",
+    }
 
     def to_html(self, val: Any):
         if is_na(self.dispatch_on, val):
@@ -8801,6 +10478,7 @@ class FmtIcon:
                 fill_opacity=self.fill_alpha,
                 margin_left=self.margin_left,
                 margin_right=self.margin_right,
+                a11y=self.A11Y_MODES[self.a11y],
             )
 
             out.append(icon_svg)
@@ -8830,22 +10508,32 @@ def fmt_flag(
 ) -> GTSelf:
     """Generate flag icons for countries from their country codes.
 
-    While it is fairly straightforward to insert images into body cells (using
-    [`fmt_image()`](`great_tables.GT.fmt_image`) is one way to it), there is often the need to
-    incorporate specialized types of graphics within a table. One such group of graphics involves
-    iconography representing different countries, and the `fmt_flag()` method helps with inserting a
-    flag icon (or multiple) in body cells. To make this work seamlessly, the input cells need to
-    contain some reference to a country, and this can be in the form of a 2- or 3-letter ISO 3166-1
-    country code (e.g., Egypt has the `"EG"` country code). This method will parse the targeted body
-    cells for those codes and insert the appropriate flag graphics.
+    Flags are a familiar way to mark the countries in a table, whether a table of populations, of
+    results in an international competition, or of the offices of a company, and they help readers
+    find a country at a glance. The [`fmt_flag()`](`great_tables.GT.fmt_flag`) method replaces the
+    country codes in the targeted cells with circular flag icons.
 
-    Multiple flags can be included per cell by separating country codes with commas (e.g.,
-    `"GB,TT"`). The `sep=` argument allows for a common separator to be applied between flag icons.
+    The codes are the 2- or 3-letter codes of ISO 3166-1, so Egypt can be given as `"EG"` or `"EGY"`
+    (in uppercase or lowercase), and both give the same flag. A cell can hold several codes
+    separated by commas (like `"GB,TT"`), and the flags are then placed side by side with the string
+    in `sep=` (a space by default) between them. A code that isn't recognized is kept as text in
+    place of a flag, so `"XX"` is left as it is, which means that a column with a mix of valid and
+    invalid codes can still be formatted, and the cells without flags can be found and styled
+    separately.
 
-    Any code that isn't recognized as a 2- or 3-letter country code is left as is (i.e., the text
-    is retained in place of a flag icon). This means that a column with a mix of valid and invalid
-    codes can still be formatted, and the cells without flags can be identified and styled
-    separately (e.g., with `tab_style()`).
+    The flags are 1em tall by default, the height of a line of text, and `height=` can make them
+    larger or smaller, where a number is taken as a length in pixels (`height=20` gives a height of
+    `20px`). Each flag has the country's name as a title, which is shown as a tooltip when the
+    pointer is over it and which screen readers announce (so `"EG"` is announced as "Egypt"), while
+    `use_title=False` drops the title and marks the flags as decorative. The flags are drawn as
+    inline SVG, and their data is included in **Great Tables**, so no web requests are made to get
+    them.
+
+    The [*Country Flags*](../user-guide/more-formatting.qmd#country-flags) section of the **User
+    Guide** has more on this method, and the [*Images, Icons, Flags,
+    and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
+    section covers the accessibility of the flags. Other graphics can be placed in cells with
+    [`fmt_image()`](`great_tables.GT.fmt_image`) and [`fmt_icon()`](`great_tables.GT.fmt_icon`).
 
     Parameters
     ----------
@@ -8872,6 +10560,21 @@ def fmt_flag(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_flag()`](`great_tables.GT.fmt_flag`) is compatible with body cells that hold strings (as
+    found in the string columns of Pandas and Polars DataFrames), and every string is taken to be
+    one or more country codes. Any other types of body cells are ignored during formatting. This is
+    to say that cells of incompatible data types may be targeted, but there will be no attempt to
+    format them, so a number like `12` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. Missing values are left
+    unformatted as well, and they can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`). The flags are only shown in HTML output, since
+    this method isn't implemented for LaTeX output (where it leaves the country codes as they are,
+    with a warning).
 
     Examples
     --------
@@ -8937,9 +10640,10 @@ def fmt_flag(
 
     formatter = FmtFlag(self._tbl_data, height=height, sep=sep, use_title=use_title)
 
+    fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
     return fmt(
         self,
-        fns=FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html),
+        fns=_skip_incompatible(fns, _is_str, self._tbl_data),
         columns=columns,
         rows=rows,
     )
@@ -9063,9 +10767,35 @@ def fmt_nanoplot(
 ) -> GTSelf:
     """Format data for nanoplot visualizations.
 
-    The `fmt_nanoplot()` method is used to format data for nanoplot visualizations. This method
-    allows for the creation of a variety of different plot types, including line, bar, box, and
-    scatter plots.
+    A table can show many values per row, like a year of monthly sales or a series of measurements,
+    but a long run of numbers is hard to read, while a small plot shows its shape at a glance. The
+    [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) method draws a nanoplot (a small plot that
+    fits in a table cell) from the values in each cell of a column.
+
+    With `plot_type=`, a nanoplot can be a line plot (`"line"`, the default), a bar plot (`"bar"`),
+    or a box plot that summarizes the distribution of the values (`"boxplot"`). The values in a cell
+    can be a list (as in a list column of a Polars DataFrame) or a string of numbers separated by
+    spaces or commas (like `"20 23 6 7 37"`), and a dictionary of `"x"` and `"y"` lists gives a line
+    plot with paired *x* and *y* values. A column with a single number per cell gives horizontal
+    bars or lines that are all on one scale, so the cells can be compared like the bars of a bar
+    chart.
+
+    Each nanoplot can have a reference line or a reference area, set from a number or from a
+    statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`), and
+    with `autoscale=True` every nanoplot in the column shares one scale. Missing values can be shown
+    as gaps (the default), as markers, as zeros, or be removed, as chosen in `missing_vals=`, and
+    the size, colors, and layers of the nanoplots can be changed through the
+    [`nanoplot_options()`](`great_tables.nanoplot_options`) helper function.
+
+    In HTML output, hovering over a nanoplot shows its values, which are formatted compactly, and
+    every nanoplot has alternative text for screen readers, which describes its values by default
+    (as in `"Line plot of 10 values from 4.00 to 37.0, ending at 16.0"`) and which can be set with
+    `alt=`.
+
+    The [*Nanoplots*](../user-guide/nanoplots.qmd) page of the **User Guide** goes through all of
+    the plot types and options of this method, and the [*Images, Icons, Flags,
+    and Nanoplots*](../user-guide/accessibility.qmd#images-icons-flags-and-nanoplots)
+    section covers their alternative text.
 
     :::{.callout-warning}
     `fmt_nanoplot()` is still experimental.
@@ -9074,8 +10804,7 @@ def fmt_nanoplot(
     Parameters
     ----------
     columns
-        The columns to target. Can either be a single column name or a series of column names
-        provided in a list.
+        The column to target. Currently, this needs to be a single column name.
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
@@ -9090,7 +10819,7 @@ def fmt_nanoplot(
     plot_height
         The height of the nanoplots. The default here is a sensible value of `"2em"`.
     missing_vals
-        If missing values are encountered within the input data, there are three strategies
+        If missing values are encountered within the input data, there are four strategies
         available for their handling: (1) `"gap"` will show data gaps at the sites of missing data,
         where data lines will have discontinuities and bar plots will have missing bars; (2)
         `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data
@@ -9105,9 +10834,10 @@ def fmt_nanoplot(
     reference_line
         A reference line requires a single input to define the line. It could be a numeric value,
         applied to all nanoplots generated. Or, the input can be one of the following for generating
-        the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`,
-        (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`)
-        are interpolated between data values, as with the default method of R's `quantile()`.
+        the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4)
+        `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"`
+        and `"q3"`) are interpolated between data values, as with the default method of R's
+        `quantile()`.
     reference_area
         A reference area requires a list of two values for defining bottom and top boundaries (in
         the *y* direction) for a rectangular area. The types of values supplied are the same as
@@ -9138,6 +10868,38 @@ def fmt_nanoplot(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) is compatible with body cells that hold
+    numbers, lists of numbers (as found in the list columns of Pandas and Polars DataFrames),
+    strings of numbers separated by spaces or commas, and dictionaries of `"x"` and `"y"` lists. A
+    string with values that aren't numbers (other than `"NA"` for a missing value) raises an error.
+    Any other types of body cells are ignored during formatting. This is to say that cells of
+    incompatible data types may be targeted, but there will be no attempt to format them, so a
+    boolean value like `True` is left as it is.
+
+    An ignored cell keeps the output of any formatter applied to it earlier, which means that a
+    column with mixed types can be formatted by several formatters in turn. A missing cell is left
+    unformatted as well, and it can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`), while missing values within a cell are handled
+    as set in `missing_vals=`. Nanoplots are only available in HTML output, and rendering a table
+    with them as LaTeX raises an error.
+
+    Compatibility of arguments with the `from_column()` helper function
+    -------------------------------------------------------------------
+    [`from_column()`](`great_tables.from_column`) can be used with the `alt=` argument of
+    [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) to obtain the alternative text of each row
+    from a column in the table, so that every nanoplot can be described in its own way (perhaps to
+    state a trend that the default description doesn't capture). The column needs to hold strings
+    (or values that can be converted to strings), and the `fn=` argument of
+    [`from_column()`](`great_tables.from_column`) can transform them first.
+
+    A missing value in the column gives that row's nanoplot its default description. The column with
+    the alternative text can be hidden from the final display with
+    [`cols_hide()`](`great_tables.GT.cols_hide`). The other arguments of this method don't support
+    [`from_column()`](`great_tables.from_column`), and Polars expressions (like `pl.col("name")`)
+    can't be used in place of it.
 
     Details
     -------
@@ -9333,13 +11095,20 @@ def fmt_nanoplot(
             f"\n\n Received: {plot_type}"
         )
 
+    _check_alt(alt, "fmt_nanoplot")
+
     # main ----
     # Get the internal data table
     data_tbl = self._tbl_data
 
     # Values in the targeted rows, which are resolved the same way as in the other fmt_*() methods
+    # (leaving out values that can't be plotted, which are left unformatted)
     col_vals = to_list(data_tbl[columns])
-    target_vals = [col_vals[i] for _, i in resolve_rows_i(self, rows)]
+    target_vals = [
+        val
+        for _, i in resolve_rows_i(self, rows)
+        if is_na(data_tbl, val := col_vals[i]) or _is_nanoplot_data(val)
+    ]
 
     col_class = str(_get_column_dtype(data_tbl, columns)).lower()
 
@@ -9430,7 +11199,13 @@ def fmt_nanoplot(
         )
 
     if not isinstance(alt, FromColumn):
-        return fmt_by_context(self, pf_format=make_fmt_nanoplot_fn(alt), columns=columns, rows=rows)
+        return fmt_by_context(
+            self,
+            pf_format=make_fmt_nanoplot_fn(alt),
+            columns=columns,
+            rows=rows,
+            compat=_is_nanoplot_data,
+        )
 
     # With `from_column()`, each row's alternative text comes from a column: the rows are grouped
     # by their text, and each group is formatted with it (sharing the scale computed above)
@@ -9444,7 +11219,11 @@ def fmt_nanoplot(
     res = self
     for text, alt_rows in rows_by_alt.items():
         res = fmt_by_context(
-            res, pf_format=make_fmt_nanoplot_fn(text or None), columns=columns, rows=alt_rows
+            res,
+            pf_format=make_fmt_nanoplot_fn(text or None),
+            columns=columns,
+            rows=alt_rows,
+            compat=_is_nanoplot_data,
         )
     return res
 
@@ -9584,9 +11363,20 @@ def _process_number_stream(data_vals: str) -> list[float]:
 
         try:
             result.append(float(val))
+            continue
         except ValueError:
-            cleaned = re.sub(r"[\(\)a-dA-Df-zF-Z]", "", val)
+            pass
+
+        # Parentheses and letters other than `e` (of an exponent) are dropped, as in R gt
+        cleaned = re.sub(r"[\(\)a-dA-Df-zF-Z]", "", val)
+        try:
             result.append(float(cleaned))
+        except ValueError:
+            stream = "" if val == data_vals.strip() else f" (in '{data_vals}')"
+            raise ValueError(
+                "The input data values must be numbers separated by spaces, commas, or semicolons."
+                f"\n\nValue received: '{val}'{stream}"
+            ) from None
 
     return result
 
@@ -9619,18 +11409,31 @@ def fmt_passthrough(
     """
     Format values by passing them through, optionally escaping and decorating.
 
-    The `fmt_passthrough()` method allows you to mark cells as formatted without transforming
-    them. This is useful in two situations:
+    Not every value in a table needs to be transformed, as codes, identifiers, and labels often read
+    best as they are, yet it can still be useful to decorate them or to control how their special
+    characters are treated. The [`fmt_passthrough()`](`great_tables.GT.fmt_passthrough`) method
+    formats the values in the targeted cells by passing them through as text, without any change to
+    the values themselves.
 
-    - **Escaping**: When `escape=True` (the default), special characters in cell values are escaped
-      for the output context (HTML or LaTeX). This protects against cross-site scripting (XSS) while
-      giving you explicit control over which cells are escaped.
-    - **Decoration**: The `pattern=` argument lets you wrap values in a text pattern (e.g.,
-      `pattern="[{x}]"`) without changing the underlying value.
+    With the default `escape=True`, the special characters of the output are escaped, so in HTML
+    output `"x & y"` gives `"x &amp; y"` and `"<b>bold</b>"` is shown with its tags as text rather
+    than in bold, and in LaTeX output `"50% & $5"` gives `"50\\% \\& \\$5"`. This escaping protects
+    a table from markup that is hidden in untrusted data (like text entered by users), which could
+    otherwise change the table or, in HTML output, run scripts through cross-site scripting (XSS).
+    With `escape=False`, the values are passed through without escaping, which is the way to include
+    trusted HTML or LaTeX markup in body cells (so `"<b>bold</b>"` gives bold text in HTML output)
+    without wrapping each value in the [`html()`](`great_tables.html`) helper function.
 
-    Since `fmt_passthrough()` marks cells as formatted, they are no longer subject to the automatic
-    escaping that applies to unformatted cells. Setting `escape=False` is the way to include raw
-    HTML or LaTeX in cell values without using the `html()` helper.
+    The `pattern=` argument decorates the values with other text, so `pattern="[{x}]"` gives
+    `"[ABC]"` for the value `"ABC"`, and the literal text of a pattern is escaped for LaTeX output
+    as well. Values that aren't strings are converted to strings, so a number like `1234.5` gives
+    `"1234.5"` with no number formatting applied.
+
+    How the cells of a table are escaped is explained in the [*HTML Escaping of
+    Cell Values*](../user-guide/formatting-values.qmd#html-escaping-of-cell-values) section of
+    the **User Guide**. For text with Markdown formatting, there is
+    [`fmt_markdown()`](`great_tables.GT.fmt_markdown`), and numbers can be formatted with
+    [`fmt_number()`](`great_tables.GT.fmt_number`) and the other numeric formatters.
 
     Parameters
     ----------
@@ -9657,6 +11460,17 @@ def fmt_passthrough(
     GT
         The GT object is returned. This is the same object that the method is called on so that we
         can facilitate method chaining.
+
+    Compatibility of formatting function with data values
+    -----------------------------------------------------
+    [`fmt_passthrough()`](`great_tables.GT.fmt_passthrough`) is compatible with body cells of any
+    type. Strings (as found in the string columns of Pandas and Polars DataFrames) are passed
+    through as they are, and any other value is converted to a string first, so the boolean `True`
+    gives `"True"`. Missing values can be replaced with
+    [`sub_missing()`](`great_tables.GT.sub_missing`). Since every cell is formatted, this method
+    replaces the output of any formatter applied to the same cells earlier, so a column that was
+    formatted with [`fmt_number()`](`great_tables.GT.fmt_number`) and then with this method shows
+    its values unformatted.
 
     Examples
     --------
@@ -9730,14 +11544,75 @@ def fmt_by_context(
     pf_format: Callable[[Any], str],
     columns: SelectExpr,
     rows: RowSelectExpr,
+    compat: Callable[[Any], bool] | None = None,
 ) -> GTSelf:
-    return fmt(
-        self,
-        fns=FormatFns(
-            html=partial(pf_format, context="html"),  # type: ignore
-            latex=partial(pf_format, context="latex"),  # type: ignore
-            default=partial(pf_format, context="html"),  # type: ignore
-        ),
-        columns=columns,
-        rows=rows,
+    fns = FormatFns(
+        html=partial(pf_format, context="html"),  # type: ignore
+        latex=partial(pf_format, context="latex"),  # type: ignore
+        default=partial(pf_format, context="html"),  # type: ignore
     )
+
+    if compat is not None:
+        fns = _skip_incompatible(fns, compat, self._tbl_data)
+
+    return fmt(self, fns=fns, columns=columns, rows=rows)  # type: ignore
+
+
+def _skip_incompatible(
+    fns: FormatFns, compat: Callable[[Any], bool], tbl_data: DataFrameLike
+) -> FormatFns:
+    """Make the formatting functions leave values that `compat` doesn't accept unformatted."""
+    return FormatFns(
+        **{
+            context: partial(_format_if_compatible, fn, compat, tbl_data)
+            for context in ("html", "latex", "rtf", "default")
+            if (fn := getattr(fns, context, None)) is not None
+        }
+    )
+
+
+def _format_if_compatible(
+    fn: FormatFn, compat: Callable[[Any], bool], tbl_data: DataFrameLike, x: Any
+) -> str | FormatterSkipElement:
+    # Missing values are given to the formatter, which handles them
+    if not is_na(tbl_data, x) and not compat(x):
+        return FormatterSkipElement()
+
+    return fn(x)
+
+
+# Value types that the formatters can format (the values of other types are left unformatted) ----
+
+
+def _is_number(x: Any) -> bool:
+    # Booleans are numbers in Python, but they aren't values to format as numbers
+    return isinstance(x, (numbers.Real, Decimal)) and not isinstance(x, (bool, NpBool))
+
+
+def _is_duration(x: Any) -> bool:
+    return isinstance(x, timedelta) or _is_number(x)
+
+
+def _is_date(x: Any) -> bool:
+    # A `datetime` is a `date`; a string is taken to be an ISO 8601 date
+    return isinstance(x, (date, str))
+
+
+def _is_time(x: Any) -> bool:
+    return isinstance(x, (time, datetime, str))
+
+
+def _is_datetime(x: Any) -> bool:
+    return isinstance(x, (datetime, str))
+
+
+def _is_bool(x: Any) -> bool:
+    return isinstance(x, (bool, NpBool))
+
+
+def _is_str(x: Any) -> bool:
+    return isinstance(x, str)
+
+
+def _is_nanoplot_data(x: Any) -> bool:
+    return is_series(x) or isinstance(x, (list, dict, str)) or _is_number(x)

@@ -1,8 +1,10 @@
 ---
 title: Nanoplots
+description: Tiny line, bar, and box plots in table cells, made with fmt_nanoplot().
 jupyter: python3
 html-table-processing: none
 guide-section: Styling and Presentation
+tags: [Nanoplots]
 ---
 
 :::{.callout-warning}

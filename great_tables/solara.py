@@ -91,6 +91,10 @@ def GTITable(
     each render is rendered again each time (which, with many rows, takes a while), though the
     reader's view is kept if it's rendered the same.
 
+    The [*Using the Table in a Solara
+    App*](../user-guide/gti-in-python-and-apps.qmd#using-the-table-in-a-solara-app) section of the
+    **User Guide** has an app that shows the rows a reader selects as a table of their own.
+
     Parameters
     ----------
     table
