@@ -4,7 +4,7 @@ Turn a string of units notation into units for HTML or LaTeX.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1523-L1686)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1544-L1707)
 
 ```python
 define_units(units_notation)

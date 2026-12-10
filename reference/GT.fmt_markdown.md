@@ -4,7 +4,7 @@ Format Markdown text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7706-L7821)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7706-L7823)
 
 ```python
 GT.fmt_markdown(
@@ -30,9 +30,11 @@ meaning in Markdown can be kept as a literal character by escaping it with a bac
 
 Text in *units notation*, inside `{ }`, is formatted as units, so `"Speed in {{m s^-1}}"`
 gives the units with a superscript exponent (see [`fmt_units()`](GT.fmt_units.md#great_tables.GT.fmt_units)
-for that notation). When the table is rendered as LaTeX (with
+for that notation). TeX math between dollar signs, as in `"$x^2$"` (or `"$$x^2$$"` for display
+math), is typeset as MathML, while dollar amounts like `"$5 or $10"` stay as text (see
+[`md()`](md.md#great_tables.md) for the rules). When the table is rendered as LaTeX (with
 [`as_latex()`](GT.as_latex.md#great_tables.GT.as_latex)), the Markdown is converted to LaTeX, so `"**bold**"`
-gives `\textbf{bold}` and a link gives an `\href{}{}` command.
+gives `\textbf{bold}`, a link gives an `\href{}{}` command, and math gives `\(...\)`.
 
 The [*Markdown in Cells*](../user-guide/more-formatting.md#markdown-in-cells) section of the
 **User Guide** has more on this method. Markdown can also be used in the other parts of a table

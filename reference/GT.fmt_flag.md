@@ -4,7 +4,7 @@ Generate flag icons for countries from their country codes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10501-L10649)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10503-L10651)
 
 ```python
 GT.fmt_flag(

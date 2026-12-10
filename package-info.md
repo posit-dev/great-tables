@@ -31,6 +31,6 @@ Includes the [`dev-no-pandas`](#dev-no-pandas) group.
 # Summary
 
 * **Requires:** Python `>=3.10`
-* **Runtime Dependencies:** 4
+* **Runtime Dependencies:** 5
 * **Optional Dependencies:** 11 groups (33 unique packages)
-* **Total unique dependencies:** 37
+* **Total unique dependencies:** 38

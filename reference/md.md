@@ -4,7 +4,7 @@ Interpret input text as Markdown-formatted text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L359-L409)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L359-L430)
 
 ```python
 md(text)
@@ -20,6 +20,13 @@ subtitle ([`tab_header()`](GT.tab_header.md#great_tables.GT.tab_header)), column
 ([`cols_label()`](GT.cols_label.md#great_tables.GT.cols_label)), spanners, the stubhead, footnotes and source
 notes. In HTML output it becomes HTML (with any HTML in it kept), and in LaTeX output it becomes
 the matching LaTeX, so that bold text is `\textbf{}` and code is `\texttt{}`.
+
+TeX math can be written between dollar signs: `$...$` for inline math and `$$...$$` for display
+math. In HTML output it's typeset as MathML, which browsers draw without any script, and in
+LaTeX output it becomes `\(...\)`. Dollar amounts like `"$5 or $10"` aren't read as math (an
+opening `$` must be followed by a non-space character, and a closing `$` can't be followed by a
+digit), and a dollar sign can be escaped as `\$`. Text in units notation, inside `{ }`, is
+formatted as units (see [`define_units()`](define_units.md#great_tables.define_units)).
 
 For text with HTML of your own, use [`html()`](html.md#great_tables.md) instead. For Markdown in
 the cells of the table body, use [`fmt_markdown()`](GT.fmt_markdown.md#great_tables.GT.fmt_markdown) on the
@@ -59,6 +66,22 @@ from great_tables import GT, exibble, md
         subtitle=md("From [Great Tables](https://posit-dev.github.io/great-tables/)"),
     )
     .cols_label(char=md("*char*"))
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Math in the title and a source note, and units in a column label:
+
+```{.python .cell-code}
+from great_tables import GT, md
+import polars as pl
+
+(
+    GT(pl.DataFrame({"t": [0.5, 1.0, 1.5], "d": [1.23, 4.91, 11.04]}))
+    .tab_header(title=md("Free fall: $d = \tfrac{1}{2} g t^2$"))
+    .cols_label(t=md("Time ({{s}})"), d=md("Distance ({{m}})"))
+    .tab_source_note(md("With $g \approx 9.81$ {{m s^-2}}."))
 )
 ```
 

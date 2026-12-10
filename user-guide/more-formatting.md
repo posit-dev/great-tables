@@ -207,23 +207,25 @@ The units notation supports Greek letters (`:alpha:`, `:beta:`, `:sigma:`), chem
 percent delimiters (`%H2O%`), and combined subscripts and superscripts (`t_i^2`).
 
 The same notation works in column labels and spanner labels, between double braces. A label like
-`"Speed ({{m s^-1}})"` shows the units part as units. For units anywhere else, [define\_units()](../reference/define_units.md#great_tables.define_units) turns
-the notation into HTML (with `.to_html()`), which [html()](../reference/html.md#great_tables.md) can then place in a title, a footnote, or a
-source note.
+`"Speed ({{m s^-1}})"` shows the units part as units. Elsewhere (a title, a footnote, or a source
+note), wrap the text in [md()](../reference/md.md#great_tables.md) and the units inside it are formatted too.
 
 ```{.python .cell-code}
-from great_tables import define_units, html
+from great_tables import md
 
 speeds_df = pl.DataFrame({"site": ["Gibraltar", "Tarifa"], "wind": [6.7, 9.4]})
 
 (
     GT(speeds_df, rowname_col="site")
     .cols_label(wind="Wind speed ({{m s^-1}})")
-    .tab_source_note(html(f"Gusts above 15 {define_units('m s^-1').to_html()} are left out."))
+    .tab_source_note(md("Gusts above 15 {{m s^-1}} are left out."))
 )
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
+
+For units in HTML of your own, [define\_units()](../reference/define_units.md#great_tables.define_units) turns the notation into HTML (with `.to_html()`),
+which [html()](../reference/html.md#great_tables.md) can then place in the table.
 
 # Chemical Formulas
 
@@ -307,6 +309,37 @@ md_df = pl.DataFrame({
 
 The Markdown is converted to HTML during rendering, so standard inline Markdown syntax (bold,
 italic, links, code) is supported.
+
+## Math in Markdown
+
+Markdown text can also hold TeX math: `$...$` for inline math and `$$...$$` for display math. The
+math is typeset as MathML, which browsers draw on their own (no MathJax or KaTeX needed), and in
+LaTeX output it becomes `\(...\)`. This works in cells with [fmt\_markdown()](../reference/GT.fmt_markdown.md#great_tables.GT.fmt_markdown) and anywhere
+[md()](../reference/md.md#great_tables.md) is used, like the title, the column labels, or a source note.
+
+```{.python .cell-code}
+formulas_df = pl.DataFrame({
+    "statistic": ["Mean", "Variance", "Standard error"],
+    "formula": [
+        "$$\\bar{x} = \\frac{1}{n} \\sum_{i=1}^{n} x_i$$",
+        "$$s^2 = \\frac{1}{n - 1} \\sum_{i=1}^{n} (x_i - \\bar{x})^2$$",
+        "$$\\mathrm{SE} = \\frac{s}{\\sqrt{n}}$$",
+    ],
+})
+
+(
+    GT(formulas_df, rowname_col="statistic")
+    .fmt_markdown(columns="formula")
+    .cols_label(formula="Formula")
+    .tab_header(title=md("Summaries of a sample $x_1, \\ldots, x_n$"))
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Dollar signs that don't surround math stay as they are: an opening `$` must be followed by a
+non-space character, and a closing `$` must follow one and can't be followed by a digit. So `"It costs $5 or $10"` is plain text. To show a dollar sign that would otherwise start math, escape it
+as `\$`.
 
 # Icons in Cells
 
