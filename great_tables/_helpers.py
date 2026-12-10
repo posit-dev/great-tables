@@ -370,6 +370,13 @@ def md(text: str) -> Md:
     notes. In HTML output it becomes HTML (with any HTML in it kept), and in LaTeX output it becomes
     the matching LaTeX, so that bold text is `\\textbf{}` and code is `\\texttt{}`.
 
+    TeX math can be written between dollar signs: `$...$` for inline math and `$$...$$` for display
+    math. In HTML output it's typeset as MathML, which browsers draw without any script, and in
+    LaTeX output it becomes `\\(...\\)`. Dollar amounts like `"$5 or $10"` aren't read as math (an
+    opening `$` must be followed by a non-space character, and a closing `$` can't be followed by a
+    digit), and a dollar sign can be escaped as `\\$`. Text in units notation, inside `{{ }}`, is
+    formatted as units (see [`define_units()`](`great_tables.define_units`)).
+
     For text with HTML of your own, use [`html()`](`great_tables.html`) instead. For Markdown in
     the cells of the table body, use [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) on the
     columns that have it.
@@ -400,6 +407,20 @@ def md(text: str) -> Md:
             subtitle=md("From [Great Tables](https://posit-dev.github.io/great-tables/)"),
         )
         .cols_label(char=md("*char*"))
+    )
+    ```
+
+    Math in the title and a source note, and units in a column label:
+
+    ```{python}
+    from great_tables import GT, md
+    import polars as pl
+
+    (
+        GT(pl.DataFrame({"t": [0.5, 1.0, 1.5], "d": [1.23, 4.91, 11.04]}))
+        .tab_header(title=md("Free fall: $d = \\tfrac{1}{2} g t^2$"))
+        .cols_label(t=md("Time ({{s}})"), d=md("Distance ({{m}})"))
+        .tab_source_note(md("With $g \\approx 9.81$ {{m s^-2}}."))
     )
     ```
 
