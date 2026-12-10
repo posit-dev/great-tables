@@ -189,5 +189,5 @@ Column merging is a powerful technique for building information-dense tables. By
 values into unified columns, you reduce visual clutter and help readers process the data more
 efficiently. The specialized `cols_merge_uncert()`, `cols_merge_range()`, and `cols_merge_n_pct()`
 methods handle the most common patterns, while `cols_merge()` with its pattern syntax gives you full
-flexibility for any custom arrangement. The next page, [Footnotes](./05-footnotes.qmd), adds notes
+flexibility for any custom arrangement. The next page, [Footnotes](./06-footnotes.qmd), adds notes
 to any part of the table.

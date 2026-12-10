@@ -246,4 +246,4 @@ from great_tables import loc, style
 Summary rows are a natural companion to row groups, providing the aggregated context that readers
 need to interpret grouped data. By combining group-level and grand summaries, formatting, and
 targeted styling, you can build tables that tell a complete analytical story. The next page,
-[Removing Table Parts](./07-removing-parts.qmd), shows how to take components back out of a table.
+[Removing Table Parts](./08-removing-parts.qmd), shows how to take components back out of a table.

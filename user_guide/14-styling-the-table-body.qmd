@@ -256,7 +256,7 @@ gt_weather.tab_style(
 )
 ```
 
-See [Column Selection](./20-column-selection.qmd) for details on selecting columns.
+See [Column Selection](./21-column-selection.qmd) for details on selecting columns.
 
 ### Using a Function
 
@@ -479,7 +479,7 @@ For further reference, consult the API documentation:
   - [`style.*` and `loc.*` functions](/reference/index.qmd#location-targeting-and-styling-classes)
   - `from_column()`
 
-The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+The next page, [Styling the Whole Table](./15-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
 on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
 their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./15-colorizing-with-data.qmd).
+[Colorizing with Data](./16-colorizing-with-data.qmd).

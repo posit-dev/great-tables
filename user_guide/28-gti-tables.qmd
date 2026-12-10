@@ -8,7 +8,7 @@ tags: [Interactive]
 ---
 
 When readers need more than `~~GT.opt_interactive()` gives them (see
-[Making Tables Interactive](26-interactive-tables.qmd)), make the table a `GTI` table. Here, the
+[Making Tables Interactive](27-interactive-tables.qmd)), make the table a `GTI` table. Here, the
 `Make` column gets a list of its values to choose from and `HP` a range, the table is first shown
 with the most powerful cars at the top, and readers can download the rows they've filtered as CSV.
 
@@ -262,7 +262,7 @@ checked, only they're exported.
 
 The selection stays as the rows are sorted, searched, filtered and paged. It's what links tables
 together (see [Linked tables](#linked-tables)), and Python can read it, with the table as a widget
-or in an app (see [GTI in Python and Apps](28-gti-in-python-and-apps.qmd)).
+or in an app (see [GTI in Python and Apps](29-gti-in-python-and-apps.qmd)).
 
 ## Keeping the View
 
@@ -441,7 +441,7 @@ A table is only stacked as cards with `"stack"`.
 ## Summary Rows
 
 A `GTI` table keeps the summary rows that `~~GT.summary_rows()` and `~~GT.grand_summary_rows()` add
-(see [Summary Rows](06-summary-rows.qmd)). The rows are sorted within their groups, and each
+(see [Summary Rows](07-summary-rows.qmd)). The rows are sorted within their groups, and each
 group's summary rows stay with it: those at its bottom are on the page where the group ends (and
 those at its top, on the page where it starts). The grand summary rows are on every page. Here, the
 most powerful cars of each country come first; page through to see each country's averages, and the
@@ -826,6 +826,6 @@ readers can export the rows they've selected instead.
 Python can read what readers do with a `GTI` table and change it: in a notebook, with the table as a
 widget, in a marimo notebook, and in Shiny, Streamlit, Panel and Solara apps; and a page an app
 makes itself, with Flask, Django or FastHTML, can show it. See
-[GTI in Python and Apps](28-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
+[GTI in Python and Apps](29-gti-in-python-and-apps.qmd), where a marimo notebook and a Streamlit
 and a Panel app with a `GTI` table can be run in the browser, to see a selection reach Python and
 Python sort the table.

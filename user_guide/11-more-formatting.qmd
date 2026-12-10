@@ -6,8 +6,8 @@ guide-section: Formatting Data
 tags: [Formatting]
 ---
 
-The [Formatting Values](./08-formatting-values.qmd) page covered numbers, percentages and
-currencies, and [Formatting Dates and Times](./09-formatting-dates-and-times.qmd) covered dates,
+The [Formatting Values](./09-formatting-values.qmd) page covered numbers, percentages and
+currencies, and [Formatting Dates and Times](./10-formatting-dates-and-times.qmd) covered dates,
 times and durations. But **Great Tables** has a much larger formatting toolkit. This page covers
 the specialized formatters that handle fractions, byte sizes, engineering notation, SI prefixes,
 scientific units, chemical formulas, icons, flags, images, boolean values, Markdown, and more. Each
@@ -21,7 +21,7 @@ formatter transforms raw cell data into presentation-ready content.
 When choosing a formatter, start with the semantic meaning of your data. If a column represents a
 file size, reach for `~~GT.fmt_bytes()` rather than `~~GT.fmt_number()` with manual suffix logic. If
 a column holds time durations, use `~~GT.fmt_duration()` (on the
-[previous page](./09-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
+[previous page](./10-formatting-dates-and-times.qmd#durations)) instead of formatting seconds by hand.
 Semantic formatters produce more consistent output and handle edge cases (like unit boundaries and
 scaling) automatically, so you get correct results without writing extra logic.
 
@@ -435,10 +435,10 @@ methods do not cover. Your function can return plain text or HTML strings for ri
 can express in Python (lookups, conditional logic, external API calls) can become a cell formatter.
 If you find yourself writing the same custom formatter repeatedly, consider wrapping it in a
 reusable function and sharing it across tables. This is exactly the pattern described in the
-[Extending Great Tables](./24-extensions.qmd) page.
+[Extending Great Tables](./25-extensions.qmd) page.
 
 The formatting methods in **Great Tables** cover a wide spectrum of data types and presentation
 needs. From scientific notation to country flags, from boolean indicators to custom functions, you
 have the tools to make every column in your table look exactly right for its audience and context.
-The next page, [Substituting Values](./11-substituting-values.qmd), replaces missing values, zeros,
+The next page, [Substituting Values](./12-substituting-values.qmd), replaces missing values, zeros,
 and values too small or too large to show with text of your choosing.

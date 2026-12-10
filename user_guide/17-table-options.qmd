@@ -629,4 +629,4 @@ options you need, and `~~GT.opt_css()` covers what the options don't.
 
 Options set this way belong to one table. To give many tables the same look, put the options in a
 `Theme` and apply it with `~~GT.opt_theme()`, or start from one of the premade looks of
-`~~GT.opt_stylize()`. The next page, [Themes](./17-themes.qmd), covers both.
+`~~GT.opt_stylize()`. The next page, [Themes](./18-themes.qmd), covers both.

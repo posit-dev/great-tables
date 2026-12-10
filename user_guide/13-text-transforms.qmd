@@ -307,5 +307,5 @@ whenever they read `"Complete"`.
 The text transformation methods provide a final layer of control over how your table content
 appears. Whether you need simple find-and-replace, switch-like mappings, or complex conditional
 logic, these methods let you shape the text to match your exact presentation needs. The next page,
-[Styling the Table Body](./13-styling-the-table-body.qmd), turns to how cells look, with fills,
+[Styling the Table Body](./14-styling-the-table-body.qmd), turns to how cells look, with fills,
 borders, and text styles.

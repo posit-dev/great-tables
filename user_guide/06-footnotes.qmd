@@ -216,5 +216,5 @@ Footnotes are a subtle but important tool for building informative tables. They 
 precision and context where it matters most, keeping the main table body clean while ensuring
 readers have access to the details they need. The automatic sequencing and placement system means
 you can focus on content rather than managing mark numbers manually. The next page,
-[Summary Rows](./06-summary-rows.qmd), adds rows of aggregated values to row groups and to the whole
+[Summary Rows](./07-summary-rows.qmd), adds rows of aggregated values to row groups and to the whole
 table.
