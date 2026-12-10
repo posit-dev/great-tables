@@ -4,7 +4,7 @@ Target the table title.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L154-L199)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L155-L200)
 
 ```python
 loc.title()

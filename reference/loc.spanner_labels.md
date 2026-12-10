@@ -4,7 +4,7 @@ Target spanner labels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L422-L485)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L423-L490)
 
 ```python
 loc.spanner_labels(ids=None)
@@ -17,10 +17,12 @@ location targets some of them by their IDs, for use in the `locations=` argument
 [`tab_style()`](GT.tab_style.md#great_tables.GT.tab_style) or of
 [`tab_footnote()`](GT.tab_footnote.md#great_tables.GT.tab_footnote).
 
-The `ids=` argument takes a list of spanner IDs, where a spanner's ID is its label unless
-another was given with `id=` in [tab\_spanner()](GT.tab_spanner.md#great_tables.GT.tab_spanner). For now, the list is required: a single
-string, or no `ids=` at all, raises a `NotImplementedError`, and an ID that isn't in the table
-raises a `ValueError`. To style every spanner along with the column labels, use
+The `ids=` argument selects spanners by their IDs, where a spanner's ID is its label unless
+another was given with `id=` in [tab\_spanner()](GT.tab_spanner.md#great_tables.GT.tab_spanner). It also takes index positions, a function of
+the ID, or a Polars selector (or a list mixing these), and leaving it as `None` targets every
+spanner. However they're selected, the spanners come back in the table's order. An ID that
+isn't in the table raises a `ValueError` and a position past the last spanner raises an
+`IndexError`. To style every spanner along with the column labels, use
 [`loc.column_header()`](loc.column_header.md#great_tables.loc.column_header), and to target column labels, use
 [`loc.column_labels()`](loc.column_labels.md#great_tables.loc.column_labels). The User Guide has more on this in
 [Location Selection](../user-guide/location-selection.md#column-labels).
@@ -30,7 +32,9 @@ raises a `ValueError`. To style every spanner along with the column labels, use
 ::: {.definition-list}
 
 * `ids: SelectExpr = None`
-  - The ID values for the spanner labels to target. A list of one or more ID values is required.
+  - The spanner labels to target. Can either be a single ID value or index position, a list of
+    these, a function that takes a spanner ID and returns `True` or `False`, or a Polars
+    selector. Providing `None` (the default) targets all spanner labels.
 
 :::
 

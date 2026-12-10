@@ -12456,10 +12456,12 @@ location targets some of them by their IDs, for use in the `locations=` argument
 [`tab_style()`](`great_tables.GT.tab_style`) or of
 [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
-The `ids=` argument takes a list of spanner IDs, where a spanner's ID is its label unless
-another was given with `id=` in `tab_spanner()`. For now, the list is required: a single
-string, or no `ids=` at all, raises a `NotImplementedError`, and an ID that isn't in the table
-raises a `ValueError`. To style every spanner along with the column labels, use
+The `ids=` argument selects spanners by their IDs, where a spanner's ID is its label unless
+another was given with `id=` in `tab_spanner()`. It also takes index positions, a function of
+the ID, or a Polars selector (or a list mixing these), and leaving it as `None` targets every
+spanner. However they're selected, the spanners come back in the table's order. An ID that
+isn't in the table raises a `ValueError` and a position past the last spanner raises an
+`IndexError`. To style every spanner along with the column labels, use
 [`loc.column_header()`](`great_tables.loc.column_header`), and to target column labels, use
 [`loc.column_labels()`](`great_tables.loc.column_labels`). The User Guide has more on this in
 [Location Selection](../user-guide/location-selection.qmd#column-labels).
@@ -12470,7 +12472,9 @@ raises a `ValueError`. To style every spanner along with the column labels, use
 ::: {.doc-definition-items}
 `<code>`{=html}[ids]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [SelectExpr]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   The ID values for the spanner labels to target. A list of one or more ID values is required.
+:   The spanner labels to target. Can either be a single ID value or index position, a list of
+    these, a function that takes a spanner ID and returns `True` or `False`, or a Polars
+    selector. Providing `None` (the default) targets all spanner labels.
 :::
 
 ## Returns {.doc-returns}
@@ -31062,7 +31066,16 @@ GT(pl_exibble).tab_style(
 )
 ```
 
-However, note that `loc.spanner_labels()` currently only accepts a list of spanner IDs.
+The same goes for `loc.spanner_labels()`, except that it selects spanners by their IDs.
+
+```{python}
+(
+    GT(pl_exibble)
+    .tab_spanner("numbers", ["num"])
+    .tab_spanner("labels", ["char", "group"])
+    .tab_style(style.fill("yellow"), loc.spanner_labels(cs.starts_with("lab")))
+)
+```
 
 ## Row and Group Names
 

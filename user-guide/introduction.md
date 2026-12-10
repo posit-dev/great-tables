@@ -6,7 +6,13 @@ those tables you'd find in a web page, a journal article, or in a magazine. Such
 be called presentation tables, summary tables, or just tables really. Here are some examples, ripped
 straight from the web:
 
-![A collage of display tables taken from web pages, articles, and magazines.](../assets/tables_from_the_web.png){.img-fluid}
+::: {}
+
+![](../assets/tables_from_the_web.png){.img-fluid fig-alt="A collage of display tables taken from web pages, articles, and magazines."}
+
+A collage of display tables taken from web pages, articles, and magazines.
+
+:::
 
 Display tables exist because raw DataFrames are working artifacts, not communication tools. When you
 share findings with colleagues, stakeholders, or readers, the formatting of your table directly
@@ -216,7 +222,13 @@ needs. The previous output table we showed had only two components: the **Column
 
 This is the way the main parts of a table (and their subparts) fit together:
 
-![A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.](../assets/gt_parts_of_a_table.svg){.img-fluid}
+::: {}
+
+![](../assets/gt_parts_of_a_table.svg){.img-fluid fig-alt="A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer."}
+
+A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.
+
+:::
 
 The following list describes each major component of a **Great Tables** output, ordered from top to
 bottom:

@@ -14,7 +14,13 @@ cells, columns, or rows. The two work together naturally: [tab\_options()](../re
 [tab\_style()](../reference/GT.tab_style.md#great_tables.GT.tab_style) applies targeted overrides on top of it. Both methods target parts of the table, as
 shown in the diagram below.
 
-![A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.](../assets/gt_parts_of_a_table.svg){.img-fluid}
+::: {}
+
+![](../assets/gt_parts_of_a_table.svg){.img-fluid fig-alt="A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer."}
+
+A diagram of the parts of a table: the Table Header, the Stub and Stub Head, the Column Labels, the Table Body, and the Table Footer.
+
+:::
 
 We'll use the basic GT object below for most examples, since it marks some of the table parts.
 

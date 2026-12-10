@@ -343,7 +343,13 @@ It's also in Great Tables\' repository, as
 [`demos/solara/app.py`](https://github.com/posit-dev/great-tables/blob/main/demos/solara/app.py).
 Run, with two cars selected, it looks like this:
 
-![The Solara app, with two cars selected](../assets/demos/solara.webp){.border .img-fluid fig-alt="The Solara app: a Fastest first button, the table of cars with two selected, the text '2 of 47 cars selected', and a table of the two cars."}
+::: {}
+
+![](../assets/demos/solara.webp){.border .img-fluid fig-alt="The Solara app: a Fastest first button, the table of cars with two selected, the text '2 of 47 cars selected', and a table of the two cars."}
+
+The Solara app, with two cars selected
+
+:::
 
 The component keeps the table's view as the app renders again, as long as it's given the same table
 or one rendered the same. A table whose rows are kept in Python (with [i\_scale()](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)) asks the
@@ -413,7 +419,13 @@ It's also in Great Tables\' repository, as
 [`demos/flask/app.py`](https://github.com/posit-dev/great-tables/blob/main/demos/flask/app.py).
 Its page, with two cars selected in the second table, looks like this:
 
-![The Flask app's page, with two cars selected in its second table](../assets/demos/flask.webp){.border .img-fluid fig-alt="The Flask app's page: a table of cars with a facet filter by manufacturer, and below it the same table with checkboxes, two of them checked."}
+::: {}
+
+![](../assets/demos/flask.webp){.border .img-fluid fig-alt="The Flask app's page: a table of cars with a facet filter by manufacturer, and below it the same table with checkboxes, two of them checked."}
+
+The Flask app's page, with two cars selected in its second table
+
+:::
 
 Django makes what's put in a template a string before it's shown, so a table is given as its HTML,
 marked safe (with `mark_safe(table.as_raw_html())`, or `{ table_html|safe }` in the template);

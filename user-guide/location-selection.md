@@ -144,7 +144,18 @@ GT(pl_exibble).tab_style(
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-However, note that [loc.spanner\_labels()](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels) currently only accepts a list of spanner IDs.
+The same goes for [loc.spanner\_labels()](../reference/loc.spanner_labels.md#great_tables.loc.spanner_labels), except that it selects spanners by their IDs.
+
+```{.python .cell-code}
+(
+    GT(pl_exibble)
+    .tab_spanner("numbers", ["num"])
+    .tab_spanner("labels", ["char", "group"])
+    .tab_style(style.fill("yellow"), loc.spanner_labels(cs.starts_with("lab")))
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
 
 # Row and Group Names
 

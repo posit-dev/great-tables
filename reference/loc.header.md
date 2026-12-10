@@ -4,7 +4,7 @@ Target the table header (title and subtitle).
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L106-L151)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L107-L152)
 
 ```python
 loc.header()
