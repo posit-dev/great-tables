@@ -1389,9 +1389,8 @@ def resolve(loc: Loc, *args: Any, **kwargs: Any) -> Loc | list[CellPos]:
 
 @resolve.register
 def _(loc: LocSpannerLabels, spanners: Spanners) -> LocSpannerLabels:
-    # unique labels (with order preserved)
     spanner_ids = [span.spanner_id for span in spanners]
-    expr = loc.ids
+    expr = _numpy_to_python(loc.ids)
 
     if expr is None:
         return LocSpannerLabels(ids=spanner_ids)
