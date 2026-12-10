@@ -145,27 +145,15 @@ def tab_style(
 
     new_data = self
 
-    # Intercept `font` in CellStyleText to capture Google Fonts and:
-    # 1. transform dictionary to string (with Google Font name)
-    # 2. add Google Font import statement
-    if any(isinstance(s, CellStyle) for s in style):
-        for s in style:
-            if (
-                isinstance(s, CellStyle)
-                and hasattr(s, "font")
-                and s.font is not None
-                and isinstance(s.font, GoogleFont)
-            ):
-                # Obtain font name and import statement as local variables
-                font_name = s.font.get_font_name()
-                font_import_stmt = s.font.make_import_stmt()
-
-                # Replace GoogleFont class with font name
-                s.font = font_name
-
-                # Add the Google Font import statement to the internal font imports
+    # Add the import statement of each Google Font in a style's `font=` (given alone or in a list of
+    # fonts) to the table's font imports; the style itself is left as it is, so that it can be used
+    # again (in this table or another one) and still bring its imports
+    for s in style:
+        font = getattr(s, "font", None) if isinstance(s, CellStyle) else None
+        for x in font if isinstance(font, list) else [font]:
+            if isinstance(x, GoogleFont):
                 new_data = new_data._replace(
-                    _google_font_imports=new_data._google_font_imports.add(font_import_stmt)
+                    _google_font_imports=new_data._google_font_imports.add(x.make_import_stmt())
                 )
 
     for loc in locations:
