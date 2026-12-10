@@ -4,7 +4,7 @@ Perform text replacements with a switch-like approach.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L683-L818)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L671-L806)
 
 ```python
 GT.text_case_match(

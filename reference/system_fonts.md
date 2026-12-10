@@ -4,7 +4,7 @@ Get a themed font stack that works well across systems.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L622-L850)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L625-L856)
 
 ```python
 system_fonts(name="system-ui")
@@ -21,10 +21,13 @@ There are 15 stacks, each with a theme (described below): `"system-ui"` (the def
 `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that
 systems come with, with nothing to download. Any other name raises a `ValueError`.
 
-The stack is for `stack=` in [`opt_table_font()`](GT.opt_table_font.md#great_tables.GT.opt_table_font), where it
-becomes the table's fonts (and `font=` there can put another font in front of it). To see
-every stack drawn with the fonts on your own
-device, along with an example table in each one, see the [*Themed Font
+A stack's name goes to `stack=` in [`opt_table_font()`](GT.opt_table_font.md#great_tables.GT.opt_table_font),
+where the stack becomes the table's fonts (and `font=` there can put another font in front of
+it). The list itself can be given to `font=` in [`style.text()`](style.text.md#great_tables.style.text),
+to set the font of only some cells, or to `table_font_names=` in
+[`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options). Each call gives a new list, so changing it
+doesn't change the stack. To see every stack drawn with the fonts on your own device, along
+with an example table in each one, see the [*Themed Font
 Stacks*](../user-guide/table-options.md#themed-font-stacks) section of the **User Guide**.
 
 ## Parameters

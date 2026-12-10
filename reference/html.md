@@ -4,7 +4,7 @@ Interpret input text as HTML-formatted text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L409-L456)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L412-L459)
 
 ```python
 html(text)

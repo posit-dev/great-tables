@@ -4,7 +4,7 @@ A style specification for the background fill of targeted cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L399-L481)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L407-L489)
 
 ```python
 style.fill(color)

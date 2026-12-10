@@ -20,7 +20,7 @@ DataFrame) to set up a [GT](../reference/GT.md#great_tables.GT) object.
 
 ```{.python .cell-code}
 import polars as pl
-from great_tables import GT, data, from_column, loc, style
+from great_tables import GT, data, from_column, loc, style, system_fonts
 
 weather_head = data.pl.gibraltar.head().select(
     "date", "time", "temp", "humidity", "wind_speed", "pressure"
@@ -94,9 +94,21 @@ gt_weather.tab_style(
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-The `humidity` column text appears in green, bold, and in the Times New Roman font. The
-[style.text()](../reference/style.text.md#great_tables.style.text) function supports additional options like `size=`, `style=` (italic), and `decorate=`
-(underline, line-through).
+The `humidity` column text appears in green, bold, and in the Times New Roman font. A reader without
+that font would see the browser's default instead, so `font=` also takes a list of fonts in order of
+preference, like one of the themed stacks from [system\_fonts()](../reference/system_fonts.md#great_tables.system_fonts).
+
+```{.python .cell-code}
+gt_weather.tab_style(
+    style=style.text(font=system_fonts("monospace-code")),
+    locations=loc.body(columns="humidity")
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The [style.text()](../reference/style.text.md#great_tables.style.text) function supports additional options like `size=`, `style=` (italic), and
+`decorate=` (underline, line-through).
 
 # Column-Based Styles
 

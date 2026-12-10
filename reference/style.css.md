@@ -4,7 +4,7 @@ A style specification for custom CSS rules.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L169-L225)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L170-L226)
 
 ```python
 style.css(rule)

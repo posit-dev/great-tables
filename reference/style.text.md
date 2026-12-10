@@ -4,7 +4,7 @@ A style specification for cell text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L228-L396)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L229-L404)
 
 ```python
 style.text(
@@ -50,10 +50,12 @@ Text](../user-guide/styling-the-table-body.md#customizing-text).
 * `color: str | ColumnExpr | None = None`
   - The text color can be modified through the `color` argument. This can be any valid CSS color
     value, such as a hex code, a named color, or an RGB value.
-* `font: str | ColumnExpr | GoogleFont | None = None`
+* `font: str | list[str | GoogleFont] | ColumnExpr | GoogleFont | None = None`
   - The font family, as a CSS `font-family` value (e.g., `"Georgia, serif"`, where the names
-    after the first are fallbacks), or a Google Font from
-    [`google_font()`](google_font.md#great_tables.google_font).
+    after the first are fallbacks), a Google Font from
+    [`google_font()`](google_font.md#great_tables.google_font), or a list of font names and Google Fonts
+    (e.g., a themed font stack from [`system_fonts()`](system_fonts.md#great_tables.system_fonts)), in order
+    of preference.
 * `size: str | ColumnExpr | None = None`
   - The size of the font, as a CSS length (e.g., `"14px"`, which the
     [`px()`](px.md#great_tables.px) helper function gives for `px(14)`, or `"80%"`). We can also use

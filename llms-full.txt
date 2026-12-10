@@ -13428,7 +13428,7 @@ df = pl.DataFrame(
 
 See [`GT.tab_style()`](`great_tables.GT.tab_style`) for more examples.
 
-text(color: str | ColumnExpr | None = None, font: str | ColumnExpr | GoogleFont | None = None, size: str | ColumnExpr | None = None, align: Literal['center', 'left', 'right', 'justify'] | ColumnExpr | None = None, v_align: Literal['middle', 'top', 'bottom'] | ColumnExpr | None = None, style: Literal['normal', 'italic', 'oblique'] | ColumnExpr | None = None, weight: Literal['normal', 'bold', 'bolder', 'lighter'] | ColumnExpr | None = None, stretch: Literal['normal', 'condensed', 'ultra-condensed', 'extra-condensed', 'semi-condensed', 'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded'] | ColumnExpr | None = None, decorate: Literal['overline', 'line-through', 'underline', 'underline overline'] | ColumnExpr | None = None, transform: Literal['uppercase', 'lowercase', 'capitalize'] | ColumnExpr | None = None, whitespace: Literal['normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line', 'break-spaces'] | ColumnExpr | None = None)
+text(color: str | ColumnExpr | None = None, font: str | list[str | GoogleFont] | ColumnExpr | GoogleFont | None = None, size: str | ColumnExpr | None = None, align: Literal['center', 'left', 'right', 'justify'] | ColumnExpr | None = None, v_align: Literal['middle', 'top', 'bottom'] | ColumnExpr | None = None, style: Literal['normal', 'italic', 'oblique'] | ColumnExpr | None = None, weight: Literal['normal', 'bold', 'bolder', 'lighter'] | ColumnExpr | None = None, stretch: Literal['normal', 'condensed', 'ultra-condensed', 'extra-condensed', 'semi-condensed', 'semi-expanded', 'expanded', 'extra-expanded', 'ultra-expanded'] | ColumnExpr | None = None, decorate: Literal['overline', 'line-through', 'underline', 'underline overline'] | ColumnExpr | None = None, transform: Literal['uppercase', 'lowercase', 'capitalize'] | ColumnExpr | None = None, whitespace: Literal['normal', 'nowrap', 'pre', 'pre-wrap', 'pre-line', 'break-spaces'] | ColumnExpr | None = None)
 
 A style specification for cell text.
 
@@ -13464,11 +13464,13 @@ Text](../user-guide/styling-the-table-body.qmd#customizing-text).
 :   The text color can be modified through the `color` argument. This can be any valid CSS color
     value, such as a hex code, a named color, or an RGB value.
 
-`<code>`{=html}[font]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | ColumnExpr | GoogleFont | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[font]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | list\[str | GoogleFont\] | ColumnExpr | GoogleFont | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The font family, as a CSS `font-family` value (e.g., `"Georgia, serif"`, where the names
-    after the first are fallbacks), or a Google Font from
-    [`google_font()`](`great_tables.google_font`).
+    after the first are fallbacks), a Google Font from
+    [`google_font()`](`great_tables.google_font`), or a list of font names and Google Fonts
+    (e.g., a themed font stack from [`system_fonts()`](`great_tables.system_fonts`)), in order
+    of preference.
 
 `<code>`{=html}[size]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | ColumnExpr | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -14182,10 +14184,13 @@ There are 15 stacks, each with a theme (described below): `"system-ui"` (the def
 `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that
 systems come with, with nothing to download. Any other name raises a `ValueError`.
 
-The stack is for `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`), where it
-becomes the table's fonts (and `font=` there can put another font in front of it). To see
-every stack drawn with the fonts on your own
-device, along with an example table in each one, see the [*Themed Font
+A stack's name goes to `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`),
+where the stack becomes the table's fonts (and `font=` there can put another font in front of
+it). The list itself can be given to `font=` in [`style.text()`](`great_tables.style.text`),
+to set the font of only some cells, or to `table_font_names=` in
+[`tab_options()`](`great_tables.GT.tab_options`). Each call gives a new list, so changing it
+doesn't change the stack. To see every stack drawn with the fonts on your own device, along
+with an example table in each one, see the [*Themed Font
 Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the **User Guide**.
 :::
 
@@ -27694,7 +27699,7 @@ DataFrame) to set up a `GT` object.
 
 ```{python}
 import polars as pl
-from great_tables import GT, data, from_column, loc, style
+from great_tables import GT, data, from_column, loc, style, system_fonts
 
 weather_head = data.pl.gibraltar.head().select(
     "date", "time", "temp", "humidity", "wind_speed", "pressure"
@@ -27760,9 +27765,19 @@ gt_weather.tab_style(
 )
 ```
 
-The `humidity` column text appears in green, bold, and in the Times New Roman font. The
-`style.text()` function supports additional options like `size=`, `style=` (italic), and `decorate=`
-(underline, line-through).
+The `humidity` column text appears in green, bold, and in the Times New Roman font. A reader without
+that font would see the browser's default instead, so `font=` also takes a list of fonts in order of
+preference, like one of the themed stacks from `system_fonts()`.
+
+```{python}
+gt_weather.tab_style(
+    style=style.text(font=system_fonts("monospace-code")),
+    locations=loc.body(columns="humidity")
+)
+```
+
+The `style.text()` function supports additional options like `size=`, `style=` (italic), and
+`decorate=` (underline, line-through).
 
 ## Column-Based Styles
 
@@ -29292,7 +29307,8 @@ gives them the same *kind* of font, since each of the fifteen stacks lists fonts
 come with macOS, Windows, Linux, and Android, and ends with a generic family like `serif` that every
 browser has. The stacks come from the
 [Modern Font Stacks](https://github.com/system-fonts/modern-font-stacks) project, which has pictures
-of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list.
+of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list, which
+`style.text(font=)` also takes, to set a stack for only some cells.
 
 The *On This Device* column of the table below has a sample of each stack. Your browser draws the
 samples with the fonts on your device, so they look different on another system, and under each
