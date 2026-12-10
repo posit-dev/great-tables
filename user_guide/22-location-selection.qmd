@@ -176,9 +176,9 @@ The same goes for `loc.spanner_labels()`, except that it selects spanners by the
 ```{python}
 (
     GT(pl_exibble)
-    .tab_spanner("text", ["char", "fctr"])
-    .tab_spanner("dates", ["date", "time", "datetime"])
-    .tab_style(style.fill("yellow"), loc.spanner_labels(cs.starts_with("d")))
+    .tab_spanner("numbers", ["num"])
+    .tab_spanner("labels", ["char", "group"])
+    .tab_style(style.fill("yellow"), loc.spanner_labels(cs.starts_with("lab")))
 )
 ```
 
