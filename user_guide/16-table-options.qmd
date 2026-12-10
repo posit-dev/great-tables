@@ -291,7 +291,8 @@ gives them the same *kind* of font, since each of the fifteen stacks lists fonts
 come with macOS, Windows, Linux, and Android, and ends with a generic family like `serif` that every
 browser has. The stacks come from the
 [Modern Font Stacks](https://github.com/system-fonts/modern-font-stacks) project, which has pictures
-of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list.
+of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list, which
+`style.text(font=)` also takes, to set a stack for only some cells.
 
 The *On This Device* column of the table below has a sample of each stack. Your browser draws the
 samples with the fonts on your device, so they look different on another system, and under each
