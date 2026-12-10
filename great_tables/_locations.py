@@ -383,7 +383,9 @@ class LocSpannerLabels(Loc):
     Parameters
     ----------
     ids:
-        The ID values for the spanner labels to target. A list of one or more ID values is required.
+        The spanner labels to target. Can either be a single ID value or index position, a list of
+        these, a function that takes a spanner ID and returns `True` or `False`, or a Polars
+        selector. Providing `None` (the default) targets all spanner labels.
 
     Returns
     -------
