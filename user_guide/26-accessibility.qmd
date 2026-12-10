@@ -163,5 +163,5 @@ around it.
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
   when their meaning isn't clear from the icon's name
 
-The next page, [Making Tables Interactive](./26-interactive-tables.qmd), adds sorting, searching,
+The next page, [Making Tables Interactive](./27-interactive-tables.qmd), adds sorting, searching,
 and paging to a table.

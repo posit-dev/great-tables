@@ -17,7 +17,7 @@ locales.
 <gt-tabblen float="right" mood="thinking" arms="point rest" cells="03-04|18:00|12-25|02-29/08:00|07-04|01-15|13:00/10-31|05-01|23:00|06-21" cell-trick="dates" intro='[["say", "Is 03-04 in March or April?"], ["mood", "grin"], ["cellTrick", 0, 0]]'></gt-tabblen>
 ```
 
-This page follows [Formatting Values](./08-formatting-values.qmd), which covers numbers.
+This page follows [Formatting Values](./09-formatting-values.qmd), which covers numbers.
 
 ## Formatting Dates
 
@@ -500,5 +500,5 @@ Pick a date style for what the reader needs (the full date, the month and year, 
 month) and for where the reader is. Fixed styles keep one order everywhere; flexible styles adapt to
 the locale. For times, choose between the 12-hour and 24-hour clocks to match your readers, and for
 durations, show only as many units as the comparison needs. The next page,
-[More Formatting Options](./10-more-formatting.qmd), covers the remaining formatters, from byte sizes
+[More Formatting Options](./11-more-formatting.qmd), covers the remaining formatters, from byte sizes
 and units to flags, images and custom functions.

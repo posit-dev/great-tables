@@ -249,7 +249,7 @@ The image options of `gtsave()` (`zoom=`, `expand=`, and the rest) don't apply t
 The `~~GT.as_raw_html()` method returns the table as an HTML string. This is useful for embedding
 tables in web applications, email templates, or custom HTML documents. Body cells that have not been
 processed by a `fmt_*()` method are automatically HTML-escaped to prevent cross-site scripting (XSS)
-when rendering untrusted data. See the [Formatting Values](./08-formatting-values.qmd) page for
+when rendering untrusted data. See the [Formatting Values](./09-formatting-values.qmd) page for
 details on how to include raw HTML in cells using `html()` and `fmt()`.
 
 ```{python}
@@ -465,5 +465,5 @@ GT(export_df)
 Each export method preserves the styling, formatting, and structural components you have built into
 your table. Choose the method that matches your final output medium, and your carefully crafted
 table will look great wherever it lands. The next page,
-[Extending Great Tables](./24-extensions.qmd), shows how to write functions of your own that add to
+[Extending Great Tables](./25-extensions.qmd), shows how to write functions of your own that add to
 what a table can do.
