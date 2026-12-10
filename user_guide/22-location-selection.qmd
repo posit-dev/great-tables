@@ -170,7 +170,16 @@ GT(pl_exibble).tab_style(
 )
 ```
 
-However, note that `loc.spanner_labels()` currently only accepts a list of spanner IDs.
+The same goes for `loc.spanner_labels()`, except that it selects spanners by their IDs.
+
+```{python}
+(
+    GT(pl_exibble)
+    .tab_spanner("text", ["char", "fctr"])
+    .tab_spanner("dates", ["date", "time", "datetime"])
+    .tab_style(style.fill("yellow"), loc.spanner_labels(cs.starts_with("d")))
+)
+```
 
 ## Row and Group Names
 
