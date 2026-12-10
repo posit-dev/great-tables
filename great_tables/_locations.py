@@ -1395,83 +1395,46 @@ def _(loc: LocSpannerLabels, spanners: Spanners) -> LocSpannerLabels:
     if expr is None:
         return LocSpannerLabels(ids=spanner_ids)
 
-    if isinstance(expr, bool):
-        raise TypeError(f"Unsupported selection expr type: {type(expr)}")
+    items = expr if isinstance(expr, list) else [expr]
 
-    if isinstance(expr, (str, int)):
-        expr = [expr]
+    if missing := {x for x in items if isinstance(x, str)} - set(spanner_ids):
+        raise ValueError(f"Cannot find these entries: {missing}")
 
-    if isinstance(expr, list):
-        if any(isinstance(x, bool) for x in expr):
-            raise TypeError("Spanner selection list cannot contain booleans.")
+    selected = {ii for x in items for ii in _resolve_spanner_item(x, spanner_ids)}
 
-        if all(isinstance(x, str) for x in expr):
-            resolved_spanners_idx = resolve_vector_i(expr, spanner_ids, item_label="spanner")
-            resolved_spanners = [spanner_ids[idx] for idx in resolved_spanners_idx]
-        elif any(isinstance(x, (PlSelectExpr, PlExpr)) for x in expr):
-            import polars as pl
-            import polars.selectors as cs
+    # The spanners are given in the table's order, however they were selected
+    return LocSpannerLabels(ids=[sid for ii, sid in enumerate(spanner_ids) if ii in selected])
 
-            from ._utils import OrderedSet
 
-            missing = {x for x in expr if isinstance(x, str)} - set(spanner_ids)
-            if missing:
-                raise ValueError(f"Cannot find these entries: {missing}")
+def _resolve_spanner_item(x: Any, spanner_ids: list[str]) -> list[int]:
+    """The positions of the spanners that one item of `loc.spanner_labels(ids=)` selects."""
+    n_spanners = len(spanner_ids)
 
-            n_spanners = len(spanner_ids)
-            for x in expr:
-                if isinstance(x, int):
-                    pos = x if x >= 0 else n_spanners + x
-                    if not 0 <= pos < n_spanners:
-                        raise IndexError(
-                            f"Spanner index {x} is out of range for {n_spanners} spanners."
-                        )
-
-            all_selectors = [
-                cs.by_name(x) if isinstance(x, str) else cs.by_index(x) if isinstance(x, int) else x
-                for x in expr
-            ]
-            empty_df = pl.DataFrame(schema=spanner_ids)
-            resolved_spanners = OrderedSet(
-                sid
-                for sel in all_selectors
-                for sid in cs.expand_selector(empty_df, sel, strict=False)
-            ).as_list()
-        elif all(isinstance(x, (str, int)) for x in expr):
-            missing = {x for x in expr if isinstance(x, str)} - set(spanner_ids)
-            if missing:
-                raise ValueError(f"Cannot find these entries: {missing}")
-
-            n_spanners = len(spanner_ids)
-            target_indices: set[int] = set()
-            for x in expr:
-                if isinstance(x, str):
-                    target_indices.update(i for i, sid in enumerate(spanner_ids) if sid == x)
-                else:
-                    pos = x if x >= 0 else n_spanners + x
-                    if not 0 <= pos < n_spanners:
-                        raise IndexError(
-                            f"Spanner index {x} is out of range for {n_spanners} spanners."
-                        )
-                    target_indices.add(pos)
-            resolved_spanners = [spanner_ids[i] for i in range(n_spanners) if i in target_indices]
-        else:
-            raise NotImplementedError(
-                "Selecting spanners requires strings, integers, a callable, or Polars selectors."
-            )
-    elif isinstance(expr, (PlSelectExpr, PlExpr)):
+    # (a bool is an int, but `True` isn't the spanner at position 1)
+    if isinstance(x, bool):
+        raise TypeError(f"Spanners can't be selected with a boolean ({x!r}).")
+    if isinstance(x, str):
+        return [spanner_ids.index(x)]
+    if isinstance(x, int):
+        if not -n_spanners <= x < n_spanners:
+            raise IndexError(f"Spanner index {x} is out of range for {n_spanners} spanners.")
+        return [x % n_spanners]
+    if isinstance(x, (PlSelectExpr, PlExpr)):
         import polars as pl
         import polars.selectors as cs
 
-        resolved_spanners = list(
-            cs.expand_selector(pl.DataFrame(schema=spanner_ids), expr, strict=False)
-        )
-    elif callable(expr):
-        resolved_spanners = [sid for sid in spanner_ids if expr(sid)]
-    else:
-        raise NotImplementedError(f"Unsupported selection expr: {expr!r}")
+        try:
+            names = cs.expand_selector(pl.DataFrame(schema=spanner_ids), x, strict=False)
+        except pl.exceptions.ColumnNotFoundError as e:
+            raise ValueError(f"The Polars selector {x} names a spanner that doesn't exist.") from e
+        return [spanner_ids.index(name) for name in names]
+    if callable(x):
+        return [ii for ii, sid in enumerate(spanner_ids) if x(sid)]
 
-    return LocSpannerLabels(ids=resolved_spanners)
+    raise NotImplementedError(
+        "Spanners can be selected with their IDs, positions, a function of the ID, or Polars "
+        f"selectors (or a list of these), not {x!r}."
+    )
 
 
 @resolve.register
