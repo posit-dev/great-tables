@@ -88,6 +88,24 @@ class TestGtsaveWebP:
         assert out.stat().st_size > 0
 
 
+class TestGtsaveAVIF:
+    def test_avif(self, gt_tbl: GT, tmp_path: Path):
+        pytest.importorskip("PIL")
+        from PIL import Image, features
+
+        if not features.check("avif"):
+            pytest.skip("Pillow has no AVIF support")
+
+        gt_tbl.gtsave(tmp_path / "table.png")
+        out = tmp_path / "table.avif"
+        gt_tbl.gtsave(out)
+
+        # The AVIF image is the PNG capture, converted
+        with Image.open(out) as avif, Image.open(tmp_path / "table.png") as png:
+            assert avif.format == "AVIF"
+            assert avif.size == png.size
+
+
 class TestGtsavePDF:
     def test_basic_pdf(self, gt_tbl: GT, tmp_path: Path):
         out = tmp_path / "table.pdf"
