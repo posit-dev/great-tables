@@ -226,9 +226,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="injkhcquvb" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="agiozsbrbr" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#injkhcquvb table {
+#agiozsbrbr table {
           font
 ```
 
@@ -343,6 +343,11 @@ set with [tab\_options()](../reference/GT.tab_options.md#great_tables.GT.tab_opt
 \usepackage{hyperref}
 \usepackage{anyfontsize}
 ```
+
+A table shown in a notebook comes with this LaTeX too (as a `longtable`), next to its HTML.
+Notebook frontends show the HTML, but a notebook exported to PDF with nbconvert (`jupyter nbconvert --to pdf`) and a Quarto document rendered to PDF use the LaTeX, so the table looks as
+[as\_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) makes it. A table that [as\_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) can't make yet (one with footnotes, for
+instance) has only its HTML.
 
 LaTeX output is the bridge between **Great Tables** and the world of academic publishing and
 typesetting. If you are writing papers in LaTeX or producing PDF reports via Quarto, this method

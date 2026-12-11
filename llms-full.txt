@@ -31751,6 +31751,12 @@ set with `~~GT.tab_options()` be used exactly:
 \usepackage{anyfontsize}
 ```
 
+A table shown in a notebook comes with this LaTeX too (as a `longtable`), next to its HTML.
+Notebook frontends show the HTML, but a notebook exported to PDF with nbconvert (`jupyter nbconvert
+--to pdf`) and a Quarto document rendered to PDF use the LaTeX, so the table looks as
+`~~GT.as_latex()` makes it. A table that `~~GT.as_latex()` can't make yet (one with footnotes, for
+instance) has only its HTML.
+
 LaTeX output is the bridge between **Great Tables** and the world of academic publishing and
 typesetting. If you are writing papers in LaTeX or producing PDF reports via Quarto, this method
 lets you bring your Python-built tables into that workflow without manual conversion. You get the
