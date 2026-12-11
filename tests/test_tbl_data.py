@@ -1,4 +1,5 @@
 import math
+import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Callable, TypeVar
@@ -56,6 +57,7 @@ from tests.utils import (
     DataLike,
     SeriesConstructor,
     assert_frame_equal,
+    by_backend,
     cast_to_categorical,
     native_backend,
     older_than,
@@ -627,17 +629,20 @@ def test_set_cells_one_by_one(df: DataFrameLike, frame_constructor: DataFrameCon
     assert_frame_equal(res, frame_constructor(expected_data))
 
 
+@with_narwhals_constructors
 def test_reorder(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     res = reorder(df, [2, 0], ["col3", "col1"])
 
     dst = frame_constructor({"col3": [6.0, 4.0], "col1": [3, 1]})
 
-    if isinstance(dst, pd.DataFrame):
-        dst.index = pd.Index([2, 0])
+    native_dst = nw.to_native(dst, pass_through=True)
+    if isinstance(native_dst, pd.DataFrame):
+        native_dst.index = pd.Index([2, 0])
 
     assert_frame_equal(res, dst)
 
 
+@with_narwhals_constructors
 def test_reorder_no_rows(df: DataFrameLike):
     res = reorder(df, [], ["col2"])
 
@@ -772,6 +777,7 @@ def test_eval_selector_polars_list_raises():
         ([True, False, True], {False: [1], True: [0, 2]}),
     ],
 )
+@with_narwhals_constructors
 def test_group_splits(
     frame_constructor: DataFrameConstructor, keys: list[Any], expected: dict[Any, list[int]]
 ):
@@ -781,6 +787,63 @@ def test_group_splits(
     assert splits == expected
     # A dict can't tell True from 1, and GT labels each group with `str()` of its key
     assert sorted(map(str, splits)) == sorted(map(str, expected))
+    assert [type(row) for rows in splits.values() for row in rows] == [int] * len(keys)
+
+
+@with_narwhals_constructors
+def test_group_splits_nan_keys(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"g": [1.5, math.nan, None, math.nan]})
+
+    # pandas counts NaN as missing; polars and pyarrow count it as a value, with one group
+    expected = by_backend(
+        df,
+        pandas={1.5: [0], None: [1, 2, 3]},
+        polars={1.5: [0], "NaN": [1, 3], None: [2]},
+        pyarrow={1.5: [0], "NaN": [1, 3], None: [2]},
+    )
+    assert group_splits(df, "g") == expected
+
+
+@pytest.mark.parametrize(
+    "make_frame",
+    [
+        # Built from Arrow: pandas' own constructors turn a NaN into a null
+        pytest.param(
+            lambda data: pa.table(data).to_pandas(types_mapper=pd.ArrowDtype), id="pandas-arrow"
+        ),
+        # A masked array keeps NaN as a value when only the nulls are masked
+        pytest.param(
+            lambda data: pd.DataFrame(
+                {
+                    **data,
+                    "g": pd.arrays.FloatingArray(
+                        np.array(data["g"], dtype=float), np.array([v is None for v in data["g"]])
+                    ),
+                }
+            ),
+            id="pandas-Float64",
+        ),
+        pytest.param(pl.DataFrame, id="polars"),
+        pytest.param(pa.table, id="pyarrow"),
+    ],
+)
+def test_render_nan_group_key(make_frame: Callable[[dict[str, list[Any]]], Any]):
+    # NaN is a value, not a null, in these columns: its rows get their own group
+    df = make_frame({"g": [1.5, math.nan, None, math.nan], "x": [1, 2, 3, 4]})
+
+    gt = GT(df, groupname_col="g")
+
+    html_labels = re.findall(r'<th class="gt_group_heading"[^>]*>([^<]*)</th>', gt.as_raw_html())
+    latex_labels = re.findall(r"\\multicolumn\{1\}\{l\}\{([^}]*)\}", gt.as_latex())
+    assert html_labels == latex_labels == ["1.5", "NaN", ""]
+    # Renderers and `summary_rows(groups=)` find a group by comparing ids with `==`
+    fns = by_backend(
+        df,
+        pandas={"Sum": lambda group: group[["x"]].sum()},
+        polars={"Sum": pl.col("x").sum()},
+        pyarrow={"Sum": lambda tbl: pa.table({"x": [pc.sum(tbl["x"]).as_py()]})},
+    )
+    assert gt.summary_rows(fns=fns, groups=["NaN"]).as_raw_html().count(">Sum<") == 1
 
 
 @pytest.mark.parametrize(
@@ -791,6 +854,7 @@ def test_group_splits(
     ],
 )
 @pytest.mark.parametrize("categorical", [False, True])
+@with_narwhals_constructors
 def test_group_splits_null_keys(
     frame_constructor: DataFrameConstructor,
     keys: list[Any],
@@ -891,44 +955,52 @@ def test_validate_selector_list_accepts_exprs_and_rejects_other_entries():
 
 
 @pytest.mark.parametrize("row_count", [3, 0])
+@with_narwhals_constructors
 def test_create_empty_frame(df: DataFrameLike, row_count: int):
     res = create_empty_frame(df[:row_count])
-    col = [None] * row_count
 
-    if isinstance(res, pd.DataFrame):
-        dst = pd.DataFrame({"col1": col, "col2": col, "col3": col}, dtype="string")
-    elif isinstance(res, pl.DataFrame):
-        dst = pl.DataFrame({"col1": col, "col2": col, "col3": col}).cast(pl.Utf8)
-    elif isinstance(res, pa.Table):
-        dst = pa.table(
-            {"col1": col, "col2": col, "col3": col},
-            schema=pa.schema(
-                (
-                    pa.field("col1", pa.string()),
-                    pa.field("col2", pa.string()),
-                    pa.field("col3", pa.string()),
-                )
-            ),
-        )
-    else:
-        raise ValueError(f"Unsupported data type: {type(res)}")
+    assert type(res) is type(df)
+    res_nw = nw.from_native(res, eager_only=True)
+    assert res_nw.schema == {col: nw.String() for col in ["col1", "col2", "col3"]}
+    assert [res_nw[col].null_count() for col in res_nw.columns] == [row_count] * 3
 
-    assert_frame_equal(res, dst)
+
+def test_create_empty_frame_native_dtypes(df: DataFrameLike):
+    # pandas gets the "string" dtype (pd.NA as missing value) on both pandas 2 and 3
+    expected = by_backend(df, pandas=pd.StringDtype(), polars=pl.String, pyarrow=pa.string())
+
+    res = create_empty_frame(df)
+
+    assert [_get_column_dtype(res, col) for col in get_column_names(res)] == [expected] * 3
 
 
 def test_create_empty_frame_offset_index(offset_index_df: pd.DataFrame):
     assert list(create_empty_frame(offset_index_df).index) == [3, 7, 9]
 
 
-def test_replace_null_frame(matrix_df: DataFrameLike):
+@with_narwhals_constructors
+def test_replace_null_frame(
+    matrix_df: DataFrameLike,
+    frame_constructor: DataFrameConstructor,
+    request: pytest.FixtureRequest,
+):
+    if frame_constructor.__name__ == "narwhals_pandas_constructor":
+        request.applymarker(
+            pytest.mark.xfail(strict=True, reason="pandas-backed Narwhals frames keep pd.NA")
+        )
     # GT fills the body cells that no formatter set with the original data cast to strings
-    str_data = cast_frame_to_string(matrix_df)
-    body = _set_cells(create_empty_frame(matrix_df), "str", {0: "x", 2: "z"})
+    native_df = nw.to_native(matrix_df, pass_through=True)
+    str_data = cast_frame_to_string(native_df)
+    body = _set_cells(create_empty_frame(native_df), "str", {0: "x", 2: "z"})
+    expected = {col: to_list(str_data[col]) for col in MATRIX_COLUMNS}
+    expected["str"] = ["x", "b", "z"]
+    if matrix_df is not native_df:
+        body, str_data = nw.from_native(body), nw.from_native(str_data)
 
     res = replace_null_frame(body, str_data)
 
-    expected = {col: to_list(str_data[col]) for col in MATRIX_COLUMNS}
-    expected["str"] = ["x", "b", "z"]
+    assert type(res) is type(body)
+    res = nw.to_native(res, pass_through=True)
     assert {col: to_list(res[col]) for col in MATRIX_COLUMNS} == expected
 
 
@@ -1419,6 +1491,23 @@ def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
 
 
+def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
+    res = create_empty_frame.dispatch(object)(df)
+
+    assert type(res) is type(df)
+    assert get_column_names(res) == get_column_names(df)
+    assert [is_na(res, cell) for cell in _column_cells(res, "col2")] == [True] * 3
+
+
+def test_replace_null_frame_singledispatch_fallback(df: DataFrameLike):
+    body = _set_cells(create_empty_frame(df), "col2", {0: "x"})
+
+    res = replace_null_frame.dispatch(object)(body, cast_frame_to_string(df))
+
+    assert type(res) is type(df)
+    assert _column_cells(res, "col2") == ["x", "b", "c"]
+
+
 def test_set_cell_singledispatch_fallback(df: DataFrameLike):
     res = _set_cell.dispatch(object)(df, 1, "col2", "x")
 
@@ -1436,6 +1525,10 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: _get_cell(data, 0, "x"), id="_get_cell"),
         pytest.param(lambda data: _set_cell(data, 0, "x", "v"), id="_set_cell"),
         pytest.param(lambda data: _set_cells(data, "x", {0: "v"}), id="_set_cells"),
+        pytest.param(lambda data: reorder(data, [0], ["x"]), id="reorder"),
+        pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
+        create_empty_frame,
+        pytest.param(lambda data: replace_null_frame(data, data), id="replace_null_frame"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):

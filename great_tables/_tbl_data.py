@@ -872,84 +872,39 @@ def _(data: PyArrowTable, column: str) -> str:
 
 @singledispatch
 def reorder(data: DataFrameLike, rows: list[int], columns: list[str]) -> DataFrameLike:
-    """Return a re-ordered DataFrame."""
-    _raise_not_implemented(data)  # pragma: no cover
+    """Select `rows` (by position) and `columns`, in the order given. pandas keeps its index."""
+    return cast("NwDataFrame", reorder(_to_nw(data), rows, columns)).to_native()
 
 
-@reorder.register
-def _(data: PdDataFrame, rows: list[int], columns: list[str]) -> PdDataFrame:
-    # note that because loc is label based, we need
-    # reset index to allow us to use integer indexing on the rows
-    # note that this means the index is not preserved when reordering pandas
-    return data.iloc[rows, :].loc[:, columns]
-
-
-@reorder.register
-def _(data: PlDataFrame, rows: list[int], columns: list[str]) -> PlDataFrame:
-    return data[rows, columns]
-
-
-@reorder.register
-def _(data: PyArrowTable, rows: list[int], columns: list[str]) -> PyArrowTable:
-    import pyarrow as pa
-
-    return data.select(columns).take(pa.array(rows, type=pa.int64()))
+@reorder.register(NwDataFrame)
+def _(data: NwDataFrame, rows: list[int], columns: list[str]) -> NwDataFrame:
+    # Rows first: `data[rows, columns]` selects columns first, which copies the whole frame on
+    # pandas 2
+    return data[rows, :][:, columns]
 
 
 # group_splits ----
 @singledispatch
 def group_splits(data: DataFrameLike, group_key: str) -> dict[Any, list[int]]:
-    raise NotImplementedError(f"Unsupported data type: {type(data)}")  # pragma: no cover
+    """Map each value of column `group_key` to its row positions.
+
+    A null key maps to None, and a NaN key that the backend keeps apart from null to "NaN".
+    """
+    return group_splits(_to_nw(data), group_key)
 
 
-@group_splits.register
-def _(data: PdDataFrame, group_key: str) -> dict[Any, list[int]]:
-    import pandas as pd
-
-    key = data[group_key]
-    # groupby(dropna=False).indices drops the NaN group of a categorical key, and pandas 2
-    # files the null rows of an Arrow dictionary key under another group
-    if isinstance(key.dtype, pd.CategoricalDtype) or str(key.dtype).startswith("dictionary<"):
-        key = key.astype(object)
-    g_df = data.groupby(key, dropna=False)
-    # pandas spells the missing key NaN or NA; polars and pyarrow spell it None
-    return {None if is_na(data, k) else k: list(v) for k, v in g_df.indices.items()}
-
-
-@group_splits.register
-def _(data: PlDataFrame, group_key: str) -> dict[Any, list[int]]:
-    # TODO: should ensure row count name isn't already in data
-    import polars as pl
-
-    groups = data.with_row_index("__row_count__").group_by(group_key).agg(pl.col("__row_count__"))
-
-    res = dict(zip(groups[group_key].to_list(), groups["__row_count__"].to_list()))
-    return res
-
-
-@group_splits.register
-def _(data: PyArrowTable, group_key: str) -> dict[Any, list[int]]:
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    group_col = data.column(group_key)
-    dtype = group_col.type
-    if pa.types.is_dictionary(dtype):
-        # NOTE: If a column is already dictionary-typed, dictionary_encode() returns it unchanged and
-        # ignores null_encoding so its nulls would stay null indices and their rows would be dropped
-        group_col = _decode_arrow_dictionary(group_col)
-    if _is_arrow_string_view(group_col.type):
-        # (PyArrow encodes a string_view's null as "", which would merge it with an empty string)
-        group_col = group_col.cast(pa.large_string())
-
-    # The default null_encoding="mask" drops the rows with a null key; polars groups them under None
-    encoded = group_col.dictionary_encode(null_encoding="encode").combine_chunks()
-
-    d = {}
-    for idx, key in enumerate(encoded.dictionary):
-        mask = pc.equal(encoded.indices, idx)
-        d[key.as_py()] = pc.indices_nonzero(mask).to_pylist()
-    return d
+@group_splits.register(NwDataFrame)
+def _(data: NwDataFrame, group_key: str) -> dict[Any, list[int]]:
+    column = data[group_key]
+    splits: dict[Any, list[int]] = {}
+    for row, (key, is_null) in enumerate(zip(column.to_list(), column.is_null().to_list())):
+        if is_null:
+            key = None
+        elif isinstance(key, float) and math.isnan(key):
+            # Renderers find a group with `==`, which NaN never satisfies; "NaN" also labels it
+            key = "NaN"
+        splits.setdefault(key, []).append(row)
+    return splits
 
 
 # eval_select ----
@@ -1099,22 +1054,28 @@ def _eval_select_from_list(columns: list[str], expr: list[str | int]) -> list[tu
 
 @singledispatch
 def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
-    """Return a DataFrame with the same shape, but all nan string columns"""
+    """Return a frame of the same shape whose columns are all-null strings."""
+    return cast("NwDataFrame", create_empty_frame(_to_nw(df))).to_native()
+
+
+@create_empty_frame.register(NwDataFrame)
+def _(df: NwDataFrame) -> NwDataFrame:
     import narwhals.stable.v2 as nw
 
-    # Replacing columns, rather than casting them, works for any dtype (old polars can't cast
-    # Object or Struct columns to strings)
-    frame = _to_nw(df)
-    return frame.with_columns(
-        nw.lit(None, nw.String).alias(col) for col in frame.columns
-    ).to_native()
+    # Replaces columns, as old polars can't cast Object or Struct to strings. Not
+    # `nw.lit(None, nw.String)`: on Narwhals 2.11 it fills pandas with the string "None".
+    # shortcut: pandas-backed frames get NaN (pandas 3) or object (pandas 2) instead of pd.NA;
+    # send them to the pandas registration once GT takes Narwhals frames
+    nulls = nw.new_series("", [None] * len(df), nw.String, backend=df.implementation)
+    return df.with_columns(nulls.alias(col) for col in df.columns)
 
 
-@create_empty_frame.register
-def _(df: PdDataFrame):
+# pandas: the "string" dtype keeps unset body cells pd.NA; Narwhals gives NaN (pandas 3's "str"
+# dtype) or object (pandas 2)
+@create_empty_frame.register(PdDataFrame)
+def _(df: PdDataFrame) -> PdDataFrame:
     import pandas as pd
 
-    # Keeps the index, and the "string" dtype (pd.NA as missing value) whatever the pandas version
     return pd.DataFrame(pd.NA, index=df.index, columns=df.columns, dtype="string")
 
 
@@ -1208,36 +1169,25 @@ def _(df: PyArrowTable):
 
 @singledispatch
 def replace_null_frame(df: DataFrameLike, replacement: DataFrameLike) -> DataFrameLike:
-    """Return a copy of the input DataFrame with all null values replaced with replacement"""
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+    """Return a copy of `df` whose null cells take the value of the same cell in `replacement`."""
+    return cast("NwDataFrame", replace_null_frame(_to_nw(df), _to_nw(replacement))).to_native()
 
 
-@replace_null_frame.register
-def _(df: PdDataFrame, replacement: DataFrameLike):
-    # under the "string" dtype a None coming from the replacement is coerced back to
-    # pd.NA, which renders as "<NA>" instead of the "None" the other backends produce
-    return df.astype(object).fillna(replacement)
-
-
-@replace_null_frame.register
-def _(df: PlDataFrame, replacement: PlDataFrame):
-    import polars as pl
-
-    exprs = [pl.col(name).fill_null(replacement[name]) for name in df.columns]
-    return df.select(exprs)
-
-
-@replace_null_frame.register
-def _(df: PyArrowTable, replacement: PyArrowTable):
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    return pa.table(
-        {
-            col: pc.if_else(pc.is_null(df.column(col)), replacement.column(col), df.column(col))
-            for col in df.column_names
-        }
+@replace_null_frame.register(NwDataFrame)
+def _(df: NwDataFrame, replacement: NwDataFrame) -> NwDataFrame:
+    # Not `fill_null()`: pyarrow raises when the dtypes differ, as for a body column left all null.
+    # shortcut: pandas-backed frames keep pd.NA where the replacement has None; send them to the
+    # pandas registration once GT takes Narwhals frames
+    return df.with_columns(
+        df[col].zip_with(~df[col].is_null(), replacement[col]) for col in df.columns
     )
+
+
+# pandas: under the "string" dtype a None from the replacement turns back into pd.NA, which
+# renders as "<NA>" instead of the "None" the other backends give
+@replace_null_frame.register(PdDataFrame)
+def _(df: PdDataFrame, replacement: PdDataFrame) -> PdDataFrame:
+    return df.astype(object).fillna(replacement)
 
 
 @singledispatch

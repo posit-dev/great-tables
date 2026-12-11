@@ -61,7 +61,9 @@ INT_UPCAST = "inherited from native data (pandas stores ints with a missing valu
 
 
 def native_backend(obj: Any) -> Backend:
-    library = type(obj).__module__.split(".")[0]
+    import narwhals.stable.v2 as nw
+
+    library = type(nw.to_native(obj, pass_through=True)).__module__.split(".")[0]
     if library in ("pandas", "polars", "pyarrow"):
         return library
     raise NotImplementedError(f"Unsupported data type: {type(obj)}")
