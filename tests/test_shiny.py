@@ -20,6 +20,12 @@ def test_output_gt_class_attribute():
     assert "shiny-html-output" in str(tag)
 
 
+def test_output_gt_is_a_table_output():
+    # Shiny's busy indicators show a spinner on an HTML output only if it's a table output
+    tag = output_gt("my_id")
+    assert tag.attrs["class"].split() == ["shiny-html-output", "shiny-table-output"]
+
+
 def test_output_gt_no_placeholder_no_warning():
     with warnings.catch_warnings():
         warnings.simplefilter("error")
