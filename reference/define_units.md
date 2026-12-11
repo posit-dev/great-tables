@@ -62,6 +62,9 @@ the subtitle in the table header, which currently doesn't accept unit notation a
 We'll start by creating a Polars DataFrame representing the calculations of the equation
 $y= a_2x^2 + a_1x + a_0$.
 
+`<details class="code-fold">
+<summary>`{=html}Code`</summary>`{=html}
+
 ```{.python .cell-code}
 
 import polars as pl

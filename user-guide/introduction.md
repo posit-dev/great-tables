@@ -142,6 +142,9 @@ GTI.from_gt(countries_mini.style.fmt_integer(columns="population"))
 In the following pages we'll use **Great Tables** to turn DataFrames into beautiful tables, like the
 ones below.
 
+`<details class="code-fold">
+<summary>`{=html}Show the Code`</summary>`{=html}
+
 ```{.python .cell-code}
 
 import polars as pl
@@ -172,6 +175,9 @@ countries_mini = (
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
+
+`<details class="code-fold">
+<summary>`{=html}Show the Code`</summary>`{=html}
 
 ```{.python .cell-code}
 

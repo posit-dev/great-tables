@@ -4,7 +4,7 @@ Change an interactive table's view or selection, from a Shiny app's server.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L312-L415)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L314-L417)
 
 ```python
 shiny.update_gti(

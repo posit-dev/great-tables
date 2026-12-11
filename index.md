@@ -13,6 +13,9 @@ A table is made by chaining methods onto [GT()](reference/GT.md#great_tables.GT)
 style. Step through the layers of this one to see what each adds; the new lines of code are
 highlighted.
 
+`<details class="code-fold">
+<summary>`{=html}How `countries` is made`</summary>`{=html}
+
 ```{.python .cell-code}
 import polars as pl
 from great_tables import GT, GTI, data, loc, md, nanoplot_options, style
@@ -219,6 +222,9 @@ The values themselves are kept: formatting only changes how they're shown. Where
 off, `sub_*()` methods put text in place of missing, zero, small or large values, and `text_*()`
 methods transform the text that formatting made.
 
+`<details class="code-fold">
+<summary>`{=html}Show the code`</summary>`{=html}
+
 ```{.python .cell-code}
 import pandas as pd
 
@@ -283,6 +289,9 @@ no server. Here are the 1,895 films in competition at the Cannes Film Festival f
 Pick a view below, or use the table's own controls, and the profiles under the column labels show
 what's left.
 
+`<details class="code-fold">
+<summary>`{=html}Show the code`</summary>`{=html}
+
 ```{.python .cell-code}
 films = (
     data.pl.films
@@ -335,6 +344,9 @@ or SVG: [gtsave()](reference/GT.gtsave.md#great_tables.GT.gtsave) picks the form
 [gridwell](https://github.com/rich-iannone/gridwell), with no browser, and each has a table of its
 format's own kind in it: one to edit in Word or PowerPoint, cells of numbers in Excel and a
 `#table()` in Typst. Here's one table in each, as it opens.
+
+`<details class="code-fold">
+<summary>`{=html}How `pizza_tbl` is made`</summary>`{=html}
 
 ```{.python .cell-code}
 from functools import partial

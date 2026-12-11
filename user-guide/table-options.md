@@ -323,6 +323,9 @@ sample is the name of the font that your browser chose (a small script on this p
 other columns name the font that each system usually chooses. Each sample gets its font from a
 hidden column, through [from\_column()](../reference/from_column.md#great_tables.from_column).
 
+`<details class="code-fold">
+<summary>`{=html}Show the code`</summary>`{=html}
+
 ```{.python .cell-code}
 from great_tables import from_column, loc, md, style, system_fonts
 

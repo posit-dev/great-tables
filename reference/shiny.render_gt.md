@@ -4,7 +4,7 @@ Render a great\_tables table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L211-L309)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L213-L311)
 
 ```python
 shiny.render_gt() -> GtTransformer.OutputRendererDecorator

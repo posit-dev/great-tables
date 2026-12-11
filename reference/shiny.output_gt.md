@@ -4,7 +4,7 @@ Output UI for a great\_tables table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L104-L159)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/shiny.py#L104-L161)
 
 ```python
 shiny.output_gt(
