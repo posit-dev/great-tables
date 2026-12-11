@@ -3,7 +3,7 @@ from unittest import mock
 import pandas as pd
 import os
 
-from great_tables import GT
+from great_tables import GT, loc, style
 from great_tables._render import infer_render_env
 
 
@@ -49,3 +49,22 @@ def test_repr_html_default(gt, snapshot):
     assert infer_render_env() == "default"
 
     assert_rendered_html_repr(snapshot, gt)
+
+
+def test_repr_latex(gt):
+    # A longtable, which stays where the output is (a `table` float doesn't)
+    assert gt._repr_latex_() == gt.as_latex(use_longtable=True)
+    assert "\\begin{longtable" in gt._repr_latex_()
+
+
+def test_repr_latex_doesnt_warn(gt, recwarn):
+    # as_latex() warns that styles are left out, which would happen on every display
+    latex = gt.tab_style(style.fill("red"), loc.body())._repr_latex_()
+
+    assert latex == gt.as_latex(use_longtable=True)
+    assert len(recwarn) == 0
+
+
+def test_repr_latex_none_when_as_latex_raises(gt):
+    # Footnotes can't be in LaTeX yet, so there's only the HTML
+    assert gt.tab_header("T").tab_footnote("A note", loc.title())._repr_latex_() is None

@@ -2256,6 +2256,10 @@ def test_repr_html_is_interactive():
     assert "<gt-table data-gti-bar>" in GTI(DF)._repr_html_()
 
 
+def test_repr_latex_is_none():
+    assert GTI(DF)._repr_latex_() is None
+
+
 def test_write_raw_html(tmp_path):
     GTI(DF).write_raw_html(tmp_path / "gti.html", make_page=True)
     GT(DF).write_raw_html(tmp_path / "gt.html")
