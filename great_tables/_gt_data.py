@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import copy
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field, fields, replace
 from enum import Enum, auto
 from itertools import chain, product
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
@@ -140,6 +140,13 @@ class GTData:
     _shared_css: bool = False
     _shared_theme: Theme | None = None
 
+    def __repr__(self) -> str:
+        parts = [
+            f"    {f.name}={_summarize_gt_field(f.name, getattr(self, f.name))},"
+            for f in fields(self)
+        ]
+        return f"{type(self).__name__}(\n" + "\n".join(parts) + "\n)"
+
     def _replace(self, **kwargs: Any) -> Self:
         new_obj = copy.copy(self)
 
@@ -191,6 +198,56 @@ class GTData:
             _google_font_imports=GoogleFontImports(),
             _data_colors=[],
         )
+
+
+def _plural(n: int, singular: str, plural: str) -> str:
+    return f"{n} {singular if n == 1 else plural}"
+
+
+def _summarize_gt_field(name: str, val: Any) -> str:
+    if name == "_tbl_data":
+        try:
+            return f"<{type(val).__name__} {n_rows(val)}x{len(get_column_names(val))}>"
+        except NotImplementedError:
+            return repr(val)
+    if isinstance(val, Body):
+        try:
+            return f"<Body {n_rows(val.body)}x{len(get_column_names(val.body))}>"
+        except NotImplementedError:
+            return repr(val)
+    if isinstance(val, Boxhead):
+        return f"<Boxhead ({_plural(len(val), 'column', 'columns')})>"
+    if isinstance(val, Stub):
+        row_part = _plural(len(val.rows), "row", "rows")
+        if val.group_rows:
+            group_part = _plural(len(val.group_rows), "group", "groups")
+            return f"<Stub ({row_part}, {group_part})>"
+        return f"<Stub ({row_part})>"
+    if isinstance(val, Spanners):
+        return f"<Spanners ({_plural(len(val), 'item', 'items')})>"
+    if isinstance(val, Heading):
+        heading_parts = [
+            f"{k}={v!r}"
+            for k in ("title", "subtitle", "preheader")
+            if (v := getattr(val, k)) is not None
+        ]
+        return f"Heading({', '.join(heading_parts)})"
+    if isinstance(val, SummaryRows):
+        n_items = sum(len(rows) for rows in val._d.values())
+        return f"<SummaryRows ({_plural(n_items, 'item', 'items')})>"
+    if isinstance(val, Locale):
+        return f"Locale({val._locale!r})"
+    if isinstance(val, Options):
+        opt_fields = fields(val)
+        n_set = sum(1 for f in opt_fields if getattr(val, f.name).is_set)
+        return f"<Options ({n_set} set of {len(opt_fields)})>"
+    if isinstance(val, GoogleFontImports):
+        return f"<GoogleFontImports ({_plural(len(val.imports), 'item', 'items')})>"
+    if isinstance(val, list):
+        if not val:
+            return "[]"
+        return f"<list ({_plural(len(val), 'item', 'items')})>"
+    return repr(val)
 
 
 class _Sequence(Sequence[T]):
