@@ -154,6 +154,9 @@ FONT_STACKS = {
     ],
 }
 
+# The fonts that end every stack from `system_fonts()`, for drawing emoji
+_EMOJI_FONTS = ["Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"]
+
 
 class _StubSentinel:
     """Sentinel that refers to the stub column(s) in column-selection helpers.
@@ -367,6 +370,13 @@ def md(text: str) -> Md:
     notes. In HTML output it becomes HTML (with any HTML in it kept), and in LaTeX output it becomes
     the matching LaTeX, so that bold text is `\\textbf{}` and code is `\\texttt{}`.
 
+    TeX math can be written between dollar signs: `$...$` for inline math and `$$...$$` for display
+    math. In HTML output it's typeset as MathML, which browsers draw without any script, and in
+    LaTeX output it becomes `\\(...\\)`. Dollar amounts like `"$5 or $10"` aren't read as math (an
+    opening `$` must be followed by a non-space character, and a closing `$` can't be followed by a
+    digit), and a dollar sign can be escaped as `\\$`. Text in units notation, inside `{{ }}`, is
+    formatted as units (see [`define_units()`](`great_tables.define_units`)).
+
     For text with HTML of your own, use [`html()`](`great_tables.html`) instead. For Markdown in
     the cells of the table body, use [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) on the
     columns that have it.
@@ -397,6 +407,20 @@ def md(text: str) -> Md:
             subtitle=md("From [Great Tables](https://posit-dev.github.io/great-tables/)"),
         )
         .cols_label(char=md("*char*"))
+    )
+    ```
+
+    Math in the title and a source note, and units in a column label:
+
+    ```{python}
+    from great_tables import GT, md
+    import polars as pl
+
+    (
+        GT(pl.DataFrame({"t": [0.5, 1.0, 1.5], "d": [1.23, 4.91, 11.04]}))
+        .tab_header(title=md("Free fall: $d = \\tfrac{1}{2} g t^2$"))
+        .cols_label(t=md("Time ({{s}})"), d=md("Distance ({{m}})"))
+        .tab_source_note(md("With $g \\approx 9.81$ {{m s^-2}}."))
     )
     ```
 
@@ -633,10 +657,13 @@ def system_fonts(name: FontStackName = "system-ui") -> list[str]:
     `monospace`) and emoji fonts, so that some font is always found, and the fonts are ones that
     systems come with, with nothing to download. Any other name raises a `ValueError`.
 
-    The stack is for `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`), where it
-    becomes the table's fonts (and `font=` there can put another font in front of it). To see
-    every stack drawn with the fonts on your own
-    device, along with an example table in each one, see the [*Themed Font
+    A stack's name goes to `stack=` in [`opt_table_font()`](`great_tables.GT.opt_table_font`),
+    where the stack becomes the table's fonts (and `font=` there can put another font in front of
+    it). The list itself can be given to `font=` in [`style.text()`](`great_tables.style.text`),
+    to set the font of only some cells, or to `table_font_names=` in
+    [`tab_options()`](`great_tables.GT.tab_options`). Each call gives a new list, so changing it
+    doesn't change the stack. To see every stack drawn with the fonts on your own device, along
+    with an example table in each one, see the [*Themed Font
     Stacks*](../user-guide/table-options.qmd#themed-font-stacks) section of the **User Guide**.
 
     Parameters
@@ -854,14 +881,12 @@ def _get_font_stack(name: FontStackName = "system-ui", add_emoji: bool = True) -
     font_stack = FONT_STACKS.get(name)
 
     if font_stack is None:
-        raise ValueError(f"Invalid font stack name: {name}")
+        valid = ", ".join(f'"{x}"' for x in FONT_STACKS)
+        raise ValueError(f"Invalid font stack name: {name} (it must be one of {valid}).")
 
-    if add_emoji:
-        font_stack.extend(
-            ["Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"]
-        )
-
-    return font_stack
+    # The stack is copied, so that neither the emoji fonts nor any change the caller makes to the
+    # list alter the stack in `FONT_STACKS`
+    return [*font_stack, *_EMOJI_FONTS] if add_emoji else list(font_stack)
 
 
 def _generate_tokens_list(units_notation: str) -> list[str]:

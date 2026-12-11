@@ -132,8 +132,8 @@ gt_cars.pipe(some_theme)
 
 This is where composing really shines. Maybe you want a very standardized look, or you want all of
 your tables to mimic your favorite one. Take advantage of `~~GT.tab_options()` for your own versions
-of the [premade themes](./17-themes.qmd), with styles from any of the
-[table options](./16-table-options.qmd) of your choosing.
+of the [premade themes](./18-themes.qmd), with styles from any of the
+[table options](./17-table-options.qmd) of your choosing.
 
 ### Extending
 
@@ -157,7 +157,7 @@ gt_cars.pipe(fmt_threshold, columns="mpg_h", threshold=20)
 ```
 
 A formatter's output is treated as HTML, so the `<` is written as `&lt;` (see
-[HTML Escaping of Cell Values](./08-formatting-values.qmd#html-escaping-of-cell-values)).
+[HTML Escaping of Cell Values](./09-formatting-values.qmd#html-escaping-of-cell-values)).
 
 Alternatively, we can extend the post-processing step by building an HTML string containing two
 side-by-side tables. This function takes two separate `GT` objects, renders them as HTML using
@@ -198,7 +198,7 @@ adding new behavior.
 ## Extending with Plots
 
 Embedded plots in tables (also known as sparklines) are a powerful tool. So much so that some
-plotting is already built in, called [nanoplots](./19-nanoplots.qmd). But there are endless plot
+plotting is already built in, called [nanoplots](./20-nanoplots.qmd). But there are endless plot
 types you could want in your great tables, and for these `~~GT.fmt()` is your friend.
 
 When deciding between nanoplots and custom plot extensions, consider what you need. Nanoplots handle
@@ -230,7 +230,7 @@ gt_cars.fmt(fns=hp_bar, columns="hp")
 ```
 
 The bar is hidden from screen readers (`aria-hidden="true"`), since the number beside it says the
-same thing (see [Accessibility](./25-accessibility.qmd)).
+same thing (see [Accessibility](./26-accessibility.qmd)).
 
 Check out this [blog post](https://opensource.posit.co/blog/2025-07-03_plots-in-tables/) for a deeper dive into different
 approaches for creating plots in tables.
@@ -291,4 +291,4 @@ gt_cars.pipe(gte.gt_theme_538).pipe(gte.gt_plt_bar, columns="hp", keep_columns=T
 
 Extensions like these keep a table's code short and its look consistent, and the add-on functions
 you write for your own tables can grow into a package of their own. Next,
-[Accessibility](./25-accessibility.qmd) covers how to make tables that every reader can use.
+[Accessibility](./26-accessibility.qmd) covers how to make tables that every reader can use.

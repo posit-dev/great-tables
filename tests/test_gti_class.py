@@ -2236,6 +2236,11 @@ def test_as_raw_html_make_page():
     assert html.endswith("</body>\n</html>\n")
 
 
+def test_as_raw_html_make_page_lang():
+    html = GTI(DF, locale="de_CH").as_raw_html(make_page=True)
+    assert html.startswith('<!DOCTYPE html>\n<html lang="de-CH" ')
+
+
 def test_as_raw_html_all_important():
     assert "!important" not in GTI(DF, id="t").as_raw_html().split("<style>\n", 2)[1]
     html = GTI(DF, id="t").as_raw_html(all_important=True)
@@ -2249,6 +2254,10 @@ def test_as_raw_html_inline_css_is_not_available():
 
 def test_repr_html_is_interactive():
     assert "<gt-table data-gti-bar>" in GTI(DF)._repr_html_()
+
+
+def test_repr_latex_is_none():
+    assert GTI(DF)._repr_latex_() is None
 
 
 def test_write_raw_html(tmp_path):

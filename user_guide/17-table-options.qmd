@@ -291,7 +291,8 @@ gives them the same *kind* of font, since each of the fifteen stacks lists fonts
 come with macOS, Windows, Linux, and Android, and ends with a generic family like `serif` that every
 browser has. The stacks come from the
 [Modern Font Stacks](https://github.com/system-fonts/modern-font-stacks) project, which has pictures
-of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list.
+of each stack as drawn on each system. `system_fonts()` gives the fonts of a stack as a list, which
+`style.text(font=)` also takes, to set a stack for only some cells.
 
 The *On This Device* column of the table below has a sample of each stack. Your browser draws the
 samples with the fonts on your device, so they look different on another system, and under each
@@ -377,6 +378,7 @@ stacks = (
 ```
 
 ```{=html}
+<div>
 <script>
 // Name the font of each stack that this device uses: the first font that it has installed
 document.fonts.ready.then(() => {
@@ -405,6 +407,7 @@ document.fonts.ready.then(() => {
   }
 });
 </script>
+</div>
 ```
 
 ### Each Stack in a Table
@@ -414,6 +417,7 @@ that stack. Opening a stack closes the one that was open, so you can go through 
 a time.
 
 ```{=html}
+<div>
 <style>
 /* A closed stack inside an open group keeps the closed look (great-docs styles it as open) */
 .gd-details:not([open]) > .gd-details-summary .gd-details-chevron::before {
@@ -423,6 +427,7 @@ a time.
   border-bottom: none;
 }
 </style>
+</div>
 ```
 
 :::: {.details summary="Sans-serif stacks" icon="type" gradient="sky"}
@@ -624,4 +629,4 @@ options you need, and `~~GT.opt_css()` covers what the options don't.
 
 Options set this way belong to one table. To give many tables the same look, put the options in a
 `Theme` and apply it with `~~GT.opt_theme()`, or start from one of the premade looks of
-`~~GT.opt_stylize()`. The next page, [Themes](./17-themes.qmd), covers both.
+`~~GT.opt_stylize()`. The next page, [Themes](./18-themes.qmd), covers both.

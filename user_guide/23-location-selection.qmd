@@ -153,7 +153,7 @@ basis.
 )
 ```
 
-This is discussed in detail in [Styling the Table Body](./13-styling-the-table-body.qmd).
+This is discussed in detail in [Styling the Table Body](./14-styling-the-table-body.qmd).
 
 ## Column Labels
 
@@ -171,7 +171,16 @@ GT(pl_exibble).tab_style(
 )
 ```
 
-However, note that `loc.spanner_labels()` currently only accepts a list of spanner IDs.
+The same goes for `loc.spanner_labels()`, except that it selects spanners by their IDs.
+
+```{python}
+(
+    GT(pl_exibble)
+    .tab_spanner("numbers", ["num"])
+    .tab_spanner("labels", ["char", "group"])
+    .tab_style(style.fill("yellow"), loc.spanner_labels(cs.starts_with("lab")))
+)
+```
 
 ## Row and Group Names
 
@@ -242,8 +251,8 @@ gt_stub.tab_style(
 The `loc` module provides a complete vocabulary for addressing any part of your table. By combining
 location specifiers with column selectors, row filters, and Polars expressions, you can apply styles
 to exactly the right cells. For more details on styling itself, see
-[Styling the Table Body](./13-styling-the-table-body.qmd) and
-[Styling the Whole Table](./14-styling-the-whole-table.qmd).
+[Styling the Table Body](./14-styling-the-table-body.qmd) and
+[Styling the Whole Table](./15-styling-the-whole-table.qmd).
 
-The next page, [Exporting and Saving Tables](./23-exporting-and-saving.qmd), covers getting a
+The next page, [Exporting and Saving Tables](./24-exporting-and-saving.qmd), covers getting a
 finished table out of Python: as HTML, as LaTeX, and as an image or a document.

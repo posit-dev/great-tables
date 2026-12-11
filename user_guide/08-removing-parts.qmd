@@ -144,5 +144,5 @@ The `rm_*()` methods round out the table-building workflow: the `tab_*()` method
 place, and their `rm_*()` counterparts take them back out. Because each returns a `GT` object, you
 can freely mix additions and removals within a single chain, which makes it easy to adapt a table
 that was created elsewhere to suit your needs. The next page,
-[Formatting Values](./08-formatting-values.qmd), turns from the parts of a table to the values in
+[Formatting Values](./09-formatting-values.qmd), turns from the parts of a table to the values in
 its cells.

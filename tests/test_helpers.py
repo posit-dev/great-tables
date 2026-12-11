@@ -1,3 +1,6 @@
+from typing import get_args
+
+from great_tables import GT, exibble
 from great_tables._helpers import (
     LETTERS,
     letters,
@@ -6,6 +9,9 @@ from great_tables._helpers import (
     random_id,
     google_font,
     _get_font_stack,
+    _EMOJI_FONTS,
+    FontStackName,
+    system_fonts,
     define_units,
     FONT_STACKS,
     _scaled_px,
@@ -143,6 +149,29 @@ def test_get_font_stack_add_emoji_true(font_stack_names):
     assert all(
         extended_emoji.issubset(_get_font_stack(name, add_emoji=True)) for name in font_stack_names
     )
+
+
+def test_font_stack_names_match_font_stacks(font_stack_names):
+    assert set(get_args(FontStackName)) == set(FONT_STACKS) == font_stack_names
+
+
+def test_system_fonts_leaves_stacks_unchanged():
+    # Getting a stack (with its emoji fonts) again gives the same list, and changing the list that
+    # was given changes neither the stack nor the next list
+    stack = list(FONT_STACKS["didone"])
+    first = system_fonts("didone")
+    first.append("Comic Sans MS")
+
+    assert system_fonts("didone") == [*stack, *_EMOJI_FONTS]
+    assert FONT_STACKS["didone"] == stack
+    assert _get_font_stack("didone", add_emoji=False) is not FONT_STACKS["didone"]
+
+
+def test_opt_table_font_stack_has_emoji_fonts_once():
+    for _ in range(3):
+        fonts = GT(exibble).opt_table_font(stack="humanist")._options.table_font_names.value
+
+    assert fonts == [*FONT_STACKS["humanist"], *_EMOJI_FONTS]
 
 
 @pytest.mark.parametrize(

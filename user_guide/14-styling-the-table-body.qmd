@@ -31,7 +31,7 @@ DataFrame) to set up a `GT` object.
 
 ```{python}
 import polars as pl
-from great_tables import GT, data, from_column, loc, style
+from great_tables import GT, data, from_column, loc, style, system_fonts
 
 weather_head = data.pl.gibraltar.head().select(
     "date", "time", "temp", "humidity", "wind_speed", "pressure"
@@ -97,9 +97,19 @@ gt_weather.tab_style(
 )
 ```
 
-The `humidity` column text appears in green, bold, and in the Times New Roman font. The
-`style.text()` function supports additional options like `size=`, `style=` (italic), and `decorate=`
-(underline, line-through).
+The `humidity` column text appears in green, bold, and in the Times New Roman font. A reader without
+that font would see the browser's default instead, so `font=` also takes a list of fonts in order of
+preference, like one of the themed stacks from `system_fonts()`.
+
+```{python}
+gt_weather.tab_style(
+    style=style.text(font=system_fonts("monospace-code")),
+    locations=loc.body(columns="humidity")
+)
+```
+
+The `style.text()` function supports additional options like `size=`, `style=` (italic), and
+`decorate=` (underline, line-through).
 
 ## Column-Based Styles
 
@@ -246,7 +256,7 @@ gt_weather.tab_style(
 )
 ```
 
-See [Column Selection](./20-column-selection.qmd) for details on selecting columns.
+See [Column Selection](./21-column-selection.qmd) for details on selecting columns.
 
 ### Using a Function
 
@@ -469,7 +479,7 @@ For further reference, consult the API documentation:
   - [`style.*` and `loc.*` functions](/reference/index.qmd#location-targeting-and-styling-classes)
   - `from_column()`
 
-The next page, [Styling the Whole Table](./14-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
+The next page, [Styling the Whole Table](./15-styling-the-whole-table.qmd), uses `~~GT.tab_style()`
 on the other parts of the table: the header, column labels, stub, and footer. To color many cells by
 their values, with a palette or a gradient rather than one style per condition, see
-[Colorizing with Data](./15-colorizing-with-data.qmd).
+[Colorizing with Data](./16-colorizing-with-data.qmd).

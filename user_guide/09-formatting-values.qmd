@@ -22,8 +22,8 @@ when large numbers lack digit separators, readers slow down as they try to parse
 Consistent formatting reduces cognitive load and makes comparisons across rows immediate.
 
 This page covers numbers: plain numbers, integers, percentages, currencies and scientific notation,
-along with the options they share. [Formatting Dates and Times](./09-formatting-dates-and-times.qmd)
-covers dates, times and durations, and [More Formatting Options](./10-more-formatting.qmd) covers
+along with the options they share. [Formatting Dates and Times](./10-formatting-dates-and-times.qmd)
+covers dates, times and durations, and [More Formatting Options](./11-more-formatting.qmd) covers
 the specialized formatters (byte sizes, units, chemical formulas, flags, images and more).
 
 ## Formatting Cells in the Table Body
@@ -76,7 +76,7 @@ gt_ex
 Now the first two rows display in USD and the last three in GBP, demonstrating how the same column
 can present different currencies by targeting specific rows. The `rows=` argument also takes a
 Polars expression (like `pl.col("currency") > 100`) or, with a Pandas DataFrame, a function that
-returns a boolean Series; [Row Selection](./21-row-selection.qmd) has all the options.
+returns a boolean Series; [Row Selection](./22-row-selection.qmd) has all the options.
 
 Per-row formatting like this is particularly useful for international datasets where different rows
 may need different currency symbols or number conventions. Rather than splitting the data into
@@ -114,7 +114,7 @@ Significant figures suit values spanning several orders of magnitude, where a fi
 decimals would either show nothing for the smallest values or false precision for the largest.
 For values spanning many more, scientific notation (see below) is the better choice. With
 `drop_trailing_zeros=True` the decimal marks no longer line up; `~~GT.cols_align_decimal()` (on the
-[More Formatting Options](./10-more-formatting.qmd) page) puts them back in line.
+[More Formatting Options](./11-more-formatting.qmd) page) puts them back in line.
 
 ## Integers
 
@@ -276,7 +276,7 @@ constants_df = pl.DataFrame({
 Use `exp_style="E"` for the `1.23E5` form, and `force_sign_m=` or `force_sign_n=` to put a sign on
 the mantissa or the exponent. When your readers think in SI prefixes (kilo, mega, micro), the
 engineering notation of `~~GT.fmt_engineering()` or the prefixes of `~~GT.fmt_number_si()` may suit
-them better; both are on the [More Formatting Options](./10-more-formatting.qmd) page.
+them better; both are on the [More Formatting Options](./11-more-formatting.qmd) page.
 
 ## Locales
 
@@ -377,7 +377,7 @@ print(fmt_sci_1, fmt_sci_2, fmt_sci_3, fmt_sci_4, sep="\n")
 The `vals` functions are especially handy during development, when you want to quickly test how a
 formatting option looks without building a full table. They're also what summary rows use: the
 `fmt=` argument of `~~GT.summary_rows()` takes a `vals` function (see
-[Summary Rows](./06-summary-rows.qmd)). There are many options to explore with each type of
+[Summary Rows](./07-summary-rows.qmd)). There are many options to explore with each type of
 formatting and so visiting the [API Reference](/reference/index.qmd) is certainly worthwhile.
 
 ## HTML Escaping of Cell Values
@@ -443,5 +443,5 @@ the precision a column needs, keep it the same down the column, give changes a s
 and IDs free of separators. With the `fmt_*()` methods on a `GT` object and the corresponding
 functions in the `vals` module, you have a comprehensive toolkit for turning raw numbers into
 polished, publication-ready content. Next,
-[Formatting Dates and Times](./09-formatting-dates-and-times.qmd) does the same for dates, times and
+[Formatting Dates and Times](./10-formatting-dates-and-times.qmd) does the same for dates, times and
 durations.

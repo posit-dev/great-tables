@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 from typing import TYPE_CHECKING, Any
 
 # Main gt imports ----
@@ -50,6 +51,7 @@ from ._gridwell import as_gridwell
 from ._gt_data import GTData
 from ._heading import tab_header
 from ._helpers import random_id
+from ._locale import page_lang
 from ._locations import (
     LocBody,
     LocColumnLabels,
@@ -553,6 +555,19 @@ class GT(
 
         return rendered
 
+    def _repr_latex_(self) -> str | None:
+        # The table as LaTeX, for what can't show HTML, like a notebook exported to PDF with
+        # nbconvert (Jupyter and VS Code show the HTML). It's a `longtable`, which stays where the
+        # cell's output is (a float would go to the top of a page). A table that `as_latex()`
+        # can't make (as one with footnotes) has no LaTeX, rather than a warning or an error on
+        # every display
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                return self.as_latex(use_longtable=True)
+            except Exception:  # noqa: BLE001 (the HTML is still shown)
+                return None
+
     def __html__(self) -> str:
         # The table's HTML, as it is, in a page made with a Jinja template (as Flask's are) or with
         # FastHTML, which take what has an `__html__()` as HTML (Django makes it a string first)
@@ -751,9 +766,12 @@ class GT(
             # Declare which color schemes the page supports, so that its own chrome follows suit
             color_scheme = color_scheme_style_attr(self, variables)
 
+            # Declare the table's language (from its locale), for screen readers and translators
+            lang = page_lang(self)
+
             # Create an HTML page and place the table within it
             finalized_table = f"""<!DOCTYPE html>
-<html lang="en"{color_scheme}>
+<html lang="{lang}"{color_scheme}>
 <head>
 <meta charset="utf-8"/>
 </head>

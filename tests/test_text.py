@@ -1,5 +1,7 @@
+import polars as pl
 import pytest
 
+from great_tables import GT, md
 from great_tables._text import (
     BaseText,
     Text,
@@ -89,6 +91,16 @@ def test_md_latex():
     assert _md_latex("**bold** and *italic*") == "\\textbf{bold} and \\emph{italic}"
 
 
+def test_md_latex_math():
+    assert _md_latex("Area: $x^2$, at $5") == "Area: \\(x^2\\), at \\$5"
+    # Display math is set inline (`\\[...\\]` can't be in a table cell), in display style
+    assert _md_latex("$$\\frac{a}{b}$$ and $c$") == "\\(\\displaystyle \\frac{a}{b}\\) and \\(c\\)"
+    assert _md_latex("$$a\nb$$") == "\\(\\displaystyle a\nb\\)"
+    # An escaped bracket isn't display math
+    assert _md_latex("\\[x\\]") == "{[}x{]}"
+    assert _md_latex("`\\[x\\]`") == "\\texttt{\\textbackslash{}{[}x\\textbackslash{}{]}}"
+
+
 def test_md_html():
     assert Md("*italic*").to_html() == "<em>italic</em>"
     assert Md("`code`").to_html() == "<code>code</code>"
@@ -108,6 +120,75 @@ def test_md_html_table():
 
     # text with pipes that isn't a table is left alone
     assert Md("a | b").to_html() == "a | b"
+
+
+MATHML = 'xmlns="http://www.w3.org/1998/Math/MathML"'
+
+
+def test_md_html_math():
+    # TeX math becomes MathML, with the TeX in `alttext`
+    assert Md("Area: $x^2$").to_html() == (
+        f'Area: <math alttext="x^2" {MATHML} display="inline">'
+        "<mrow><msup><mi>x</mi><mn>2</mn></msup></mrow></math>"
+    )
+    assert Md("$$\\frac{a}{b}$$").to_html() == (
+        f'<math alttext="\\frac{{a}}{{b}}" {MATHML} display="block">'
+        "<mrow><mfrac><mrow><mi>a</mi></mrow><mrow><mi>b</mi></mrow></mfrac></mrow></math>"
+    )
+    # The TeX is escaped in `alttext`
+    assert Md("$a<b$").to_html().startswith('<math alttext="a&lt;b" ')
+
+
+def test_md_html_math_in_other_markdown():
+    res = Md("**$x$** and [$y$](http://x.com)").to_html()
+    assert res.startswith('<strong><math alttext="x" ')
+    assert '<a href="http://x.com"><math alttext="y" ' in res
+    assert '<th><math alttext="z" ' in Md("| $z$ |\n|---|").to_html()
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "It costs $5 or $10",
+        "$ 5 and $10",
+        "\\$x\\$",
+        "`$x$`",
+    ],
+)
+def test_md_html_dollars_that_are_not_math(text: str):
+    # Pandoc's rules: dollar amounts, escaped dollars and code aren't math
+    assert "<math" not in Md(text).to_html()
+
+
+def test_md_html_math_latex2mathml_cannot_read_is_shown_as_written():
+    assert Md("bad $x^$ and $$\\begin{matrix} a$$").to_html() == (
+        "bad $x^$ and $$\\begin{matrix} a$$"
+    )
+    assert Md("$\\left< x^$").to_html() == "$\\left&lt; x^$"
+
+
+def test_md_html_math_with_units():
+    res = Md("$v^2$ in {{m^2 s^-2}}").to_html()
+    assert res.startswith('<math alttext="v^2" ')
+    assert '<sup style="line-height:0;">−2</sup>' in res
+
+
+def test_math_in_a_table():
+    gt = (
+        GT(pl.DataFrame({"f": ["$e^{i\\pi}$"]}))
+        .fmt_markdown("f")
+        .tab_header(title=md("Euler: $e^{i\\pi} + 1 = 0$"))
+        .tab_source_note(md("Costs $5 or $10"))
+    )
+    html = gt.as_raw_html()
+    assert '<math alttext="e^{i\\pi} + 1 = 0" ' in html
+    assert '<math alttext="e^{i\\pi}" ' in html
+    assert "Costs $5 or $10" in html
+
+    latex = gt.as_latex()
+    assert "Euler: \\(e^{i\\pi} + 1 = 0\\)" in latex
+    assert "\\(e^{i\\pi}\\)" in latex
+    assert "Costs \\$5 or \\$10" in latex
 
 
 def test_md_html_link_with_space_in_url():

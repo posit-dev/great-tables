@@ -1474,6 +1474,10 @@ _IMAGE_SIZE = re.compile(r"auto|0|\+?(\d+\.?\d*|\.\d+)(px|pt|rem|em|in|cm|mm|%)"
 # A non-negative length the IR takes, as its number and unit.
 _LENGTH = re.compile(r"(\d+\.?\d*|\.\d+)(px|pt|rem|em|in|cm|mm|%)", re.IGNORECASE)
 
+# Math typeset from TeX as MathML (`md()`'s `$...$`), with its TeX in `alttext`. The IR
+# has no math, so it's drawn as its TeX.
+_TEX_MATH = re.compile(r'<math\b[^>]*?\salttext="([^"]*)"[^>]*>.*?</math>', re.DOTALL)
+
 # A line of lowered HTML: (text, style) runs and content nodes (images, raw SVG).
 _Line = list[Any]
 
@@ -1643,6 +1647,7 @@ def _lower_html(markup: str) -> list[_Line]:
     """HTML as lines of merged runs: white space runs one space, each line
     trimmed, empty lines at the start and end dropped. A content node keeps the
     spaces around it, as an inline image does."""
+    markup = _TEX_MATH.sub(lambda m: m.group(1), markup)
     lowerer = _Lowerer(markup)
     lowerer.feed(markup)
     lowerer.close()

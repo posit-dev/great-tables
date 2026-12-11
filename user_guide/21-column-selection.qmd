@@ -130,4 +130,4 @@ complex naming convention rule).
 These selection methods work consistently across all **Great Tables** methods that accept a
 `columns=` argument. Whether you prefer explicit column names, positional indexing, Polars
 selectors, or custom functions, you can choose the approach that best fits your workflow and data.
-The next page, [Row Selection](./21-row-selection.qmd), does the same for the `rows=` argument.
+The next page, [Row Selection](./22-row-selection.qmd), does the same for the `rows=` argument.

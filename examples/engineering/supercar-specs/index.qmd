@@ -22,7 +22,7 @@ get_ipython().run_cell(open("table.py").read()).raise_error()
 The `gtcars` dataset has 47 high-performance cars from the 2014 to 2017 model years, with their
 engines' power and torque, the engine speeds those peak at, their fuel economy, their drivetrain
 and gearbox, and their price. The most powerful, the Ferrari LaFerrari, has 949 hp and cost
-$1.4 million, while the Corvette, the most powerful American car, has 650 hp for about $88,000.
+\$1.4 million, while the Corvette, the most powerful American car, has 650 hp for about \$88,000.
 
 ## How it's built
 

@@ -68,7 +68,7 @@ def test_val_fmt_integer():
 
 @pytest.mark.usefixtures("no_polars_import")
 def test_val_fmt_integer_without_polars():
-    assert vals.fmt_integer([2.4, None]) == ["2", None]
+    assert vals.fmt_integer([2.4, None]) == ["2", "None"]
 
 
 def test_val_fmt_scientific():

@@ -344,7 +344,6 @@ def test_resolve_loc_body(frame_constructor: DataFrameConstructor):
     assert pos.colname == "x"
 
 
-@pytest.mark.xfail
 def test_resolve_loc_spanners_label_single():
     spanners = Spanners.from_ids(["a", "b"])
     loc = LocSpannerLabels(ids="a")
@@ -358,7 +357,7 @@ def test_resolve_loc_spanners_label_single():
     "expr",
     [
         ["a", "c"],
-        pytest.param(cs.by_name("a", "c"), marks=pytest.mark.xfail),
+        cs.by_name("a", "c"),
     ],
 )
 def test_resolve_loc_spanners_label(expr):
@@ -440,8 +439,16 @@ def test_resolve_loc_stub_polars_expr():
 @pytest.mark.parametrize(
     "cols, res",
     [
+        (None, [("a", 0), ("b", 1), ("c", 2)]),
+        ("b", [("b", 1)]),
+        (0, [("a", 0)]),
+        (-1, [("c", 2)]),
         (["b"], [("b", 1)]),
         ([0, 2], [("a", 0), ("c", 2)]),
+        ([0, -1], [("a", 0), ("c", 2)]),
+        (["a", -1], [("a", 0), ("c", 2)]),
+        ([], []),
+        (lambda col: col in {"a", "c"}, [("a", 0), ("c", 2)]),
     ],
 )
 def test_resolve_loc_column_labels(frame_constructor: DataFrameConstructor, cols, res):
@@ -452,27 +459,229 @@ def test_resolve_loc_column_labels(frame_constructor: DataFrameConstructor, cols
     assert selected == res
 
 
-def test_resolve_loc_column_labels_polars_selector():
-    df = pl.DataFrame({"a": [0], "b": [1], "c": [2]})
+def test_resolve_loc_column_labels_excludes_stub_and_group(frame_constructor: DataFrameConstructor):
+    gt = _stub_gt(frame_constructor)
+    assert resolve(LocColumnLabels(), gt) == [("n1", 3), ("n2", 4)]
+    assert resolve(LocColumnLabels(columns="a"), gt) == []
+    assert resolve(LocColumnLabels(columns="g"), gt) == []
 
-    assert resolve(LocColumnLabels(columns=cs.by_name("a")), GT(df)) == [("a", 0)]
+
+@pytest.mark.parametrize(
+    "expr",
+    [
+        cs.by_name("a"),
+        cs.starts_with("a"),
+        pl.col("a"),
+        [cs.by_name("a"), -1],
+    ],
+)
+def test_resolve_loc_column_labels_polars_selector(expr):
+    df = pl.DataFrame({"a": [0], "b": [1], "c": [2]})
+    selected = resolve(LocColumnLabels(columns=expr), GT(df))
+    if isinstance(expr, list):
+        assert selected == [("a", 0), ("c", 2)]
+    else:
+        assert selected == [("a", 0)]
+
+
+def test_resolve_loc_column_labels_missing_raises(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"a": [0], "b": [1]})
+    with pytest.raises(ValueError, match="no column named 'missing'"):
+        resolve(LocColumnLabels(columns="missing"), GT(df))
+
+
+def test_resolve_loc_column_labels_bad_index_raises():
+    with pytest.raises(IndexError):
+        resolve(LocColumnLabels(columns=99), GT(pd.DataFrame({"a": [0]})))
+
+    with pytest.raises(pl.exceptions.ColumnNotFoundError):
+        resolve(LocColumnLabels(columns=99), GT(pl.DataFrame({"a": [0]})))
+
+
+def test_tab_style_loc_column_labels(frame_constructor: DataFrameConstructor):
+    from great_tables import loc, style
+
+    df = frame_constructor({"a": [1], "b": [2], "c": [3]})
+    gt = GT(df).tab_style(style.fill("red"), loc.column_labels(columns=["a", -1]))
+    assert [info.colname for info in gt._styles] == ["a", "c"]
 
 
 @pytest.mark.parametrize(
     "ids, res",
     [
+        (None, ["a", "b", "c"]),
+        ("b", ["b"]),
+        (0, ["a"]),
+        (-1, ["c"]),
         (["b"], ["b"]),
         (["a", "b"], ["a", "b"]),
-        pytest.param(cs.by_name("a"), ["a"], marks=pytest.mark.xfail),
+        ([0, -1], ["a", "c"]),
+        (["a", -1], ["a", "c"]),
+        ([], []),
+        (lambda x: x in {"a", "c"}, ["a", "c"]),
+        (cs.by_name("a"), ["a"]),
+        (cs.starts_with("a"), ["a"]),
+        ([cs.by_name("a"), -1], ["a", "c"]),
+        (["c", "a"], ["a", "c"]),
+        ([cs.by_name("c"), "a"], ["a", "c"]),
+        (["a", "a", 0], ["a"]),
+        ([cs.by_name("a"), lambda x: x == "b"], ["a", "b"]),
+        (np.int64(1), ["b"]),
+        (np.array([0, 2]), ["a", "c"]),
     ],
 )
-def test_resolve_loc_spanner_labels(ids, res):
-    df = pl.DataFrame({"x": [0], "y": [1], "z": [2]})
-    gt = GT(df).tab_spanner("a", ["x", "y"]).tab_spanner("b", ["z"])
+def test_resolve_loc_spanner_labels(frame_constructor: DataFrameConstructor, ids, res):
+    df = frame_constructor({"w": [0], "x": [1], "y": [2], "z": [3]})
+    gt = GT(df).tab_spanner("a", ["w", "x"]).tab_spanner("b", ["y"]).tab_spanner("c", ["z"])
     loc = LocSpannerLabels(ids=ids)
 
     new_loc = resolve(loc, gt._spanners)
     assert new_loc.ids == res
+
+
+@pytest.mark.parametrize("bad_ids", ["missing", ["a", "missing"], [cs.by_name("a"), "missing"]])
+def test_resolve_loc_spanner_labels_missing_raises(bad_ids):
+    spanners = Spanners.from_ids(["a", "b"])
+    with pytest.raises(ValueError, match="Cannot find these entries"):
+        resolve(LocSpannerLabels(ids=bad_ids), spanners)
+
+
+def test_resolve_loc_spanner_labels_missing_selector_raises():
+    spanners = Spanners.from_ids(["a", "b"])
+    with pytest.raises(ValueError, match="names a spanner that doesn't exist"):
+        resolve(LocSpannerLabels(ids=cs.by_name("missing")), spanners)
+
+
+@pytest.mark.parametrize("bad_idx", [99, -99, [0, 99], [cs.by_name("a"), 99]])
+def test_resolve_loc_spanner_labels_index_error(bad_idx):
+    spanners = Spanners.from_ids(["a", "b"])
+    with pytest.raises(IndexError):
+        resolve(LocSpannerLabels(ids=bad_idx), spanners)
+
+
+@pytest.mark.parametrize(
+    "bad_expr, exc_type",
+    [
+        (True, TypeError),
+        ([True], TypeError),
+        ([1.5], NotImplementedError),
+        ({1, 2}, NotImplementedError),
+    ],
+)
+def test_resolve_loc_spanner_labels_invalid_type_raises(bad_expr, exc_type):
+    spanners = Spanners.from_ids(["a", "b"])
+    with pytest.raises(exc_type):
+        resolve(LocSpannerLabels(ids=bad_expr), spanners)
+
+
+def test_tab_style_loc_spanner_labels(frame_constructor: DataFrameConstructor):
+    from great_tables import loc, style
+
+    df = frame_constructor({"x": [1], "y": [2], "z": [3]})
+    gt = (
+        GT(df)
+        .tab_spanner("sp1", ["x", "y"])
+        .tab_spanner("sp2", ["z"])
+        .tab_style(style.fill("red"), loc.spanner_labels())
+    )
+    assert gt._styles[0].grpname == ["sp1", "sp2"]
+
+    gt_single = (
+        GT(df)
+        .tab_spanner("sp1", ["x", "y"])
+        .tab_spanner("sp2", ["z"])
+        .tab_style(style.fill("red"), loc.spanner_labels(ids="sp2"))
+    )
+    assert gt_single._styles[0].grpname == ["sp2"]
+
+
+@pytest.mark.parametrize(
+    "cols, rows, expected",
+    [
+        (
+            None,
+            None,
+            [
+                (1, 0, "a"),
+                (1, 1, "a"),
+                (1, 2, "a"),
+                (2, 0, "b"),
+                (2, 1, "b"),
+                (2, 2, "b"),
+            ],
+        ),
+        ("a", 0, [(1, 0, "a")]),
+        (-1, -1, [(2, 2, "b")]),
+        (["a", -1], ["r1", -1], [(1, 0, "a"), (1, 2, "a"), (2, 0, "b"), (2, 2, "b")]),
+        ([], 0, []),
+        ("a", [], []),
+        ("a", [False, True, False], [(1, 1, "a")]),
+        ("a", True, [(1, 0, "a"), (1, 1, "a"), (1, 2, "a")]),
+        ("a", False, []),
+        (lambda col: col == "a", lambda df: [True, False, True], [(1, 0, "a"), (1, 2, "a")]),
+    ],
+)
+def test_resolve_loc_body_selections(frame_constructor: DataFrameConstructor, cols, rows, expected):
+    df = frame_constructor({"r": ["r1", "r2", "r3"], "a": [1, 2, 3], "b": [4, 5, 6]})
+    gt = GT(df, rowname_col="r")
+
+    cells = resolve(LocBody(columns=cols, rows=rows), gt)
+    assert [(c.column, c.row, c.colname) for c in cells] == expected
+
+
+def test_resolve_loc_body_polars_selectors_and_expr():
+    df = pl.DataFrame({"r": ["r1", "r2", "r3"], "a": [1, 2, 3], "s": ["x", "y", "z"]})
+    gt = GT(df, rowname_col="r")
+
+    cells = resolve(LocBody(columns=cs.numeric(), rows=pl.col("a") > 1), gt)
+    assert [(c.column, c.row, c.colname) for c in cells] == [(1, 1, "a"), (1, 2, "a")]
+
+
+def test_resolve_loc_body_mask():
+    df = pl.DataFrame({"r": ["r1", "r2", "r3"], "a": [1, 2, 3], "b": [6, 5, 4]})
+    gt = GT(df, rowname_col="r")
+
+    cells = resolve(LocBody(mask=cs.numeric().gt(2)), gt)
+    assert [(c.column, c.row, c.colname) for c in cells] == [
+        (2, 0, "b"),
+        (2, 1, "b"),
+        (1, 2, "a"),
+        (2, 2, "b"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"columns": "a", "mask": pl.col("a") > 1},
+        {"rows": 0, "mask": pl.col("a") > 1},
+    ],
+)
+def test_resolve_loc_body_mask_with_columns_or_rows_raises(kwargs):
+    gt = GT(pl.DataFrame({"a": [1, 2]}))
+    with pytest.raises(ValueError, match="Cannot specify the `mask` argument"):
+        resolve(LocBody(**kwargs), gt)
+
+
+def test_resolve_loc_body_mask_non_polars_expr_raises():
+    gt = GT(pl.DataFrame({"a": [1, 2]}))
+    with pytest.raises(ValueError, match="Only Polars expressions can be passed"):
+        resolve(LocBody(mask=[True, False]), gt)
+
+
+def test_resolve_loc_body_missing_column_raises(frame_constructor: DataFrameConstructor):
+    gt = GT(frame_constructor({"a": [1, 2]}))
+    with pytest.raises(ValueError, match="no column named 'missing'"):
+        resolve(LocBody(columns="missing"), gt)
+
+
+def test_tab_style_loc_body(frame_constructor: DataFrameConstructor):
+    from great_tables import loc, style
+
+    df = frame_constructor({"r": ["r1", "r2"], "a": [1, 2], "b": [3, 4]})
+    gt = GT(df, rowname_col="r").tab_style(style.fill("red"), loc.body(columns="b", rows=-1))
+    assert len(gt._styles) == 1
+    assert (gt._styles[0].colname, gt._styles[0].rownum) == ("b", 1)
 
 
 def _assert_body_color_from_column(gt: GT, color: FromColumn | pl.Expr) -> None:

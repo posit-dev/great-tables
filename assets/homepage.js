@@ -41,9 +41,37 @@
     }
   }
 
+  // Wrap each line of the code in a span of its own (Quarto 1 does, but Quarto 2 only wraps the
+  // tokens), splitting a token that runs over lines into one piece for each line
+  function wrapLines(code) {
+    const lines = [document.createElement("span")];
+    for (const node of Array.from(code.childNodes)) {
+      const parts = node.textContent.split("\n");
+      parts.forEach((part, k) => {
+        if (k > 0) {
+          lines[lines.length - 1].append("\n");
+          lines.push(document.createElement("span"));
+        }
+        if (parts.length === 1) {
+          lines[lines.length - 1].append(node);
+        } else if (part !== "" && node.nodeType === Node.TEXT_NODE) {
+          lines[lines.length - 1].append(part);
+        } else if (part !== "") {
+          const piece = node.cloneNode(false);
+          piece.textContent = part;
+          lines[lines.length - 1].append(piece);
+        }
+      });
+    }
+    if (lines.length > 1 && lines[lines.length - 1].childNodes.length === 0) lines.pop();
+    code.replaceChildren(...lines);
+  }
+
   // The lines of a code cell's code, as elements, each with the line break after it (so that a line
   // can be folded away; the code's text, which the copy button copies, is as it was)
   function codeLines(cell) {
+    const code = cell.querySelector("pre code");
+    if (code && !code.querySelector(":scope > span[id]")) wrapLines(code);
     const lines = Array.from(cell.querySelectorAll("pre code > span"));
     for (const line of lines) {
       const after = line.nextSibling;

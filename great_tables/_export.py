@@ -209,7 +209,8 @@ def as_raw_html(
     make_page
         If `True`, the table will be wrapped in a complete HTML page with proper `<html>`, `<head>`,
         and `<body>` tags. This is useful when you want to display the table in a web browser or
-        save it as a standalone HTML file.
+        save it as a standalone HTML file. The page's `lang` is the table's locale (see
+        [`with_locale()`](`great_tables.GT.with_locale`)), or `"en"` for a table without one.
     all_important
         If `True`, all CSS declarations are marked with `!important` to ensure they take precedence
         over other styles that might be present in the document.
@@ -746,7 +747,7 @@ def write_raw_html(
         The newline character to use when writing the file. Defaults to `os.linesep`.
     make_page
         If `True`, the table is wrapped in a complete HTML page, with `<html>`, `<head>` and
-        `<body>` tags.
+        `<body>` tags. The page's `lang` is the table's locale, or `"en"` for a table without one.
     all_important
         If `True`, all CSS declarations are marked with `!important`.
     runtime

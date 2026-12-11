@@ -171,8 +171,21 @@ def test_cell_style_text_all_properties():
     assert "white-space: nowrap;" in res
 
 
+def test_cell_style_text_font_list():
+    # A list of fonts gives a `font-family` list, with names that have spaces quoted
+    style = CellStyleText(font=["Iowan Old Style", GoogleFont("Open Sans"), "serif"])
+
+    assert style._to_html_style() == "font-family: 'Iowan Old Style', 'Open Sans', serif;"
+
+
 def test_cell_style_text_invalid_font_raises():
     style_obj = CellStyleText(font=123)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Invalid font type"):
+        style_obj._to_html_style()
+
+
+def test_cell_style_text_invalid_font_in_list_raises():
+    style_obj = CellStyleText(font=["Georgia", 123])  # type: ignore[list-item]
     with pytest.raises(ValueError, match="Invalid font type"):
         style_obj._to_html_style()
 

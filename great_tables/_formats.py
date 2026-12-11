@@ -486,9 +486,54 @@ def fmt_number(
     )
     ```
     """
+    pf_format = _fmt_number_formatter(
+        self,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        use_seps=use_seps,
+        accounting=accounting,
+        scale_by=scale_by,
+        compact=compact,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        min_sep_threshold=min_sep_threshold,
+        locale=locale,
+        system=system,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_number_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    use_seps: bool,
+    accounting: bool,
+    scale_by: float,
+    compact: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    min_sep_threshold: int,
+    locale: str | None,
+    system: NumberSystem,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_number()` and `vals.fmt_number()` format each value with (given
+    the value and the output context).
+    """
     _validate_number_system(system)
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -497,7 +542,7 @@ def fmt_number(
 
     pf_format = partial(
         fmt_number_context,
-        data=self,
+        data=data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -514,12 +559,12 @@ def fmt_number(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def fmt_number_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -744,9 +789,44 @@ def fmt_integer(
     ```
     """
 
+    pf_format = _fmt_integer_formatter(
+        self,
+        use_seps=use_seps,
+        scale_by=scale_by,
+        accounting=accounting,
+        compact=compact,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        force_sign=force_sign,
+        min_sep_threshold=min_sep_threshold,
+        locale=locale,
+        system=system,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_integer_formatter(
+    data: PFrameData,
+    *,
+    use_seps: bool,
+    scale_by: float,
+    accounting: bool,
+    compact: bool,
+    pattern: str,
+    sep_mark: str,
+    force_sign: bool,
+    min_sep_threshold: int,
+    locale: str | None,
+    system: NumberSystem,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_integer()` and `vals.fmt_integer()` format each value with (given
+    the value and the output context).
+    """
     _validate_number_system(system)
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -754,7 +834,7 @@ def fmt_integer(
 
     pf_format = partial(
         fmt_integer_context,
-        data=self,
+        data=data,
         use_seps=use_seps,
         scale_by=scale_by,
         accounting=accounting,
@@ -766,7 +846,7 @@ def fmt_integer(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def fmt_integer_context(
@@ -1002,14 +1082,53 @@ def fmt_scientific(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_scientific_formatter(
+        self,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_by=scale_by,
+        exp_style=exp_style,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign_m=force_sign_m,
+        force_sign_n=force_sign_n,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_scientific_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_by: float,
+    exp_style: str,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign_m: bool,
+    force_sign_n: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_scientific()` and `vals.fmt_scientific()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
     dec_mark = _get_locale_dec_mark(default=dec_mark, locale=locale)
 
     pf_format = partial(
         fmt_scientific_context,
-        data=self,
+        data=data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -1022,13 +1141,13 @@ def fmt_scientific(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 # Generate a function that will operate on single `x` values in the table body
 def fmt_scientific_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -1349,14 +1468,51 @@ def fmt_engineering(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_engineering_formatter(
+        self,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_by=scale_by,
+        exp_style=exp_style,
+        pattern=pattern,
+        dec_mark=dec_mark,
+        force_sign_m=force_sign_m,
+        force_sign_n=force_sign_n,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_engineering_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_by: float,
+    exp_style: str,
+    pattern: str,
+    dec_mark: str,
+    force_sign_m: bool,
+    force_sign_n: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_engineering()` and `vals.fmt_engineering()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
     dec_mark = _get_locale_dec_mark(default=dec_mark, locale=locale)
 
     pf_format = partial(
         fmt_engineering_context,
-        data=self,
+        data=data,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -1369,13 +1525,13 @@ def fmt_engineering(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 # Generate a function that will operate on single `x` values in the table body
 def fmt_engineering_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -1760,7 +1916,48 @@ def fmt_number_si(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_number_si_formatter(
+        self,
+        unit=unit,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_by=scale_by,
+        prefix_mode=prefix_mode,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_number_si_formatter(
+    data: PFrameData,
+    *,
+    unit: str | None,
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_by: float,
+    prefix_mode: str,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_number_si()` and `vals.fmt_number_si()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=True, locale=locale)
@@ -1773,7 +1970,7 @@ def fmt_number_si(
 
     pf_format = partial(
         fmt_number_si_context,
-        data=self,
+        data=data,
         unit=unit,
         decimals=decimals,
         n_sigfig=n_sigfig,
@@ -1789,7 +1986,7 @@ def fmt_number_si(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 # SI prefix definitions
@@ -1889,7 +2086,7 @@ def _get_next_si_prefix(exp: int, si_table: list[tuple[int, str]]) -> tuple[int,
 
 def fmt_number_si_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     unit: str | None,
     decimals: int,
     n_sigfig: int | None,
@@ -2142,7 +2339,50 @@ def fmt_percent(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_percent_formatter(
+        self,
+        decimals=decimals,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_values=scale_values,
+        use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        placement=placement,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_percent_formatter(
+    data: PFrameData,
+    *,
+    decimals: int,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_values: bool,
+    use_seps: bool,
+    min_sep_threshold: int,
+    accounting: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    placement: str,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_percent()` and `vals.fmt_percent()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -2153,7 +2393,7 @@ def fmt_percent(
 
     pf_format = partial(
         fmt_percent_context,
-        data=self,
+        data=data,
         decimals=decimals,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
@@ -2169,12 +2409,12 @@ def fmt_percent(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def fmt_percent_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
@@ -2467,6 +2707,47 @@ def fmt_partsper(
     ```
     """
 
+    pf_format = _fmt_partsper_formatter(
+        self,
+        to_units=to_units,
+        symbol=symbol,
+        decimals=decimals,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        scale_values=scale_values,
+        use_seps=use_seps,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_partsper_formatter(
+    data: PFrameData,
+    *,
+    to_units: str,
+    symbol: str,
+    decimals: int,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    scale_values: bool,
+    use_seps: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    incl_space: str | bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_partsper()` and `vals.fmt_partsper()` format each value with (given
+    the value and the output context).
+    """
     # Validate the `to_units` parameter
     if to_units not in _PARTSPER_UNITS:
         raise ValueError(
@@ -2474,7 +2755,7 @@ def fmt_partsper(
             f"Must be one of: {', '.join(_PARTSPER_UNITS.keys())}."
         )
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -2495,7 +2776,7 @@ def fmt_partsper(
 
     pf_format = partial(
         fmt_partsper_context,
-        data=self,
+        data=data,
         decimals=decimals,
         drop_trailing_zeros=drop_trailing_zeros,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
@@ -2510,12 +2791,12 @@ def fmt_partsper(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def fmt_partsper_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     decimals: int,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
@@ -2790,7 +3071,54 @@ def fmt_currency(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_currency_formatter(
+        self,
+        currency=currency,
+        use_subunits=use_subunits,
+        decimals=decimals,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        accounting=accounting,
+        scale_by=scale_by,
+        compact=compact,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        placement=placement,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_currency_formatter(
+    data: PFrameData,
+    *,
+    currency: str | None,
+    use_subunits: bool,
+    decimals: int | None,
+    drop_trailing_dec_mark: bool,
+    use_seps: bool,
+    min_sep_threshold: int,
+    accounting: bool,
+    scale_by: float,
+    compact: bool,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    placement: str,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_currency()` and `vals.fmt_currency()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -2815,7 +3143,7 @@ def fmt_currency(
 
     pf_format = partial(
         fmt_currency_context,
-        data=self,
+        data=data,
         currency=currency_resolved,
         decimals=decimals,
         drop_trailing_dec_mark=drop_trailing_dec_mark,
@@ -2832,12 +3160,12 @@ def fmt_currency(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def fmt_currency_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     currency: str,
     decimals: int,
     drop_trailing_dec_mark: bool,
@@ -3017,12 +3345,8 @@ def fmt_roman(
     ```
     """
 
-    # Check that the `case` value is valid and only consists of the string 'upper' or 'lower'
-    _validate_case(case=case)
-
-    pf_format = partial(
-        fmt_roman_context,
-        data=self,
+    pf_format = _fmt_roman_formatter(
+        self,
         case=case,
         pattern=pattern,
     )
@@ -3030,9 +3354,32 @@ def fmt_roman(
     return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
 
 
+def _fmt_roman_formatter(
+    data: PFrameData,
+    *,
+    case: str,
+    pattern: str,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_roman()` and `vals.fmt_roman()` format each value with (given
+    the value and the output context).
+    """
+    # Check that the `case` value is valid and only consists of the string 'upper' or 'lower'
+    _validate_case(case=case)
+
+    pf_format = partial(
+        fmt_roman_context,
+        data=data,
+        case=case,
+        pattern=pattern,
+    )
+
+    return pf_format
+
+
 def fmt_roman_context(
     x: float,
-    data: GTData,
+    data: PFrameData,
     case: str,
     pattern: str,
     context: str,
@@ -3293,6 +3640,35 @@ def fmt_fraction(
     )
     ```
     """
+    pf_format = _fmt_fraction_formatter(
+        self,
+        accuracy=accuracy,
+        simplify=simplify,
+        layout=layout,
+        use_seps=use_seps,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_fraction_formatter(
+    data: PFrameData,
+    *,
+    accuracy: str | int,
+    simplify: bool,
+    layout: str,
+    use_seps: bool,
+    pattern: str,
+    sep_mark: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_fraction()` and `vals.fmt_fraction()` format each value with (given
+    the value and the output context).
+    """
     if isinstance(accuracy, str) and accuracy not in ("low", "med", "high"):
         raise ValueError(
             f"accuracy must be 'low', 'med', 'high', or a positive integer, got {accuracy!r}"
@@ -3302,13 +3678,13 @@ def fmt_fraction(
     if layout not in ("inline", "diagonal"):
         raise ValueError(f"layout must be 'inline' or 'diagonal', got {layout!r}")
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
     min_sep_threshold = _get_locale_min_sep_threshold(default=1, locale=locale)
 
     pf_format = partial(
         fmt_fraction_context,
-        data=self,
+        data=data,
         accuracy=accuracy,
         simplify=simplify,
         layout=layout,
@@ -3318,7 +3694,7 @@ def fmt_fraction(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def _gcd(a: int, b: int) -> int:
@@ -3352,7 +3728,7 @@ def _make_diagonal_fraction_html(numerator: str, denominator: str) -> str:
 
 def fmt_fraction_context(
     x: float,
-    data: GTData,
+    data: PFrameData,
     accuracy: str | int,
     simplify: bool,
     layout: str,
@@ -3656,13 +4032,24 @@ def fmt_chem(
     ```
     """
 
+    pf_format = _fmt_chem_formatter(self)
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
+
+
+def _fmt_chem_formatter(data: PFrameData) -> Callable[..., Any]:
+    """
+    The function that `fmt_chem()` and `vals.fmt_chem()` format each value with (given
+    the value and the output context).
+    """
+
     def fmt_chem_fn(x: str, context: str = "html"):
-        if is_na(self._tbl_data, x):
+        if is_na(data._tbl_data, x):
             return x
 
         return _chem_to_latex(x) if context == "latex" else _chem_to_html(x)
 
-    return fmt_by_context(self, pf_format=fmt_chem_fn, columns=columns, rows=rows, compat=_is_str)
+    return fmt_chem_fn
 
 
 # Reaction arrows, longest first so that `<-->` isn't read as `<-` and `->`; the HTML and LaTeX
@@ -4058,22 +4445,45 @@ def fmt_index(
     )
     ```
     """
+    pf_format = _fmt_index_formatter(
+        self,
+        case=case,
+        index_algo=index_algo,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_index_formatter(
+    data: PFrameData,
+    *,
+    case: str,
+    index_algo: str,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_index()` and `vals.fmt_index()` format each value with (given
+    the value and the output context).
+    """
     if case not in ("upper", "lower"):
         raise ValueError(f"case must be 'upper' or 'lower', got {case!r}")
     if index_algo not in ("repeat", "excel"):
         raise ValueError(f"index_algo must be 'repeat' or 'excel', got {index_algo!r}")
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     pf_format = partial(
         fmt_index_context,
-        data=self,
+        data=data,
         case=case,
         index_algo=index_algo,
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def _index_repeat(x: int, idx_set: list[str]) -> str:
@@ -4099,7 +4509,7 @@ def _index_excel(x: int, idx_set: list[str]) -> str:
 
 def fmt_index_context(
     x: float,
-    data: GTSelf,
+    data: PFrameData,
     case: str,
     index_algo: str,
     pattern: str,
@@ -4390,6 +4800,37 @@ def fmt_url(
     ```
     """
 
+    pf_format = _fmt_url_formatter(
+        self,
+        label=label,
+        as_button=as_button,
+        color=color,
+        show_underline=show_underline,
+        button_fill=button_fill,
+        button_width=button_width,
+        button_outline=button_outline,
+        target=target,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
+
+
+def _fmt_url_formatter(
+    data: PFrameData,
+    *,
+    label: str | BaseText | Callable[[str], str | BaseText] | None,
+    as_button: bool,
+    color: str,
+    show_underline: str | bool,
+    button_fill: str,
+    button_width: str | None,
+    button_outline: str | None,
+    target: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_url()` and `vals.fmt_url()` format each value with (given
+    the value and the output context).
+    """
     # Resolve color settings
     if color == "auto":
         resolved_color = "#FFFFFF" if as_button else _URL_DEFAULT_COLOR
@@ -4411,7 +4852,7 @@ def fmt_url(
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
     def fmt_url_fn(x: str, context: str):
-        if is_na(self._tbl_data, x):
+        if is_na(data._tbl_data, x):
             return x
 
         url = str(x).strip()
@@ -4445,7 +4886,7 @@ def fmt_url(
             target=target,
         )
 
-    return fmt_by_context(self, pf_format=fmt_url_fn, columns=columns, rows=rows, compat=_is_str)
+    return fmt_url_fn
 
 
 def fmt_email(
@@ -4630,6 +5071,37 @@ def fmt_email(
     ```
     """
 
+    pf_format = _fmt_email_formatter(
+        self,
+        display_name=display_name,
+        as_button=as_button,
+        color=color,
+        show_underline=show_underline,
+        button_fill=button_fill,
+        button_width=button_width,
+        button_outline=button_outline,
+        target=target,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
+
+
+def _fmt_email_formatter(
+    data: PFrameData,
+    *,
+    display_name: str | BaseText | Callable[[str], str | BaseText] | None,
+    as_button: bool,
+    color: str,
+    show_underline: str | bool,
+    button_fill: str,
+    button_width: str | None,
+    button_outline: str | None,
+    target: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_email()` and `vals.fmt_email()` format each value with (given
+    the value and the output context).
+    """
     # Resolve color settings (same logic as fmt_url)
     if color == "auto":
         resolved_color = "#FFFFFF" if as_button else _URL_DEFAULT_COLOR
@@ -4651,7 +5123,7 @@ def fmt_email(
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
     def fmt_email_fn(x: str, context: str):
-        if is_na(self._tbl_data, x):
+        if is_na(data._tbl_data, x):
             return x
 
         email = str(x).strip()
@@ -4678,14 +5150,14 @@ def fmt_email(
             target=target,
         )
 
-    return fmt_by_context(self, pf_format=fmt_email_fn, columns=columns, rows=rows, compat=_is_str)
+    return fmt_email_fn
 
 
 def fmt_bytes(
     self: GTSelf,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    standard: str = "decimal",
+    standard: Literal["decimal", "binary"] = "decimal",
     decimals: int = 1,
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = True,
@@ -4848,7 +5320,48 @@ def fmt_bytes(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_bytes_formatter(
+        self,
+        standard=standard,
+        decimals=decimals,
+        n_sigfig=n_sigfig,
+        drop_trailing_zeros=drop_trailing_zeros,
+        drop_trailing_dec_mark=drop_trailing_dec_mark,
+        use_seps=use_seps,
+        min_sep_threshold=min_sep_threshold,
+        pattern=pattern,
+        sep_mark=sep_mark,
+        dec_mark=dec_mark,
+        force_sign=force_sign,
+        incl_space=incl_space,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+
+
+def _fmt_bytes_formatter(
+    data: PFrameData,
+    *,
+    standard: Literal["decimal", "binary"],
+    decimals: int,
+    n_sigfig: int | None,
+    drop_trailing_zeros: bool,
+    drop_trailing_dec_mark: bool,
+    use_seps: bool,
+    min_sep_threshold: int,
+    pattern: str,
+    sep_mark: str,
+    dec_mark: str,
+    force_sign: bool,
+    incl_space: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_bytes()` and `vals.fmt_bytes()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -4858,6 +5371,9 @@ def fmt_bytes(
     # Stop if `n_sigfig` does not have a valid value
     if n_sigfig is not None:
         _validate_n_sigfig(n_sigfig=n_sigfig)
+
+    # Stop if `standard` does not have a valid value
+    _validate_bytes_standard(standard=standard)
 
     # Get the `base` value and the `byte_units` list based on the `standard` value
     if standard == "decimal":
@@ -4871,7 +5387,7 @@ def fmt_bytes(
 
     pf_format = partial(
         fmt_bytes_context,
-        data=self,
+        data=data,
         base=base,
         byte_units=byte_units,
         decimals=decimals,
@@ -4887,12 +5403,12 @@ def fmt_bytes(
         pattern=pattern,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return pf_format
 
 
 def fmt_bytes_context(
     x: float,
-    data: GTData,
+    data: PFrameData,
     base: int,
     byte_units: list[str],
     decimals: int,
@@ -5424,7 +5940,44 @@ def fmt_duration(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_duration_formatter(
+        self,
+        input_units=input_units,
+        output_units=output_units,
+        duration_style=duration_style,
+        trim_zero_units=trim_zero_units,
+        max_output_units=max_output_units,
+        pattern=pattern,
+        use_seps=use_seps,
+        sep_mark=sep_mark,
+        force_sign=force_sign,
+        locale=locale,
+    )
+
+    return fmt_by_context(
+        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_duration
+    )
+
+
+def _fmt_duration_formatter(
+    data: PFrameData,
+    *,
+    input_units: str | None,
+    output_units: str | list[str] | None,
+    duration_style: DurationStyle,
+    trim_zero_units: bool | str | list[str],
+    max_output_units: int | None,
+    pattern: str,
+    use_seps: bool,
+    sep_mark: str,
+    force_sign: bool,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_duration()` and `vals.fmt_duration()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
     sep_mark = _get_locale_sep_mark(default=sep_mark, use_seps=use_seps, locale=locale)
@@ -5525,7 +6078,7 @@ def fmt_duration(
 
     pf_format = partial(
         fmt_duration_context,
-        data=self,
+        data=data,
         input_units=input_units,
         output_units=resolved_output_units,
         duration_style=duration_style,
@@ -5540,14 +6093,12 @@ def fmt_duration(
         locale=locale,
     )
 
-    return fmt_by_context(
-        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_duration
-    )
+    return pf_format
 
 
 def fmt_duration_context(
     x: float | None,
-    data: GTData,
+    data: PFrameData,
     input_units: str | None,
     output_units: list[str],
     duration_style: str,
@@ -6077,15 +6628,9 @@ def fmt_date(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
-
-    # Get the date format string based on the `date_style` value
-    date_format_str = _get_date_format(date_style=date_style, locale=locale)
-
-    pf_format = partial(
-        fmt_date_context,
-        data=self,
-        date_format_str=date_format_str,
+    pf_format = _fmt_date_formatter(
+        self,
+        date_style=date_style,
         pattern=pattern,
         locale=locale,
     )
@@ -6093,9 +6638,36 @@ def fmt_date(
     return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_date)
 
 
+def _fmt_date_formatter(
+    data: PFrameData,
+    *,
+    date_style: DateStyle,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_date()` and `vals.fmt_date()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
+
+    # Get the date format string based on the `date_style` value
+    date_format_str = _get_date_format(date_style=date_style, locale=locale)
+
+    pf_format = partial(
+        fmt_date_context,
+        data=data,
+        date_format_str=date_format_str,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return pf_format
+
+
 def fmt_date_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     date_format_str: str,
     pattern: str,
     locale: str | None,
@@ -6305,7 +6877,28 @@ def fmt_time(
     ```
     """
 
-    locale = _resolve_locale(self, locale=locale)
+    pf_format = _fmt_time_formatter(
+        self,
+        time_style=time_style,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_time)
+
+
+def _fmt_time_formatter(
+    data: PFrameData,
+    *,
+    time_style: TimeStyle,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_time()` and `vals.fmt_time()` format each value with (given
+    the value and the output context).
+    """
+    locale = _resolve_locale(data, locale=locale)
 
     # Get the time format pattern based on the `time_style` value
     time_pattern = _DatetimePattern.from_pattern(
@@ -6314,19 +6907,19 @@ def fmt_time(
 
     pf_format = partial(
         fmt_time_context,
-        data=self,
+        data=data,
         time_pattern=time_pattern,
         pattern=pattern,
         locale=locale,
         context=None,  # Ensure the 'context' parameter is explicitly handled
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_time)
+    return pf_format
 
 
 def fmt_time_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     time_pattern: _DatetimePattern,
     pattern: str,
     locale: str | None,
@@ -6653,6 +7246,35 @@ def fmt_datetime(
     ```
     """
 
+    pf_format = _fmt_datetime_formatter(
+        self,
+        date_style=date_style,
+        time_style=time_style,
+        format_str=format_str,
+        sep=sep,
+        pattern=pattern,
+        locale=locale,
+    )
+
+    return fmt_by_context(
+        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_datetime
+    )
+
+
+def _fmt_datetime_formatter(
+    data: PFrameData,
+    *,
+    date_style: DateStyle,
+    time_style: TimeStyle,
+    format_str: str | None,
+    sep: str,
+    pattern: str,
+    locale: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_datetime()` and `vals.fmt_datetime()` format each value with (given
+    the value and the output context).
+    """
     # A `format_str=` value with a `%` is a `strftime()` format string and any other is a CLDR pattern
     strftime_str = None
     format_pattern = None
@@ -6673,7 +7295,7 @@ def fmt_datetime(
         _validate_cldr_pattern(format_str)
         format_pattern = _DatetimePattern.from_pattern(format_str)
 
-    locale = _resolve_locale(self, locale=locale)
+    locale = _resolve_locale(data, locale=locale)
 
     # Get the date format string based on the `date_style` value
     date_format_str = _get_date_format(date_style=date_style, locale=locale)
@@ -6685,7 +7307,7 @@ def fmt_datetime(
 
     pf_format = partial(
         fmt_datetime_context,
-        data=self,
+        data=data,
         date_format_str=date_format_str,
         time_pattern=time_pattern,
         strftime_str=strftime_str,
@@ -6695,14 +7317,12 @@ def fmt_datetime(
         locale=locale,
     )
 
-    return fmt_by_context(
-        self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_datetime
-    )
+    return pf_format
 
 
 def fmt_datetime_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     date_format_str: str,
     time_pattern: _DatetimePattern,
     strftime_str: str | None,
@@ -7108,9 +7728,11 @@ def fmt_markdown(
 
     Text in *units notation*, inside `{{ }}`, is formatted as units, so `"Speed in {{m s^-1}}"`
     gives the units with a superscript exponent (see [`fmt_units()`](`great_tables.GT.fmt_units`)
-    for that notation). When the table is rendered as LaTeX (with
+    for that notation). TeX math between dollar signs, as in `"$x^2$"` (or `"$$x^2$$"` for display
+    math), is typeset as MathML, while dollar amounts like `"$5 or $10"` stay as text (see
+    [`md()`](`great_tables.md`) for the rules). When the table is rendered as LaTeX (with
     [`as_latex()`](`great_tables.GT.as_latex`)), the Markdown is converted to LaTeX, so `"**bold**"`
-    gives `\\textbf{bold}` and a link gives an `\\href{}{}` command.
+    gives `\\textbf{bold}`, a link gives an `\\href{}{}` command, and math gives `\\(...\\)`.
 
     The [*Markdown in Cells*](../user-guide/more-formatting.qmd#markdown-in-cells) section of the
     **User Guide** has more on this method. Markdown can also be used in the other parts of a table
@@ -7196,17 +7818,27 @@ def fmt_markdown(
     ```
     """
 
-    pf_format = partial(
-        fmt_markdown_context,
-        data=self,
-    )
+    pf_format = _fmt_markdown_formatter(self)
 
     return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows)
 
 
+def _fmt_markdown_formatter(data: PFrameData) -> Callable[..., Any]:
+    """
+    The function that `fmt_markdown()` and `vals.fmt_markdown()` format each value with (given
+    the value and the output context).
+    """
+    pf_format = partial(
+        fmt_markdown_context,
+        data=data,
+    )
+
+    return pf_format
+
+
 def fmt_markdown_context(
     x: Any,
-    data: GTData,
+    data: PFrameData,
     context: str,
 ) -> str:
     if is_na(data._tbl_data, x):
@@ -8299,13 +8931,15 @@ def _normalize_locale(locale: str | None = None) -> str | None:
     return supplied_locale
 
 
-def _resolve_locale(x: GTData | None, locale: str | None = None) -> str | None:
-    if x is None and locale is None:
-        return None
+def _resolve_locale(x: GTData | PFrameData | None, locale: str | None = None) -> str | None:
+    if locale is None:
+        # Values formatted outside a table (as by `vals.fmt_*()`) have no table locale
+        if not isinstance(x, GTData):
+            return None
 
-    # Get the locale from the locale value set globally; note that this may also be None
-    # but a None value will eventually be resolved to the 'en' locale
-    locale = x._locale._locale if locale is None else locale
+        # Get the locale from the locale value set globally; note that this may also be None
+        # but a None value will eventually be resolved to the 'en' locale
+        locale = x._locale._locale
 
     # An 'undetermined' locale should map back to the 'en' locale
     if locale == "und":
@@ -8586,6 +9220,22 @@ def _validate_case(case: str) -> None:
     """
     if case not in ("upper", "lower"):
         raise ValueError(f"The `case` argument must be either 'upper' or 'lower' (not '{case}').")
+
+
+def _validate_bytes_standard(standard: str) -> None:
+    """
+    Validates the standard argument for the `fmt_bytes()` method.
+
+    Args:
+        standard (str): The standard argument to validate.
+
+    Raises:
+        ValueError: If the standard argument is not 'decimal' or 'binary'.
+    """
+    if standard not in ("decimal", "binary"):
+        raise ValueError(
+            f"The `standard` argument must be either 'decimal' or 'binary' (not '{standard}')."
+        )
 
 
 # The `year_week` date style: an ISO 8601 week date (e.g., `2000-W09`), written with the CLDR fields
@@ -9350,28 +10000,18 @@ def fmt_image(
     # can other fmt functions do this kind of thing?
     _check_alt(alt, "fmt_image")
 
-    expr_cols = [height, width, sep, path, file_pattern, encode]
-
-    if any(isinstance(x, PlExpr) for x in expr_cols):
-        raise NotImplementedError(
-            "fmt_image currently does not support polars expressions for arguments other than"
-            " columns and rows"
-        )
-
-    if height is None and width is None:
-        height = "2em"
-
     def format_images(gt: GTSelf, alt_text: str | None, rows: RowSelectExpr) -> GTSelf:
-        formatter = FmtImage(
-            gt._tbl_data, height, width, sep, path, file_pattern, encode, alt=alt_text
-        )
-        fns = FormatFns(html=formatter.to_html, latex=formatter.to_latex, default=formatter.to_html)
-        return fmt(
+        pf_format = _fmt_image_formatter(
             gt,
-            fns=_skip_incompatible(fns, _is_str, gt._tbl_data),
-            columns=columns,
-            rows=rows,
+            height=height,
+            width=width,
+            sep=sep,
+            path=path,
+            file_pattern=file_pattern,
+            encode=encode,
+            alt=alt_text,
         )
+        return fmt_by_context(gt, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
 
     if not isinstance(alt, FromColumn):
         return format_images(self, alt, rows)
@@ -9392,6 +10032,40 @@ def fmt_image(
     for text, alt_rows in rows_by_alt.items():
         res = format_images(res, text, alt_rows)
     return res
+
+
+def _fmt_image_formatter(
+    data: PFrameData,
+    *,
+    height: str | int | None,
+    width: str | int | None,
+    sep: str,
+    path: str | Path | None,
+    file_pattern: str,
+    encode: bool,
+    alt: str | None,
+) -> Callable[..., Any]:
+    """
+    The function that `fmt_image()` and `vals.fmt_image()` format each value with (given the
+    value and the output context).
+    """
+    expr_cols = [height, width, sep, path, file_pattern, encode]
+
+    if any(isinstance(x, PlExpr) for x in expr_cols):
+        raise NotImplementedError(
+            "fmt_image currently does not support polars expressions for arguments other than"
+            " columns and rows"
+        )
+
+    if height is None and width is None:
+        height = "2em"
+
+    formatter = FmtImage(data._tbl_data, height, width, sep, path, file_pattern, encode, alt=alt)
+
+    def fmt_image_fn(x: Any, context: str) -> str | FormatterSkipElement:
+        return formatter.to_latex(x) if context == "latex" else formatter.to_html(x)
+
+    return fmt_image_fn
 
 
 @dataclass
@@ -10162,9 +10836,10 @@ def fmt_nanoplot(
     reference_line
         A reference line requires a single input to define the line. It could be a numeric value,
         applied to all nanoplots generated. Or, the input can be one of the following for generating
-        the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4) `"max"`,
-        (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"` and `"q3"`)
-        are interpolated between data values, as with the default method of R's `quantile()`.
+        the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4)
+        `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"`
+        and `"q3"`) are interpolated between data values, as with the default method of R's
+        `quantile()`.
     reference_area
         A reference area requires a list of two values for defining bottom and top boundaries (in
         the *y* direction) for a rectangular area. The types of values supplied are the same as

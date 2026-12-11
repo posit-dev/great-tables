@@ -10,7 +10,7 @@ A table follows the light or dark look of the page it is shown in, with no code 
 covers how a table decides which to use, how to pin it to one mode, how colors carry over to dark
 mode, the CSS variables that let a web page restyle the tables on it, how a page with many tables
 can have their CSS once, and the outputs and pages where a table can't follow the page. To write a
-theme of your own, with colors for dark mode, see [Themes](./17-themes.qmd).
+theme of your own, with colors for dark mode, see [Themes](./18-themes.qmd).
 
 The examples use a small piece of `exibble`.
 
@@ -75,7 +75,7 @@ a background option set in a `Theme`, unless the theme's `dark=` gives that opti
 then the table has a color for each mode, and it follows the page.
 
 The built-in dark theme supplies a background, text, border, strong border, and stripe color (the
-[Themes](./17-themes.qmd#writing-a-theme) page shows them beside the light ones). A
+[Themes](./18-themes.qmd#writing-a-theme) page shows them beside the light ones). A
 theme's light color tokens are not used in dark mode. A theme that sets `background` and has no
 `dark=` still goes dark with the built-in dark background, and `mode="light"` keeps it light. Spacing,
 fonts, the accent, and any color option the theme sets directly carry over to dark mode unless
@@ -101,7 +101,7 @@ The name of a variable is `--gt-` followed by the option name, with underscores 
 | `table_body_hlines_color` | `--gt-table-body-hlines-color` |
 | `table_font_names`        | `--gt-font-family`             |
 
-The tokens of a `Theme` have variables too, listed on the [Themes](./17-themes.qmd#writing-a-theme)
+The tokens of a `Theme` have variables too, listed on the [Themes](./18-themes.qmd#writing-a-theme)
 page.
 
 The options below are not part of the stylesheet, so they have no variable.
@@ -128,12 +128,14 @@ anything the Python code left alone. The page below sets a border color and tigh
 table inside `.tight`.
 
 ```{=html}
+<div>
 <style>
 .tight {
     --gt-color-border: #C0392B;
     --gt-data-row-padding: 2px;
 }
 </style>
+</div>
 ```
 
 ::: {.tight}
@@ -167,12 +169,14 @@ should set the text color with it. `--gt-color-foreground` is the text color, in
 part whose background was not set from Python. The page below makes every table inside `.ink` dark.
 
 ```{=html}
+<div>
 <style>
 .ink {
     --gt-color-background: #101418;
     --gt-color-foreground: #E6E6E6;
 }
 </style>
+</div>
 ```
 
 ::: {.ink}
@@ -318,5 +322,5 @@ report it (older Quarto versions).
   2024); in a browser without it, an `"auto"` table is always light.
 
 For the image, document, and email formats a table can be saved to, see
-[Exporting and Saving](./23-exporting-and-saving.qmd). The next page,
-[Nanoplots](./19-nanoplots.qmd), puts small line, bar, and box plots in cells.
+[Exporting and Saving](./24-exporting-and-saving.qmd). The next page,
+[Nanoplots](./20-nanoplots.qmd), puts small line, bar, and box plots in cells.
