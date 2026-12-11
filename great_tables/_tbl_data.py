@@ -872,13 +872,15 @@ def _(data: PyArrowTable, column: str) -> str:
 
 @singledispatch
 def reorder(data: DataFrameLike, rows: list[int], columns: list[str]) -> DataFrameLike:
-    """Return `rows` (by position) and `columns`, in that order. pandas keeps its index."""
+    """Select `rows` (by position) and `columns`, in the order given. pandas keeps its index."""
     return cast("NwDataFrame", reorder(_to_nw(data), rows, columns)).to_native()
 
 
 @reorder.register(NwDataFrame)
 def _(data: NwDataFrame, rows: list[int], columns: list[str]) -> NwDataFrame:
-    return data[rows, columns]
+    # Rows first: `data[rows, columns]` selects columns first, which copies the whole frame on
+    # pandas 2
+    return data[rows, :][:, columns]
 
 
 # group_splits ----
