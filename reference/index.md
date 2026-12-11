@@ -450,7 +450,7 @@ There may come a day when you need to export a table to some specific format. A 
 ::: {.definition-list}
 
 * [GT.gtsave()](GT.gtsave.md#great_tables.GT.gtsave)
-  - Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
+  - Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 * [GT.show()](GT.show.md#great_tables.GT.show)
   - Display the table in a notebook or a web browser.
 * [GT.as\_raw\_html()](GT.as_raw_html.md#great_tables.GT.as_raw_html)

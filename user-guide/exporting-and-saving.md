@@ -14,9 +14,9 @@ produces the canonical table, and the export step simply serializes it for the t
 Each route out of a table is a method, and the image and document files are both written by
 [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route):
 
-![](d2-a50a6d515e2e-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-3e43608c3df2-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
 
-![](d2-a50a6d515e2e-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-3e43608c3df2-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
 
 # Displaying Tables
 
@@ -226,9 +226,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="ztrzohtvhm" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="uzjutlbril" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#ztrzohtvhm table {
+#uzjutlbril table {
           font
 ```
 
@@ -358,8 +358,8 @@ table rendering.
 # Saving as an Image
 
 The [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method also renders your table as a high-quality image file. It supports PNG,
-JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome
-browser for pixel-perfect rendering.
+JPEG, WebP, AVIF, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless
+Chrome browser for pixel-perfect rendering.
 
 ```python
 gt_tbl.gtsave("my_table.png")
@@ -372,6 +372,11 @@ The supported formats are:
 * `.pdf` for vector output (ideal for print and LaTeX inclusion)
 * `.jpeg` or `.jpg` for compressed raster images
 * `.webp` for efficient web-optimized images
+* `.avif` for web images that are often smaller still than WebP
+
+Chrome can't make AVIF images itself, so for `.avif` the table is captured as a PNG and converted
+with [Pillow](https://python-pillow.github.io), which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`).
 
 ## Controlling Image Quality
 

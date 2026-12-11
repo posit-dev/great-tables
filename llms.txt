@@ -238,7 +238,7 @@
 > There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, and as gridwell's JSON description of the table with `as_gridwell()`.
 
 
-- [GT.gtsave](https://posit-dev.github.io/great-tables/reference/GT.gtsave.html): Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst)
+- [GT.gtsave](https://posit-dev.github.io/great-tables/reference/GT.gtsave.html): Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst)
 - [GT.show](https://posit-dev.github.io/great-tables/reference/GT.show.html): Display the table in a notebook or a web browser
 - [GT.as_raw_html](https://posit-dev.github.io/great-tables/reference/GT.as_raw_html.html): Get the HTML content of a GT object
 - [GT.write_raw_html](https://posit-dev.github.io/great-tables/reference/GT.write_raw_html.html): Write the table to an HTML file

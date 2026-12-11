@@ -1,10 +1,10 @@
 # GT.gtsave()
 
-Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
+Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L835-L994)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L853-L1039)
 
 ```python
 GT.gtsave(
@@ -29,7 +29,9 @@ browser via the `nokap` package. This provides a reliable way to produce high-re
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
 on the system for these formats. The image is of the table as its HTML draws it, with all of
 its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
-arguments set what's captured and how.
+arguments set what's captured and how. Chrome can't make an AVIF image, so for one the table is
+captured as a PNG and converted with Pillow, which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`).
 
 The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -48,10 +50,10 @@ PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.md#saving-documen
 
 * `file: Path | str`
   - The file path to write the output to. The format is determined by the file extension:
-    `.png`, `.jpg`/`.jpeg`, `.webp` for images; `.pdf` for PDF; and, with gridwell, `.svg` for
-    SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for RTF, and
-    `.typ` for Typst. If no extension is provided, `.png` is assumed. The other arguments
-    apply to images and PDF only.
+    `.png`, `.jpg`/`.jpeg`, `.webp`, `.avif` for images; `.pdf` for PDF; and, with gridwell,
+    `.svg` for SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for
+    RTF, and `.typ` for Typst. If no extension is provided, `.png` is assumed. The other
+    arguments apply to images and PDF only.
 * `selector: str = "table"`
   - A CSS selector targeting the element to capture. Defaults to `"table"`, which captures just
     the table element with tight bounds.
@@ -114,6 +116,16 @@ Save a table as a high-resolution retina image with extra padding.
     GT(gtcars_mini)
     .fmt_currency(columns="msrp")
     .gtsave("my_table.png", zoom=3, expand=20)
+)
+```
+
+Save a table as an AVIF image, a format that's often smaller than WebP for the same quality.
+
+```python
+(
+    GT(gtcars_mini)
+    .fmt_currency(columns="msrp")
+    .gtsave("my_table.avif")
 )
 ```
 

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="generator" content="quarto-rust-2.0.52-nightly.20261211">
-<meta name="description" content="Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).">
+<meta name="description" content="Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).">
 <link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/GT.gtsave.html">
 <title>GT.gtsave() | Great Tables</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
@@ -43,10 +43,10 @@
 <noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
 <link rel="icon" href="../favicon.ico" type="image/x-icon">
 <meta property="og:title" content="GT.gtsave() | Great Tables">
-<meta property="og:description" content="Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).">
+<meta property="og:description" content="Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).">
 <meta property="og:site_name" content="Great Tables">
 <meta name="twitter:title" content="GT.gtsave() | Great Tables">
-<meta name="twitter:description" content="Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).">
+<meta name="twitter:description" content="Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).">
 <meta name="twitter:card" content="summary">
 <script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Great Tables", "description": "Easily generate information-rich, publication-quality tables from Python.", "codeRepository": "https://github.com/posit-dev/great-tables", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/great-tables", "documentation": "https://posit-dev.github.io/great-tables", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "GT.gtsave - Great Tables", "isPartOf": {"@type": "WebSite", "name": "Great Tables"}, "url": "https://posit-dev.github.io/great-tables/reference/GT.gtsave.html"}]</script>
 <meta property="og:type" content="website">
@@ -143,11 +143,11 @@ Examples
 <div id="great_tables.GT.gtsave">
 </div>
 <div class="doc-subject">
-<p>Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).</p>
+<p>Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).</p>
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L835-L994" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L853-L1039" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">GT</span><span class="hl-operator">.</span><span class="hl-function">gtsave</span>(</span>
@@ -171,7 +171,9 @@ browser via the <code>nokap</code> package. This provides a reliable way to prod
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
 on the system for these formats. The image is of the table as its HTML draws it, with all of
 its styles, and the <code>selector=</code>, <code>expand=</code>, <code>zoom=</code>, <code>delay=</code>, <code>vwidth=</code> and <code>vheight=</code>
-arguments set what’s captured and how.</p>
+arguments set what’s captured and how. Chrome can’t make an AVIF image, so for one the table is
+captured as a PNG and converted with Pillow, which needs version 11.3 or later
+(<code>pip install &quot;Pillow&gt;=11.3&quot;</code>).</p>
 <p>The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 <a href="https://github.com/rich-iannone/gridwell">gridwell</a> from the table’s gridwell IR (see
 <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link"><code>as_gridwell()</code></a>), with no browser needed. Install gridwell with
@@ -189,10 +191,10 @@ PowerPoint, Typst, and SVG</a>.</p>
 <dt><code><span class="doc-parameter-name">file</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Path | str</span></code></dt>
 <dd>
 The file path to write the output to. The format is determined by the file extension:
-<code>.png</code>, <code>.jpg</code>/<code>.jpeg</code>, <code>.webp</code> for images; <code>.pdf</code> for PDF; and, with gridwell, <code>.svg</code> for
-SVG, <code>.docx</code> for Word, <code>.xlsx</code> for Excel, <code>.pptx</code> for PowerPoint, <code>.rtf</code> for RTF, and
-<code>.typ</code> for Typst. If no extension is provided, <code>.png</code> is assumed. The other arguments
-apply to images and PDF only.
+<code>.png</code>, <code>.jpg</code>/<code>.jpeg</code>, <code>.webp</code>, <code>.avif</code> for images; <code>.pdf</code> for PDF; and, with gridwell,
+<code>.svg</code> for SVG, <code>.docx</code> for Word, <code>.xlsx</code> for Excel, <code>.pptx</code> for PowerPoint, <code>.rtf</code> for
+RTF, and <code>.typ</code> for Typst. If no extension is provided, <code>.png</code> is assumed. The other
+arguments apply to images and PDF only.
 </dd>
 <dt><code><span class="doc-parameter-name">selector</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;table&quot;</span></span></code></dt>
 <dd>
@@ -264,6 +266,12 @@ chaining.
     <span class="hl-function">GT</span>(<span class="hl-variable">gtcars_mini</span>)
     .<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;msrp&quot;</span>)
     .<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;my_table.png&quot;</span>, <span class="hl-variable">zoom</span><span class="hl-operator">=</span><span class="hl-number">3</span>, <span class="hl-variable">expand</span><span class="hl-operator">=</span><span class="hl-number">20</span>)
+)</code></pre></div>
+<p>Save a table as an AVIF image, a format that’s often smaller than WebP for the same quality.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python">(
+    <span class="hl-function">GT</span>(<span class="hl-variable">gtcars_mini</span>)
+    .<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;msrp&quot;</span>)
+    .<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;my_table.avif&quot;</span>)
 )</code></pre></div>
 <p>Save a table as a PDF.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python">(

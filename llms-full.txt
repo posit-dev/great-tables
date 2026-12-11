@@ -19814,7 +19814,7 @@ There may come a day when you need to export a table to some specific format. A 
 
 gtsave(self: GT, file: Path | str, selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744) -> GT
 
-Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
+Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 
 ::: {.doc-text}
 
@@ -19829,7 +19829,9 @@ browser via the `nokap` package. This provides a reliable way to produce high-re
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
 on the system for these formats. The image is of the table as its HTML draws it, with all of
 its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
-arguments set what's captured and how.
+arguments set what's captured and how. Chrome can't make an AVIF image, so for one the table is
+captured as a PNG and converted with Pillow, which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`).
 
 The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -19849,10 +19851,10 @@ PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.qmd#saving-docume
 `<code>`{=html}[file]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Path | str]{.doc-parameter-annotation}`</code>`{=html}
 
 :   The file path to write the output to. The format is determined by the file extension:
-    `.png`, `.jpg`/`.jpeg`, `.webp` for images; `.pdf` for PDF; and, with gridwell, `.svg` for
-    SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for RTF, and
-    `.typ` for Typst. If no extension is provided, `.png` is assumed. The other arguments
-    apply to images and PDF only.
+    `.png`, `.jpg`/`.jpeg`, `.webp`, `.avif` for images; `.pdf` for PDF; and, with gridwell,
+    `.svg` for SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for
+    RTF, and `.typ` for Typst. If no extension is provided, `.png` is assumed. The other
+    arguments apply to images and PDF only.
 
 `<code>`{=html}[selector]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
@@ -19925,6 +19927,16 @@ Save a table as a high-resolution retina image with extra padding.
     GT(gtcars_mini)
     .fmt_currency(columns="msrp")
     .gtsave("my_table.png", zoom=3, expand=20)
+)
+```
+
+Save a table as an AVIF image, a format that's often smaller than WebP for the same quality.
+
+```python
+(
+    GT(gtcars_mini)
+    .fmt_currency(columns="msrp")
+    .gtsave("my_table.avif")
 )
 ```
 
@@ -31444,7 +31456,7 @@ gridwell: "gtsave(), with gridwell"
 display: Notebook or browser
 html_out: HTML
 latex_out: LaTeX
-images: "PNG, PDF, JPEG, WebP"
+images: "PNG, PDF, JPEG, WebP, AVIF"
 docs: "SVG, Word, Excel, PowerPoint, RTF, Typst"
 
 table -> show -> display
@@ -31766,8 +31778,8 @@ table rendering.
 ## Saving as an Image
 
 The `~~GT.gtsave()` method also renders your table as a high-quality image file. It supports PNG,
-JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome
-browser for pixel-perfect rendering.
+JPEG, WebP, AVIF, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless
+Chrome browser for pixel-perfect rendering.
 
 ```python
 gt_tbl.gtsave("my_table.png")
@@ -31780,6 +31792,11 @@ The supported formats are:
 - `.pdf` for vector output (ideal for print and LaTeX inclusion)
 - `.jpeg` or `.jpg` for compressed raster images
 - `.webp` for efficient web-optimized images
+- `.avif` for web images that are often smaller still than WebP
+
+Chrome can't make AVIF images itself, so for `.avif` the table is captured as a PNG and converted
+with [Pillow](https://python-pillow.github.io), which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`).
 
 ### Controlling Image Quality
 
