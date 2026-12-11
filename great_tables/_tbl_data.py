@@ -886,21 +886,23 @@ def _(data: NwDataFrame, rows: list[int], columns: list[str]) -> NwDataFrame:
 # group_splits ----
 @singledispatch
 def group_splits(data: DataFrameLike, group_key: str) -> dict[Any, list[int]]:
-    """Map each value of column `group_key` to its row positions. A null key maps to None."""
+    """Map each value of column `group_key` to its row positions.
+
+    A null key maps to None, and a NaN key that the backend keeps apart from null to "NaN".
+    """
     return group_splits(_to_nw(data), group_key)
 
 
 @group_splits.register(NwDataFrame)
 def _(data: NwDataFrame, group_key: str) -> dict[Any, list[int]]:
-    keys = data[group_key]
+    column = data[group_key]
     splits: dict[Any, list[int]] = {}
-    for row, (key, is_null) in enumerate(zip(keys.to_list(), keys.is_null().to_list())):
+    for row, (key, is_null) in enumerate(zip(column.to_list(), column.is_null().to_list())):
         if is_null:
             key = None
         elif isinstance(key, float) and math.isnan(key):
-            # NaN != NaN, so each NaN would start its own group; one shared `math.nan` also lets
-            # the stub look the group up by identity
-            key = math.nan
+            # Renderers find a group with `==`, which NaN never satisfies; "NaN" also labels it
+            key = "NaN"
         splits.setdefault(key, []).append(row)
     return splits
 

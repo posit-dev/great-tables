@@ -794,16 +794,14 @@ def test_group_splits(
 def test_group_splits_nan_keys(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"g": [1.5, math.nan, None, math.nan]})
 
-    splits = {str(key): rows for key, rows in group_splits(df, "g").items()}
-
     # pandas counts NaN as missing; polars and pyarrow count it as a value, with one group
     expected = by_backend(
         df,
-        pandas={"1.5": [0], "None": [1, 2, 3]},
-        polars={"1.5": [0], "nan": [1, 3], "None": [2]},
-        pyarrow={"1.5": [0], "nan": [1, 3], "None": [2]},
+        pandas={1.5: [0], None: [1, 2, 3]},
+        polars={1.5: [0], "NaN": [1, 3], None: [2]},
+        pyarrow={1.5: [0], "NaN": [1, 3], None: [2]},
     )
-    assert splits == expected
+    assert group_splits(df, "g") == expected
 
 
 @pytest.mark.parametrize(
@@ -812,6 +810,18 @@ def test_group_splits_nan_keys(frame_constructor: DataFrameConstructor):
         # Built from Arrow: pandas' own constructors turn a NaN into a null
         pytest.param(
             lambda data: pa.table(data).to_pandas(types_mapper=pd.ArrowDtype), id="pandas-arrow"
+        ),
+        # A masked array keeps NaN as a value when only the nulls are masked
+        pytest.param(
+            lambda data: pd.DataFrame(
+                {
+                    **data,
+                    "g": pd.arrays.FloatingArray(
+                        np.array(data["g"], dtype=float), np.array([v is None for v in data["g"]])
+                    ),
+                }
+            ),
+            id="pandas-Float64",
         ),
         pytest.param(pl.DataFrame, id="polars"),
         pytest.param(pa.table, id="pyarrow"),
@@ -826,6 +836,14 @@ def test_render_nan_group_key(make_frame: Callable[[dict[str, list[Any]]], Any])
     html_labels = re.findall(r'<th class="gt_group_heading"[^>]*>([^<]*)</th>', gt.as_raw_html())
     latex_labels = re.findall(r"\\multicolumn\{1\}\{l\}\{([^}]*)\}", gt.as_latex())
     assert html_labels == latex_labels == ["1.5", "NaN", ""]
+    # Renderers and `summary_rows(groups=)` find a group by comparing ids with `==`
+    fns = by_backend(
+        df,
+        pandas={"Sum": lambda group: group[["x"]].sum()},
+        polars={"Sum": pl.col("x").sum()},
+        pyarrow={"Sum": lambda tbl: pa.table({"x": [pc.sum(tbl["x"]).as_py()]})},
+    )
+    assert gt.summary_rows(fns=fns, groups=["NaN"]).as_raw_html().count(">Sum<") == 1
 
 
 @pytest.mark.parametrize(

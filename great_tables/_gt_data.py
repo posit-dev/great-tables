@@ -767,10 +767,9 @@ class Stub:
             if is_na(tbl_data, cell_content):
                 cell_content = _get_cell(tbl_data, first_index, rowgroup_var.var)
                 # A missing group key has no value in the data either; leave the label
-                # unset so the heading renders empty, as it does for polars and pyarrow.
-                # A NaN key that the backend keeps apart from null gets the text its cells show
+                # unset so the heading renders empty, as it does for polars and pyarrow
                 if is_na(tbl_data, cell_content):
-                    cell_content = None if group_row.group_id is None else "NaN"
+                    cell_content = None
 
             new_group_rows.append(group_row.with_group_label(cell_content))
 
