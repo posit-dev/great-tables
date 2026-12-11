@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import warnings
 from typing import TYPE_CHECKING, Any
 
 # Main gt imports ----
@@ -553,6 +554,19 @@ class GT(
         )
 
         return rendered
+
+    def _repr_latex_(self) -> str | None:
+        # The table as LaTeX, for what can't show HTML, like a notebook exported to PDF with
+        # nbconvert (Jupyter and VS Code show the HTML). It's a `longtable`, which stays where the
+        # cell's output is (a float would go to the top of a page). A table that `as_latex()`
+        # can't make (as one with footnotes) has no LaTeX, rather than a warning or an error on
+        # every display
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            try:
+                return self.as_latex(use_longtable=True)
+            except Exception:  # noqa: BLE001 (the HTML is still shown)
+                return None
 
     def __html__(self) -> str:
         # The table's HTML, as it is, in a page made with a Jinja template (as Flask's are) or with
