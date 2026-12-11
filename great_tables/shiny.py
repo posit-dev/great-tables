@@ -156,7 +156,9 @@ def output_gt(id: str, placeholder: bool | None = None) -> Tag:
             stacklevel=2,
         )
 
-    return div({"class": "shiny-html-output"}, id=resolve_id(id))
+    # Shiny's busy indicators only show a spinner on an HTML output that's a table output (as R
+    # Shiny's `tableOutput()` is); otherwise a table that's rerendering is only faded
+    return div({"class": "shiny-html-output shiny-table-output"}, id=resolve_id(id))
 
 
 @output_transformer(default_ui=output_gt)
