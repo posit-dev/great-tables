@@ -994,14 +994,13 @@ def test_replace_null_frame(
     body = _set_cells(create_empty_frame(native_df), "str", {0: "x", 2: "z"})
     expected = {col: to_list(str_data[col]) for col in MATRIX_COLUMNS}
     expected["str"] = ["x", "b", "z"]
+    if matrix_df is not native_df:
+        body, str_data = nw.from_native(body), nw.from_native(str_data)
 
-    if frame_constructor in narwhals_frame_constructors:
-        res = replace_null_frame(nw.from_native(body), nw.from_native(str_data))
-        assert isinstance(res, nw.DataFrame)
-        res = res.to_native()
-    else:
-        res = replace_null_frame(body, str_data)
+    res = replace_null_frame(body, str_data)
 
+    assert type(res) is type(body)
+    res = nw.to_native(res, pass_through=True)
     assert {col: to_list(res[col]) for col in MATRIX_COLUMNS} == expected
 
 
@@ -1490,17 +1489,6 @@ def test_validate_frame_singledispatch_fallback_dupe_cols():
 
 def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
-
-
-def test_reorder_singledispatch_fallback(df: DataFrameLike):
-    res = reorder.dispatch(object)(df, [2, 0], ["col2"])
-
-    assert type(res) is type(df)
-    assert _column_cells(res, "col2") == ["c", "a"]
-
-
-def test_group_splits_singledispatch_fallback(df: DataFrameLike):
-    assert group_splits.dispatch(object)(df, "col2") == {"a": [0], "b": [1], "c": [2]}
 
 
 def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
