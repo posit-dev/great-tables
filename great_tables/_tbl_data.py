@@ -1062,8 +1062,8 @@ def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
 def _(df: NwDataFrame) -> NwDataFrame:
     import narwhals.stable.v2 as nw
 
-    # Replaces columns rather than casting them, as old polars can't cast Object or Struct to
-    # strings. Narwhals 2.11's `nw.lit(None, nw.String)` fills pandas with the string "None".
+    # Replaces columns, as old polars can't cast Object or Struct to strings. Not
+    # `nw.lit(None, nw.String)`: on Narwhals 2.11 it fills pandas with the string "None".
     # shortcut: pandas-backed frames get NaN (pandas 3) or object (pandas 2) instead of pd.NA;
     # send them to the pandas registration once GT takes Narwhals frames
     nulls = nw.new_series("", [None] * len(df), nw.String, backend=df.implementation)
@@ -1169,13 +1169,13 @@ def _(df: PyArrowTable):
 
 @singledispatch
 def replace_null_frame(df: DataFrameLike, replacement: DataFrameLike) -> DataFrameLike:
-    """Return a copy of the input DataFrame with all null values replaced with replacement"""
+    """Return a copy of `df` whose null cells take the value of the same cell in `replacement`."""
     return cast("NwDataFrame", replace_null_frame(_to_nw(df), _to_nw(replacement))).to_native()
 
 
 @replace_null_frame.register(NwDataFrame)
 def _(df: NwDataFrame, replacement: NwDataFrame) -> NwDataFrame:
-    # Not `fill_null()`: pyarrow raises when the dtypes differ, as for a body column left all null
+    # Not `fill_null()`: pyarrow raises when the dtypes differ, as for a body column left all null.
     # shortcut: pandas-backed frames keep pd.NA where the replacement has None; send them to the
     # pandas registration once GT takes Narwhals frames
     return df.with_columns(
