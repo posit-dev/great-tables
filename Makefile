@@ -19,11 +19,11 @@ clean: clean-build clean-pyc clean-test ## remove all build, test, coverage and 
 
 .PHONY: install-pre-commit
 install-pre-commit: # Install pre-commit hooks
-	@uvx pre-commit install
+	@uv run pre-commit install
 
 .PHONY: run-pre-commit
 run-pre-commit: # Run pre-commit hooks
-	@uvx pre-commit run --all-files
+	@uv run pre-commit run --all-files
 
 clean-build: ## remove build artifacts
 	rm -fr build/
@@ -45,8 +45,7 @@ clean-test: ## remove test and coverage artifacts
 	rm -fr .pytest_cache
 
 dist: clean ## builds source and wheel package
-	python3 setup.py sdist
-	python3 setup.py bdist_wheel
+	uv build
 	ls -l dist
 
 docs-build:
@@ -55,4 +54,4 @@ docs-build:
 	  && quarto render
 
 install: dist ## install the package to the active Python's site-packages
-	python3 -m pip install --force-reinstall dist/gt*.whl
+	python3 -m pip install --force-reinstall dist/great_tables-*.whl
