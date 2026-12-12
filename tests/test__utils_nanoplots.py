@@ -2964,10 +2964,10 @@ def test_normalize_option_list_wrong_length_raises():
 
 
 def test_calc_ref_value_unsupported_string_raises():
-    # Line 112: calc_ref_value raises for unsupported string keyword
+    # calc_ref_value raises for unsupported string keyword
     from great_tables._utils_nanoplots import calc_ref_value
 
-    with pytest.raises(ValueError, match="Unsupported nanoplot area value"):
+    with pytest.raises(ValueError, match="Unknown reference keyword"):
         calc_ref_value("unknown_keyword", [1, 2, 3])
 
 
