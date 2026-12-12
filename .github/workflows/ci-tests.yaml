@@ -32,7 +32,7 @@ jobs:
           # we are using the -e flag, so that code cov finds the source.
           # this is not ideal, since installing an editable can technically
           # differ from a normal install in surprising ways.
-          uv pip install -e '.[all]'
+          uv pip install -e '.[all]' --group dev
       - name: pytest unit tests
         run: |
           make test
@@ -56,7 +56,7 @@ jobs:
           activate-environment: true
       - name: Install dependencies
         run: |
-          uv pip install -e '.[all]'
+          uv pip install -e '.[all]' --group dev
       - name: pytest unit tests
         run: |
           make test
@@ -74,7 +74,7 @@ jobs:
           activate-environment: true
       - name: Install dependencies
         run: |
-          uv pip install -e '.[dev-no-pandas]'
+          uv pip install -e . --group dev-no-pandas
       - name: pytest unit tests
         run: |
           make test-no-pandas
@@ -97,7 +97,7 @@ jobs:
           activate-environment: true
       - name: Install minimum supported versions
         run: |
-          # keep in sync with the dev extras in pyproject.toml and user_guide/00-introduction.qmd
+          # keep in sync with the dev group in pyproject.toml and user_guide/00-introduction.qmd
           uv pip install -e . pytest pytest-cov syrupy hypothesis anywidget \
             "${{ matrix.narwhals }}" "pandas==2.1.0" "numpy<2" "polars==0.20.31" "pyarrow==14.0.0"
       - name: pytest unit tests
@@ -120,7 +120,7 @@ jobs:
           activate-environment: true
       - name: Install dependencies
         run: |
-          uv pip install -e '.[all]' 'polars==1.33.1'
+          uv pip install -e '.[all]' --group dev 'polars==1.33.1'
       - name: pytest unit tests
         run: |
           pytest --no-cov
@@ -142,7 +142,7 @@ jobs:
         run: |
           # (Narwhals < 2.18 calls DuckDB 2's deprecated `fetch_arrow_table()`, which
           # test_gti_lazy.py's engines() raises on)
-          uv pip install -e '.[all]' 'narwhals==2.11.0' 'duckdb<2'
+          uv pip install -e '.[all]' --group dev 'narwhals==2.11.0' 'duckdb<2'
       - name: pytest unit tests
         run: |
           pytest --no-cov
