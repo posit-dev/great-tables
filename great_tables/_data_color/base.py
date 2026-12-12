@@ -38,6 +38,10 @@ if TYPE_CHECKING:
 
 
 ContrastAlgo: TypeAlias = Literal["apca", "wcag"]
+"""A color-contrast algorithm.
+
+The `contrast_algo=` argument of [`data_color()`](`great_tables.GT.data_color`) takes one.
+"""
 
 # Coefficients for the SAPC APCA (Accessible Perceptual Contrast Algorithm); these values are
 # current as of Beta 0.0.98G-4g (Oct 1, 2021)
