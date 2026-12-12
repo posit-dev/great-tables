@@ -58,7 +58,6 @@ all = [
     "great_tables[marimo]",
     "great_tables[gridwell]",
     "great_tables[brand]",
-    "great_tables[dev]",
 ]
 
 extra = [
@@ -99,8 +98,17 @@ brand = [
     "brand_yml>=0.2.0",
 ]
 
+[project.urls]
+homepage = "https://github.com/posit-dev/great-tables"
+repository = "https://github.com/posit-dev/great-tables"
+documentation = "https://posit-dev.github.io/great-tables/"
+bug_tracker = "https://github.com/posit-dev/great-tables/issues"
+
+# The development dependencies, which aren't published with the package (PEP 735): install them
+# with `uv sync --all-extras`, or `pip install -e ".[all]" --group dev` (pip 25.1 or later)
+[dependency-groups]
 dev = [
-    "great_tables[dev-no-pandas]",
+    { include-group = "dev-no-pandas" },
     "ibis-framework[duckdb]",
     "sqlglot!=30.34.0",  # writes Ibis's `IS NOT NULL` as `IS (NOT NULL)`, which DuckDB can't parse
     "pandas>=2.1.0",
@@ -134,12 +142,6 @@ dev-no-pandas = [
     "svg.py",
     "syrupy"
 ]
-
-[project.urls]
-homepage = "https://github.com/posit-dev/great-tables"
-repository = "https://github.com/posit-dev/great-tables"
-documentation = "https://posit-dev.github.io/great-tables/"
-bug_tracker = "https://github.com/posit-dev/great-tables/issues"
 
 [tool.pytest.ini_options]
 minversion = "6.0"
