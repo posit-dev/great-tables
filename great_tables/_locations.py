@@ -76,6 +76,10 @@ def footnotes_split_style_list(
 # Misc Types ===========================================================================
 
 PlacementOptions: TypeAlias = Literal["auto", "left", "right"]
+"""Where a footnote mark goes in a cell.
+
+The `placement=` argument of [`tab_footnote()`](`great_tables.GT.tab_footnote`) takes one.
+"""
 RowMask: TypeAlias = "list[bool] | list[bool | None] | NDArray[Any]"
 RowList: TypeAlias = "list[int] | list[str] | list[int | str] | RowMask"
 RowScalar: TypeAlias = "bool | int | str | np.bool_ | np.integer[Any] | np.str_"
@@ -83,6 +87,12 @@ RowSelectCallable: TypeAlias = "Callable[[TblData], SeriesLike | PlExpr | RowMas
 # Rows chosen without the data, as summary rows have no frame
 RowLiteralSelectExpr: TypeAlias = "RowScalar | RowList | None"
 RowSelectExpr: TypeAlias = "RowLiteralSelectExpr | PlExpr | RowSelectCallable"
+"""A row selection, as the `rows=` arguments take.
+
+It's a row index or (with a stub) a row name, a list of them, a list of booleans (one for each
+row), a Polars expression, a function that takes the table's data and returns one of those, or
+`None` for every row.
+"""
 
 # Locations ============================================================================
 # TODO: these are called cells_* in gt. I prefixed them with Loc just to keep things
@@ -101,7 +111,12 @@ class CellPos:
 
 @dataclass
 class Loc:
-    """A location."""
+    """A location.
+
+    The `loc.*()` classes, like [`loc.body()`](`great_tables.loc.body`), are locations, for the
+    `locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) and
+    [`tab_footnote()`](`great_tables.GT.tab_footnote`).
+    """
 
 
 @dataclass
