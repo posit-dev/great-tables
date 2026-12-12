@@ -108,6 +108,13 @@ DateStyle: TypeAlias = Literal[
     "d",
     "Ed",
 ]
+"""A date style.
+
+The `date_style=` argument of [`fmt_date()`](`great_tables.GT.fmt_date`) and
+[`fmt_datetime()`](`great_tables.GT.fmt_datetime`) takes one, and their documentation shows each
+style.
+"""
+
 TimeStyle: TypeAlias = Literal[
     "iso",
     "iso-short",
@@ -135,18 +142,41 @@ TimeStyle: TypeAlias = Literal[
     "hmv",
     "ms",
 ]
+"""A time style.
+
+The `time_style=` argument of [`fmt_time()`](`great_tables.GT.fmt_time`) and
+[`fmt_datetime()`](`great_tables.GT.fmt_datetime`) takes one, and their documentation shows each
+style.
+"""
+
 PlotType: TypeAlias = Literal[
     "line",
     "bar",
     "boxplot",
 ]
+"""A kind of nanoplot.
+
+The `plot_type=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) takes one.
+"""
+
 NumberSystem: TypeAlias = Literal["intl", "ind"]
+"""A numbering system for grouping digits.
+
+The `system=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and
+[`fmt_integer()`](`great_tables.GT.fmt_integer`) takes one: `"intl"` groups every three digits and
+`"ind"` (Indian) the last three, then every two.
+"""
+
 MissingVals: TypeAlias = Literal[
     "marker",
     "gap",
     "zero",
     "remove",
 ]
+"""How a nanoplot shows missing values.
+
+The `missing_vals=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) takes one.
+"""
 
 
 def fmt(
@@ -5501,6 +5531,10 @@ def fmt_bytes_context(
 
 # Duration style type alias
 DurationStyle: TypeAlias = Literal["narrow", "wide", "colon-sep", "iso"]
+"""A duration style.
+
+The `duration_style=` argument of [`fmt_duration()`](`great_tables.GT.fmt_duration`) takes one.
+"""
 
 # Valid input/output units for durations
 _DURATION_INPUT_UNITS = ("weeks", "days", "hours", "minutes", "seconds")
