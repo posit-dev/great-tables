@@ -113,7 +113,11 @@ class FromValues:
 # TODO: what goes into CellStyle?
 @dataclass
 class CellStyle:
-    """A style specification."""
+    """A style specification.
+
+    The `style.*()` classes, like [`style.fill()`](`great_tables.style.fill`), are styles, for the
+    `style=` argument of [`tab_style()`](`great_tables.GT.tab_style`).
+    """
 
     def _to_html_style(self) -> str:
         raise NotImplementedError  # pragma: no cover
