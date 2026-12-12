@@ -329,10 +329,11 @@ def test_fmt_nanoplot_ref_args_checked_when_called(kwargs: dict[str, Any], error
 @pytest.mark.parametrize(
     "reference_line,match",
     [
-        (pl.element() * 2, "must give a single value, but `[(element()) * (dyn int: 2)]` gave 3"),
+        # The expression's repr varies across Polars versions, so it isn't matched
+        (pl.element() * 2, r"must give a single value, but `.+` gave 3\."),
         (pl.element().filter(pl.element() > 9).mean(), "must be a number"),
         (pl.element().sum() > 2, "must be a number"),
-        (lambda y: None, "must be a number, but `<lambda>` gave None"),
+        (lambda y: None, re.escape("must be a number, but `<lambda>` gave None")),
         (lambda y: "3", "must be a number"),
     ],
 )
@@ -341,7 +342,7 @@ def test_fmt_nanoplot_ref_line_expr_or_fn_must_give_a_number(reference_line: Any
         columns="v", reference_line=reference_line
     )
 
-    with pytest.raises(ValueError, match=re.escape(match)):
+    with pytest.raises(ValueError, match=match):
         gt.as_raw_html()
 
 
