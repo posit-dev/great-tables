@@ -1138,6 +1138,11 @@ class FormatterSkipElement:
 
 
 FormatFn = Callable[[Any], "str | FormatterSkipElement"]
+"""A formatting function, which takes a value and returns its text.
+
+[`fmt()`](`great_tables.GT.fmt`) takes one, as does the `fmt=` argument of
+[`summary_rows()`](`great_tables.GT.summary_rows`).
+"""
 
 
 class FormatFns:
