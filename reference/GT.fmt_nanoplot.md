@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10789-L11264)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10789-L11285)
 
 ```python
 GT.fmt_nanoplot(
@@ -37,11 +37,12 @@ bars or lines that are all on one scale, so the cells can be compared like the b
 chart.
 
 Each nanoplot can have a reference line or a reference area, set from a number or from a
-statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`), and
-with `autoscale=True` every nanoplot in the column shares one scale. Missing values can be shown
-as gaps (the default), as markers, as zeros, or be removed, as chosen in `missing_vals=`, and
-the size, colors, and layers of the nanoplots can be changed through the
-[`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options) helper function.
+statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`, or a
+Polars expression like `pl.element().quantile(0.9)`), and with `autoscale=True` every nanoplot
+in the column shares one scale. Missing values can be shown as gaps (the default), as markers,
+as zeros, or be removed, as chosen in `missing_vals=`, and the size, colors, and layers of the
+nanoplots can be changed through the [`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options)
+helper function.
 
 In HTML output, hovering over a nanoplot shows its values, which are formatted compactly, and
 every nanoplot has alternative text for screen readers, which describes its values by default
@@ -91,20 +92,25 @@ Warning
     the limits of data combined from all input rows. This will result in a shared scale across
     all of the nanoplots (for *y*- and *x*-axis data), which is useful in those cases where the
     nanoplot data should be compared across rows. Box plots always share a scale.
-* `reference_line: str | float | None = None`
+* `reference_line: str | float | PlExpr | Callable[[list[float]], float] | None = None`
   - A reference line requires a single input to define the line. It could be a numeric value,
     applied to all nanoplots generated. Or, the input can be one of the following for generating
     the line from the underlying data: (1) `"mean"`, (2) `"median"`, (3) `"min"`, (4)
     `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. The quartiles (`"q1"`
     and `"q3"`) are interpolated between data values, as with the default method of R's
-    `quantile()`.
+    `quantile()`. For any other statistic, the line can be computed with a Polars expression on
+    `pl.element()` (like `pl.element().quantile(0.9)`), which is evaluated with the values of
+    the nanoplot as the elements of a list, or with a function that takes a list of the values
+    and returns a number. Missing values are left out of the values that keywords,
+    expressions, and functions are computed from (and with single-value plots, these are the
+    values of all of the rows).
 * `reference_area: list[Any] | None = None`
   - A reference area requires a list of two values for defining bottom and top boundaries (in
-    the *y* direction) for a rectangular area. The types of values supplied are the same as
-    those expected for `reference_line=`, which is either a numeric value or one of the
-    following keywords for the generation of the value: (1) `"mean"`, (2) `"median"`, (3)
-    `"min"`, (4) `"max"`, (5) `"q1"`, (6) `"q3"`, (7) `"first"`, or (8) `"last"`. Input can
-    either be a list or a tuple with two elements.
+    the *y* direction) for a rectangular area. Each value can be any of those that
+    `reference_line=` takes: a numeric value, one of the keywords (`"mean"`, `"median"`,
+    `"min"`, `"max"`, `"q1"`, `"q3"`, `"first"`, or `"last"`), a Polars expression on
+    `pl.element()`, or a function of the values. Input can either be a list or a tuple with two
+    elements.
 * `expand_x: list[int] | list[float] | list[int | float] | None = None`
   - Should you need to have plots expand in the *x* direction, provide one or more values to
     `expand_x=`. Any values provided that are outside of the range of *x*-value data provided to
@@ -188,8 +194,8 @@ any values beyond the whiskers are outliers. Rows with fewer than 20 values show
 a faint point, and rows with more show only their outliers. All of the box plots share a scale,
 so they can be compared across rows, and hovering over a box shows its statistics.
 
-A reference line or area is drawn vertically, with keywords (e.g., `"mean"`) computed from each
-row's values, and `expand_y=` extends the (horizontal) scale. In
+A reference line or area is drawn vertically, with keywords (e.g., `"mean"`), expressions, and
+functions computed from each row's values, and `expand_y=` extends the (horizontal) scale. In
 [`nanoplot_options()`](nanoplot_options.md#great_tables.nanoplot_options), `data_bar_stroke_color=` and
 `data_bar_stroke_width=` style the box and whiskers, `data_point_radius=` sets the box's
 thickness (six times the radius), `show_data_points=False` hides the points, and
@@ -257,6 +263,21 @@ random_numbers_df = pl.DataFrame(
         plot_type="bar",
         reference_line="max",
         reference_area=["max", "median"])
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+For a statistic that the keywords don't cover, a Polars expression on `pl.element()` computes
+the reference line or the bounds of the reference area from each row's values. Here, the
+reference area spans one standard deviation on either side of the mean.
+
+```{.python .cell-code}
+mean, sd = pl.element().mean(), pl.element().std()
+
+(
+    GT(random_numbers_df.select("i", "lines"), rowname_col="i")
+    .fmt_nanoplot(columns="lines", reference_line="mean", reference_area=[mean - sd, mean + sd])
 )
 ```
 

@@ -111,6 +111,26 @@ As an added touch, you don't need to worry about the order of the keywords provi
 `reference_area=` (which could be potentially problematic if providing a literal value and a
 keyword).
 
+For a statistic that the keywords don't cover, you can use a Polars expression on `pl.element()`,
+which stands for each value of a nanoplot. Here's a reference line at the 90th percentile of each
+nanoplot's values, and a reference area that spans one standard deviation on either side of the
+mean:
+
+```{.python .cell-code}
+mean, sd = pl.element().mean(), pl.element().std()
+
+GT(random_numbers_df).fmt_nanoplot(
+    columns="numbers",
+    reference_line=pl.element().quantile(0.9),
+    reference_area=[mean - sd, mean + sd],
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+A function that takes a list of the values and returns a number works as well, and it doesn't need
+Polars: `reference_line=lambda y: sorted(y)[-2]` puts the line at the second-highest value.
+
 # Using `autoscale=` to Have a Common *y*-Axis Scale Across Plots
 
 There are lots of options. Like, if you want to ensure that the scale is shared across all of the
@@ -367,7 +387,7 @@ weather_2 = pl.DataFrame(
 ```
 
 ```
-/home/runner/work/great-tables/great-tables/great_tables/_utils_nanoplots.py:2054: UserWarning: A curved data line is not supported when `x_vals` is supplied; using `data_line_type='straight'` instead.
+/home/runner/work/great-tables/great-tables/great_tables/_utils_nanoplots.py:2128: UserWarning: A curved data line is not supported when `x_vals` is supplied; using `data_line_type='straight'` instead.
   warnings.warn(
 ```
 
