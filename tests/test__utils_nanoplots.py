@@ -2937,6 +2937,12 @@ def test_generate_ref_line_from_keyword_all_missing_raises():
         _generate_ref_line_from_keyword([None, float("nan")], keyword="mean")
 
 
+@pytest.mark.parametrize("val_or_calc", [pl.element().max(), max])
+def test_calc_ref_value_expr_or_fn_all_missing_raises(val_or_calc: Any):
+    with pytest.raises(ValueError, match="at least one value that isn't missing"):
+        calc_ref_value(val_or_calc, [None, float("nan")])
+
+
 @pytest.mark.parametrize("missing_vals", ["gap", "marker"])
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
 def test_nanoplot_ref_line_keyword_with_missing_values(missing_vals: str, plot_type: str):
@@ -2964,10 +2970,10 @@ def test_normalize_option_list_wrong_length_raises():
 
 
 def test_calc_ref_value_unsupported_string_raises():
-    # Line 112: calc_ref_value raises for unsupported string keyword
+    # calc_ref_value raises for unsupported string keyword
     from great_tables._utils_nanoplots import calc_ref_value
 
-    with pytest.raises(ValueError, match="Unsupported nanoplot area value"):
+    with pytest.raises(ValueError, match="Unknown reference keyword"):
         calc_ref_value("unknown_keyword", [1, 2, 3])
 
 

@@ -236,6 +236,116 @@ def test_fmt_nanoplot_ref_keywords_first_last(plot_type: str, keyword: str, dst:
     assert [float(label) for label in ref_line_labels] == dst
 
 
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+@pytest.mark.parametrize(
+    "reference_line,dst",
+    [
+        (pl.element().max(), [9, 7]),
+        (pl.element().first(), [2, 7]),
+        (pl.element().mean() + 1, [5.6, 5.33]),
+        (max, [9, 7]),
+        (lambda y: sorted(y)[1], [3, 4]),
+    ],
+)
+def test_fmt_nanoplot_ref_line_expr_or_fn(plot_type: str, reference_line: Any, dst: list[float]):
+    # Expressions on `pl.element()` and functions get each row's values without the missing ones
+    gt = GT(pl.DataFrame({"v": ["NA 2 5 3 9 4", "7 4 NA 2"]})).fmt_nanoplot(
+        columns="v", plot_type=plot_type, reference_line=reference_line
+    )
+
+    ref_line_labels = re.findall(r'<g class="ref-line">.*?>([^<>]*)</text></g>', gt.as_raw_html())
+
+    assert [float(label) for label in ref_line_labels] == dst
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+def test_fmt_nanoplot_ref_area_expr_or_fn_matches_keywords(plot_type: str):
+    df = pl.DataFrame({"v": [[3, 1, 4, 1, 5, 9], [2.0, 7.0, None, 1.0]]})
+
+    def render(reference_line: Any, reference_area: Any) -> str:
+        gt = GT(df, id="t").fmt_nanoplot(
+            columns="v",
+            plot_type=plot_type,
+            reference_line=reference_line,
+            reference_area=reference_area,
+        )
+        return gt.as_raw_html()
+
+    keywords = render("median", ["min", "max"])
+
+    assert render(pl.element().median(), [pl.element().min(), max]) == keywords
+    assert render(pl.element().median(), (min, pl.element().max())) == keywords
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_single_value_ref_line_fn_gets_all_rows(plot_type: str):
+    seen: list[list[float]] = []
+
+    def total(y: list[float]) -> float:
+        seen.append(y)
+        return sum(y)
+
+    gt = GT(pl.DataFrame({"x": [4.0, 1.0, None, 8.0]})).fmt_nanoplot(
+        columns="x", plot_type=plot_type, reference_line=total
+    )
+    gt.as_raw_html()
+
+    # The function gets the values of all of the rows (without the missing one), once per plot
+    assert seen == [[4.0, 1.0, 8.0]] * 3
+
+
+def test_fmt_nanoplot_ref_line_fn_with_pandas():
+    pd = pytest.importorskip("pandas")
+
+    gt = GT(pd.DataFrame({"v": [[3, 1, 4], [1, 5, 9]]})).fmt_nanoplot(
+        columns="v", reference_line=lambda y: max(y) - 1
+    )
+
+    ref_line_labels = re.findall(r'<g class="ref-line">.*?>([^<>]*)</text></g>', gt.as_raw_html())
+
+    assert [float(label) for label in ref_line_labels] == [3, 8]
+
+
+@pytest.mark.parametrize(
+    "kwargs,error,match",
+    [
+        (dict(reference_line="avg"), ValueError, 'Unknown reference keyword `"avg"`'),
+        (dict(reference_area=["min", "avg"]), ValueError, 'Unknown reference keyword `"avg"`'),
+        (dict(reference_line=[1, 2]), TypeError, "not list values"),
+        (dict(reference_line=True), TypeError, "not bool values"),
+        (dict(reference_area=["min"]), ValueError, "list or tuple of two values"),
+        (dict(reference_area="min"), ValueError, "list or tuple of two values"),
+        (dict(reference_area=[1, {}]), TypeError, "not dict values"),
+    ],
+)
+def test_fmt_nanoplot_ref_args_checked_when_called(kwargs: dict[str, Any], error: type, match: str):
+    gt = GT(pl.DataFrame({"v": [[1, 2, 3]]}))
+
+    # The arguments are checked by `fmt_nanoplot()` itself, before the table is rendered
+    with pytest.raises(error, match=re.escape(match)):
+        gt.fmt_nanoplot(columns="v", **kwargs)
+
+
+@pytest.mark.parametrize(
+    "reference_line,match",
+    [
+        # The expression's repr varies across Polars versions, so it isn't matched
+        (pl.element() * 2, r"must give a single value, but `.+` gave 3\."),
+        (pl.element().filter(pl.element() > 9).mean(), "must be a number"),
+        (pl.element().sum() > 2, "must be a number"),
+        (lambda y: None, re.escape("must be a number, but `<lambda>` gave None")),
+        (lambda y: "3", "must be a number"),
+    ],
+)
+def test_fmt_nanoplot_ref_line_expr_or_fn_must_give_a_number(reference_line: Any, match: str):
+    gt = GT(pl.DataFrame({"v": [[1, 2, 3]]})).fmt_nanoplot(
+        columns="v", reference_line=reference_line
+    )
+
+    with pytest.raises(ValueError, match=match):
+        gt.as_raw_html()
+
+
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
 def test_fmt_nanoplot_bracketed_number_stream(plot_type: str):
     def render(vals: list[str]) -> str:
