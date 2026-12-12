@@ -2937,6 +2937,12 @@ def test_generate_ref_line_from_keyword_all_missing_raises():
         _generate_ref_line_from_keyword([None, float("nan")], keyword="mean")
 
 
+@pytest.mark.parametrize("val_or_calc", [pl.element().max(), max])
+def test_calc_ref_value_expr_or_fn_all_missing_raises(val_or_calc: Any):
+    with pytest.raises(ValueError, match="at least one value that isn't missing"):
+        calc_ref_value(val_or_calc, [None, float("nan")])
+
+
 @pytest.mark.parametrize("missing_vals", ["gap", "marker"])
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
 def test_nanoplot_ref_line_keyword_with_missing_values(missing_vals: str, plot_type: str):
