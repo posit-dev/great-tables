@@ -159,13 +159,12 @@ Running Tests Locally
 <p>To set up your development environment, you can follow these steps:</p>
 <ul>
 <li>Clone the posit-dev/great-tables repository</li>
-<li>Create a virtual environment for the folder</li>
-<li>Install the package in editable mode with <code>pip install -e .</code> from the root of the project folder</li>
-<li>Install the development dependencies with <code>pip install .[dev]</code> (have a look at the <code>pyproject.toml</code> file for the list of development dependencies)</li>
+<li>From the root of the project folder, run <code>uv sync --all-extras</code>, which creates a virtual environment in <code>.venv</code> and installs the package in editable mode, with every extra and the development dependencies (the <code>dev</code> dependency group in the <code>pyproject.toml</code> file)</li>
+<li>Or, without uv, create a virtual environment for the folder and run <code>pip install -e &quot;.[all]&quot; --group dev</code> (this needs pip 25.1 or later)</li>
 </ul>
 <p>Our documentation use <code>quartodoc</code> which in turn requires a local install of the Quarto CLI. To install Quarto, go to <a href="https://quarto.org/docs/get-started/" class="uri">https://quarto.org/docs/get-started/</a> to get the latest build for your platform.</p>
-<p>We also use <code>ruff</code> for linting and formatting (this is part of our development dependencies). If using VS Code as your editor, it may be useful to install the <code>Ruff</code> extension. This will make it so any commits will pass the <code>pre-commit</code> checks. You can verify that any changes pass all pre-commit checks by running <code>pre-commit run --all-files</code>.</p>
-<p>If you are planning to investigate or submit a PR concerning the generation of table images, you need to install additional dependencies (<code>selenium</code>and<code>Pillow</code>) and this can be done by using <code>pip install .[all]</code>.</p>
+<p>We also use <code>ruff</code> for linting and formatting (this is part of our development dependencies). If using VS Code as your editor, it may be useful to install the <code>Ruff</code> extension. This will make it so any commits will pass the <code>pre-commit</code> checks. You can verify that any changes pass all pre-commit checks by running <code>make run-pre-commit</code> (or <code>pre-commit run --all-files</code> in the environment).</p>
+<p>If you are planning to investigate or submit a PR concerning the generation of table images, you need some additional dependencies (<code>selenium</code> and <code>Pillow</code>), which either of the commands above installs.</p>
 </section>
 <section id="building-the-documentation-locally" class="section level2">
 <h2 class="anchored" data-anchor-id="building-the-documentation-locally">Building the Documentation Locally</h2>
