@@ -4,7 +4,7 @@ Perform data cell colorization.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L62-L589)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L66-L593)
 
 ```python
 GT.data_color(

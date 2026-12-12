@@ -4,7 +4,7 @@ Apply a theme to the table and choose its color mode.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_theme.py#L462-L552)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_theme.py#L463-L553)
 
 ```python
 GT.opt_theme(

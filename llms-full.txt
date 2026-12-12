@@ -22967,6 +22967,158 @@ imgs = vals.fmt_image(
 ```
 
 
+## Types
+
+The `great_tables.types` module has the types that the methods' signatures use, for annotating a function that wraps a method, or a package that extends Great Tables. A `Literal` type (like `DateStyle`) can gain values in a minor release, as its method gains options.
+
+
+
+DateStyle: TypeAlias = Literal['iso', 'wday_month_day_year', 'wd_m_day_year', 'wday_day_month_year', 'month_day_year', 'm_day_year', 'day_m_year', 'day_month_year', 'day_month', 'day_m', 'year', 'month', 'day', 'year.mn.day', 'y.mn.day', 'year_week', 'year_quarter', 'yMd', 'yMEd', 'yMMM', 'yMMMM', 'yMMMd', 'yMMMEd', 'GyMd', 'GyMMMd', 'GyMMMEd', 'yM', 'Md', 'MEd', 'MMMd', 'MMMEd', 'MMMMd', 'GyMMM', 'yQQQ', 'yQQQQ', 'Gy', 'y', 'M', 'MMM', 'd', 'Ed']
+
+A date style.
+
+::: {.doc-text}
+
+The `date_style=` argument of [`fmt_date()`](`great_tables.GT.fmt_date`) and
+[`fmt_datetime()`](`great_tables.GT.fmt_datetime`) takes one, and their documentation shows each
+style.
+:::
+
+TimeStyle: TypeAlias = Literal['iso', 'iso-short', 'h_m_s_p', 'h_m_p', 'h_p', 'Hms', 'Hm', 'H', 'EHm', 'EHms', 'Hmsv', 'Hmv', 'hms', 'hm', 'h', 'Ehm', 'Ehms', 'EBhms', 'Bhms', 'EBhm', 'Bhm', 'Bh', 'hmsv', 'hmv', 'ms']
+
+A time style.
+
+::: {.doc-text}
+
+The `time_style=` argument of [`fmt_time()`](`great_tables.GT.fmt_time`) and
+[`fmt_datetime()`](`great_tables.GT.fmt_datetime`) takes one, and their documentation shows each
+style.
+:::
+
+DurationStyle: TypeAlias = Literal['narrow', 'wide', 'colon-sep', 'iso']
+
+A duration style.
+
+::: {.doc-text}
+
+The `duration_style=` argument of [`fmt_duration()`](`great_tables.GT.fmt_duration`) takes one.
+:::
+
+NumberSystem: TypeAlias = Literal['intl', 'ind']
+
+A numbering system for grouping digits.
+
+::: {.doc-text}
+
+The `system=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and
+[`fmt_integer()`](`great_tables.GT.fmt_integer`) takes one: `"intl"` groups every three digits and
+`"ind"` (Indian) the last three, then every two.
+:::
+
+PlotType: TypeAlias = Literal['line', 'bar', 'boxplot']
+
+A kind of nanoplot.
+
+::: {.doc-text}
+
+The `plot_type=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) takes one.
+:::
+
+MissingVals: TypeAlias = Literal['marker', 'gap', 'zero', 'remove']
+
+How a nanoplot shows missing values.
+
+::: {.doc-text}
+
+The `missing_vals=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) takes one.
+:::
+
+ContrastAlgo: TypeAlias = Literal['apca', 'wcag']
+
+A color-contrast algorithm.
+
+::: {.doc-text}
+
+The `contrast_algo=` argument of [`data_color()`](`great_tables.GT.data_color`) takes one.
+:::
+
+PlacementOptions: TypeAlias = Literal['auto', 'left', 'right']
+
+Where a footnote mark goes in a cell.
+
+::: {.doc-text}
+
+The `placement=` argument of [`tab_footnote()`](`great_tables.GT.tab_footnote`) takes one.
+:::
+
+FontStackName: TypeAlias = Literal['system-ui', 'transitional', 'old-style', 'humanist', 'geometric-humanist', 'classical-humanist', 'neo-grotesque', 'monospace-slab-serif', 'monospace-code', 'industrial', 'rounded-sans', 'slab-serif', 'antique', 'didone', 'handwritten']
+
+A font stack's name.
+
+::: {.doc-text}
+
+The `stack=` argument of [`opt_table_font()`](`great_tables.GT.opt_table_font`) takes one, as does
+[`system_fonts()`](`great_tables.system_fonts`).
+:::
+
+ThemeMode = Literal['auto', 'light', 'dark']
+
+A color mode, for the `mode=` argument of [`opt_theme()`](`great_tables.GT.opt_theme`).
+
+SelectExpr: TypeAlias = str | list[str] | int | list[int] | list['str | int'] | PlSelectExpr | list[PlSelectExpr] | Callable[[str], bool] | None
+
+A column selection, as the `columns=` arguments take.
+
+::: {.doc-text}
+
+It's a column name or position, a list of them, a Polars selector (or a list of them), a function
+that takes a column name and returns whether to select it, or `None` (every column, for the
+`fmt_*()` methods).
+:::
+
+RowSelectExpr: TypeAlias = 'RowLiteralSelectExpr | PlExpr | RowSelectCallable'
+
+A row selection, as the `rows=` arguments take.
+
+::: {.doc-text}
+
+It's a row index or (with a stub) a row name, a list of them, a list of booleans (one for each
+row), a Polars expression, a function that takes the table's data and returns one of those, or
+`None` for every row.
+:::
+
+FormatFn = Callable[[Any], 'str | FormatterSkipElement']
+
+A formatting function, which takes a value and returns its text.
+
+::: {.doc-text}
+
+[`fmt()`](`great_tables.GT.fmt`) takes one, as does the `fmt=` argument of
+[`summary_rows()`](`great_tables.GT.summary_rows`).
+:::
+
+CellStyle()
+
+A style specification.
+
+::: {.doc-text}
+
+The `style.*()` classes, like [`style.fill()`](`great_tables.style.fill`), are styles, for the
+`style=` argument of [`tab_style()`](`great_tables.GT.tab_style`).
+:::
+
+Loc()
+
+A location.
+
+::: {.doc-text}
+
+The `loc.*()` classes, like [`loc.body()`](`great_tables.loc.body`), are locations, for the
+`locations=` argument of [`tab_style()`](`great_tables.GT.tab_style`) and
+[`tab_footnote()`](`great_tables.GT.tab_footnote`).
+:::
+
+
 ## Built-in Datasets
 
 The Great Tables package is equipped with 16 datasets that come in all shapes and sizes. Many examples throughout the help docs use these datasets to quickly demonstrate the features of the package. The `load_dataset()` function provides a convenient way to load any dataset as either a Pandas or Polars DataFrame.

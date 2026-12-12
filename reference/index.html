@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="quarto-rust-2.0.52-nightly.20261211">
+<meta name="generator" content="quarto-rust-2.0.53-nightly.20261212">
 <meta name="description" content="Easily generate information-rich, publication-quality tables from Python.">
 <link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/index.html">
 <title>Reference | Great Tables</title>
@@ -187,6 +187,11 @@ Pipeline
 <li>
 <a href="#value-formatting-functions" class="nav-link" data-scroll-target="#value-formatting-functions">
 Value Formatting Functions
+</a>
+</li>
+<li>
+<a href="#types" class="nav-link" data-scroll-target="#types">
+Types
 </a>
 </li>
 <li>
@@ -1099,6 +1104,74 @@ Format Markdown text.
 <dt><a href="vals.fmt_image.html#great_tables.vals.fmt_image" class="doc-function doc-label doc-label-function">vals.fmt_image()</a></dt>
 <dd>
 Format image paths to generate images in cells.
+</dd>
+</dl>
+</section>
+<section id="types" class="section level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="types">Types</h2>
+<div class="doc-description">
+<p>The <code>great_tables.types</code> module has the types that the methods’ signatures use, for annotating a function that wraps a method, or a package that extends Great Tables. A <code>Literal</code> type (like <a href="types.DateStyle.html#great_tables.types.DateStyle" class="gdls-link gdls-code">DateStyle</a>) can gain values in a minor release, as its method gains options.</p>
+</div>
+<dl>
+<dt><a href="types.DateStyle.html#great_tables.types.DateStyle" class="doc-attribute doc-label doc-label-typealias">types.DateStyle</a></dt>
+<dd>
+A date style.
+</dd>
+<dt><a href="types.TimeStyle.html#great_tables.types.TimeStyle" class="doc-attribute doc-label doc-label-typealias">types.TimeStyle</a></dt>
+<dd>
+A time style.
+</dd>
+<dt><a href="types.DurationStyle.html#great_tables.types.DurationStyle" class="doc-attribute doc-label doc-label-typealias">types.DurationStyle</a></dt>
+<dd>
+A duration style.
+</dd>
+<dt><a href="types.NumberSystem.html#great_tables.types.NumberSystem" class="doc-attribute doc-label doc-label-typealias">types.NumberSystem</a></dt>
+<dd>
+A numbering system for grouping digits.
+</dd>
+<dt><a href="types.PlotType.html#great_tables.types.PlotType" class="doc-attribute doc-label doc-label-typealias">types.PlotType</a></dt>
+<dd>
+A kind of nanoplot.
+</dd>
+<dt><a href="types.MissingVals.html#great_tables.types.MissingVals" class="doc-attribute doc-label doc-label-typealias">types.MissingVals</a></dt>
+<dd>
+How a nanoplot shows missing values.
+</dd>
+<dt><a href="types.ContrastAlgo.html#great_tables.types.ContrastAlgo" class="doc-attribute doc-label doc-label-typealias">types.ContrastAlgo</a></dt>
+<dd>
+A color-contrast algorithm.
+</dd>
+<dt><a href="types.PlacementOptions.html#great_tables.types.PlacementOptions" class="doc-attribute doc-label doc-label-typealias">types.PlacementOptions</a></dt>
+<dd>
+Where a footnote mark goes in a cell.
+</dd>
+<dt><a href="types.FontStackName.html#great_tables.types.FontStackName" class="doc-attribute doc-label doc-label-typealias">types.FontStackName</a></dt>
+<dd>
+A font stack’s name.
+</dd>
+<dt><a href="types.ThemeMode.html#great_tables.types.ThemeMode" class="doc-attribute doc-label doc-label-constant">types.ThemeMode</a></dt>
+<dd>
+A color mode, for the <code>mode=</code> argument of <a href="GT.opt_theme.html#great_tables.GT.opt_theme" class="gdls-link"><code>opt_theme()</code></a>.
+</dd>
+<dt><a href="types.SelectExpr.html#great_tables.types.SelectExpr" class="doc-attribute doc-label doc-label-typealias">types.SelectExpr</a></dt>
+<dd>
+A column selection, as the <code>columns=</code> arguments take.
+</dd>
+<dt><a href="types.RowSelectExpr.html#great_tables.types.RowSelectExpr" class="doc-attribute doc-label doc-label-typealias">types.RowSelectExpr</a></dt>
+<dd>
+A row selection, as the <code>rows=</code> arguments take.
+</dd>
+<dt><a href="types.FormatFn.html#great_tables.types.FormatFn" class="doc-attribute doc-label doc-label-constant">types.FormatFn</a></dt>
+<dd>
+A formatting function, which takes a value and returns its text.
+</dd>
+<dt><a href="types.CellStyle.html#great_tables.types.CellStyle" class="doc-class doc-label doc-label-dataclass">types.CellStyle</a></dt>
+<dd>
+A style specification.
+</dd>
+<dt><a href="types.Loc.html#great_tables.types.Loc" class="doc-class doc-label doc-label-dataclass">types.Loc</a></dt>
+<dd>
+A location.
 </dd>
 </dl>
 </section>

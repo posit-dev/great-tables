@@ -4,7 +4,7 @@ Target spanner labels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L423-L490)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L438-L505)
 
 ```python
 loc.spanner_labels(ids=None)

@@ -4,7 +4,7 @@ Helper for providing a CSS length value as a percentage.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L307-L356)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L312-L361)
 
 ```python
 pct(x)

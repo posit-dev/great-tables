@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "quarto": "2.0.52-nightly.20261211",
+  "quarto": "2.0.53-nightly.20261212",
   "pagefind": "1.5.2",
   "title": "Great Tables",
   "languages": [
     "en"
   ],
   "bundle": "pagefind/",
-  "pages": 276
+  "pages": 291
 }

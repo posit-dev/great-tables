@@ -4,7 +4,7 @@ Target column spanners and column labels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L307-L363)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L322-L378)
 
 ```python
 loc.column_header()

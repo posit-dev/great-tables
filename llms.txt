@@ -277,6 +277,26 @@
 - [vals.fmt_markdown](https://posit-dev.github.io/great-tables/reference/vals.fmt_markdown.html): Format Markdown text
 - [vals.fmt_image](https://posit-dev.github.io/great-tables/reference/vals.fmt_image.html): Format image paths to generate images in cells
 
+#### Types
+> The `great_tables.types` module has the types that the methods' signatures use, for annotating a function that wraps a method, or a package that extends Great Tables. A `Literal` type (like `DateStyle`) can gain values in a minor release, as its method gains options.
+
+
+- [types.DateStyle](https://posit-dev.github.io/great-tables/reference/types.DateStyle.html): A date style
+- [types.TimeStyle](https://posit-dev.github.io/great-tables/reference/types.TimeStyle.html): A time style
+- [types.DurationStyle](https://posit-dev.github.io/great-tables/reference/types.DurationStyle.html): A duration style
+- [types.NumberSystem](https://posit-dev.github.io/great-tables/reference/types.NumberSystem.html): A numbering system for grouping digits
+- [types.PlotType](https://posit-dev.github.io/great-tables/reference/types.PlotType.html): A kind of nanoplot
+- [types.MissingVals](https://posit-dev.github.io/great-tables/reference/types.MissingVals.html): How a nanoplot shows missing values
+- [types.ContrastAlgo](https://posit-dev.github.io/great-tables/reference/types.ContrastAlgo.html): A color-contrast algorithm
+- [types.PlacementOptions](https://posit-dev.github.io/great-tables/reference/types.PlacementOptions.html): Where a footnote mark goes in a cell
+- [types.FontStackName](https://posit-dev.github.io/great-tables/reference/types.FontStackName.html): A font stack's name
+- [types.ThemeMode](https://posit-dev.github.io/great-tables/reference/types.ThemeMode.html): A color mode, for the `mode=` argument of [`opt_theme()`](`great_tables.GT.opt_theme`)
+- [types.SelectExpr](https://posit-dev.github.io/great-tables/reference/types.SelectExpr.html): A column selection, as the `columns=` arguments take
+- [types.RowSelectExpr](https://posit-dev.github.io/great-tables/reference/types.RowSelectExpr.html): A row selection, as the `rows=` arguments take
+- [types.FormatFn](https://posit-dev.github.io/great-tables/reference/types.FormatFn.html): A formatting function, which takes a value and returns its text
+- [types.CellStyle](https://posit-dev.github.io/great-tables/reference/types.CellStyle.html): A style specification
+- [types.Loc](https://posit-dev.github.io/great-tables/reference/types.Loc.html): A location
+
 #### Built-in Datasets
 > The Great Tables package is equipped with 16 datasets that come in all shapes and sizes. Many examples throughout the help docs use these datasets to quickly demonstrate the features of the package. The `load_dataset()` function provides a convenient way to load any dataset as either a Pandas or Polars DataFrame.
 

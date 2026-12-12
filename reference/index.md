@@ -526,6 +526,45 @@ If you have single values (or lists of them) in need of formatting, we have a se
 
 :::
 
+## Types
+
+The `great_tables.types` module has the types that the methods\' signatures use, for annotating a function that wraps a method, or a package that extends Great Tables. A `Literal` type (like [DateStyle](types.DateStyle.md#great_tables.types.DateStyle)) can gain values in a minor release, as its method gains options.
+
+::: {.definition-list}
+
+* [types.DateStyle](types.DateStyle.md#great_tables.types.DateStyle)
+  - A date style.
+* [types.TimeStyle](types.TimeStyle.md#great_tables.types.TimeStyle)
+  - A time style.
+* [types.DurationStyle](types.DurationStyle.md#great_tables.types.DurationStyle)
+  - A duration style.
+* [types.NumberSystem](types.NumberSystem.md#great_tables.types.NumberSystem)
+  - A numbering system for grouping digits.
+* [types.PlotType](types.PlotType.md#great_tables.types.PlotType)
+  - A kind of nanoplot.
+* [types.MissingVals](types.MissingVals.md#great_tables.types.MissingVals)
+  - How a nanoplot shows missing values.
+* [types.ContrastAlgo](types.ContrastAlgo.md#great_tables.types.ContrastAlgo)
+  - A color-contrast algorithm.
+* [types.PlacementOptions](types.PlacementOptions.md#great_tables.types.PlacementOptions)
+  - Where a footnote mark goes in a cell.
+* [types.FontStackName](types.FontStackName.md#great_tables.types.FontStackName)
+  - A font stack's name.
+* [types.ThemeMode](types.ThemeMode.md#great_tables.types.ThemeMode)
+  - A color mode, for the `mode=` argument of [`opt_theme()`](GT.opt_theme.md#great_tables.GT.opt_theme).
+* [types.SelectExpr](types.SelectExpr.md#great_tables.types.SelectExpr)
+  - A column selection, as the `columns=` arguments take.
+* [types.RowSelectExpr](types.RowSelectExpr.md#great_tables.types.RowSelectExpr)
+  - A row selection, as the `rows=` arguments take.
+* [types.FormatFn](types.FormatFn.md#great_tables.types.FormatFn)
+  - A formatting function, which takes a value and returns its text.
+* [types.CellStyle](types.CellStyle.md#great_tables.types.CellStyle)
+  - A style specification.
+* [types.Loc](types.Loc.md#great_tables.types.Loc)
+  - A location.
+
+:::
+
 ## Built-in Datasets
 
 The Great Tables package is equipped with 16 datasets that come in all shapes and sizes. Many examples throughout the help docs use these datasets to quickly demonstrate the features of the package. The [load\_dataset()](load_dataset.md#great_tables.load_dataset) function provides a convenient way to load any dataset as either a Pandas or Polars DataFrame.
