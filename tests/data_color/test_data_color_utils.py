@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from great_tables import GT
+from great_tables import GT, col_bin, col_factor, col_numeric
 from great_tables._data_color.base import (
     _alpha_composite_with_white,
     _get_domain_factor,
@@ -38,6 +38,7 @@ from great_tables._data_color.utils import (
     _is_standard_hex_col,
     rgb_to_hex,
 )
+from great_tables._styles import CellStyleFill
 from great_tables._tbl_data import is_na, DataFrameLike
 
 from tests.utils import DataFrameConstructor
@@ -558,6 +559,47 @@ def test_gradient_n_pal_manual_values() -> None:
 
     res = palette([0, 0.8, 0.9, 1])
     assert res == ["#ff0000", "#0000ff", "#7d93a6", "#00ff00"]
+
+
+@pytest.mark.parametrize(
+    ("colors", "expected"),
+    [
+        (["#ff000080", "#0000ff80"], ["#ff000080", "#ca008880", "#0000ff80"]),
+        (["red", "#0000ff00"], ["#ff0000ff", "#ca008880", "#0000ff00"]),
+        (["transparent", "black"], ["#ffffff00", "#77777780", "#000000ff"]),
+    ],
+)
+def test_gradient_n_pal_keeps_alpha(colors: list[str], expected: list[str]) -> None:
+    # Like R's `scales::colour_ramp()`, alpha is interpolated linearly alongside the color
+    assert GradientPalette(colors)([0, 0.5, 1, None]) == [*expected, None]
+
+
+def test_gradient_n_pal_opaque_colors_have_no_alpha() -> None:
+    assert GradientPalette(["red", "#0000ffff"])([0, 1]) == ["#ff0000", "#0000ff"]
+
+
+@pytest.mark.parametrize("vals", [[0, 50, 100], ["a", "b", "c"]])
+def test_data_color_keeps_palette_alpha(
+    frame_constructor: DataFrameConstructor, vals: list[Any]
+) -> None:
+    # Numeric and string columns keep the alpha of #RRGGBBAA palette colors
+    df = frame_constructor({"x": vals})
+    new_gt = GT(df).data_color(columns="x", palette=["#FF000080", "#0000FF80"])
+
+    fills = [s for info in new_gt._styles for s in info.styles if isinstance(s, CellStyleFill)]
+    colors = [fill.color.lower() for fill in fills]
+    assert colors == ["#ff000080", "#ca008880", "#0000ff80"]
+
+
+def test_col_fns_keep_palette_alpha() -> None:
+    # The color functions that interpolate along the palette keep its alpha too
+    palette = ["#FF000080", "#0000FF80"]
+    expected = ["#FF000080", "#CA008880", "#0000FF80"]
+
+    assert col_numeric(palette, domain=[1, 3])([1, 2, 3]) == expected
+    assert col_bin(palette, bins=3, domain=[0, 3])([0.5, 1.5, 2.5]) == expected
+    # (`col_factor()` interpolates when there are more levels than palette colors)
+    assert col_factor(palette, domain=["a", "b", "c"])(["a", "b", "c"]) == expected
 
 
 @pytest.mark.parametrize(
