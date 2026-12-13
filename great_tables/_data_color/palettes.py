@@ -170,7 +170,8 @@ class GradientPalette:
 
         # colors can be rgb tuples or hex strings
         if isinstance(colors[0], str):
-            rgb_colors: list[RGBColor] = [_hex_to_rgb(color) for color in _html_color(colors)]
+            hex_colors = _html_color(colors)
+            rgb_colors: list[RGBColor] = [_hex_to_rgb(color) for color in hex_colors]
         else:
             raise NotImplementedError("Currently, rgb tuples can't be passed directly.")
 
@@ -183,11 +184,31 @@ class GradientPalette:
         self._a_coeffs = self._create_coefficients(values, [x[1] for x in lab_colors])
         self._b_coeffs = self._create_coefficients(values, [x[2] for x in lab_colors])
 
+        # Colors given as #RRGGBBAA (or `"transparent"`) keep their alpha: like R's
+        # `scales::colour_ramp()`, interpolate it linearly and only output it if a color has one
+        alphas = [int(color[7:9], 16) / 255 if len(color) == 9 else 1.0 for color in hex_colors]
+        self._alpha_coeffs = (
+            self._create_coefficients(values, alphas) if any(a < 1 for a in alphas) else None
+        )
+
     def __call__(self, data: list[float]) -> list[str | None]:
         """Return data transformed to hex color values."""
 
         rgb = self.vals_to_rgb(data)
-        return [rgb_to_hex(x) if x is not None else None for x in rgb]
+        hex_colors = [rgb_to_hex(x) if x is not None else None for x in rgb]
+
+        alpha_coeffs = self._alpha_coeffs
+        if alpha_coeffs is None:
+            return hex_colors
+
+        return [
+            None if color is None else color + self._alpha_to_hex(x, alpha_coeffs)
+            for x, color in zip(data, hex_colors)
+        ]
+
+    def _alpha_to_hex(self, x: float, coeffs: CoeffSequence) -> str:
+        alpha = min(1.0, max(0.0, self._interpolate(x, coeffs)))
+        return f"{round(alpha * 255):02x}"
 
     def vals_to_rgb(self, data: list[float | None]) -> list[RGBColor | None]:
         """Return data transformed to RGB values."""

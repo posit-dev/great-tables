@@ -25,6 +25,7 @@ from great_tables._data_color.constants import (
     COLORBREWER_PALETTE_KINDS,
 )
 from great_tables._data_color.palettes import GradientPalette
+from great_tables._styles import CellStyleFill
 from great_tables._data_color.utils import (
     _add_alpha,
     _color_name_list,
@@ -558,6 +559,33 @@ def test_gradient_n_pal_manual_values() -> None:
 
     res = palette([0, 0.8, 0.9, 1])
     assert res == ["#ff0000", "#0000ff", "#7d93a6", "#00ff00"]
+
+
+@pytest.mark.parametrize(
+    ("colors", "expected"),
+    [
+        (["#ff000080", "#0000ff80"], ["#ff000080", "#ca008880", "#0000ff80"]),
+        (["red", "#0000ff00"], ["#ff0000ff", "#ca008880", "#0000ff00"]),
+        (["transparent", "black"], ["#ffffff00", "#77777780", "#000000ff"]),
+    ],
+)
+def test_gradient_n_pal_keeps_alpha(colors: list[str], expected: list[str]) -> None:
+    # Like R's `scales::colour_ramp()`, alpha is interpolated linearly alongside the color
+    assert GradientPalette(colors)([0, 0.5, 1, None]) == [*expected, None]
+
+
+def test_gradient_n_pal_opaque_colors_have_no_alpha() -> None:
+    assert GradientPalette(["red", "#0000ffff"])([0, 1]) == ["#ff0000", "#0000ff"]
+
+
+def test_data_color_keeps_palette_alpha(frame_constructor: DataFrameConstructor) -> None:
+    # A numeric column keeps the alpha of #RRGGBBAA palette colors, as a string column does
+    df = frame_constructor({"x": [0, 50, 100]})
+    new_gt = GT(df).data_color(columns="x", palette=["#FF000080", "#0000FF80"])
+
+    fills = [s for info in new_gt._styles for s in info.styles if isinstance(s, CellStyleFill)]
+    colors = [fill.color.lower() for fill in fills]
+    assert colors == ["#ff000080", "#ca008880", "#0000ff80"]
 
 
 @pytest.mark.parametrize(
