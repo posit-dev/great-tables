@@ -391,7 +391,10 @@ def _(data: PyArrowTable, column: str, values: dict[int, Any]) -> PyArrowTable:
 
 @singledispatch
 def _get_column_dtype(data: DataFrameLike, column: str) -> Any:
-    """Get the data type for a single column in the input data table"""
+    """Get the data type for a single column in the input data table.
+
+    Returns the native dtype; use the predicates for decisions.
+    """
     return data[column].dtype
 
 
@@ -419,34 +422,22 @@ def _is_numeric_dtype(data: DataFrameLike, column: str) -> bool:
 @singledispatch
 def _get_column_levels(data: DataFrameLike, column: str) -> list[Any] | None:
     """Get the declared levels of an ordered categorical column (or `None` if there are none)"""
-    return None  # pragma: no cover
+    return _get_column_levels(_to_nw(data), column)
 
 
-@_get_column_levels.register
-def _(data: PdDataFrame, column: str) -> list[Any] | None:
-    import pandas as pd
+@_get_column_levels.register(NwDataFrame)
+def _(data: NwDataFrame, column: str) -> list[Any] | None:
+    import narwhals.stable.v2 as nw
 
+    # pyarrow: narwhals reads an ordered dictionary as Categorical, so the levels are in the native type
+    if data.implementation.is_pyarrow():
+        return _get_column_levels(data.to_native(), column)
+    # Narwhals reads an ordered pandas categorical as an Enum
     dtype = data[column].dtype
-
-    if isinstance(dtype, pd.CategoricalDtype) and dtype.ordered:
-        return dtype.categories.to_list()
-
-    return None
+    return list(dtype.categories) if isinstance(dtype, nw.Enum) else None
 
 
-@_get_column_levels.register
-def _(data: PlDataFrame, column: str) -> list[Any] | None:
-    import polars as pl
-
-    dtype = data[column].dtype
-
-    if isinstance(dtype, pl.Enum):
-        return dtype.categories.to_list()
-
-    return None
-
-
-@_get_column_levels.register
+@_get_column_levels.register(PyArrowTable)
 def _(data: PyArrowTable, column: str) -> list[Any] | None:
     import pyarrow as pa
 

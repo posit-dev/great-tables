@@ -50,7 +50,11 @@ from great_tables._tbl_data import (
 )
 from great_tables._tbl_data_align import classify_dtype_for_alignment
 from great_tables._utils_render_html import create_body_component_h
-from tests.conftest import frame_constructors, narwhals_frame_constructors
+from tests.conftest import (
+    frame_constructors,
+    narwhals_frame_constructors,
+    with_narwhals_constructors,
+)
 from tests.utils import (
     Backend,
     DataFrameConstructor,
@@ -69,10 +73,6 @@ params_pl_container_dtypes = [
 ]
 
 pandas_ge_v3 = _re_version(pd.__version__) >= (3, 0, 0)
-
-with_narwhals_constructors = pytest.mark.parametrize(
-    "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
-)
 
 FrameT = TypeVar("FrameT", bound=DataFrameLike)
 
@@ -442,6 +442,7 @@ def test_is_numeric_dtype_missing_column(df: DataFrameLike):
     assert _is_numeric_dtype(df, "missing") is False
 
 
+@with_narwhals_constructors
 def test_get_column_levels(frame_constructor: DataFrameConstructor):
     # `data_color()` colors an ordered categorical column by its declared levels, not sorted ones
     text = ["b", "a", None]
@@ -451,6 +452,13 @@ def test_get_column_levels(frame_constructor: DataFrameConstructor):
 
     levels = {col: _get_column_levels(df, col) for col in get_column_names(df)}
     assert levels == {"text": None, "unordered": None, "ordered": ["b", "a"]}
+
+
+def test_get_column_levels_int_categories():
+    # `data_color()` compares levels with cell values, so they keep their type
+    df = pd.DataFrame({"x": pd.Categorical([2, 1, 2], categories=[2, 1], ordered=True)})
+
+    assert _get_column_levels(df, "x") == [2, 1]
 
 
 def test_get_column_levels_pyarrow_chunked():

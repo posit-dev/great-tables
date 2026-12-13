@@ -5,6 +5,8 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
 
+import narwhals.stable.v2 as nw
+import numpy as np
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -14,9 +16,10 @@ from great_tables._tbl_data import DataFrameLike, _re_version
 from great_tables._tbl_data_align import (
     ALIGNMENT_MAP,
     classify_dtype_for_alignment,
-    is_number_like_column,
+    number_like_columns,
 )
 import great_tables as gt
+from tests.conftest import with_narwhals_constructors
 from tests.utils import DataFrameConstructor
 
 pandas_ge_v3 = _re_version(pd.__version__) >= (3, 0, 0)
@@ -95,6 +98,29 @@ class TestClassifyDtypePandas:
         assert str(df["col"].dtype) == "object"
         assert classify_dtype_for_alignment(df, "col") == expected
 
+    @pytest.mark.parametrize(
+        "series, expected",
+        [
+            pytest.param(
+                pd.Series(pd.arrays.IntervalArray.from_breaks([0, 1])), "other", id="interval"
+            ),
+            pytest.param(
+                pd.Series([date(2024, 1, 1)], dtype=pd.ArrowDtype(pa.date64())),
+                "numeric",
+                id="date64",
+            ),
+            pytest.param(
+                pd.Series(np.array([1.5], np.float16), dtype=pd.ArrowDtype(pa.float16())),
+                "numeric",
+                id="halffloat",
+            ),
+            pytest.param(pd.Series(np.array([1.5], np.float16)), "numeric", id="float16"),
+        ],
+    )
+    def test_interval_date64_and_float16(self, series: pd.Series, expected: str):
+        df = pd.DataFrame({"col": series})
+        assert classify_dtype_for_alignment(df, "col") == expected
+
 
 class TestClassifyDtypePolars:
     """Test dtype classification for polars."""
@@ -113,6 +139,24 @@ class TestClassifyDtypePolars:
     def test_numeric_types(self, dtype, expected):
         df = pl.DataFrame({"col": pl.Series([1, 2, 3]).cast(dtype)})
         assert classify_dtype_for_alignment(df, "col") == expected
+
+    @pytest.mark.parametrize("wrap", [False, True], ids=["native", "narwhals"])
+    @pytest.mark.parametrize(
+        "values",
+        [
+            pytest.param([1, 2.5], id="numbers"),
+            pytest.param([date(2024, 1, 1), None], id="date"),
+            pytest.param([Decimal("1.5"), Decimal(2)], id="decimal"),
+            pytest.param([object(), None], id="arbitrary"),
+            pytest.param(["1", "2"], id="number-like"),
+        ],
+    )
+    def test_object_column_is_string(self, values: list[Any], wrap: bool):
+        # Unlike pandas object columns, polars Object columns are not classified by value
+        df = pl.DataFrame({"col": pl.Series(values, dtype=pl.Object)})
+        frame = nw.from_native(df, eager_only=True) if wrap else df
+        assert classify_dtype_for_alignment(frame, "col") == "string"
+        assert number_like_columns(frame, ["col"]) == []
 
 
 class TestClassifyDtypePyArrow:
@@ -137,9 +181,20 @@ class TestClassifyDtypePyArrow:
         table = pa.table({"col": pa.array(["a", "b", "c"], type=pa.utf8())})
         assert classify_dtype_for_alignment(table, "col") == "string"
 
+    @pytest.mark.parametrize(
+        "array, expected",
+        [
+            pytest.param(pa.array([date(2024, 1, 1)], pa.date64()), "numeric", id="date64"),
+            pytest.param(pa.array(np.array([1.5], np.float16)), "numeric", id="halffloat"),
+        ],
+    )
+    def test_date64_and_halffloat(self, array: pa.Array, expected: str):
+        table = pa.table({"col": array})
+        assert classify_dtype_for_alignment(table, "col") == expected
+
 
 class TestNumberLikeDetection:
-    """Tests for is_number_like_column() function."""
+    """Tests for number_like_columns() function."""
 
     @pytest.mark.parametrize(
         ("values", "expected"),
@@ -155,11 +210,17 @@ class TestNumberLikeDetection:
             pytest.param([True, None], False, id="no strings"),
         ],
     )
+    @with_narwhals_constructors
     def test_number_like(
         self, frame_constructor: DataFrameConstructor, values: list[Any], expected: bool
     ):
         df = frame_constructor({"col": values})
-        assert is_number_like_column(df, "col") is expected
+        assert number_like_columns(df, ["col"]) == (["col"] if expected else [])
+
+    @with_narwhals_constructors
+    def test_several_columns(self, frame_constructor: DataFrameConstructor):
+        df = frame_constructor({"a": ["1", "2"], "b": ["x", "2"], "c": ["3", None], "d": [1, 2]})
+        assert number_like_columns(df, ["c", "b", "a"]) == ["c", "a"]
 
 
 class TestAlignmentMap:
@@ -307,49 +368,3 @@ class TestAutoAlignIntegration:
         result = [col.column_align for col in gt.GT(df_arrow)._boxhead._d]
         assert expected == ["left", "right", "right"]
         assert result == expected
-
-
-class TestClassifyDtypeFallback:
-    """Test the singledispatch fallback for unknown data types."""
-
-    def test_fallback_dispatches_for_unknown_type(self):
-        # The singledispatch fallback uses string-based pattern matching.
-        # Call it directly via dispatch(object) to test the fallback path.
-        fallback_fn = classify_dtype_for_alignment.dispatch(object)
-        import pandas as pd
-
-        df = pd.DataFrame({"col": [1, 2, 3]})
-
-        # Calling the fallback directly bypasses the registered pandas handler
-        result = fallback_fn(df, "col")
-
-        assert result in ("numeric", "string", "other")
-
-    def test_fallback_numeric_detection(self):
-        fallback_fn = classify_dtype_for_alignment.dispatch(object)
-        import pandas as pd
-
-        df = pd.DataFrame({"col": pd.array([1.0, 2.0], dtype="float64")})
-        result = fallback_fn(df, "col")
-
-        assert result == "numeric"
-
-    def test_fallback_string_detection(self):
-        fallback_fn = classify_dtype_for_alignment.dispatch(object)
-        import pandas as pd
-
-        df = pd.DataFrame({"col": pd.array(["a", "b"], dtype="object")})
-        result = fallback_fn(df, "col")
-
-        assert result == "string"
-
-    def test_fallback_other_detection(self):
-        # The "other" branch in the fallback is triggered when dtype is
-        # neither numeric nor string (e.g., boolean)
-        fallback_fn = classify_dtype_for_alignment.dispatch(object)
-        import pandas as pd
-
-        df = pd.DataFrame({"col": pd.array([True, False], dtype="bool")})
-        result = fallback_fn(df, "col")
-
-        assert result == "other"

@@ -39,7 +39,7 @@ from .._tbl_data import (
     cast_frame_to_string,
     replace_null_frame,
 )
-from .._tbl_data_align import ALIGNMENT_MAP, NUMBER_LIKE_PATTERN
+from .._tbl_data_align import ALIGNMENT_MAP, number_like_expr
 from ._kernel import _TERM_SPLIT, KernelEngine, _js_string, _warn_dropped
 from ._pattern import pattern_code
 from ._query import _free_name, _leaves, _value_key, filter_exprs, fold, label_text
@@ -147,13 +147,7 @@ def lazy_table(
     texts = [name for name, dtype in schema.items() if dtype == nw.String]
     if init["auto_align"] and texts:
         found = (
-            lf.select(
-                (
-                    (nw.col(name).null_count() < nw.len())
-                    & nw.col(name).str.contains(NUMBER_LIKE_PATTERN.pattern).fill_null(True).all()
-                ).alias(name)
-                for name in texts
-            )
+            lf.select(number_like_expr(name).alias(name) for name in texts)
             .collect()
             .rows(named=True)[0]
         )
