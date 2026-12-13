@@ -466,12 +466,14 @@ There may come a day when you need to export a table to some specific format. A 
 
 ## Pipeline
 
-Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. [pipe()](GT.pipe.md#great_tables.GT.pipe) is designed to tackle this issue.
+Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. [pipe()](GT.pipe.md#great_tables.GT.pipe) is designed to tackle this issue, and [register\_gt\_namespace()](register_gt_namespace.md#great_tables.register_gt_namespace) gathers add-on methods under a name on every table.
 
 ::: {.definition-list}
 
 * [GT.pipe()](GT.pipe.md#great_tables.GT.pipe)
   - Provide a structured way to chain a function for a GT object.
+* [register\_gt\_namespace()](register_gt_namespace.md#great_tables.register_gt_namespace)
+  - Register a class of add-on methods as a namespace on [GT](GT.md#great_tables.GT) tables.
 
 :::
 

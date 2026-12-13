@@ -268,6 +268,44 @@ GT(reviews, rowname_col="dish").fmt(fns=fmt_star_rating, columns="stars")
 
 *\[Rich HTML output --- view on the documentation site\]*
 
+# Gathering Add-ons in a Namespace
+
+Once you have a few add-on functions (for a package, or for all of your team's tables), they can be
+gathered in a class and registered as a *namespace* with [register\_gt\_namespace()](../reference/register_gt_namespace.md#great_tables.register_gt_namespace). The class takes
+a table when it's created, and its methods return tables. Here the namespace is called `my`, and its
+methods call the `highlight_cols()` and `fmt_threshold()` functions from above.
+
+```{.python .cell-code}
+from great_tables import register_gt_namespace
+
+
+@register_gt_namespace("my")
+class MyAddOns:
+    def __init__(self, gt: GT):
+        self._gt = gt
+
+    def highlight_cols(self, columns: str | list[str]) -> GT:
+        return highlight_cols(self._gt, columns=columns)
+
+    def fmt_threshold(self, columns: str | list[str], threshold: float) -> GT:
+        return fmt_threshold(self._gt, columns=columns, threshold=threshold)
+```
+
+Every table now has these methods under `my`, so they're called like the built-in methods, and the
+chain goes on after them.
+
+```{.python .cell-code}
+gt_cars.my.fmt_threshold(columns="mpg_h", threshold=20).my.highlight_cols(columns="hp")
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Since the methods are under the namespace's name, they can't stand in for the built-in methods, or
+for those of another package's namespace, and the name itself can't be one that [GT](../reference/GT.md#great_tables.GT) already uses. A
+package registers its namespace when it's imported. The namespace is added at run time, so notebooks
+can complete its name, but type checkers don't know of it. For code that's type checked, the class
+can be used on its own, as `MyAddOns(gt_cars).highlight_cols(columns="hp")`.
+
 # Beyond
 
 For inspiration on ways to extend **Great Tables**, check out

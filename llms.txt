@@ -246,10 +246,11 @@
 - [GT.as_gridwell](https://posit-dev.github.io/great-tables/reference/GT.as_gridwell.html): Output a GT object as gridwell IR
 
 #### Pipeline
-> Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. `pipe()` is designed to tackle this issue.
+> Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that **Great Tables** offers. `pipe()` is designed to tackle this issue, and `register_gt_namespace()` gathers add-on methods under a name on every table.
 
 
 - [GT.pipe](https://posit-dev.github.io/great-tables/reference/GT.pipe.html): Provide a structured way to chain a function for a GT object
+- [register_gt_namespace](https://posit-dev.github.io/great-tables/reference/register_gt_namespace.html): Register a class of add-on methods as a namespace on `GT` tables
 
 #### Value Formatting Functions
 > If you have single values (or lists of them) in need of formatting, we have a set of `vals.fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.

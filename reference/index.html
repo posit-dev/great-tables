@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/index.html">
 <title>Reference | Great Tables</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-f20b9fea5ad95a17.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -1006,12 +1006,16 @@ Output a GT object as gridwell IR.
 <section id="pipeline" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="pipeline">Pipeline</h2>
 <div class="doc-description">
-<p>Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that <strong>Great Tables</strong> offers. <a href="GT.pipe.html#great_tables.GT.pipe" class="gdls-link gdls-code">pipe()</a> is designed to tackle this issue.</p>
+<p>Sometimes, you might want to programmatically manipulate the table while still benefiting from the chained API that <strong>Great Tables</strong> offers. <a href="GT.pipe.html#great_tables.GT.pipe" class="gdls-link gdls-code">pipe()</a> is designed to tackle this issue, and <a href="register_gt_namespace.html#great_tables.register_gt_namespace" class="gdls-link gdls-code">register_gt_namespace()</a> gathers add-on methods under a name on every table.</p>
 </div>
 <dl>
 <dt><a href="GT.pipe.html#great_tables.GT.pipe" class="doc-function doc-label doc-label-method">GT.pipe()</a></dt>
 <dd>
 Provide a structured way to chain a function for a GT object.
+</dd>
+<dt><a href="register_gt_namespace.html#great_tables.register_gt_namespace" class="doc-function doc-label doc-label-function">register_gt_namespace()</a></dt>
+<dd>
+Register a class of add-on methods as a namespace on <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> tables.
 </dd>
 </dl>
 </section>
