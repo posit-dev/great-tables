@@ -50,7 +50,11 @@ from great_tables._tbl_data import (
 )
 from great_tables._tbl_data_align import classify_dtype_for_alignment
 from great_tables._utils_render_html import create_body_component_h
-from tests.conftest import frame_constructors, narwhals_frame_constructors
+from tests.conftest import (
+    frame_constructors,
+    narwhals_frame_constructors,
+    with_narwhals_constructors,
+)
 from tests.utils import (
     Backend,
     DataFrameConstructor,
@@ -69,10 +73,6 @@ params_pl_container_dtypes = [
 ]
 
 pandas_ge_v3 = _re_version(pd.__version__) >= (3, 0, 0)
-
-with_narwhals_constructors = pytest.mark.parametrize(
-    "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
-)
 
 FrameT = TypeVar("FrameT", bound=DataFrameLike)
 

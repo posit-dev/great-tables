@@ -151,6 +151,10 @@ if is_pyarrow_installed:
     series_constructors.append(pyarrow_chunked_array_constructor)
     narwhals_frame_constructors.append(narwhals_pyarrow_constructor)
 
+with_narwhals_constructors = pytest.mark.parametrize(
+    "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
+)
+
 
 @pytest.fixture(params=frame_constructors)
 def frame_constructor(request: pytest.FixtureRequest) -> DataFrameConstructor:
