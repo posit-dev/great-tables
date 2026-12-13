@@ -17,6 +17,7 @@ from ._tbl_data import (
     TblData,
     _get_cell,
     _set_cells,
+    _to_nw,
     copy_data,
     create_empty_frame,
     get_column_names,
@@ -27,8 +28,9 @@ from ._tbl_data import (
 )
 from ._tbl_data_align import (
     ALIGNMENT_MAP,
+    AlignmentClass,
     classify_dtype_for_alignment,
-    is_number_like_column,
+    number_like_columns,
 )
 from ._utils import OrderedSet
 
@@ -453,12 +455,18 @@ class Boxhead(_Sequence[ColInfo]):
         ):
             raise ValueError("Column names must match between data and Boxhead")
 
-        alignments: list[ColumnAlignment] = []
-        for col in get_column_names(data):
-            classification = classify_dtype_for_alignment(data, col)
-            if classification == "string" and is_number_like_column(data, col):
-                classification = "numeric"
-            alignments.append(ALIGNMENT_MAP[classification])
+        # Wrapped once, and the text columns checked in one pass: per-column work is slow on wide
+        # frames
+        frame = _to_nw(data)
+        classes: dict[str, AlignmentClass] = {
+            col: classify_dtype_for_alignment(frame, col) for col in get_column_names(frame)
+        }
+        texts = [col for col, cls in classes.items() if cls == "string"]
+        number_like = set(number_like_columns(frame, texts))
+        alignments: list[ColumnAlignment] = [
+            ALIGNMENT_MAP["numeric"] if col in number_like else ALIGNMENT_MAP[cls]
+            for col, cls in classes.items()
+        ]
 
         new_cols: list[ColInfo] = [
             replace(col_info, column_align=alignment)
