@@ -394,9 +394,10 @@ reference:
       desc: >
         Sometimes, you might want to programmatically manipulate the table while still benefiting
         from the chained API that **Great Tables** offers. `pipe()` is designed to tackle this
-        issue.
+        issue, and `register_gt_namespace()` gathers add-on methods under a name on every table.
       contents:
         - GT.pipe
+        - register_gt_namespace
 
     - title: Value Formatting Functions
       desc: >
