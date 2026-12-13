@@ -393,7 +393,10 @@ def _(data: PyArrowTable, column: str, values: dict[int, Any]) -> PyArrowTable:
 
 @singledispatch
 def _get_column_dtype(data: DataFrameLike, column: str) -> Any:
-    """Get the data type for a single column in the input data table"""
+    """Get the data type for a single column in the input data table.
+
+    Returns the native dtype; use the predicates for decisions.
+    """
     return data[column].dtype
 
 
