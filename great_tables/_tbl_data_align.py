@@ -50,7 +50,8 @@ def number_like_columns(data: DataFrameLike, columns: list[str]) -> list[str]:
     texts = [col for col in columns if schema[col] == nw.String]
     if not texts:
         return []
-    found = frame.select(number_like_expr(col).alias(col) for col in texts).row(0)
+    # `row()` gives pyarrow scalars, and older pyarrow reads every scalar as truthy
+    found = frame.select(number_like_expr(col).alias(col) for col in texts).rows()[0]
     return [col for col, is_number_like in zip(texts, found) if is_number_like]
 
 
