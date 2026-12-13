@@ -275,6 +275,58 @@ def test_gtsave_invalid_extension_raises(gt_tbl: GT):
             gt_tbl.gtsave("my_table.tiff")
 
 
+def _skip_without_avif():
+    pytest.importorskip("PIL")
+    from PIL import features
+
+    if not features.check("avif"):
+        pytest.skip("Pillow has no AVIF support")
+
+
+def test_gtsave_avif_converts_a_png_capture(gt_tbl: GT, tmp_path: Path):
+    import sys
+
+    _skip_without_avif()
+    from PIL import Image
+
+    # nokap is given a PNG file to capture to (Chrome can't make AVIF), which is converted
+    def capture(file, **kwargs):
+        assert Path(file).suffix == ".png"
+        Image.new("RGB", (40, 20), "purple").save(file)
+
+    mock_nokap = MagicMock()
+    mock_nokap.from_html.side_effect = capture
+    out = tmp_path / "table.AVIF"
+    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+        result = gt_tbl.gtsave(out, zoom=3)
+
+    assert result is gt_tbl
+    mock_nokap.from_html.assert_called_once()
+    assert mock_nokap.from_html.call_args.kwargs["zoom"] == 3
+    with Image.open(out) as image:
+        assert image.format == "AVIF"
+        assert image.size == (40, 20)
+    # The capture was made in a temporary directory, so only the AVIF image is left
+    assert list(tmp_path.iterdir()) == [out]
+
+
+def test_gtsave_avif_without_support_raises_before_capturing(gt_tbl: GT, tmp_path: Path):
+    import sys
+
+    _skip_without_avif()
+
+    mock_nokap = MagicMock()
+    with (
+        patch.dict(sys.modules, {"nokap": mock_nokap}),
+        patch("PIL.features.check", return_value=False),
+    ):
+        with pytest.raises(ImportError, match="Pillow with AVIF support"):
+            gt_tbl.gtsave(tmp_path / "table.avif")
+
+    mock_nokap.from_html.assert_not_called()
+    assert not (tmp_path / "table.avif").exists()
+
+
 def test_write_raw_html_creates_file(gt_tbl: GT, tmp_path):
     from great_tables._export import write_raw_html
 

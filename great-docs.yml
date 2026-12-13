@@ -394,9 +394,10 @@ reference:
       desc: >
         Sometimes, you might want to programmatically manipulate the table while still benefiting
         from the chained API that **Great Tables** offers. `pipe()` is designed to tackle this
-        issue.
+        issue, and `register_gt_namespace()` gathers add-on methods under a name on every table.
       contents:
         - GT.pipe
+        - register_gt_namespace
 
     - title: Value Formatting Functions
       desc: >
@@ -424,6 +425,29 @@ reference:
         - vals.fmt_datetime
         - vals.fmt_markdown
         - vals.fmt_image
+
+    - title: Types
+      desc: >
+        The `great_tables.types` module has the types that the methods' signatures use, for
+        annotating a function that wraps a method, or a package that extends Great Tables. A
+        `Literal` type (like `DateStyle`) can gain values in a minor release, as its method gains
+        options.
+      contents:
+        - types.DateStyle
+        - types.TimeStyle
+        - types.DurationStyle
+        - types.NumberSystem
+        - types.PlotType
+        - types.MissingVals
+        - types.ContrastAlgo
+        - types.PlacementOptions
+        - types.FontStackName
+        - types.ThemeMode
+        - types.SelectExpr
+        - types.RowSelectExpr
+        - types.FormatFn
+        - types.CellStyle
+        - types.Loc
 
     - title: Built-in Datasets
       desc: >

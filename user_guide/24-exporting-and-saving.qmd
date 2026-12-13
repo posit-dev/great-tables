@@ -40,7 +40,7 @@ gridwell: "gtsave(), with gridwell"
 display: Notebook or browser
 html_out: HTML
 latex_out: LaTeX
-images: "PNG, PDF, JPEG, WebP"
+images: "PNG, PDF, JPEG, WebP, AVIF"
 docs: "SVG, Word, Excel, PowerPoint, RTF, Typst"
 
 table -> show -> display
@@ -362,8 +362,8 @@ table rendering.
 ## Saving as an Image
 
 The `~~GT.gtsave()` method also renders your table as a high-quality image file. It supports PNG,
-JPEG, WebP, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless Chrome
-browser for pixel-perfect rendering.
+JPEG, WebP, AVIF, and PDF formats. Under the hood, it uses the `nokap` package to drive a headless
+Chrome browser for pixel-perfect rendering.
 
 ```python
 gt_tbl.gtsave("my_table.png")
@@ -376,6 +376,11 @@ The supported formats are:
 - `.pdf` for vector output (ideal for print and LaTeX inclusion)
 - `.jpeg` or `.jpg` for compressed raster images
 - `.webp` for efficient web-optimized images
+- `.avif` for web images that are often smaller still than WebP
+
+Chrome can't make AVIF images itself, so for `.avif` the table is captured as a PNG and converted
+with [Pillow](https://python-pillow.github.io), which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`).
 
 ### Controlling Image Quality
 

@@ -35,7 +35,7 @@ class TestGtsaveInvalidExtension:
             gt_tbl.gtsave(tmp_path / "table.tiff")
         listed = str(info.value).split("Supported formats: ")[1].split(", ")
         assert listed == sorted(
-            [".docx", ".jpeg", ".jpg", ".pdf", ".png", ".pptx", ".rtf", ".svg", ".typ"]
+            [".avif", ".docx", ".jpeg", ".jpg", ".pdf", ".png", ".pptx", ".rtf", ".svg", ".typ"]
             + [".webp", ".xlsx"]
         )
 

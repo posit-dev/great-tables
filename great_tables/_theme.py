@@ -20,6 +20,7 @@ if TYPE_CHECKING:
     from ._types import GTSelf
 
 ThemeMode = Literal["auto", "light", "dark"]
+"""A color mode, for the `mode=` argument of [`opt_theme()`](`great_tables.GT.opt_theme`)."""
 
 COLOR_TOKENS = ("background", "foreground", "border", "border_strong", "stripe")
 

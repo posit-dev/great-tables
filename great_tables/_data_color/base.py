@@ -38,6 +38,10 @@ if TYPE_CHECKING:
 
 
 ContrastAlgo: TypeAlias = Literal["apca", "wcag"]
+"""A color-contrast algorithm.
+
+The `contrast_algo=` argument of [`data_color()`](`great_tables.GT.data_color`) takes one.
+"""
 
 # Coefficients for the SAPC APCA (Accessible Perceptual Contrast Algorithm); these values are
 # current as of Beta 0.0.98G-4g (Oct 1, 2021)
@@ -693,9 +697,9 @@ def _map_data_colors(
     # Call the color scale function on the scaled values to get a list of colors
     color_vals = color_scale_fn(scaled_vals)
 
-    # `GradientPalette` interpolates colors without an alpha channel, so the
-    # `alpha=` value baked into `palette` above is lost here; reapply it to the interpolated
-    # colors (skipping `None` entries, which stand in for NA values)
+    # `alpha=` replaces the alpha interpolated from the palette (including that of any
+    # `"transparent"` colors), so reapply it to the interpolated colors (skipping `None` entries,
+    # which stand in for NA values)
     if alpha is not None:
         not_na_idx = [i for i, x in enumerate(color_vals) if x is not None]
         not_na_colors = [x for x in color_vals if x is not None]

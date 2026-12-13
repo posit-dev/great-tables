@@ -24,11 +24,9 @@ if TYPE_CHECKING:
     import polars as pl
     import pyarrow as pa
 
-    # backwards compatible import of polars Selector type
-    try:
-        from polars.selectors import Selector
-    except ImportError:
-        from polars.selectors import _selector_proxy_ as Selector
+    # (An older Polars has no `Selector`, so a type checker takes it as unknown, which a fallback to
+    # its `_selector_proxy_` made it for every Polars)
+    from polars.selectors import Selector
 
     PdDataFrame = pd.DataFrame
     PlDataFrame = pl.DataFrame
@@ -911,6 +909,13 @@ SelectExpr: TypeAlias = (
     | Callable[[str], bool]
     | None
 )
+"""A column selection, as the `columns=` arguments take.
+
+It's a column name or position, a list of them, a Polars selector (or a list of them), a function
+that takes a column name and returns whether to select it, or `None` (every column, for the
+`fmt_*()` methods).
+"""
+
 _NamePos: TypeAlias = list[tuple[str, int]]
 
 

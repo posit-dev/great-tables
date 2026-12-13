@@ -828,8 +828,26 @@ _GRIDWELL_FORMATS = {
     ".typ": "typst",
 }
 
-# The formats a headless browser makes from the table's HTML (with `nokap`)
-_BROWSER_FORMATS = {".png", ".jpg", ".jpeg", ".webp", ".pdf"}
+# The formats a headless browser makes from the table's HTML (with `nokap`); Chrome can't capture
+# AVIF, so an AVIF image is captured as a PNG, which Pillow converts
+_BROWSER_FORMATS = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".pdf"}
+
+# The AVIF encoder's settings: full-resolution color (4:4:4), as text on a colored fill gets
+# colored fringes with the default 4:2:0, and a quality at which text stays crisp
+_AVIF_OPTIONS = {"quality": 90, "subsampling": "4:4:4"}
+
+
+def _check_avif_support() -> None:
+    _try_import(name="PIL", pip_install_line='pip install "Pillow>=11.3"')
+
+    from PIL import features
+
+    # Pillow's wheels have had an AVIF encoder since 11.3
+    if not features.check("avif"):
+        raise ImportError(
+            "Saving an AVIF image needs a Pillow with AVIF support (11.3 or later). Run the "
+            'following to install.\n\n`pip install --upgrade "Pillow>=11.3"`'
+        )
 
 
 def gtsave(
@@ -843,7 +861,8 @@ def gtsave(
     vheight: int = 744,
 ) -> GT:
     """
-    Save a GT table to a file (PNG, JPEG, WebP, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
+    Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or
+    Typst).
 
     A table is made in Python but is often needed elsewhere: as an image in a slide deck or a
     social media post, as a PDF to print, or as a table in a Word document or an Excel workbook
@@ -856,7 +875,9 @@ def gtsave(
     files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
     on the system for these formats. The image is of the table as its HTML draws it, with all of
     its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
-    arguments set what's captured and how.
+    arguments set what's captured and how. Chrome can't make an AVIF image, so for one the table is
+    captured as a PNG and converted with Pillow, which needs version 11.3 or later
+    (`pip install "Pillow>=11.3"`).
 
     The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
     [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -873,10 +894,10 @@ def gtsave(
     ----------
     file
         The file path to write the output to. The format is determined by the file extension:
-        `.png`, `.jpg`/`.jpeg`, `.webp` for images; `.pdf` for PDF; and, with gridwell, `.svg` for
-        SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for RTF, and
-        `.typ` for Typst. If no extension is provided, `.png` is assumed. The other arguments
-        apply to images and PDF only.
+        `.png`, `.jpg`/`.jpeg`, `.webp`, `.avif` for images; `.pdf` for PDF; and, with gridwell,
+        `.svg` for SVG, `.docx` for Word, `.xlsx` for Excel, `.pptx` for PowerPoint, `.rtf` for
+        RTF, and `.typ` for Typst. If no extension is provided, `.png` is assumed. The other
+        arguments apply to images and PDF only.
     selector
         A CSS selector targeting the element to capture. Defaults to `"table"`, which captures just
         the table element with tight bounds.
@@ -936,6 +957,16 @@ def gtsave(
     )
     ```
 
+    Save a table as an AVIF image, a format that's often smaller than WebP for the same quality.
+
+    ```python
+    (
+        GT(gtcars_mini)
+        .fmt_currency(columns="msrp")
+        .gtsave("my_table.avif")
+    )
+    ```
+
     Save a table as a PDF.
 
     ```python
@@ -974,21 +1005,35 @@ def gtsave(
             f"Supported formats: {', '.join(supported)}"
         )
 
+    # Check for AVIF support before starting the browser
+    if suffix == ".avif":
+        _check_avif_support()
+
     import nokap
 
     # Get the HTML content of the table
     html_content = as_raw_html(pin_mode(self)._replace(_shared_css=False))
 
-    # Use nokap.from_html() to render the table to an image or PDF
-    nokap.from_html(
-        html=html_content,
-        file=out_path,
-        selector=selector,
-        expand=expand,
-        zoom=zoom,
-        delay=delay,
-        vwidth=vwidth,
-        vheight=vheight,
-    )
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        # An AVIF image is captured as a PNG first, which is then converted
+        capture_path = Path(tmp_dir) / "table.png" if suffix == ".avif" else out_path
+
+        # Use nokap.from_html() to render the table to an image or PDF
+        nokap.from_html(
+            html=html_content,
+            file=capture_path,
+            selector=selector,
+            expand=expand,
+            zoom=zoom,
+            delay=delay,
+            vwidth=vwidth,
+            vheight=vheight,
+        )
+
+        if suffix == ".avif":
+            from PIL import Image
+
+            with Image.open(capture_path) as image:
+                image.save(out_path, format="AVIF", **_AVIF_OPTIONS)
 
     return self

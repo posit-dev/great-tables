@@ -2,15 +2,20 @@ from __future__ import annotations
 
 import html
 import math
+import numbers
 import random
 import warnings
 import zlib
 from collections.abc import Callable
 from dataclasses import dataclass, fields, replace
-from typing import Any
+from typing import Any, TypeAlias, TypeGuard
 
-from ._tbl_data import Agnostic, NpInteger, is_na
+from ._tbl_data import Agnostic, NpInteger, PlExpr, is_na
 from ._utils import _flatten_list, _match_arg
+
+# A reference line (or a bound of a reference area): a number, a keyword (e.g., `"mean"`), a Polars
+# expression on `pl.element()`, or a function that takes a list of the values and returns a number
+RefValue: TypeAlias = "int | float | str | PlExpr | Callable[[list[float]], float]"
 
 
 def _is_na(x: Any) -> bool:
@@ -84,13 +89,92 @@ def _normalize_option_list(option_list: Any | list[Any], num_y_vals: int) -> lis
     return option_list
 
 
-def calc_ref_value(val_or_calc: float | str, data) -> int | float | str:
-    if _val_is_numeric(val_or_calc):
+def _is_ref_number(x: Any) -> TypeGuard[int | float]:
+    """Whether `x` is a number that can be a reference line (a bool isn't one)."""
+    return isinstance(x, numbers.Real) and not isinstance(x, bool)
+
+
+def _check_ref_keyword(keyword: str) -> None:
+    if keyword not in REFERENCE_LINE_KEYWORDS:
+        keywords = ", ".join(f'`"{kw}"`' for kw in REFERENCE_LINE_KEYWORDS)
+        raise ValueError(f'Unknown reference keyword `"{keyword}"`; the keywords are {keywords}.')
+
+
+def _check_ref_value(val: Any, arg: str) -> None:
+    """Raise an error if `val` can't give a reference line (or a bound of a reference area) for the
+    `arg=` argument of `fmt_nanoplot()`; `None` (no line or bound) is allowed."""
+
+    if isinstance(val, str):
+        _check_ref_keyword(val)
+    elif not (val is None or _is_ref_number(val) or isinstance(val, PlExpr) or callable(val)):
+        raise TypeError(
+            f'`{arg}=` takes numbers, keywords (like `"mean"`), Polars expressions on '
+            f"`pl.element()`, or functions, not {type(val).__name__} values."
+        )
+
+
+def _check_ref_area(ref_area: Any) -> None:
+    """Raise an error if `ref_area` isn't `None` or two values that can be reference bounds."""
+
+    if ref_area is None:
+        return
+
+    if not isinstance(ref_area, (list, tuple)) or len(ref_area) != 2:
+        raise ValueError("`reference_area=` must be a list or tuple of two values.")
+
+    for val in ref_area:
+        _check_ref_value(val, "reference_area")
+
+
+def calc_ref_value(val_or_calc: RefValue, data: list[int | float]) -> int | float:
+    """Compute a reference line (or a bound of a reference area): a number is returned as is, and a
+    keyword (e.g., `"mean"`), a Polars expression on `pl.element()`, or a function is computed from
+    the non-missing values in `data`."""
+
+    if _is_ref_number(val_or_calc):
         return val_or_calc
-    elif _val_is_str(val_or_calc) and val_or_calc in REFERENCE_LINE_KEYWORDS:
+
+    if isinstance(val_or_calc, str):
+        _check_ref_keyword(val_or_calc)
         return _generate_ref_line_from_keyword(vals=data, keyword=val_or_calc)
 
-    raise ValueError(f"Unsupported nanoplot area value: {val_or_calc}")
+    return _calc_ref_value_from_fn(val_or_calc, data)
+
+
+def _calc_ref_value_from_fn(
+    fn: PlExpr | Callable[[list[float]], float], data: list[int | float]
+) -> int | float:
+    """Compute a reference line (or a bound of a reference area) with a Polars expression on
+    `pl.element()` (evaluated with the values as the elements of a list) or with a function that
+    takes the values, from the non-missing values in `data`."""
+
+    vals = _remove_na_from_list(data)
+    name = str(fn) if isinstance(fn, PlExpr) else getattr(fn, "__qualname__", repr(fn))
+
+    if not vals:
+        raise ValueError(
+            f"A reference line of `{name}` needs at least one value that isn't missing."
+        )
+
+    if isinstance(fn, PlExpr):
+        import polars as pl
+
+        result = pl.Series([vals], strict=False).list.eval(fn)[0]
+
+        if len(result) != 1:
+            raise ValueError(
+                "A Polars expression for a reference line must give a single value, but "
+                f"`{name}` gave {len(result)}."
+            )
+
+        value = result[0]
+    else:
+        value = fn(vals)
+
+    if not _is_ref_number(value) or _is_na(value):
+        raise ValueError(f"A reference line must be a number, but `{name}` gave {value!r}.")
+
+    return value
 
 
 # Settings for `_format_number_compactly()` by magnitude of the value: each entry holds the
@@ -715,16 +799,6 @@ def _prepare_vals(
 # ---------------------------------------------------------------------------------------------
 
 
-def _resolve_ref_line(ref_line: float | str, y_vals: list[int | float]) -> int | float | str:
-    """Compute the value of a reference line given as a keyword (e.g., `"mean"`); other values are
-    returned as is."""
-
-    if _val_is_str(ref_line) and ref_line in REFERENCE_LINE_KEYWORDS:
-        return _generate_ref_line_from_keyword(vals=y_vals, keyword=ref_line)
-
-    return ref_line
-
-
 def _is_complete_ref_area(ref_area: list[Any] | None) -> bool:
     return ref_area is not None and not (_is_na(ref_area[0]) or _is_na(ref_area[1]))
 
@@ -767,8 +841,8 @@ class _YScale:
     def resolve(
         cls,
         y_vals: list[int | float],
-        ref_line: float | str | None,
-        ref_area: list[int | float | str] | None,
+        ref_line: RefValue | None,
+        ref_area: list[RefValue] | None,
         expand_y: list[int | float] | None,
         include_zero: bool,
     ) -> _YScale:
@@ -777,7 +851,7 @@ class _YScale:
         the zero line."""
 
         if ref_line is not None:
-            ref_line = _resolve_ref_line(ref_line, y_vals)
+            ref_line = calc_ref_value(ref_line, y_vals)
 
         area_l = area_u = None
         if ref_area is not None:
@@ -867,8 +941,8 @@ class _NanoplotSpec:
         plot_type: str,
         data_line_type: str,
         missing_vals: str,
-        y_ref_line: float | str | None,
-        y_ref_area: list[int | float | str] | None,
+        y_ref_line: RefValue | None,
+        y_ref_area: list[RefValue] | None,
         expand_x: list[int | float] | None,
         expand_y: list[int | float] | None,
         opts: _NanoplotOptions,
@@ -1620,7 +1694,7 @@ def _single_value_guide_tag(label_tag: str, thickness: float, opts: _NanoplotOpt
 def _single_value_layers(
     y_val: float,
     all_vals: list[int | float],
-    y_ref_line: float | str | None,
+    y_ref_line: RefValue | None,
     plot_type: str,
     opts: _NanoplotOptions,
 ) -> list[str]:
@@ -1814,8 +1888,8 @@ def _boxplot_points_tags(
 def _boxplot_layers(
     y_vals: list[int | float],
     all_y_vals: list[int | float] | None,
-    y_ref_line: float | str | None,
-    y_ref_area: list[int | float | str] | None,
+    y_ref_line: RefValue | None,
+    y_ref_area: list[RefValue] | None,
     expand_y: list[int | float] | None,
     opts: _NanoplotOptions,
 ) -> list[str]:
@@ -2008,8 +2082,8 @@ def _boxplot_summary(y_vals: list[int | float | None]) -> str:
 
 def _generate_nanoplot(
     y_vals: list[int] | list[float] | list[int | float] | float,
-    y_ref_line: float | str | None = None,
-    y_ref_area: list[int | float | str] | None = None,
+    y_ref_line: RefValue | None = None,
+    y_ref_area: list[RefValue] | None = None,
     x_vals: list[int | float] | None = None,
     expand_x: list[int] | list[float] | list[int | float] | None = None,
     expand_y: list[int] | list[float] | list[int | float] | None = None,

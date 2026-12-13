@@ -30,6 +30,11 @@ FontStackName: TypeAlias = Literal[
     "didone",
     "handwritten",
 ]
+"""A font stack's name.
+
+The `stack=` argument of [`opt_table_font()`](`great_tables.GT.opt_table_font`) takes one, as does
+[`system_fonts()`](`great_tables.system_fonts`).
+"""
 
 
 FONT_STACKS = {
