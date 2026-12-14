@@ -140,7 +140,8 @@ def _add_alpha(colors: list[str], alpha: float) -> list[str]:
     # Loop through the indices of the colors and add the alpha value to each one
     for i in range(len(colors)):
         color = colors[i]
-        if color == "#FFFFFF00":
+        # (any case, as interpolated colors are lowercase)
+        if color.upper() == "#FFFFFF00":
             continue
 
         # If the color value is already in the `#RRGGBBAA` format, then we need to remove the

@@ -147,6 +147,9 @@ def test_fmt(
         ),
         pytest.param([Decimal("1.50"), Decimal("-2.25"), None], {}, id="decimal"),
         pytest.param([[1, 2], [3], None], {}, id="list"),
+        pytest.param([[[1], [2, 3]], [[4]], None], {}, id="nested_list"),
+        # (no missing struct, as polars < 1 spells one as a struct of `None`s)
+        pytest.param([{"a": 1, "b": "x"}, {"a": 2, "b": None}], {}, id="struct"),
     ],
 )
 def test_unformatted(

@@ -45,7 +45,9 @@ def number_like_columns(data: DataFrameLike, columns: list[str]) -> list[str]:
     frame = _to_nw(data)
     if frame.implementation.is_pandas_like():
         # pandas object columns mix strings with other values, and pandas has no string_view kernels
-        return [col for col in columns if _strings_look_like_numbers(frame[col].to_list())]
+        return [
+            col for col in columns if _strings_look_like_numbers(frame.get_column(col).to_list())
+        ]
     schema = frame.schema
     texts = [col for col in columns if schema[col] == nw.String]
     if not texts:
@@ -85,7 +87,7 @@ def classify_dtype_for_alignment(data: DataFrameLike, column: str) -> AlignmentC
 def _(data: NwDataFrame, column: str) -> AlignmentClass:
     import narwhals.stable.v2 as nw
 
-    values = data[column]
+    values = data.get_column(column)
     dtype = values.dtype
     # narwhals reads a pandas object column of only missing values as String; the native frame lets
     # `is_na()` know pandas' missing values
