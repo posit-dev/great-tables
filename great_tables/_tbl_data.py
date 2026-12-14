@@ -222,7 +222,7 @@ def _(data: NwDataFrame, row: int, column: str) -> Any:
     value = data.item(row, column)
 
     # `item()` returns a polars list or array cell as a series (Narwhals' own on older versions)
-    if hasattr(value, "to_list") and isinstance(data[column].dtype, (nw.List, nw.Array)):
+    if hasattr(value, "to_list") and isinstance(data.get_column(column).dtype, (nw.List, nw.Array)):
         return value.to_list()
 
     return value
@@ -268,7 +268,7 @@ def _set_cell(data: DataFrameLike, row: int, column: str, value: Any) -> DataFra
 
 @_set_cell.register(NwDataFrame)
 def _(data: NwDataFrame, row: int, column: str, value: Any) -> NwDataFrame:
-    return data.with_columns(data[column].scatter(row, value))
+    return data.with_columns(data.get_column(column).scatter(row, value))
 
 
 # pandas: newer Narwhals' scatter raises for a NaN in a "string" column; this sets it missing
@@ -330,7 +330,7 @@ def _(data: NwDataFrame, column: str, values: dict[int, Any]) -> NwDataFrame:
     new_cells = nw.new_series(
         column, [values[row] for row in rows], nw.String, backend=data.implementation
     )
-    return data.with_columns(data[column].scatter(rows, new_cells))
+    return data.with_columns(data.get_column(column).scatter(rows, new_cells))
 
 
 def _set_cells_one_by_one(data: DataFrameLike, column: str, values: dict[int, Any]):
@@ -433,7 +433,7 @@ def _(data: NwDataFrame, column: str) -> list[Any] | None:
     if data.implementation.is_pyarrow():
         return _get_column_levels(data.to_native(), column)
     # Narwhals reads an ordered pandas categorical as an Enum
-    dtype = data[column].dtype
+    dtype = data.get_column(column).dtype
     return list(dtype.categories) if isinstance(dtype, nw.Enum) else None
 
 
@@ -1112,8 +1112,12 @@ def _(df: PlDataFrame):
         if issubclass(dtype.base_type(), (pl.List, pl.Array))
     ]
 
-    duration_cols = [
-        name for name, dtype in df.schema.items() if issubclass(dtype.base_type(), pl.Duration)
+    # durations and structs are spelled as Python spells them (polars spells a struct `{1,"x"}`,
+    # and can't cast one with a null field to a string)
+    python_cols = [
+        name
+        for name, dtype in df.schema.items()
+        if issubclass(dtype.base_type(), (pl.Duration, pl.Struct))
     ]
 
     return df.with_columns(
@@ -1122,8 +1126,8 @@ def _(df: PlDataFrame):
         pl.when(cs.float() == 0).then(pl.lit(0.0)).otherwise(cs.float()).name.keep(),
     ).with_columns(
         cs.by_name(list_cols).map_elements(lambda x: str(x.to_list()), return_dtype=pl.String),
-        cs.by_name(duration_cols).map_elements(str, return_dtype=pl.String),
-        cs.all().exclude(list_cols + duration_cols).cast(pl.Utf8),
+        cs.by_name(python_cols).map_elements(str, return_dtype=pl.String),
+        cs.all().exclude(list_cols + python_cols).cast(pl.Utf8),
     )
 
 
