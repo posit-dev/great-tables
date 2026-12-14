@@ -697,9 +697,9 @@ def _map_data_colors(
     # Call the color scale function on the scaled values to get a list of colors
     color_vals = color_scale_fn(scaled_vals)
 
-    # `alpha=` replaces the alpha interpolated from the palette (including that of any
-    # `"transparent"` colors), so reapply it to the interpolated colors (skipping `None` entries,
-    # which stand in for NA values)
+    # `alpha=` replaces the alpha interpolated from the palette, so reapply it to the interpolated
+    # colors (skipping `None` entries, which stand in for NA values); a fully transparent color (a
+    # `"transparent"` end of the palette) stays transparent
     if alpha is not None:
         not_na_idx = [i for i, x in enumerate(color_vals) if x is not None]
         not_na_colors = [x for x in color_vals if x is not None]
