@@ -339,7 +339,9 @@ def as_raw_html(
     return table_html
 
 
-def as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) -> str:
+def as_latex(
+    self: GT, use_longtable: bool = False, tbl_pos: str | None = None, label: str | None = None
+) -> str:
     """
     Output a GT object as LaTeX
 
@@ -351,9 +353,10 @@ def as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) 
     The code is a fragment, not a whole document: a `table` float holding a `booktabs` tabular
     (with `\\toprule`, `\\midrule` and `\\bottomrule`), with the title and subtitle in a
     `\\caption*{}` and the source notes below. With `use_longtable=True`, it's a `longtable`
-    instead, which can break across pages. The cell values are formatted as they are for HTML, and
-    the characters that LaTeX treats specially are escaped, while Markdown text from
-    [`md()`](`great_tables.md`) becomes the matching LaTeX.
+    instead, which can break across pages. With a `label=`, the caption is numbered (as in "Table
+    1: ...") and the document can refer to the table with `\\ref{}`. The cell values are formatted
+    as they are for HTML, and the characters that LaTeX treats specially are escaped, while
+    Markdown text from [`md()`](`great_tables.md`) becomes the matching LaTeX.
 
     Not everything in an HTML table reaches LaTeX: styles and most options are left out, and a few
     methods raise an error (see *Limitations* below). For other formats, see
@@ -378,6 +381,13 @@ def as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) 
         table will be placed at the top of the page; if in the Quarto render then the table
         positioning option will be ignored in favor of any setting within the Quarto rendering
         environment.
+    label
+        A label for the table, such as `"tab:cars"`, so that the document can refer to it with
+        `\\ref{tab:cars}`. The title then goes in a numbered `\\caption{}` (followed by
+        `\\label{tab:cars}`) instead of the unnumbered `\\caption*{}`. It's set at the size of the
+        caption's "Table 1:" rather than larger, and the list of tables shows the title without the
+        subtitle. The table needs a title (from [`tab_header()`](`great_tables.GT.tab_header`)) to
+        be numbered, and the label can't contain the characters `\\`, `{`, `}`, `%` or `#`.
 
     Returns
     -------
@@ -390,6 +400,8 @@ def as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) 
     document's preamble:
 
     - `booktabs` (always)
+    - `caption`, if the table has a title (without it, a `table` float's `\\caption*{}` is set as
+      "Table 1: *" above the title, and with `label=`, a subtitle runs onto the title's line)
     - `longtable`, with `use_longtable=True`
     - `hyperref`, if the table has links from [`fmt_url()`](`great_tables.GT.fmt_url`) or
       [`fmt_email()`](`great_tables.GT.fmt_email`)
@@ -457,10 +469,25 @@ def as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) 
 
     The LaTeX string contains the code just for the table (it's not a complete LaTeX document).
     This output can be useful for embedding a GT table in an existing LaTeX document.
+
+    To refer to the table from the document's text, give it a label. The caption is then numbered,
+    and `\\ref{tab:cars}` in the document gives the table's number.
+
+    ```{python}
+    print(gt_tbl.as_latex(label="tab:cars"))
+    ```
     """
+    if label is not None and (not label or any(char in label for char in "\\{}%#")):
+        raise ValueError(
+            "The `label=` must be a non-empty string without any of the characters "
+            f"`\\`, `{{`, `}}`, `%` or `#` (got {label!r})."
+        )
+
     built_table = self._build_data(context="latex")
 
-    latex_table = _render_as_latex(data=built_table, use_longtable=use_longtable, tbl_pos=tbl_pos)
+    latex_table = _render_as_latex(
+        data=built_table, use_longtable=use_longtable, tbl_pos=tbl_pos, label=label
+    )
 
     return latex_table
 
