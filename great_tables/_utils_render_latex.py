@@ -282,7 +282,7 @@ def create_table_start_l(
     return table_start
 
 
-def create_heading_component_l(data: GTData, use_longtable: bool) -> str:
+def create_heading_component_l(data: GTData, use_longtable: bool, label: str | None = None) -> str:
     """
     Create the heading component for LaTeX output.
 
@@ -294,6 +294,9 @@ def create_heading_component_l(data: GTData, use_longtable: bool) -> str:
     ----------
     data : GTData
         The GTData object that contains all the information about the table.
+    label : str | None
+        A label for `\\ref{}`; with one, the caption is a numbered `\\caption{}` followed by
+        `\\label{}`, rather than an unnumbered `\\caption*{}`.
 
     Returns
     -------
@@ -310,13 +313,28 @@ def create_heading_component_l(data: GTData, use_longtable: bool) -> str:
 
     # If there is no title, then return an empty string
     if not has_title:
+        if label is not None:
+            raise ValueError(
+                "A `label=` needs a title to number, so add one with `tab_header(title=...)`."
+            )
         return ""
 
     title_str = _process_text(title, context="latex")
 
-    title_row = f"{{\\large {title_str}}}"
-
     has_subtitle = heading_has_subtitle(subtitle)
+
+    if label is not None:
+        # A numbered caption is set at the caption's size (as "Table 1:" is), and its short form
+        # (for the list of tables) is the title alone
+        if has_subtitle:
+            subtitle_str = _process_text(subtitle, context="latex")
+            caption = f"\\caption[{{{title_str}}}]{{{title_str} \\\\ {{\\small {subtitle_str}}}}}"
+        else:
+            caption = f"\\caption{{{title_str}}}"
+
+        return f"{caption}\\label{{{label}}} {line_continuation if use_longtable else ''}"
+
+    title_row = f"{{\\large {title_str}}}"
 
     if has_subtitle:
         subtitle_str = _process_text(subtitle, context="latex")
@@ -887,7 +905,9 @@ def create_wrap_end_l(use_longtable: bool) -> str:
     return wrap_end
 
 
-def _render_as_latex(data: GTData, use_longtable: bool = False, tbl_pos: str | None = None) -> str:
+def _render_as_latex(
+    data: GTData, use_longtable: bool = False, tbl_pos: str | None = None, label: str | None = None
+) -> str:
     # Check for styles (not yet supported so warn user)
     if data._styles:
         _not_implemented("Styles are not yet supported in LaTeX output.")
@@ -908,7 +928,9 @@ def _render_as_latex(data: GTData, use_longtable: bool = False, tbl_pos: str | N
     )
 
     # Create the heading component
-    heading_component = create_heading_component_l(data=data, use_longtable=use_longtable)
+    heading_component = create_heading_component_l(
+        data=data, use_longtable=use_longtable, label=label
+    )
 
     # Create the columns component
     columns_component = create_columns_component_l(data=data, stub_layout=stub_layout)
