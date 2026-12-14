@@ -20261,7 +20261,7 @@ print(path.read_text()[:120])
 Without `make_page=True`, the file has the HTML fragment that `as_raw_html()` gives: the table
 and its `<style>` block, ready to be put in a page of your own.
 
-as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None) -> str
+as_latex(self: GT, use_longtable: bool = False, tbl_pos: str | None = None, label: str | None = None) -> str
 
 Output a GT object as LaTeX
 
@@ -20275,9 +20275,10 @@ document (with `\input{}`, or by writing it into the document's source).
 The code is a fragment, not a whole document: a `table` float holding a `booktabs` tabular
 (with `\toprule`, `\midrule` and `\bottomrule`), with the title and subtitle in a
 `\caption*{}` and the source notes below. With `use_longtable=True`, it's a `longtable`
-instead, which can break across pages. The cell values are formatted as they are for HTML, and
-the characters that LaTeX treats specially are escaped, while Markdown text from
-[`md()`](`great_tables.md`) becomes the matching LaTeX.
+instead, which can break across pages. With a `label=`, the caption is numbered (as in "Table
+1: ...") and the document can refer to the table with `\ref{}`. The cell values are formatted
+as they are for HTML, and the characters that LaTeX treats specially are escaped, while
+Markdown text from [`md()`](`great_tables.md`) becomes the matching LaTeX.
 
 Not everything in an HTML table reaches LaTeX: styles and most options are left out, and a few
 methods raise an error (see *Limitations* below). For other formats, see
@@ -20306,6 +20307,15 @@ methods raise an error (see *Limitations* below). For other formats, see
     table will be placed at the top of the page; if in the Quarto render then the table
     positioning option will be ignored in favor of any setting within the Quarto rendering
     environment.
+
+`<code>`{=html}[label]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A label for the table, such as `"tab:cars"`, so that the document can refer to it with
+    `\ref{tab:cars}`. The title then goes in a numbered `\caption{}` (followed by
+    `\label{tab:cars}`) instead of the unnumbered `\caption*{}`. It's set at the size of the
+    caption's "Table 1:" rather than larger, and the list of tables shows the title without the
+    subtitle. The table needs a title (from [`tab_header()`](`great_tables.GT.tab_header`)) to
+    be numbered, and the label can't contain the characters `\`, `{`, `}`, `%` or `#`.
 :::
 
 ## Returns {.doc-returns}
@@ -20322,6 +20332,8 @@ The LaTeX fragment uses commands from these packages, which need to be loaded in
 document's preamble:
 
 - `booktabs` (always)
+- `caption`, if the table has a title (without it, a `table` float's `\caption*{}` is set as
+  "Table 1: \*" above the title, and with `label=`, a subtitle runs onto the title's line)
 - `longtable`, with `use_longtable=True`
 - `hyperref`, if the table has links from [`fmt_url()`](`great_tables.GT.fmt_url`) or
   [`fmt_email()`](`great_tables.GT.fmt_email`)
@@ -20389,6 +20401,13 @@ gt_tbl.as_latex()
 
 The LaTeX string contains the code just for the table (it's not a complete LaTeX document).
 This output can be useful for embedding a GT table in an existing LaTeX document.
+
+To refer to the table from the document's text, give it a label. The caption is then numbered,
+and `\ref{tab:cars}` in the document gives the table's number.
+
+```{python}
+print(gt_tbl.as_latex(label="tab:cars"))
+```
 
 as_gridwell(self: GT) -> str
 
@@ -32028,18 +32047,28 @@ include `"!t"` (top), `"!b"` (bottom), `"!h"` (here), and `"!H"` (exactly here, 
 positioned_latex = gt_tbl.as_latex(tbl_pos="!h")
 ```
 
+The title and subtitle go in an unnumbered caption. To refer to the table from the text of the
+document, give it a `label=`: the caption is then numbered (as in "Table 1: ..."), and
+`\ref{tab:results}` in the document gives the table's number.
+
+```python
+labeled_latex = gt_tbl.as_latex(label="tab:results")
+```
+
 :::{.callout-note}
 LaTeX output is still experimental. Not all table features (such as certain styling options) are
 fully supported in the LaTeX renderer; the *Limitations* section of `~~GT.as_latex()` lists them.
 :::
 
 The LaTeX fragment relies on a few LaTeX packages, so load them in your document's preamble:
-`booktabs` is always needed, `longtable` is needed with `use_longtable=True`, and `hyperref` is
-needed for links from `~~GT.fmt_url()` or `~~GT.fmt_email()`. Adding `anyfontsize` lets a font size
-set with `~~GT.tab_options()` be used exactly:
+`booktabs` is always needed, `caption` is needed for a table with a title, `longtable` is needed
+with `use_longtable=True`, and `hyperref` is needed for links from `~~GT.fmt_url()` or
+`~~GT.fmt_email()`. Adding `anyfontsize` lets a font size set with `~~GT.tab_options()` be used
+exactly:
 
 ```latex
 \usepackage{booktabs}
+\usepackage{caption}
 \usepackage{longtable}
 \usepackage{hyperref}
 \usepackage{anyfontsize}

@@ -4,12 +4,13 @@ Output a GT object as LaTeX
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L342-L465)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L342-L492)
 
 ```python
 GT.as_latex(
     use_longtable=False,
     tbl_pos=None,
+    label=None,
 )
 ```
 
@@ -21,9 +22,10 @@ document (with `\input{}`, or by writing it into the document's source).
 The code is a fragment, not a whole document: a `table` float holding a `booktabs` tabular
 (with `\toprule`, `\midrule` and `\bottomrule`), with the title and subtitle in a
 `\caption*{}` and the source notes below. With `use_longtable=True`, it's a `longtable`
-instead, which can break across pages. The cell values are formatted as they are for HTML, and
-the characters that LaTeX treats specially are escaped, while Markdown text from
-[`md()`](md.md#great_tables.md) becomes the matching LaTeX.
+instead, which can break across pages. With a `label=`, the caption is numbered (as in "Table
+1: ...") and the document can refer to the table with `\ref{}`. The cell values are formatted
+as they are for HTML, and the characters that LaTeX treats specially are escaped, while
+Markdown text from [`md()`](md.md#great_tables.md) becomes the matching LaTeX.
 
 Not everything in an HTML table reaches LaTeX: styles and most options are left out, and a few
 methods raise an error (see *Limitations* below). For other formats, see
@@ -51,6 +53,13 @@ Warning
     table will be placed at the top of the page; if in the Quarto render then the table
     positioning option will be ignored in favor of any setting within the Quarto rendering
     environment.
+* `label: str | None = None`
+  - A label for the table, such as `"tab:cars"`, so that the document can refer to it with
+    `\ref{tab:cars}`. The title then goes in a numbered `\caption{}` (followed by
+    `\label{tab:cars}`) instead of the unnumbered `\caption*{}`. It's set at the size of the
+    caption's "Table 1:" rather than larger, and the list of tables shows the title without the
+    subtitle. The table needs a title (from [`tab_header()`](GT.tab_header.md#great_tables.GT.tab_header)) to
+    be numbered, and the label can't contain the characters `\`, `{`, `}`, `%` or `#`.
 
 :::
 
@@ -69,6 +78,8 @@ The LaTeX fragment uses commands from these packages, which need to be loaded in
 document's preamble:
 
 * `booktabs` (always)
+* `caption`, if the table has a title (without it, a `table` float's `\caption*{}` is set as
+  "Table 1: \*" above the title, and with `label=`, a subtitle runs onto the title's line)
 * `longtable`, with `use_longtable=True`
 * `hyperref`, if the table has links from [`fmt_url()`](GT.fmt_url.md#great_tables.GT.fmt_url) or
   [`fmt_email()`](GT.fmt_email.md#great_tables.GT.fmt_email)
@@ -142,3 +153,31 @@ gt_tbl.as_latex()
 
 The LaTeX string contains the code just for the table (it's not a complete LaTeX document).
 This output can be useful for embedding a GT table in an existing LaTeX document.
+
+To refer to the table from the document's text, give it a label. The caption is then numbered,
+and `\ref{tab:cars}` in the document gives the table's number.
+
+```{.python .cell-code}
+print(gt_tbl.as_latex(label="tab:cars"))
+```
+
+```
+\begin{table}
+\caption[{Data Listing from the gtcars Dataset}]{Data Listing from the gtcars Dataset \\ {\small Only five rows from the dataset are shown here.}}\label{tab:cars} 
+
+\fontsize{12.0pt}{14.4pt}\selectfont
+
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llr}
+\toprule
+mfr & model & msrp \\ 
+\midrule\addlinespace[2.5pt]
+Ford & GT & \$447,000.00 \\
+Ferrari & 458 Speciale & \$291,744.00 \\
+Ferrari & 458 Spider & \$263,553.00 \\
+Ferrari & 458 Italia & \$233,509.00 \\
+Ferrari & 488 GTB & \$245,400.00 \\
+\bottomrule
+\end{tabular*}
+
+\end{table}
+```

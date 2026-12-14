@@ -226,9 +226,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="gewpcihsvd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="kmnokjwyod" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#gewpcihsvd table {
+#kmnokjwyod table {
           font
 ```
 
@@ -325,6 +325,14 @@ include `"!t"` (top), `"!b"` (bottom), `"!h"` (here), and `"!H"` (exactly here, 
 positioned_latex = gt_tbl.as_latex(tbl_pos="!h")
 ```
 
+The title and subtitle go in an unnumbered caption. To refer to the table from the text of the
+document, give it a `label=`: the caption is then numbered (as in "Table 1: ..."), and
+`\ref{tab:results}` in the document gives the table's number.
+
+```python
+labeled_latex = gt_tbl.as_latex(label="tab:results")
+```
+
 `<i class="callout-icon"></i>`{=html}
 
 Note
@@ -333,12 +341,14 @@ LaTeX output is still experimental. Not all table features (such as certain styl
 fully supported in the LaTeX renderer; the *Limitations* section of [as\_latex()](../reference/GT.as_latex.md#great_tables.GT.as_latex) lists them.
 
 The LaTeX fragment relies on a few LaTeX packages, so load them in your document's preamble:
-`booktabs` is always needed, `longtable` is needed with `use_longtable=True`, and `hyperref` is
-needed for links from [fmt\_url()](../reference/GT.fmt_url.md#great_tables.GT.fmt_url) or [fmt\_email()](../reference/GT.fmt_email.md#great_tables.GT.fmt_email). Adding `anyfontsize` lets a font size
-set with [tab\_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) be used exactly:
+`booktabs` is always needed, `caption` is needed for a table with a title, `longtable` is needed
+with `use_longtable=True`, and `hyperref` is needed for links from [fmt\_url()](../reference/GT.fmt_url.md#great_tables.GT.fmt_url) or
+[fmt\_email()](../reference/GT.fmt_email.md#great_tables.GT.fmt_email). Adding `anyfontsize` lets a font size set with [tab\_options()](../reference/GT.tab_options.md#great_tables.GT.tab_options) be used
+exactly:
 
 ```latex
 \usepackage{booktabs}
+\usepackage{caption}
 \usepackage{longtable}
 \usepackage{hyperref}
 \usepackage{anyfontsize}
