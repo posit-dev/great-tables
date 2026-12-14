@@ -192,6 +192,48 @@ def test_create_heading_component_l():
     )
 
 
+def test_create_heading_component_l_label():
+    gt_tbl_title = GT(exibble).tab_header(title="Title")
+    gt_tbl_title_subtitle = GT(exibble).tab_header(title="Title", subtitle="Subtitle")
+
+    assert (
+        create_heading_component_l(gt_tbl_title, use_longtable=False, label="tab:x")
+        == "\\caption{Title}\\label{tab:x} "
+    )
+    assert (
+        create_heading_component_l(gt_tbl_title, use_longtable=True, label="tab:x")
+        == "\\caption{Title}\\label{tab:x} \\\\"
+    )
+    assert (
+        create_heading_component_l(gt_tbl_title_subtitle, use_longtable=False, label="tab:x")
+        == "\\caption[{Title}]{Title \\\\ {\\small Subtitle}}\\label{tab:x} "
+    )
+
+
+def test_create_heading_component_l_label_without_title_raises():
+    with pytest.raises(ValueError, match="needs a title"):
+        create_heading_component_l(GT(exibble), use_longtable=False, label="tab:x")
+
+
+@pytest.mark.parametrize("use_longtable", [False, True])
+def test_as_latex_label(use_longtable: bool):
+    gt_tbl = GT(exibble).tab_header(title="Title", subtitle="Subtitle")
+
+    latex = gt_tbl.as_latex(use_longtable=use_longtable, label="tab:x")
+
+    assert "\\caption[{Title}]{Title \\\\ {\\small Subtitle}}\\label{tab:x}" in latex
+    assert "\\caption*" not in latex
+    assert latex.count("\\label{") == 1
+
+
+@pytest.mark.parametrize("label", ["", "tab:{x}", "tab:x%", "tab:#1", "tab:\\x"])
+def test_as_latex_label_invalid_raises(label: str):
+    gt_tbl = GT(exibble).tab_header(title="Title")
+
+    with pytest.raises(ValueError, match="`label=` must be a non-empty string"):
+        gt_tbl.as_latex(label=label)
+
+
 def test_create_columns_component_l_simple():
     gt_tbl = GT(exibble)
 
