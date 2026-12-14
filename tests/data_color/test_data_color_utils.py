@@ -660,6 +660,21 @@ def test_add_alpha_strips_existing_alpha():
     assert result == ["#FF0000FF"]
 
 
+@pytest.mark.parametrize("transparent", ["#FFFFFF00", "#ffffff00"])
+def test_add_alpha_leaves_transparent(transparent: str):
+    """_add_alpha leaves fully transparent white as it is, in either case."""
+    assert _add_alpha([transparent, "#000000"], alpha=0.5) == [transparent, "#0000007F"]
+
+
+def test_data_color_alpha_keeps_transparent_palette_end(frame_constructor: DataFrameConstructor):
+    # The interpolated `"transparent"` end is lowercase, and `alpha=` mustn't make it half white
+    df = frame_constructor({"x": [0, 50, 100]})
+    new_gt = GT(df).data_color(columns="x", palette=["transparent", "black"], alpha=0.5)
+
+    fills = [s for info in new_gt._styles for s in info.styles if isinstance(s, CellStyleFill)]
+    assert [fill.color.lower() for fill in fills] == ["#ffffff00", "#7777777f", "#0000007f"]
+
+
 def test_color_name_list_returns_list_of_strings():
     result = _color_name_list()
     assert isinstance(result, list)
