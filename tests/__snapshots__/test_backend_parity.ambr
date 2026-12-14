@@ -1120,6 +1120,21 @@
   </tbody>
   '''
 # ---
+# name: test_unformatted[nested_list][all]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_center">[[1], [2, 3]]</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_center">[[4]]</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_center">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_unformatted[str][all]
   '''
   <tbody class="gt_table_body">
@@ -1131,6 +1146,18 @@
     </tr>
     <tr>
       <td headers="parity-x" class="gt_row gt_left">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_unformatted[struct][all]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_center">{&#x27;a&#x27;: 1, &#x27;b&#x27;: &#x27;x&#x27;}</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_center">{&#x27;a&#x27;: 2, &#x27;b&#x27;: None}</td>
     </tr>
   </tbody>
   '''
