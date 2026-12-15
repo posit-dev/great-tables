@@ -20294,7 +20294,7 @@ GT(exibble.head(2)).show()
 GT(exibble.tail(2)).show()
 ```
 
-as_raw_html(self: GT, inline_css: bool = False, make_page: bool = False, all_important: bool = False, runtime: Literal['inline', 'none'] = 'inline') -> str
+as_raw_html(self: GT, inline_css: bool = False, make_page: bool = False, all_important: bool = False, runtime: Literal['inline', 'none'] = 'inline', css: Literal['full', 'lean'] = 'full') -> str
 
 Get the HTML content of a GT object.
 
@@ -20307,8 +20307,9 @@ displaying the table directly.
 
 By default, the method returns an HTML fragment containing just the table and its associated
 CSS styles in a `<style>` block. However, the method provides several parameters for customizing
-the output format: `inline_css=` for email, `make_page=` for a page of its own, and
-`all_important=` for a page whose CSS would otherwise restyle the table.
+the output format: `inline_css=` for email, `make_page=` for a page of its own,
+`all_important=` for a page whose CSS would otherwise restyle the table, and `css="lean"` for
+small HTML that shows the table anywhere, as in a chat app's sandboxed frame.
 
 Body cells that have not been processed by a `fmt_*()` method are automatically HTML-escaped to
 prevent cross-site scripting (XSS). Cells that have been formatted (e.g., with
@@ -20357,6 +20358,22 @@ leaves the CSS that every table has to the page.
     page that has the runtime once, however many tables it shows (see
     [`runtime_tags()`](`great_tables.web.runtime_tags`)). A static table has no runtime, so
     this doesn't change it.
+
+`<code>`{=html}[css]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;full&quot;]{.st}, [&quot;lean&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;full&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The table's CSS in its `<style>` block: `"full"` (the default) or `"lean"`. Full CSS has
+    the rules for every part that a table can have, written with CSS custom properties, so that
+    the table follows the page's light or dark mode and a theme can restyle it. Lean CSS has
+    only the rules for the parts that this table has, with literal values for its mode (as
+    with `inline_css=`, `"auto"` gives the light table), minified: the HTML is about 19 KB
+    smaller (a small table's is a quarter of the size), for HTML that a model reads or that's
+    sent to a chat app. It still has the
+    Google Fonts it imports and the CSS from [`opt_css()`](`great_tables.GT.opt_css`). A
+    strict Content Security Policy (as in a chat app's sandboxed frame) blocks what the HTML
+    loads from elsewhere, such as a Google Font or an image at a URL, so `css="lean"` warns
+    about those. It doesn't apply to an interactive table, which needs all of its CSS: it's
+    ignored, with a warning. It can't be used with `inline_css=True`, which has no `<style>`
+    block.
 :::
 
 ## Returns {.doc-returns}
@@ -20425,7 +20442,15 @@ to get an HTML string with all CSS inlined into the HTML tags.
 gt_tbl.as_raw_html(inline_css=True)
 ```
 
-write_raw_html(gt: GT, filename: str | Path, encoding: str = 'utf-8', inline_css: bool = False, newline: str | None = None, make_page: bool = False, all_important: bool = False, runtime: Literal['inline', 'none'] = 'inline') -> None
+For HTML that's small, as for a table that a model reads or that's sent to a chat app, use
+`css="lean"`: its `<style>` block has only the rules for what the table has. Here are the
+lengths of the full and the lean HTML.
+
+```{python}
+len(gt_tbl.as_raw_html()), len(gt_tbl.as_raw_html(css="lean"))
+```
+
+write_raw_html(gt: GT, filename: str | Path, encoding: str = 'utf-8', inline_css: bool = False, newline: str | None = None, make_page: bool = False, all_important: bool = False, runtime: Literal['inline', 'none'] = 'inline', css: Literal['full', 'lean'] = 'full') -> None
 
 Write the table to an HTML file.
 
@@ -20436,8 +20461,8 @@ fragment for a static site to include, or the body of an email. The `write_raw_h
 writes the table's HTML, as [`as_raw_html()`](`great_tables.GT.as_raw_html`) gives it, to a
 file, so that `write_raw_html("table.html", make_page=True)` makes a page that opens on its own.
 
-Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of
-`as_raw_html()`, which describes them in more detail. By default the file is a fragment (the
+Its `inline_css=`, `make_page=`, `all_important=`, `runtime=` and `css=` arguments are those
+of `as_raw_html()`, which describes them in more detail. By default the file is a fragment (the
 table and its `<style>` block), written as UTF-8 with the system's line endings; `encoding=`
 and `newline=` change those. A file that's already there is replaced.
 
@@ -20487,6 +20512,12 @@ File](../user-guide/exporting-and-saving.qmd#writing-html-to-a-file).
     runtime once, however many tables it shows (see
     [`runtime_tags()`](`great_tables.web.runtime_tags`)). A static table has no runtime, so
     this doesn't change it.
+
+`<code>`{=html}[css]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;full&quot;]{.st}, [&quot;lean&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;full&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The table's CSS: `"full"` (the default), all of it, or `"lean"`, only the rules for what
+    the table has, with the values for its mode, for HTML that has to be small or that's shown
+    under a strict Content Security Policy.
 :::
 
 ## Returns {.doc-returns}
@@ -32475,6 +32506,31 @@ additional scaffolding. The page's language (its `lang`, which screen readers an
 go by) is the table's locale, so a table made with `GT(df, locale="fr")` gives `<html lang="fr">`.
 A table without a locale gives `"en"`.
 
+### Lean HTML for Chat Apps and Models
+
+The `<style>` block that a table has by default holds the rules for every part a table can have,
+written with CSS custom properties so that the table follows the page into dark mode. That's about
+20 KB, whatever the table. When the HTML is sent somewhere that it has to be small (to a chat app
+that shows it in a frame, or to a model that reads it), set `css="lean"`.
+
+```{python}
+lean_html = gt_tbl.as_raw_html(css="lean")
+
+len(html_str), len(lean_html)
+```
+
+Lean CSS has only the rules for the parts that this table has, with the values for the table's
+mode filled in (a table in the `"auto"` mode is drawn light), and it's minified. It looks the same,
+and it still has the CSS that `~~GT.opt_css()` adds.
+
+Chat apps show HTML in a sandboxed frame with a strict Content Security Policy, which blocks
+anything the HTML would load from elsewhere: a Google Font from `~~GT.opt_table_font()` falls back
+to the next font in the stack, and an image from a URL doesn't show. With `css="lean"`, the method
+warns about those. Images from local files are fine, since `~~GT.fmt_image()` embeds them in the
+HTML, as are nanoplots, icons and flags, which are SVG in the HTML.
+
+An interactive table needs all of its CSS, so `css="lean"` doesn't apply to it.
+
 ### Writing HTML to a File
 
 The `~~GT.write_raw_html()` method is a convenience wrapper that writes the HTML output directly to
@@ -32484,9 +32540,9 @@ a file (with UTF-8 encoding by default).
 gt_tbl.write_raw_html("my_table.html")
 ```
 
-It takes the same options as `as_raw_html()` (`inline_css=`, `make_page=`, `all_important=`, and
-for an interactive table, `runtime=`), so the file can hold an email-ready fragment or a complete
-page.
+It takes the same options as `as_raw_html()` (`inline_css=`, `make_page=`, `all_important=`,
+`css=`, and for an interactive table, `runtime=`), so the file can hold an email-ready fragment, a
+lean one, or a complete page.
 
 ## LaTeX Output
 
@@ -32804,7 +32860,7 @@ export_df = pl.DataFrame({
     ],
     "Use Case": [
         "Interactive display in notebooks or browser",
-        "Embedding in web apps, emails, or HTML docs",
+        "Embedding in web apps, emails, chat apps, or HTML docs",
         "Inclusion in LaTeX/PDF documents",
         "READMEs, GitHub issues, and chats with models",
         "Terminals, logs, and coding agents",

@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="quarto-rust-2.0.53-nightly.20261212">
+<meta name="generator" content="quarto-rust-2.0.53-nightly.20261215">
 <meta name="description" content="Write the table to an HTML file.">
 <link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/GT.write_raw_html.html">
 <title>GT.write_raw_html() | Great Tables</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-f20b9fea5ad95a17.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -147,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L780-L890" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L852-L971" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">GT</span><span class="hl-operator">.</span><span class="hl-function">write_raw_html</span>(</span>
@@ -159,6 +159,7 @@ Examples
 <span class="hl-signature-line">    <span class="hl-variable">make_page</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">all_important</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">runtime</span><span class="hl-operator">=</span><span class="hl-string">&quot;inline&quot;</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">css</span><span class="hl-operator">=</span><span class="hl-string">&quot;full&quot;</span>,</span>
 <span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
@@ -166,8 +167,8 @@ Examples
 fragment for a static site to include, or the body of an email. The <a href="GT.write_raw_html.html#great_tables.GT.write_raw_html" class="gdls-link gdls-code">write_raw_html()</a> method
 writes the table’s HTML, as <a href="GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link"><code>as_raw_html()</code></a> gives it, to a
 file, so that <code>write_raw_html(&quot;table.html&quot;, make_page=True)</code> makes a page that opens on its own.</p>
-<p>Its <code>inline_css=</code>, <code>make_page=</code>, <code>all_important=</code> and <code>runtime=</code> arguments are those of
-<a href="GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a>, which describes them in more detail. By default the file is a fragment (the
+<p>Its <code>inline_css=</code>, <code>make_page=</code>, <code>all_important=</code>, <code>runtime=</code> and <code>css=</code> arguments are those
+of <a href="GT.as_raw_html.html#great_tables.GT.as_raw_html" class="gdls-link gdls-code">as_raw_html()</a>, which describes them in more detail. By default the file is a fragment (the
 table and its <code>&lt;style&gt;</code> block), written as UTF-8 with the system’s line endings; <code>encoding=</code>
 and <code>newline=</code> change those. A file that’s already there is replaced.</p>
 <p>For an image, a PDF or a document (Word, Excel and others) instead, use
@@ -216,6 +217,12 @@ its JavaScript and CSS: <code>&quot;inline&quot;</code> (the default) or <code>&
 runtime once, however many tables it shows (see
 <a href="web.runtime_tags.html#great_tables.web.runtime_tags" class="gdls-link"><code>runtime_tags()</code></a>). A static table has no runtime, so
 this doesn’t change it.
+</dd>
+<dt><code><span class="doc-parameter-name">css</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Literal[<span class="st">&quot;full&quot;</span>, <span class="st">&quot;lean&quot;</span>]</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;full&quot;</span></span></code></dt>
+<dd>
+The table’s CSS: <code>&quot;full&quot;</code> (the default), all of it, or <code>&quot;lean&quot;</code>, only the rules for what
+the table has, with the values for its mode, for HTML that has to be small or that’s shown
+under a strict Content Security Policy.
 </dd>
 </dl>
 </div>

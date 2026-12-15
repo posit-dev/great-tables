@@ -4,7 +4,7 @@ Write the table to an HTML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L780-L890)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L852-L971)
 
 ```python
 GT.write_raw_html(
@@ -16,6 +16,7 @@ GT.write_raw_html(
     make_page=False,
     all_important=False,
     runtime="inline",
+    css="full",
 )
 ```
 
@@ -24,8 +25,8 @@ fragment for a static site to include, or the body of an email. The [write\_raw\
 writes the table's HTML, as [`as_raw_html()`](GT.as_raw_html.md#great_tables.GT.as_raw_html) gives it, to a
 file, so that `write_raw_html("table.html", make_page=True)` makes a page that opens on its own.
 
-Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of
-[as\_raw\_html()](GT.as_raw_html.md#great_tables.GT.as_raw_html), which describes them in more detail. By default the file is a fragment (the
+Its `inline_css=`, `make_page=`, `all_important=`, `runtime=` and `css=` arguments are those
+of [as\_raw\_html()](GT.as_raw_html.md#great_tables.GT.as_raw_html), which describes them in more detail. By default the file is a fragment (the
 table and its `<style>` block), written as UTF-8 with the system's line endings; `encoding=`
 and `newline=` change those. A file that's already there is replaced.
 
@@ -60,6 +61,10 @@ File](../user-guide/exporting-and-saving.md#writing-html-to-a-file).
     runtime once, however many tables it shows (see
     [`runtime_tags()`](web.runtime_tags.md#great_tables.web.runtime_tags)). A static table has no runtime, so
     this doesn't change it.
+* `css: Literal["full", "lean"] = "full"`
+  - The table's CSS: `"full"` (the default), all of it, or `"lean"`, only the rules for what
+    the table has, with the values for its mode, for HTML that has to be small or that's shown
+    under a strict Content Security Policy.
 
 :::
 
