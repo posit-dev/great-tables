@@ -28,7 +28,7 @@ jobs:
           uv pip install \
             "great-docs[svg] @ git+https://github.com/posit-dev/great-docs.git@main" \
             polars pandas numpy pyarrow plotnine gt-extras pointblank "ibis-framework[duckdb]" \
-            ".[extra,widget,streamlit,panel,marimo,solara]" shiny "marimo==0.26.0"
+            ".[extra,widget,streamlit,panel,marimo,solara,gridwell]" shiny "marimo==0.26.0"
       - name: Install Quarto 2
         env:
           GH_TOKEN: ${{ github.token }}
