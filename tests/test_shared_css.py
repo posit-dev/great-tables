@@ -132,15 +132,16 @@ def test_standalone_outputs_ignore_the_flag(gt: GT):
 
 
 def test_screenshots_ignore_the_flag(gt: GT, monkeypatch, tmp_path):
-    import sys
-    from types import SimpleNamespace
+    import nokap
 
     seen = {}
-    fake = SimpleNamespace(
-        from_html=lambda html, **kwargs: seen.update(html=html),
-        capture=lambda html, **kwargs: seen.update(image_html=html),
-    )
-    monkeypatch.setitem(sys.modules, "nokap", fake)
+
+    def capture(html: str, **kwargs: object):
+        seen.update(image_html=html)
+        return nokap.Capture(data=b"", format="png", width=1, height=1, timing={})
+
+    monkeypatch.setattr(nokap, "from_html", lambda html, **kwargs: seen.update(html=html))
+    monkeypatch.setattr(nokap, "capture", capture)
     gt.opt_shared_css().gtsave(str(tmp_path / "table.png"))
     gt.opt_shared_css().as_image()
     for key in ["html", "image_html"]:
