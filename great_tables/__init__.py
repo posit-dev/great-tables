@@ -31,6 +31,7 @@ from ._helpers import (
 )
 from ._namespaces import register_gt_namespace
 from ._shared_css import shared_css
+from ._spec import spec_to_python
 from ._styles import FromColumn as from_column
 from ._theme import Theme
 from .gt import GT
@@ -60,6 +61,7 @@ __all__ = (
     "random_id",
     "register_gt_namespace",
     "shared_css",
+    "spec_to_python",
     "stub",
     "style",
     "system_fonts",
