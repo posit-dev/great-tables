@@ -696,12 +696,14 @@ class GT(
         make_page: bool = False,
         all_important: bool = False,
         variables: bool = True,
+        lean: bool = False,
     ) -> str:
         # TODO: better to put these checks in a pre render hook?
         _render_check(self)
 
-        # Non-HTML Quarto formats (like Typst or Word) can't use CSS variables or media queries
-        variables = uses_variables(variables)
+        # Non-HTML Quarto formats (like Typst or Word) can't use CSS variables or media queries,
+        # and lean CSS has the table's literal values
+        variables = uses_variables(variables) and not lean
 
         heading_component = create_heading_component_h(data=self)
         column_labels_component = create_columns_component_h(data=self)
@@ -749,13 +751,18 @@ class GT(
         id = random_id() if table_id is None else table_id
 
         # Compile the SCSS as CSS
-        from ._scss import compile_scss
+        from ._scss import compile_scss, html_classes
 
         # (A page that the table makes has no shared stylesheet, so the table has its own CSS)
         shared = self._shared_css and variables and not make_page
 
         css = compile_scss(
-            data=self, id=id, all_important=all_important, variables=variables, shared=shared
+            data=self,
+            id=id,
+            all_important=all_important,
+            variables=variables,
+            shared=shared,
+            used_classes=html_classes(html_table) if lean else None,
         )
         class_attr = ' class="gt_shared"' if shared else ""
         style = f"<style>\n{css}\n</style>\n" if css or not shared else ""
