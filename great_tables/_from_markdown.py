@@ -10,43 +10,20 @@ writes one for each table, and a model can write one too. The cells are read by 
 from __future__ import annotations
 
 import dataclasses
-import difflib
-import inspect
 import json
 import re
 from typing import TYPE_CHECKING, Any, cast
 
 from multimark import Table, extract_tables, parse
 
-from . import loc, style
-from ._helpers import html, md
+from ._spec import _Context, apply_call, check_gt_args, read_body
 
 if TYPE_CHECKING:
     from .gt import GT
 
-SPEC = "great_tables/1"
-
 _KEYS = ("spec", "columns", "gt", "groups", "calls")
-_GT_ARGS = ("rowname_col", "groupname_col", "id", "locale")
 
-# The GT methods a directive can call: the ones for the table's parts, its labels and its notes,
-# and a few for its values
-_CALLS = (
-    "tab_header",
-    "tab_stubhead",
-    "tab_spanner",
-    "cols_label",
-    "cols_align",
-    "tab_footnote",
-    "tab_source_note",
-    "tab_style",
-    "tab_options",
-    "sub_missing",
-    "fmt_number",
-    "fmt_integer",
-    "fmt_percent",
-    "fmt_currency",
-)
+_DIRECTIVE = _Context("directive", "The table's directive")
 
 
 def from_markdown(
@@ -87,14 +64,14 @@ def from_markdown(
       `"groupname_col"` that's one of the columns, its empty cells take the label above them.
     - `"calls"`: the GT methods to call, in order, each one as `[method, arguments]`
 
-    The methods can be `tab_header()`, `tab_stubhead()`, `tab_spanner()`, `cols_label()`,
-    `cols_align()`, `tab_footnote()`, `tab_source_note()`, `tab_style()`, `tab_options()`,
-    `sub_missing()`, `fmt_number()`, `fmt_integer()`, `fmt_percent()` and `fmt_currency()`. In
-    their arguments, `{"md": "..."}` is Markdown text (as with [`md()`](`great_tables.md`)) and
+    The calls are those of a spec (see [`GT.from_spec()`](`great_tables.GT.from_spec`)): any of
+    the GT methods that build a table, with their arguments named as they are in Python. In their
+    arguments, `{"md": "..."}` is Markdown text (as with [`md()`](`great_tables.md`)) and
     `{"html": "..."}` is HTML (read only with `unsafe=True`). A location is given by its name
     and arguments (`{"body": {"columns": ["price"], "rows": [0]}}` is `loc.body(columns=["price"],
-    rows=[0])`), and so is a style (`{"text": {"weight": "bold"}}`). A directive that can't be
-    followed raises an error that says which part of it is wrong.
+    rows=[0])`), and so is a style (`{"text": {"weight": "bold"}}`), and rows can be chosen by
+    their values (`{"where": ["price", ">", 10]}`). A directive that can't be followed raises an
+    error that says which part of it is wrong.
 
     Parameters
     ----------
@@ -175,13 +152,17 @@ def from_markdown(
     if table.directive is None:
         return table.to_gt(unsafe=unsafe, directive=False, **kwargs)
 
+    from .gt import GT
+
     directive = _read(table.directive)
-    gt_args = _gt_args(directive.get("gt", {}))
+    # (multimark's `to_gt()` makes the table with `GT()`, whatever `cls` is)
+    gt_args = check_gt_args(GT, directive.get("gt", {}), _DIRECTIVE)
     gt_args.update(kwargs)
     derived = _derived(table, directive, gt_args)
     gt = derived.to_gt(unsafe=unsafe, directive=False, **gt_args)
+    ctx = dataclasses.replace(_DIRECTIVE, unsafe=unsafe)
     for i, call in enumerate(directive.get("calls", [])):
-        gt = _call(cls, gt, call, f"calls[{i}]", unsafe)
+        gt = apply_call(gt, call, f"calls[{i}]", ctx)
     return gt
 
 
@@ -191,32 +172,7 @@ def _read(text: str) -> dict[str, Any]:
         found: Any = json.loads(text)
     except json.JSONDecodeError as e:
         raise ValueError(f"The table's `<!-- gt: ... -->` directive isn't valid JSON: {e}.") from e
-    if not isinstance(found, dict):
-        raise ValueError("The table's directive must be a JSON object (`{...}`).")
-    directive = cast(dict[str, Any], found)
-    for key in directive:
-        if key not in _KEYS:
-            raise _unknown("key", key, _KEYS, "")
-    if "spec" not in directive:
-        raise ValueError(f'The table\'s directive needs a `"spec": "{SPEC}"` key.')
-    if directive["spec"] != SPEC:
-        raise ValueError(
-            f"The table's directive is for {directive['spec']!r}, but this version of Great "
-            f"Tables reads {SPEC!r}."
-        )
-    if not isinstance(directive.get("calls", []), list):
-        raise ValueError("The directive's `calls` must be a list of `[method, arguments]` lists.")
-    return directive
-
-
-def _gt_args(args: Any) -> dict[str, Any]:
-    if not isinstance(args, dict):
-        raise ValueError("The directive's `gt` must be an object of arguments for `GT()`.")
-    args = cast(dict[str, Any], args)
-    for key in args:
-        if key not in _GT_ARGS:
-            raise _unknown("argument", key, _GT_ARGS, "gt")
-    return dict(args)
+    return read_body(found, _KEYS, _DIRECTIVE)
 
 
 def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -> Table:
@@ -345,111 +301,6 @@ def _line(cells: list[str]) -> str:
 def _escape(text: str) -> str:
     # (Any ASCII punctuation can be escaped with a backslash)
     return re.sub(r"([!-/:-@\[-`{-~])", r"\\\1", text)
-
-
-def _call(cls: type[GT], gt: GT, call: Any, path: str, unsafe: bool) -> GT:
-    """The table, after one of the directive's calls."""
-    parts = cast(list[Any], call) if isinstance(call, list) else []
-    if not 1 <= len(parts) <= 2:
-        raise ValueError(f"The directive's `{path}` must be a `[method, arguments]` list.")
-    name: Any = parts[0]
-    found: Any = parts[1] if len(parts) == 2 else {}
-    if name not in _CALLS:
-        raise _unknown("method", name, _CALLS, f"{path}[0]")
-    if not isinstance(found, dict):
-        raise ValueError(f"The directive's `{path}[1]` must be an object of arguments.")
-    args = cast(dict[str, Any], found)
-    params = dict(inspect.signature(getattr(cls, name)).parameters)
-    params.pop("self", None)
-    any_name = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
-    values: dict[str, Any] = {}
-    for key, value in args.items():
-        at = f"{path}[1].{key}"
-        if key not in params and not any_name:
-            raise _unknown(f"argument of `{name}()`", key, list(params), at)
-        if key == "locations":
-            values[key] = _places(value, at)
-        elif key == "style" and name == "tab_style":
-            values[key] = _styles(value, at)
-        elif key == "cases" and isinstance(value, dict):
-            cases = cast(dict[str, Any], value)
-            values[key] = {k: _value(v, f"{at}.{k}", unsafe) for k, v in cases.items()}
-        else:
-            values[key] = _value(value, at, unsafe)
-    try:
-        return getattr(gt, name)(**values)
-    except Exception as e:
-        raise ValueError(f"The directive's `{path}` (`{name}()`) failed: {e}") from e
-
-
-def _value(value: Any, path: str, unsafe: bool) -> Any:
-    if isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        text = found.get("md", found.get("html"))
-        if len(found) == 1 and isinstance(text, str) and "md" in found:
-            return md(text)
-        if len(found) == 1 and isinstance(text, str):
-            if not unsafe:
-                raise ValueError(
-                    f'The directive\'s `{path}` is HTML (`{{"html": ...}}`), which is only read '
-                    "with `unsafe=True`."
-                )
-            return html(text)
-        return {k: _value(v, f"{path}.{k}", unsafe) for k, v in found.items()}
-    if isinstance(value, list):
-        return [_value(v, f"{path}[{k}]", unsafe) for k, v in enumerate(cast(list[Any], value))]
-    return value
-
-
-def _places(value: Any, path: str) -> Any:
-    """Locations, given as `{name: arguments}` (or a name alone), or a list of them."""
-    if isinstance(value, list):
-        found = cast(list[Any], value)
-        return [_named(loc, "location", v, f"{path}[{k}]") for k, v in enumerate(found)]
-    return _named(loc, "location", value, path)
-
-
-def _styles(value: Any, path: str) -> Any:
-    if isinstance(value, list):
-        found = cast(list[Any], value)
-        return [_named(style, "style", v, f"{path}[{k}]") for k, v in enumerate(found)]
-    return _named(style, "style", value, path)
-
-
-def _named(module: Any, what: str, value: Any, path: str) -> Any:
-    names = list(module.__all__)
-    if isinstance(value, str):
-        value = {value: {}}
-    if not isinstance(value, dict) or len(cast(dict[str, Any], value)) != 1:
-        example = (
-            '{"body": {"columns": ["x"]}}' if what == "location" else '{"fill": {"color": "gray"}}'
-        )
-        raise ValueError(
-            f"The directive's `{path}` must be a {what} given as `{{name: arguments}}`, like "
-            f"`{example}`."
-        )
-    name, found = next(iter(cast(dict[str, Any], value).items()))
-    if name not in names:
-        raise _unknown(what, name, names, path)
-    if not isinstance(found, dict):
-        raise ValueError(f"The directive's `{path}.{name}` must be an object of arguments.")
-    args = cast(dict[str, Any], found)
-    make = getattr(module, name)
-    params = list(inspect.signature(make).parameters)
-    for key in args:
-        if key not in params:
-            what = f"argument of `{module.__name__.rsplit('.', 1)[-1]}.{name}()`"
-            raise _unknown(what, key, params, f"{path}.{name}.{key}")
-    return make(**args)
-
-
-def _unknown(what: str, name: Any, options: Any, path: str) -> ValueError:
-    choices = [str(choice) for choice in options]
-    close = difflib.get_close_matches(str(name), choices, n=1)
-    hint = f" Did you mean {close[0]!r}?" if close else ""
-    where = f"The directive's `{path}`" if path else "The table's directive"
-    listed = ", ".join(repr(choice) for choice in choices) if choices else "none"
-    return ValueError(f"{where} has an unknown {what}: {name!r}.{hint} It can be one of {listed}.")
 
 
 def _count(n: int, noun: str) -> str:
