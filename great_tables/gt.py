@@ -48,6 +48,7 @@ from ._formats import (
     fmt_units,
     fmt_url,
 )
+from ._from_markdown import from_markdown
 from ._gridwell import as_gridwell
 from ._gt_data import GTData
 from ._heading import tab_header
@@ -538,6 +539,7 @@ class GT(
     write_raw_html = write_raw_html
     as_latex = as_latex
     as_markdown = as_markdown
+    from_markdown = classmethod(from_markdown)
     as_text = as_text
     as_gridwell = as_gridwell
 
