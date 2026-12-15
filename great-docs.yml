@@ -380,12 +380,15 @@ reference:
         There may come a day when you need to export a table to some specific format. A great method
         for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with
         gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use
-        `as_image()`. You can also get the table code as an HTML fragment with the `*_raw_html()`
-        methods, as LaTeX with `as_latex()`, and as gridwell's JSON description of the table with
-        `as_gridwell()`.
+        `as_image()`, which gives it with its alternative text (from `describe()`, which describes
+        the table in words). You can also get the table code as an HTML fragment with the
+        `*_raw_html()` methods, as LaTeX with `as_latex()`, and as gridwell's JSON description of
+        the table with `as_gridwell()`.
       contents:
         - GT.gtsave
         - GT.as_image
+        - TableImage
+        - GT.describe
         - GT.show
         - GT.as_raw_html
         - GT.write_raw_html
