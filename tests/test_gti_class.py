@@ -2279,7 +2279,7 @@ def test_write_raw_html_runtime(tmp_path):
         assert "<script>" in (tmp_path / f"{name}-inline.html").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("method", ["save", "gtsave", "as_latex"])
+@pytest.mark.parametrize("method", ["save", "gtsave", "as_image", "as_latex"])
 def test_static_output_is_not_available(method: str, tmp_path):
     with pytest.raises(TypeError, match="interactive HTML only"):
         getattr(GTI(DF), method)(tmp_path / "table.png")

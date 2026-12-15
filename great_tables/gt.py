@@ -15,7 +15,7 @@ from ._boxhead import (
 )
 from ._cols_merge import perform_col_merge
 from ._data_color import data_color
-from ._export import as_latex, as_raw_html, gtsave, save, show, write_raw_html
+from ._export import as_image, as_latex, as_raw_html, gtsave, save, show, write_raw_html
 from ._footnotes import tab_footnote
 from ._formats import (
     fmt,
@@ -528,6 +528,7 @@ class GT(
 
     save = save
     gtsave = gtsave
+    as_image = as_image
     show = show
     as_raw_html = as_raw_html
     write_raw_html = write_raw_html

@@ -327,6 +327,77 @@ def test_gtsave_avif_without_support_raises_before_capturing(gt_tbl: GT, tmp_pat
     assert not (tmp_path / "table.avif").exists()
 
 
+def test_gtsave_passes_max_size_and_renderer(gt_tbl: GT, tmp_path: Path):
+    import sys
+
+    mock_nokap = MagicMock()
+    renderer = MagicMock()
+    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+        gt_tbl.gtsave(tmp_path / "table.png", max_size=800, renderer=renderer)
+
+    kwargs = mock_nokap.from_html.call_args.kwargs
+    assert kwargs["max_size"] == 800
+    assert kwargs["renderer"] is renderer
+
+    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+        gt_tbl.gtsave(tmp_path / "table.png")
+
+    kwargs = mock_nokap.from_html.call_args.kwargs
+    assert kwargs["max_size"] is None
+    assert kwargs["renderer"] is None
+
+
+def test_as_image_returns_the_capture(gt_tbl: GT):
+    import sys
+
+    mock_nokap = MagicMock()
+    renderer = MagicMock()
+    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+        result = gt_tbl.as_image(
+            format="webp",
+            selector="body",
+            expand=(1, 2, 3, 4),
+            zoom=1,
+            delay=0.5,
+            vwidth=500,
+            vheight=400,
+            max_size=1568,
+            renderer=renderer,
+        )
+
+    assert result is mock_nokap.capture.return_value
+    mock_nokap.capture.assert_called_once()
+    kwargs = mock_nokap.capture.call_args.kwargs
+    assert "<table" in kwargs.pop("html")
+    # (Nothing is written to a file)
+    assert kwargs == {
+        "format": "webp",
+        "selector": "body",
+        "expand": (1, 2, 3, 4),
+        "zoom": 1,
+        "delay": 0.5,
+        "vwidth": 500,
+        "vheight": 400,
+        "max_size": 1568,
+        "renderer": renderer,
+    }
+
+
+def test_as_image_defaults_match_gtsave(gt_tbl: GT, tmp_path: Path):
+    import sys
+
+    mock_nokap = MagicMock()
+    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+        gt_tbl.as_image()
+        gt_tbl.gtsave(tmp_path / "table.png")
+
+    capture_kwargs = mock_nokap.capture.call_args.kwargs
+    save_kwargs = mock_nokap.from_html.call_args.kwargs
+    assert capture_kwargs.pop("format") == "png"
+    save_kwargs.pop("file")
+    assert capture_kwargs == save_kwargs
+
+
 def test_write_raw_html_creates_file(gt_tbl: GT, tmp_path):
     from great_tables._export import write_raw_html
 

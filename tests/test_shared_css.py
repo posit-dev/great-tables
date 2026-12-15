@@ -136,11 +136,16 @@ def test_screenshots_ignore_the_flag(gt: GT, monkeypatch, tmp_path):
     from types import SimpleNamespace
 
     seen = {}
-    fake = SimpleNamespace(from_html=lambda html, **kwargs: seen.update(html=html))
+    fake = SimpleNamespace(
+        from_html=lambda html, **kwargs: seen.update(html=html),
+        capture=lambda html, **kwargs: seen.update(image_html=html),
+    )
     monkeypatch.setitem(sys.modules, "nokap", fake)
     gt.opt_shared_css().gtsave(str(tmp_path / "table.png"))
-    assert "gt_shared" not in seen["html"]
-    assert "#abc .gt_row" in seen["html"]
+    gt.opt_shared_css().as_image()
+    for key in ["html", "image_html"]:
+        assert "gt_shared" not in seen[key]
+        assert "#abc .gt_row" in seen[key]
 
 
 def test_interactive_table_shares_its_table_css(gt: GT):

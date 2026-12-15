@@ -23,7 +23,8 @@ code for different output formats. Your single chain of formatting, styling, and
 produces the canonical table, and the export step simply serializes it for the target medium.
 
 Each route out of a table is a method, and the image and document files are both written by
-`~~GT.gtsave()` (the file's extension picks the format, and with it the route):
+`~~GT.gtsave()` (the file's extension picks the format, and with it the route). An image can also
+be had as bytes, without a file, from `~~GT.as_image()`:
 
 ```{d2}
 #| layout: elk
@@ -34,7 +35,7 @@ table: GT table
 show: "show()"
 html: "as_raw_html()\nwrite_raw_html()"
 latex: "as_latex()"
-chrome: "gtsave(), with headless Chrome"
+chrome: "gtsave() or as_image(),\nwith headless Chrome"
 gridwell: "gtsave(), with gridwell"
 
 display: Notebook or browser
@@ -449,9 +450,73 @@ time.
 gt_tbl.gtsave("with_delay.png", delay=0.5)
 ```
 
+### Limiting the Image Size
+
+The `max_size=` argument sets the largest width or height of the image, in pixels. A table that
+would be bigger is drawn smaller, keeping its proportions, rather than shrunk afterward, so its text
+stays sharp. This is handy for a long table, whose image at `zoom=2.0` can be thousands of pixels
+tall.
+
+```python
+gt_tbl.gtsave("at_most_1200px.png", max_size=1200)
+```
+
+### Using Your Own Browser
+
+Each call of `~~GT.gtsave()` uses a browser that `nokap` starts the first time it's needed and
+keeps running. To control the browser yourself (to choose which Chrome is used, say, or to close it
+when you're done), start one with `nokap.Renderer()` and pass it as `renderer=`:
+
+```python
+import nokap
+
+with nokap.Renderer() as renderer:
+    for name, table in tables.items():
+        table.gtsave(f"{name}.png", renderer=renderer)
+```
+
+The browser is closed at the end of the `with` block.
+
+### Getting the Image Without a File
+
+To use the image in Python rather than save it, call `~~GT.as_image()`. It takes the same
+arguments as `~~GT.gtsave()` (with `format=` in place of a file name) and returns a `nokap`
+`Capture`, which holds the image's bytes and describes them:
+
+```python
+cap = gt_tbl.as_image()
+
+cap.data  # the PNG's bytes
+cap.width, cap.height  # its size, in pixels
+cap.mime_type  # "image/png"
+```
+
+That's what a web app returns as a response, or what goes in an email or a web page as a data URL:
+
+```python
+html = f'<img src="{cap.data_url()}" alt="An example table">'
+```
+
+It's also how a table is shown to a vision model, such as Claude or GPT, in a chat message. For
+that, `zoom=1` is usually enough (the text is still legible, and the image costs about a quarter of
+the tokens), and `max_size=1568` keeps a long table within the size that models scale images down
+to:
+
+```python
+cap = gt_tbl.as_image(zoom=1, max_size=1568)
+
+image_block = {
+    "type": "image",
+    "source": {"type": "base64", "media_type": cap.mime_type, "data": cap.base64()},
+}
+```
+
+The `format=` argument can be `"png"` (the default), `"jpeg"`, `"webp"`, or `"pdf"`. For an AVIF
+image, save it with `~~GT.gtsave()`.
+
 :::{.callout-note}
-For images and PDF, the `gtsave()` method requires the `nokap` package and a Chrome or Chromium
-browser to be installed on your system.
+For images and PDF, the `gtsave()` and `as_image()` methods require the `nokap` package and a
+Chrome or Chromium browser to be installed on your system.
 :::
 
 ## Choosing the Right Export Method
@@ -463,19 +528,28 @@ The following table summarizes when to use each export approach:
 import polars as pl
 
 export_df = pl.DataFrame({
-    "Method": ["show()", "as_raw_html()", "as_latex()", "gtsave()", "gtsave() with gridwell"],
+    "Method": [
+        "show()",
+        "as_raw_html()",
+        "as_latex()",
+        "gtsave()",
+        "as_image()",
+        "gtsave() with gridwell",
+    ],
     "Use Case": [
         "Interactive display in notebooks or browser",
         "Embedding in web apps, emails, or HTML docs",
         "Inclusion in LaTeX/PDF documents",
         "Static image files for reports and slides",
+        "Images for web apps, data URLs, and vision models",
         "Office documents, vector graphics, and Typst",
     ],
     "Output": [
         "Rendered display",
         "HTML string",
         "LaTeX string",
-        "PNG/PDF/JPEG/WebP file",
+        "PNG/PDF/JPEG/WebP/AVIF file",
+        "PNG/PDF/JPEG/WebP bytes",
         "SVG/DOCX/XLSX/PPTX/RTF/Typst file",
     ],
 })
