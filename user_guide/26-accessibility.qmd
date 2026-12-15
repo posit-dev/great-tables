@@ -151,7 +151,17 @@ searching, filtering, or turning the page) are announced to screen readers.
 
 LaTeX output and images made with `~~GT.gtsave()` or `~~GT.as_image()` have no equivalent markup,
 so when you place a table image in a document, describe the table in that image's alternative text
-or in the text around it.
+or in the text around it. `~~GT.describe()` gives a short description to start from: the table's
+title and subtitle, its size, its column labels, what labels its rows, and its row groups. An image
+from `~~GT.as_image()` has it already, as its `alt_text`.
+
+```{python}
+gt_tbl.describe()
+```
+
+The description is of the table's structure, not its data, and it leaves out spanners, so it
+doesn't say that 1996 and 2021 are populations. Add what it misses to the alternative text, along
+with the point the image makes (the largest city, or a change over time).
 
 ## A Short Checklist
 
@@ -162,6 +172,7 @@ or in the text around it.
 - Give tables an id (`GT(id=)`) when a page has more than one
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
   when their meaning isn't clear from the icon's name
+- Give an image of a table alternative text, starting from `~~GT.describe()`
 
 The next page, [Making Tables Interactive](./27-interactive-tables.qmd), adds sorting, searching,
 and paging to a table.
