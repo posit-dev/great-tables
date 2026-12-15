@@ -4,7 +4,7 @@ Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPo
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L882-L1096)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L926-L1140)
 
 ```python
 GT.gtsave(

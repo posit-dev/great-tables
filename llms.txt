@@ -235,18 +235,19 @@
 - [web.write_runtime](https://posit-dev.github.io/great-tables/reference/web.write_runtime.html): Write the runtime's files, for an app to serve
 
 #### Export
-> There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use `as_image()`, which gives it with its alternative text (from `describe()`, which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, as Markdown with `as_markdown()`, and as gridwell's JSON description of the table with `as_gridwell()`.
+> There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use `as_image()`, which gives it with its alternative text (from `describe()`, which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, as Markdown with `as_markdown()`, as text for a terminal with `as_text()`, and as gridwell's JSON description of the table with `as_gridwell()`.
 
 
 - [GT.gtsave](https://posit-dev.github.io/great-tables/reference/GT.gtsave.html): Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst)
 - [GT.as_image](https://posit-dev.github.io/great-tables/reference/GT.as_image.html): Get a GT table as an image or PDF, in memory
 - [TableImage](https://posit-dev.github.io/great-tables/reference/TableImage.html): An image or PDF of a table, with its alternative text
 - [GT.describe](https://posit-dev.github.io/great-tables/reference/GT.describe.html): Describe a table in a few plain sentences
-- [GT.show](https://posit-dev.github.io/great-tables/reference/GT.show.html): Display the table in a notebook or a web browser
+- [GT.show](https://posit-dev.github.io/great-tables/reference/GT.show.html): Display the table in a notebook, a web browser, or as text
 - [GT.as_raw_html](https://posit-dev.github.io/great-tables/reference/GT.as_raw_html.html): Get the HTML content of a GT object
 - [GT.write_raw_html](https://posit-dev.github.io/great-tables/reference/GT.write_raw_html.html): Write the table to an HTML file
 - [GT.as_latex](https://posit-dev.github.io/great-tables/reference/GT.as_latex.html): Output a GT object as LaTeX
 - [GT.as_markdown](https://posit-dev.github.io/great-tables/reference/GT.as_markdown.html): Output a table as Markdown
+- [GT.as_text](https://posit-dev.github.io/great-tables/reference/GT.as_text.html): Output a table as text, for a terminal
 - [GT.as_gridwell](https://posit-dev.github.io/great-tables/reference/GT.as_gridwell.html): Output a GT object as gridwell IR
 
 #### Pipeline

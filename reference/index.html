@@ -974,7 +974,7 @@ Write the runtime’s files, for an app to serve.
 <section id="export" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="export">Export</h2>
 <div class="doc-description">
-<p>There may come a day when you need to export a table to some specific format. A great method for that is <a href="GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use <a href="GT.as_image.html#great_tables.GT.as_image" class="gdls-link gdls-code">as_image()</a>, which gives it with its alternative text (from <a href="GT.describe.html#great_tables.GT.describe" class="gdls-link gdls-code">describe()</a>, which describes the table in words). You can also get the table code as an HTML fragment with the <code>*_raw_html()</code> methods, as LaTeX with <a href="GT.as_latex.html#great_tables.GT.as_latex" class="gdls-link gdls-code">as_latex()</a>, as Markdown with <a href="GT.as_markdown.html#great_tables.GT.as_markdown" class="gdls-link gdls-code">as_markdown()</a>, and as gridwell’s JSON description of the table with <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a>.</p>
+<p>There may come a day when you need to export a table to some specific format. A great method for that is <a href="GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use <a href="GT.as_image.html#great_tables.GT.as_image" class="gdls-link gdls-code">as_image()</a>, which gives it with its alternative text (from <a href="GT.describe.html#great_tables.GT.describe" class="gdls-link gdls-code">describe()</a>, which describes the table in words). You can also get the table code as an HTML fragment with the <code>*_raw_html()</code> methods, as LaTeX with <a href="GT.as_latex.html#great_tables.GT.as_latex" class="gdls-link gdls-code">as_latex()</a>, as Markdown with <a href="GT.as_markdown.html#great_tables.GT.as_markdown" class="gdls-link gdls-code">as_markdown()</a>, as text for a terminal with <a href="GT.as_text.html#great_tables.GT.as_text" class="gdls-link gdls-code">as_text()</a>, and as gridwell’s JSON description of the table with <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a>.</p>
 </div>
 <dl>
 <dt><a href="GT.gtsave.html#great_tables.GT.gtsave" class="doc-function doc-label doc-label-method">GT.gtsave()</a></dt>
@@ -995,7 +995,7 @@ Describe a table in a few plain sentences.
 </dd>
 <dt><a href="GT.show.html#great_tables.GT.show" class="doc-function doc-label doc-label-method">GT.show()</a></dt>
 <dd>
-Display the table in a notebook or a web browser.
+Display the table in a notebook, a web browser, or as text.
 </dd>
 <dt><a href="GT.as_raw_html.html#great_tables.GT.as_raw_html" class="doc-function doc-label doc-label-method">GT.as_raw_html()</a></dt>
 <dd>
@@ -1012,6 +1012,10 @@ Output a GT object as LaTeX
 <dt><a href="GT.as_markdown.html#great_tables.GT.as_markdown" class="doc-function doc-label doc-label-method">GT.as_markdown()</a></dt>
 <dd>
 Output a table as Markdown.
+</dd>
+<dt><a href="GT.as_text.html#great_tables.GT.as_text" class="doc-function doc-label doc-label-method">GT.as_text()</a></dt>
+<dd>
+Output a table as text, for a terminal.
 </dd>
 <dt><a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="doc-function doc-label doc-label-method">GT.as_gridwell()</a></dt>
 <dd>

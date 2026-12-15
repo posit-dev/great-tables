@@ -445,7 +445,7 @@ An interactive table's view (its search, filters and sort) and selection can be 
 
 ## Export
 
-There may come a day when you need to export a table to some specific format. A great method for that is [gtsave()](GT.gtsave.md#great_tables.GT.gtsave), which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use [as\_image()](GT.as_image.md#great_tables.GT.as_image), which gives it with its alternative text (from [describe()](GT.describe.md#great_tables.GT.describe), which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with [as\_latex()](GT.as_latex.md#great_tables.GT.as_latex), as Markdown with [as\_markdown()](GT.as_markdown.md#great_tables.GT.as_markdown), and as gridwell's JSON description of the table with [as\_gridwell()](GT.as_gridwell.md#great_tables.GT.as_gridwell).
+There may come a day when you need to export a table to some specific format. A great method for that is [gtsave()](GT.gtsave.md#great_tables.GT.gtsave), which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use [as\_image()](GT.as_image.md#great_tables.GT.as_image), which gives it with its alternative text (from [describe()](GT.describe.md#great_tables.GT.describe), which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with [as\_latex()](GT.as_latex.md#great_tables.GT.as_latex), as Markdown with [as\_markdown()](GT.as_markdown.md#great_tables.GT.as_markdown), as text for a terminal with [as\_text()](GT.as_text.md#great_tables.GT.as_text), and as gridwell's JSON description of the table with [as\_gridwell()](GT.as_gridwell.md#great_tables.GT.as_gridwell).
 
 ::: {.definition-list}
 
@@ -458,7 +458,7 @@ There may come a day when you need to export a table to some specific format. A 
 * [GT.describe()](GT.describe.md#great_tables.GT.describe)
   - Describe a table in a few plain sentences.
 * [GT.show()](GT.show.md#great_tables.GT.show)
-  - Display the table in a notebook or a web browser.
+  - Display the table in a notebook, a web browser, or as text.
 * [GT.as\_raw\_html()](GT.as_raw_html.md#great_tables.GT.as_raw_html)
   - Get the HTML content of a GT object.
 * [GT.write\_raw\_html()](GT.write_raw_html.md#great_tables.GT.write_raw_html)
@@ -467,6 +467,8 @@ There may come a day when you need to export a table to some specific format. A 
   - Output a GT object as LaTeX
 * [GT.as\_markdown()](GT.as_markdown.md#great_tables.GT.as_markdown)
   - Output a table as Markdown.
+* [GT.as\_text()](GT.as_text.md#great_tables.GT.as_text)
+  - Output a table as text, for a terminal.
 * [GT.as\_gridwell()](GT.as_gridwell.md#great_tables.GT.as_gridwell)
   - Output a GT object as gridwell IR.
 

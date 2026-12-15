@@ -1,9 +1,10 @@
 # Exporting and Saving Tables
 
 Once you have built a table, you need to get it into its final destination. That might be a notebook
-cell, a standalone HTML file, a LaTeX document, a Markdown file, an image file, or a Word document,
-Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables** provides several
-export methods to cover these use cases, each with options to control the output format.
+cell, a standalone HTML file, a LaTeX document, a Markdown file, a terminal, an image file, or a
+Word document, Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables**
+provides several export methods to cover these use cases, each with options to control the output
+format.
 
 The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be
 displayed interactively, saved as HTML, rendered as LaTeX, captured as an image, or saved as a
@@ -15,9 +16,9 @@ Each route out of a table is a method, and the image and document files are both
 [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route). An image can also
 be had as bytes, without a file, from [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image):
 
-![](d2-abd209199e22-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-1ec167cb6832-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
 
-![](d2-abd209199e22-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-1ec167cb6832-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
 
 # Displaying Tables
 
@@ -43,10 +44,17 @@ gt_tbl.show()
 The `target=` argument controls the display destination. The available options are:
 
 * `"auto"` (the default): displays inline in a notebook if possible, otherwise opens a browser
-  window.
+  window. When there's no one to look at a browser, the table is printed as text instead: when the
+  output isn't a terminal (as when it's written to a log, or read by another program), and when a
+  coding agent (Claude Code or Codex) runs the code.
 * `"notebook"`: forces inline notebook display.
 * `"browser"`: opens the table in your default web browser. This is particularly useful when working
   in the console or when you want to see the full styled output that some IDEs may suppress.
+* `"text"`: prints the table as text, with [as\_text()](../reference/GT.as_text.md#great_tables.GT.as_text) (see [Text Output](#text-output)).
+
+The `GT_SHOW_TARGET` environment variable sets where `"auto"` shows tables, to `notebook`,
+`browser`, or [text](../reference/style.text.md#great_tables.style.text), which is handy for a machine (or an agent) that should always get the same
+one.
 
 ```python
 # Open in a browser window (useful when running from a script or console)
@@ -227,9 +235,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="bixommzdyt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="jniqzirmsz" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#bixommzdyt table {
+#jniqzirmsz table {
           font
 ```
 
@@ -446,6 +454,53 @@ print(towny_tbl.as_markdown(max_rows=5))
 
 Text in the table is escaped, so a `|`, a `*`, or an HTML tag in a cell is shown as it's written
 rather than read as Markdown.
+
+# Text Output
+
+The [as\_text()](../reference/GT.as_text.md#great_tables.GT.as_text) method draws the table as text, as a grid of its cells with the title above it
+and the notes below it. It's what `print()` shows for a table, so printing a table is the quickest
+way to look at it in a terminal, and it's what [show()](../reference/GT.show.md#great_tables.GT.show) prints when no one is there to see a
+browser:
+
+```{.python .cell-code}
+print(gt_tbl)
+```
+
+```
+Example Table
+A small demonstration
+┌────────────┬────────────┬────────────┐
+│        num │ char       │   currency │
+├────────────┼────────────┼────────────┤
+│       0.11 │ apricot    │     $49.95 │
+│       2.22 │ banana     │     $17.95 │
+│      33.33 │ coconut    │      $1.39 │
+└────────────┴────────────┴────────────┘
+```
+
+Columns are narrowed to fit the terminal's width (or 100 characters, when the output isn't a
+terminal), and `width=` sets the width instead. In a terminal, the column labels are in bold and
+styled text has its colors; `color=False` leaves the escape codes that do that out (as `print()`
+does), and `box=False` draws the lines with ASCII characters only:
+
+```{.python .cell-code}
+print(gt_tbl.as_text(box=False))
+```
+
+```
+Example Table
+A small demonstration
++------------+------------+------------+
+|        num | char       |   currency |
++------------+------------+------------+
+|       0.11 | apricot    |     $49.95 |
+|       2.22 | banana     |     $17.95 |
+|      33.33 | coconut    |      $1.39 |
++------------+------------+------------+
+```
+
+The text is drawn by gridwell, so [as\_text()](../reference/GT.as_text.md#great_tables.GT.as_text) needs it (`pip install "great_tables[gridwell]"`).
+Without it, the table is written as Markdown instead, with [as\_markdown()](../reference/GT.as_markdown.md#great_tables.GT.as_markdown).
 
 # Saving as an Image
 
