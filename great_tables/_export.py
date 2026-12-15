@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import sys
 import tempfile
 import time
@@ -215,6 +216,7 @@ def as_raw_html(
     make_page: bool = False,
     all_important: bool = False,
     runtime: Literal["inline", "none"] = "inline",
+    css: Literal["full", "lean"] = "full",
 ) -> str:
     """
     Get the HTML content of a GT object.
@@ -226,8 +228,9 @@ def as_raw_html(
 
     By default, the method returns an HTML fragment containing just the table and its associated
     CSS styles in a `<style>` block. However, the method provides several parameters for customizing
-    the output format: `inline_css=` for email, `make_page=` for a page of its own, and
-    `all_important=` for a page whose CSS would otherwise restyle the table.
+    the output format: `inline_css=` for email, `make_page=` for a page of its own,
+    `all_important=` for a page whose CSS would otherwise restyle the table, and `css="lean"` for
+    small HTML that shows the table anywhere, as in a chat app's sandboxed frame.
 
     Body cells that have not been processed by a `fmt_*()` method are automatically HTML-escaped to
     prevent cross-site scripting (XSS). Cells that have been formatted (e.g., with
@@ -267,6 +270,20 @@ def as_raw_html(
         page that has the runtime once, however many tables it shows (see
         [`runtime_tags()`](`great_tables.web.runtime_tags`)). A static table has no runtime, so
         this doesn't change it.
+    css
+        The table's CSS in its `<style>` block: `"full"` (the default) or `"lean"`. Full CSS has
+        the rules for every part that a table can have, written with CSS custom properties, so that
+        the table follows the page's light or dark mode and a theme can restyle it. Lean CSS has
+        only the rules for the parts that this table has, with literal values for its mode (as
+        with `inline_css=`, `"auto"` gives the light table), minified: the HTML is about 19 KB
+        smaller (a small table's is a quarter of the size), for HTML that a model reads or that's
+        sent to a chat app. It still has the
+        Google Fonts it imports and the CSS from [`opt_css()`](`great_tables.GT.opt_css`). A
+        strict Content Security Policy (as in a chat app's sandboxed frame) blocks what the HTML
+        loads from elsewhere, such as a Google Font or an image at a URL, so `css="lean"` warns
+        about those. It doesn't apply to an interactive table, which needs all of its CSS: it's
+        ignored, with a warning. It can't be used with `inline_css=True`, which has no `<style>`
+        block.
 
     Returns
     -------
@@ -330,13 +347,23 @@ def as_raw_html(
     ```{python}
     gt_tbl.as_raw_html(inline_css=True)
     ```
+
+    For HTML that's small, as for a table that a model reads or that's sent to a chat app, use
+    `css="lean"`: its `<style>` block has only the rules for what the table has. Here are the
+    lengths of the full and the lean HTML.
+
+    ```{python}
+    len(gt_tbl.as_raw_html()), len(gt_tbl.as_raw_html(css="lean"))
+    ```
     """
 
     if runtime not in ("inline", "none"):
         raise ValueError(f'`runtime=` must be "inline" or "none", not {runtime!r}.')
+    if css not in ("full", "lean"):
+        raise ValueError(f'`css=` must be "full" or "lean", not {css!r}.')
 
     # An interactive table (from `opt_interactive()`) is a `<gt-table>` element, whose CSS can't be
-    # inlined: `inline_css=` doesn't apply to it
+    # inlined or made lean: `inline_css=` and `css=` don't apply to it
     if self._options.ihtml_active.value:
         from ._gti import page_html, render_gti_html
 
@@ -348,11 +375,24 @@ def as_raw_html(
                 "`opt_interactive(active=False)`.",
                 stacklevel=2,
             )
+        if css == "lean":
+            warnings.warn(
+                "An interactive table (from `opt_interactive()`) has all of its CSS, so "
+                '`css="lean"` is ignored: the runtime styles the table as it changes. For lean '
+                "HTML, use `opt_interactive(active=False)`.",
+                stacklevel=2,
+            )
 
         # (A page that the table makes has no shared stylesheet)
         source = self._replace(_shared_css=False) if make_page else self
         fragment = render_gti_html(source, runtime=runtime, all_important=all_important)
         return page_html(fragment, self) if make_page else fragment
+
+    if inline_css and css == "lean":
+        raise ValueError(
+            '`css="lean"` can\'t be used with `inline_css=True`: inlined CSS is in the `style` '
+            "attributes, with no <style> block to make lean."
+        )
 
     built_table = self._build_data(context="html")
 
@@ -360,7 +400,11 @@ def as_raw_html(
         make_page=make_page,
         all_important=all_important,
         variables=not inline_css,
+        lean=css == "lean",
     )
+
+    if css == "lean":
+        _warn_external_resources(table_html)
 
     if inline_css:
         _try_import(name="css_inline", pip_install_line="pip install css-inline")
@@ -383,6 +427,34 @@ def as_raw_html(
             return inline_fragment(html=table_html, css=table_css)
 
     return table_html
+
+
+# What a table's HTML can load from elsewhere: a stylesheet (`@import` or `<link>`), anything in a
+# CSS `url()`, and the `src=` of an image (or any other element)
+_EXTERNAL_RESOURCES = re.compile(
+    r"""@import\s+(?:url\(\s*)?["']?(?P<imported>[^"')\s;]+)"""
+    r"""|url\(\s*["']?(?P<url>(?:https?:)?//[^"')\s]+)"""
+    r"""|\b(?:src|srcset)=["']\s*(?P<src>(?:https?:)?//[^"'\s,]+)"""
+    r"""|<link\b[^>]*?\bhref=["'](?P<link>[^"']+)""",
+    re.IGNORECASE,
+)
+
+
+def _warn_external_resources(html: str) -> None:
+    """Warn when lean HTML loads anything from outside it, which a strict CSP blocks."""
+    found = (next(url for url in m.groups() if url) for m in _EXTERNAL_RESOURCES.finditer(html))
+    urls = list(dict.fromkeys(found))
+    if not urls:
+        return
+    listed = ", ".join(urls[:3]) + (f" and {len(urls) - 3} more" if len(urls) > 3 else "")
+    warnings.warn(
+        f"The table's HTML loads files from elsewhere ({listed}), which a strict Content Security "
+        "Policy blocks, as the sandboxed frames of chat hosts do: a font that doesn't load falls "
+        "back to the next one in the font stack, and an image that doesn't load is missing. For "
+        "HTML that stands alone, use system fonts and images from local files, which "
+        "`fmt_image()` embeds.",
+        stacklevel=3,
+    )
 
 
 def as_latex(
@@ -786,6 +858,7 @@ def write_raw_html(
     make_page: bool = False,
     all_important: bool = False,
     runtime: Literal["inline", "none"] = "inline",
+    css: Literal["full", "lean"] = "full",
 ) -> None:
     """
     Write the table to an HTML file.
@@ -795,8 +868,8 @@ def write_raw_html(
     writes the table's HTML, as [`as_raw_html()`](`great_tables.GT.as_raw_html`) gives it, to a
     file, so that `write_raw_html("table.html", make_page=True)` makes a page that opens on its own.
 
-    Its `inline_css=`, `make_page=`, `all_important=` and `runtime=` arguments are those of
-    `as_raw_html()`, which describes them in more detail. By default the file is a fragment (the
+    Its `inline_css=`, `make_page=`, `all_important=`, `runtime=` and `css=` arguments are those
+    of `as_raw_html()`, which describes them in more detail. By default the file is a fragment (the
     table and its `<style>` block), written as UTF-8 with the system's line endings; `encoding=`
     and `newline=` change those. A file that's already there is replaced.
 
@@ -829,6 +902,10 @@ def write_raw_html(
         runtime once, however many tables it shows (see
         [`runtime_tags()`](`great_tables.web.runtime_tags`)). A static table has no runtime, so
         this doesn't change it.
+    css
+        The table's CSS: `"full"` (the default), all of it, or `"lean"`, only the rules for what
+        the table has, with the values for its mode, for HTML that has to be small or that's shown
+        under a strict Content Security Policy.
 
     Returns
     -------
@@ -874,12 +951,16 @@ def write_raw_html(
         # (Beside the page, as the table fetches it, by its name)
         asset = Path(filename).with_suffix(".gti.json")
         html_content, rows = gt._raw_html(
-            inline_css, make_page, all_important, runtime, rows_src=quote(asset.name)
+            inline_css, make_page, all_important, runtime, css, rows_src=quote(asset.name)
         )
     else:
         # (As the table renders itself: a `GTI` table renders as interactive HTML)
         html_content = gt.as_raw_html(
-            inline_css=inline_css, make_page=make_page, all_important=all_important, runtime=runtime
+            inline_css=inline_css,
+            make_page=make_page,
+            all_important=all_important,
+            runtime=runtime,
+            css=css,
         )
 
     newline = newline if newline is not None else os.linesep
