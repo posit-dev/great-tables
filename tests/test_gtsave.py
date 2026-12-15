@@ -139,3 +139,59 @@ class TestGtsaveStringPath:
         gt_tbl.gtsave(out)
 
         assert Path(out).exists()
+
+
+class TestGtsaveMaxSize:
+    def test_max_size(self, gt_tbl: GT, tmp_path: Path):
+        pytest.importorskip("PIL")
+        from PIL import Image
+
+        out = tmp_path / "table.png"
+        gt_tbl.gtsave(out, max_size=100)
+
+        with Image.open(out) as image:
+            assert max(image.size) <= 100
+
+
+class TestAsImage:
+    def test_png(self, gt_tbl: GT, tmp_path: Path):
+        cap = gt_tbl.as_image()
+
+        assert cap.format == "png"
+        assert cap.mime_type == "image/png"
+        assert cap.data.startswith(b"\x89PNG")
+        assert cap.path is None
+        assert list(tmp_path.iterdir()) == []
+
+        # The same image as `gtsave()` saves
+        gt_tbl.gtsave(tmp_path / "table.png")
+        assert (cap.width, cap.height) == _png_size(tmp_path / "table.png")
+
+    def test_formats(self, gt_tbl: GT):
+        assert gt_tbl.as_image(format="jpg").data.startswith(b"\xff\xd8")
+        assert gt_tbl.as_image(format="webp").data[8:12] == b"WEBP"
+        assert gt_tbl.as_image(format="pdf").data.startswith(b"%PDF")
+
+    def test_zoom_and_max_size(self, gt_tbl: GT):
+        cap_1x = gt_tbl.as_image(zoom=1)
+        cap_2x = gt_tbl.as_image(zoom=2)
+        assert cap_2x.width > cap_1x.width
+
+        cap = gt_tbl.as_image(max_size=100)
+        assert max(cap.width, cap.height) <= 100
+
+    def test_renderer(self, gt_tbl: GT, tmp_path: Path):
+        import nokap
+
+        with nokap.Renderer() as renderer:
+            cap = gt_tbl.as_image(renderer=renderer)
+            gt_tbl.gtsave(tmp_path / "table.png", renderer=renderer)
+
+        assert cap.data.startswith(b"\x89PNG")
+        assert (tmp_path / "table.png").exists()
+
+
+def _png_size(path: Path) -> tuple[int, int]:
+    # (The width and height are in the PNG's IHDR chunk)
+    data = path.read_bytes()
+    return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
