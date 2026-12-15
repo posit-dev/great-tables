@@ -149,9 +149,9 @@ are kept as they are. Its controls are labeled buttons and inputs that can be us
 keyboard, a sorted column's label says how it's sorted, and the changes readers make (sorting,
 searching, filtering, or turning the page) are announced to screen readers.
 
-LaTeX output and images saved with `~~GT.gtsave()` have no equivalent markup, so when you place a
-table image in a document, describe the table in that image's alternative text or in the text
-around it.
+LaTeX output and images made with `~~GT.gtsave()` or `~~GT.as_image()` have no equivalent markup,
+so when you place a table image in a document, describe the table in that image's alternative text
+or in the text around it.
 
 ## A Short Checklist
 
