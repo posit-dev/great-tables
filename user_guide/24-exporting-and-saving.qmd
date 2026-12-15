@@ -7,9 +7,9 @@ tags: [Export]
 ---
 
 Once you have built a table, you need to get it into its final destination. That might be a notebook
-cell, a standalone HTML file, a LaTeX document, an image file, or a Word document, Excel workbook,
-or PowerPoint slide for a report or presentation. **Great Tables** provides several export methods
-to cover these use cases, each with options to control the output format.
+cell, a standalone HTML file, a LaTeX document, a Markdown file, an image file, or a Word document,
+Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables** provides several
+export methods to cover these use cases, each with options to control the output format.
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -35,18 +35,21 @@ table: GT table
 show: "show()"
 html: "as_raw_html()\nwrite_raw_html()"
 latex: "as_latex()"
+markdown: "as_markdown()"
 chrome: "gtsave() or as_image(),\nwith headless Chrome"
 gridwell: "gtsave(), with gridwell"
 
 display: Notebook or browser
 html_out: HTML
 latex_out: LaTeX
+markdown_out: Markdown
 images: "PNG, PDF, JPEG, WebP, AVIF"
 docs: "SVG, Word, Excel, PowerPoint, RTF, Typst"
 
 table -> show -> display
 table -> html -> html_out
 table -> latex -> latex_out
+table -> markdown -> markdown_out
 table -> chrome -> images
 table -> gridwell -> docs
 ```
@@ -370,6 +373,51 @@ lets you bring your Python-built tables into that workflow without manual conver
 convenience of building tables programmatically in Python with the typographic quality of LaTeX's
 table rendering.
 
+## Markdown Output
+
+The `~~GT.as_markdown()` method writes the table as a GitHub Flavored Markdown table, for a README
+or a GitHub issue, a chat with a model, or anywhere else that text is read as Markdown. The values
+are written as they're formatted, and the parts of the table that a Markdown table has no place for
+go around it: the title and subtitle above it, and the footnotes and source notes after it.
+
+```{python}
+print(gt_tbl.as_markdown())
+```
+
+Spanners are joined into the column labels beneath them, and row groups are bold rows that start
+each group. Summary rows are in bold too. Bold, italic, strikethrough, and code text are kept, and
+so are links, but other styles (colors, fills, and borders) aren't.
+
+```{python}
+grouped_tbl = (
+    GT(
+        data.pl.exibble.head(5).select("group", "row", "num", "currency"),
+        rowname_col="row",
+        groupname_col="group",
+    )
+    .tab_spanner(label="Values", columns=["num", "currency"])
+    .fmt_number(columns="num", decimals=2)
+    .fmt_currency(columns="currency")
+)
+
+print(grouped_tbl.as_markdown())
+```
+
+With `group_style="heading"`, each row group gets a table of its own, under a heading with its
+label. `spanners="break"` puts each spanner on a line of its own in the column labels (with `<br>`),
+and `notes="footnotes"` writes the footnotes as GFM footnotes (`[^1]`), which GitHub shows as links.
+For a long table, `max_rows=` writes only the first rows, followed by a line that says how many
+were left out:
+
+```{python}
+towny_tbl = GT(data.pl.towny.select("name", "population_2021")).fmt_integer()
+
+print(towny_tbl.as_markdown(max_rows=5))
+```
+
+Text in the table is escaped, so a `|`, a `*`, or an HTML tag in a cell is shown as it's written
+rather than read as Markdown.
+
 ## Saving as an Image
 
 The `~~GT.gtsave()` method also renders your table as a high-quality image file. It supports PNG,
@@ -546,6 +594,7 @@ export_df = pl.DataFrame({
         "show()",
         "as_raw_html()",
         "as_latex()",
+        "as_markdown()",
         "gtsave()",
         "as_image()",
         "gtsave() with gridwell",
@@ -554,6 +603,7 @@ export_df = pl.DataFrame({
         "Interactive display in notebooks or browser",
         "Embedding in web apps, emails, or HTML docs",
         "Inclusion in LaTeX/PDF documents",
+        "READMEs, GitHub issues, and chats with models",
         "Static image files for reports and slides",
         "Images for web apps, data URLs, and vision models",
         "Office documents, vector graphics, and Typst",
@@ -562,6 +612,7 @@ export_df = pl.DataFrame({
         "Rendered display",
         "HTML string",
         "LaTeX string",
+        "Markdown string",
         "PNG/PDF/JPEG/WebP/AVIF file",
         "PNG/PDF/JPEG/WebP bytes",
         "SVG/DOCX/XLSX/PPTX/RTF/Typst file",
