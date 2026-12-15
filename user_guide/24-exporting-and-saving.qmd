@@ -307,6 +307,31 @@ additional scaffolding. The page's language (its `lang`, which screen readers an
 go by) is the table's locale, so a table made with `GT(df, locale="fr")` gives `<html lang="fr">`.
 A table without a locale gives `"en"`.
 
+### Lean HTML for Chat Apps and Models
+
+The `<style>` block that a table has by default holds the rules for every part a table can have,
+written with CSS custom properties so that the table follows the page into dark mode. That's about
+20 KB, whatever the table. When the HTML is sent somewhere that it has to be small (to a chat app
+that shows it in a frame, or to a model that reads it), set `css="lean"`.
+
+```{python}
+lean_html = gt_tbl.as_raw_html(css="lean")
+
+len(html_str), len(lean_html)
+```
+
+Lean CSS has only the rules for the parts that this table has, with the values for the table's
+mode filled in (a table in the `"auto"` mode is drawn light), and it's minified. It looks the same,
+and it still has the CSS that `~~GT.opt_css()` adds.
+
+Chat apps show HTML in a sandboxed frame with a strict Content Security Policy, which blocks
+anything the HTML would load from elsewhere: a Google Font from `~~GT.opt_table_font()` falls back
+to the next font in the stack, and an image from a URL doesn't show. With `css="lean"`, the method
+warns about those. Images from local files are fine, since `~~GT.fmt_image()` embeds them in the
+HTML, as are nanoplots, icons and flags, which are SVG in the HTML.
+
+An interactive table needs all of its CSS, so `css="lean"` doesn't apply to it.
+
 ### Writing HTML to a File
 
 The `~~GT.write_raw_html()` method is a convenience wrapper that writes the HTML output directly to
@@ -316,9 +341,9 @@ a file (with UTF-8 encoding by default).
 gt_tbl.write_raw_html("my_table.html")
 ```
 
-It takes the same options as `as_raw_html()` (`inline_css=`, `make_page=`, `all_important=`, and
-for an interactive table, `runtime=`), so the file can hold an email-ready fragment or a complete
-page.
+It takes the same options as `as_raw_html()` (`inline_css=`, `make_page=`, `all_important=`,
+`css=`, and for an interactive table, `runtime=`), so the file can hold an email-ready fragment, a
+lean one, or a complete page.
 
 ## LaTeX Output
 
@@ -636,7 +661,7 @@ export_df = pl.DataFrame({
     ],
     "Use Case": [
         "Interactive display in notebooks or browser",
-        "Embedding in web apps, emails, or HTML docs",
+        "Embedding in web apps, emails, chat apps, or HTML docs",
         "Inclusion in LaTeX/PDF documents",
         "READMEs, GitHub issues, and chats with models",
         "Terminals, logs, and coding agents",
