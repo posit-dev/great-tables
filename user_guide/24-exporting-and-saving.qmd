@@ -480,8 +480,8 @@ The browser is closed at the end of the `with` block.
 ### Getting the Image Without a File
 
 To use the image in Python rather than save it, call `~~GT.as_image()`. It takes the same
-arguments as `~~GT.gtsave()` (with `format=` in place of a file name) and returns a `nokap`
-`Capture`, which holds the image's bytes and describes them:
+arguments as `~~GT.gtsave()` (with `format=` in place of a file name) and returns a `TableImage`
+(a `nokap` `Capture`), which holds the image's bytes and describes them:
 
 ```python
 cap = gt_tbl.as_image()
@@ -489,12 +489,26 @@ cap = gt_tbl.as_image()
 cap.data  # the PNG's bytes
 cap.width, cap.height  # its size, in pixels
 cap.mime_type  # "image/png"
+cap.alt_text  # the table in words, for the image's alternative text
 ```
 
-That's what a web app returns as a response, or what goes in an email or a web page as a data URL:
+The alternative text is the table's description from `~~GT.describe()`, which says what the table
+is, how big it is, and what its columns and rows are, so that someone who can't see the image knows
+what it shows. For this table, it's:
+
+```{python}
+gt_tbl.describe()
+```
+
+Pass `alt_text=` to `~~GT.as_image()` to give the image a description of your own.
+
+The image is what a web app returns as a response, or what goes in an email or a web page as a data
+URL, with the alternative text in `alt=` (escaped, as it's plain text):
 
 ```python
-html = f'<img src="{cap.data_url()}" alt="An example table">'
+import html
+
+img = f'<img src="{cap.data_url()}" alt="{html.escape(cap.alt_text)}">'
 ```
 
 It's also how a table is shown to a vision model, such as Claude or GPT, in a chat message. For

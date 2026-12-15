@@ -34,8 +34,9 @@ cell-by-cell keyboard navigation of the table's own, and the browser tests don't
 accessibility checks yet.
 
 LaTeX output and images saved with `gtsave()` have no equivalent markup, so describe those tables in
-the text or the alternative text around them. Colors that you set on cells yourself are written as
-you gave them.
+the text or the alternative text around them. `describe()` gives a short description of a table's
+structure to start from, and an image made with `as_image()` carries it as its `alt_text`.
+Colors that you set on cells yourself are written as you gave them.
 
 Changes to accessibility are listed in the
 [release notes](https://github.com/posit-dev/great-tables/releases).

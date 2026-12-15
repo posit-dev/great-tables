@@ -347,12 +347,19 @@ def test_gtsave_passes_max_size_and_renderer(gt_tbl: GT, tmp_path: Path):
     assert kwargs["renderer"] is None
 
 
-def test_as_image_returns_the_capture(gt_tbl: GT):
-    import sys
+def _capture():
+    import nokap
 
-    mock_nokap = MagicMock()
+    return nokap.Capture(data=b"PNG", format="png", width=40, height=20, timing={})
+
+
+def test_as_image_returns_the_capture(gt_tbl: GT):
+    from nokap import Capture
+
+    from great_tables import TableImage
+
     renderer = MagicMock()
-    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+    with patch("nokap.capture", return_value=_capture()) as capture:
         result = gt_tbl.as_image(
             format="webp",
             selector="body",
@@ -365,9 +372,15 @@ def test_as_image_returns_the_capture(gt_tbl: GT):
             renderer=renderer,
         )
 
-    assert result is mock_nokap.capture.return_value
-    mock_nokap.capture.assert_called_once()
-    kwargs = mock_nokap.capture.call_args.kwargs
+    # The capture, with the table's description as its alternative text
+    assert isinstance(result, TableImage) and isinstance(result, Capture)
+    assert (result.data, result.format, result.width, result.height) == (b"PNG", "png", 40, 20)
+    assert result.alt_text == gt_tbl.describe()
+    assert result.to_dict()["alt_text"] == gt_tbl.describe()
+    assert result.to_dict(data=True)["data"] == result.base64()
+
+    capture.assert_called_once()
+    kwargs = capture.call_args.kwargs
     assert "<table" in kwargs.pop("html")
     # (Nothing is written to a file)
     assert kwargs == {
@@ -383,16 +396,22 @@ def test_as_image_returns_the_capture(gt_tbl: GT):
     }
 
 
-def test_as_image_defaults_match_gtsave(gt_tbl: GT, tmp_path: Path):
-    import sys
+def test_as_image_alt_text(gt_tbl: GT):
+    with patch("nokap.capture", return_value=_capture()):
+        assert gt_tbl.as_image(alt_text="A small table").alt_text == "A small table"
+        assert gt_tbl.as_image(alt_text="").alt_text == ""
 
-    mock_nokap = MagicMock()
-    with patch.dict(sys.modules, {"nokap": mock_nokap}):
+
+def test_as_image_defaults_match_gtsave(gt_tbl: GT, tmp_path: Path):
+    with (
+        patch("nokap.capture", return_value=_capture()) as capture,
+        patch("nokap.from_html") as from_html,
+    ):
         gt_tbl.as_image()
         gt_tbl.gtsave(tmp_path / "table.png")
 
-    capture_kwargs = mock_nokap.capture.call_args.kwargs
-    save_kwargs = mock_nokap.from_html.call_args.kwargs
+    capture_kwargs = capture.call_args.kwargs
+    save_kwargs = from_html.call_args.kwargs
     assert capture_kwargs.pop("format") == "png"
     save_kwargs.pop("file")
     assert capture_kwargs == save_kwargs

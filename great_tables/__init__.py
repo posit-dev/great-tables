@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING
 from . import loc, style, vals
 
 if TYPE_CHECKING:
+    from ._image import TableImage as TableImage
     from .data import exibble as exibble
     from .data import load_dataset as load_dataset
 from ._data_color.col_fns import col_bin, col_factor, col_numeric
@@ -39,6 +40,7 @@ __all__ = (
     "GT",
     "GTI",
     "LETTERS",
+    "TableImage",
     "Theme",
     "col_bin",
     "col_factor",
@@ -77,6 +79,12 @@ def __getattr__(k: str):
         from great_tables.data import load_dataset
 
         return load_dataset
+
+    # TableImage subclasses nokap's Capture, so nokap is imported only when it's asked for
+    if k == "TableImage":
+        from great_tables._image import TableImage
+
+        return TableImage
 
     # allow the data submodule to be accessed directly, as if it were a top-level import
     if k == "data":
