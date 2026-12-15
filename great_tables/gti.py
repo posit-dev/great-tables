@@ -2484,6 +2484,10 @@ class GTI(GT):
         """Not available for a GTI table, which is interactive HTML only."""
         raise TypeError(_static_only("gtsave()"))
 
+    def as_image(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Not available for a GTI table, which is interactive HTML only."""
+        raise TypeError(_static_only("as_image()"))
+
     def as_latex(self, *args: Any, **kwargs: Any) -> NoReturn:
         """Not available for a GTI table, which is interactive HTML only."""
         raise TypeError(_static_only("as_latex()"))
