@@ -2411,6 +2411,7 @@ class GTI(GT):
         make_page: bool = False,
         all_important: bool = False,
         runtime: Literal["inline", "none"] = "inline",
+        css: Literal["full", "lean"] = "full",
     ) -> str:
         """
         Get the HTML of a GTI table.
@@ -2435,13 +2436,16 @@ class GTI(GT):
             JavaScript and CSS: `"inline"` (the default) or `"none"`, for a page that has the
             runtime once, however many tables it shows (see
             [`runtime_tags()`](`great_tables.web.runtime_tags`)).
+        css
+            Only `"full"` (the default) for a GTI table, whose runtime needs all of its CSS as the
+            table changes.
 
         Returns
         -------
         str
             An HTML string containing the table.
         """
-        html, _ = self._raw_html(inline_css, make_page, all_important, runtime)
+        html, _ = self._raw_html(inline_css, make_page, all_important, runtime, css)
         return html
 
     def _raw_html(
@@ -2450,6 +2454,7 @@ class GTI(GT):
         make_page: bool = False,
         all_important: bool = False,
         runtime: Literal["inline", "none"] = "inline",
+        css: Literal["full", "lean"] = "full",
         rows_src: str | None = None,
     ) -> tuple[str, str | None]:
         """The table's HTML, as `as_raw_html()` has it; or, with `rows_src`, with its rows past
@@ -2462,6 +2467,11 @@ class GTI(GT):
             raise ValueError(
                 "A GTI table can't have its CSS inlined (`inline_css=True`): its interactive HTML "
                 "needs a <style> block and a script. Use `GT` for a table in an email."
+            )
+        if css != "full":
+            raise ValueError(
+                f'A GTI table has all of its CSS (`css="full"`), not `css={css!r}`: its runtime '
+                'needs all of it as the table changes. Use `GT` for lean HTML (`css="lean"`).'
             )
 
         # (A page that the table makes has no shared stylesheet)
