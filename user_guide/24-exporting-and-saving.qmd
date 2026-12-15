@@ -7,9 +7,10 @@ tags: [Export]
 ---
 
 Once you have built a table, you need to get it into its final destination. That might be a notebook
-cell, a standalone HTML file, a LaTeX document, a Markdown file, an image file, or a Word document,
-Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables** provides several
-export methods to cover these use cases, each with options to control the output format.
+cell, a standalone HTML file, a LaTeX document, a Markdown file, a terminal, an image file, or a
+Word document, Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables**
+provides several export methods to cover these use cases, each with options to control the output
+format.
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -36,13 +37,15 @@ show: "show()"
 html: "as_raw_html()\nwrite_raw_html()"
 latex: "as_latex()"
 markdown: "as_markdown()"
+text: "as_text()\nprint()"
 chrome: "gtsave() or as_image(),\nwith headless Chrome"
 gridwell: "gtsave(), with gridwell"
 
-display: Notebook or browser
+display: "Notebook, browser,\nor text"
 html_out: HTML
 latex_out: LaTeX
 markdown_out: Markdown
+text_out: Text for a terminal
 images: "PNG, PDF, JPEG, WebP, AVIF"
 docs: "SVG, Word, Excel, PowerPoint, RTF, Typst"
 
@@ -50,6 +53,7 @@ table -> show -> display
 table -> html -> html_out
 table -> latex -> latex_out
 table -> markdown -> markdown_out
+table -> text -> text_out
 table -> chrome -> images
 table -> gridwell -> docs
 ```
@@ -76,10 +80,17 @@ gt_tbl.show()
 The `target=` argument controls the display destination. The available options are:
 
 - `"auto"` (the default): displays inline in a notebook if possible, otherwise opens a browser
-window.
+window. When there's no one to look at a browser, the table is printed as text instead: when the
+output isn't a terminal (as when it's written to a log, or read by another program), and when a
+coding agent (Claude Code or Codex) runs the code.
 - `"notebook"`: forces inline notebook display.
 - `"browser"`: opens the table in your default web browser. This is particularly useful when working
 in the console or when you want to see the full styled output that some IDEs may suppress.
+- `"text"`: prints the table as text, with `~~GT.as_text()` (see [Text Output](#text-output)).
+
+The `GT_SHOW_TARGET` environment variable sets where `"auto"` shows tables, to `notebook`,
+`browser`, or `text`, which is handy for a machine (or an agent) that should always get the same
+one.
 
 ```python
 # Open in a browser window (useful when running from a script or console)
@@ -418,6 +429,29 @@ print(towny_tbl.as_markdown(max_rows=5))
 Text in the table is escaped, so a `|`, a `*`, or an HTML tag in a cell is shown as it's written
 rather than read as Markdown.
 
+## Text Output
+
+The `~~GT.as_text()` method draws the table as text, as a grid of its cells with the title above it
+and the notes below it. It's what `print()` shows for a table, so printing a table is the quickest
+way to look at it in a terminal, and it's what `show()` prints when no one is there to see a
+browser:
+
+```{python}
+print(gt_tbl)
+```
+
+Columns are narrowed to fit the terminal's width (or 100 characters, when the output isn't a
+terminal), and `width=` sets the width instead. In a terminal, the column labels are in bold and
+styled text has its colors; `color=False` leaves the escape codes that do that out (as `print()`
+does), and `box=False` draws the lines with ASCII characters only:
+
+```{python}
+print(gt_tbl.as_text(box=False))
+```
+
+The text is drawn by gridwell, so `as_text()` needs it (`pip install "great_tables[gridwell]"`).
+Without it, the table is written as Markdown instead, with `~~GT.as_markdown()`.
+
 ## Saving as an Image
 
 The `~~GT.gtsave()` method also renders your table as a high-quality image file. It supports PNG,
@@ -595,6 +629,7 @@ export_df = pl.DataFrame({
         "as_raw_html()",
         "as_latex()",
         "as_markdown()",
+        "as_text() or print()",
         "gtsave()",
         "as_image()",
         "gtsave() with gridwell",
@@ -604,6 +639,7 @@ export_df = pl.DataFrame({
         "Embedding in web apps, emails, or HTML docs",
         "Inclusion in LaTeX/PDF documents",
         "READMEs, GitHub issues, and chats with models",
+        "Terminals, logs, and coding agents",
         "Static image files for reports and slides",
         "Images for web apps, data URLs, and vision models",
         "Office documents, vector graphics, and Typst",
@@ -613,6 +649,7 @@ export_df = pl.DataFrame({
         "HTML string",
         "LaTeX string",
         "Markdown string",
+        "Text string",
         "PNG/PDF/JPEG/WebP/AVIF file",
         "PNG/PDF/JPEG/WebP bytes",
         "SVG/DOCX/XLSX/PPTX/RTF/Typst file",
