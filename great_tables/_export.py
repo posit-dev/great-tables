@@ -19,9 +19,10 @@ from ._utils_render_latex import _render_as_latex
 if TYPE_CHECKING:
     # Note that as_raw_html uses methods on the GT class, not just data
     from IPython.core.interactiveshell import InteractiveShell
-    from nokap import Capture, Renderer
+    from nokap import Renderer
     from selenium import webdriver
 
+    from ._image import TableImage
     from ._types import GTSelf
     from .gt import GT
 
@@ -1106,7 +1107,8 @@ def as_image(
     vheight: int = 744,
     max_size: int | None = None,
     renderer: Renderer | None = None,
-) -> Capture:
+    alt_text: str | None = None,
+) -> TableImage:
     """
     Get a GT table as an image or PDF, in memory.
 
@@ -1116,11 +1118,13 @@ def as_image(
     The image is captured in the same way as by `gtsave()`, with a headless Chrome browser via the
     `nokap` package, so Chrome or Chromium must be installed on the system.
 
-    The result is a nokap `Capture`. Its `data` attribute holds the encoded bytes, and `format`,
-    `mime_type`, `width` and `height` describe them. Its `data_url()` and `base64()` methods give
-    the bytes as text, and its `save()` method writes them to a file. It also has `diagnostics`,
-    the problems the browser noticed (such as an image that failed to load), and `timing`, the
-    seconds spent in each step of the capture.
+    The result is a [`TableImage`](`great_tables.TableImage`), which is a nokap `Capture`. Its
+    `data` attribute holds the encoded bytes, and `format`, `mime_type`, `width` and `height`
+    describe them. Its `data_url()` and `base64()` methods give the bytes as text, and its `save()`
+    method writes them to a file. It also has `diagnostics`, the problems the browser noticed (such
+    as an image that failed to load), and `timing`, the seconds spent in each step of the capture.
+    Its `alt_text` is the table in words, from [`describe()`](`great_tables.GT.describe`), for the
+    image's alternative text.
 
     Parameters
     ----------
@@ -1155,11 +1159,14 @@ def as_image(
         A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
         and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
         shared browser is used, which is started the first time it's needed and kept running.
+    alt_text
+        The image's alternative text, if not the description from `describe()`. Defaults to `None`
+        (the description).
 
     Returns
     -------
-    nokap.Capture
-        The image or PDF, with its format, size, timing and diagnostics.
+    TableImage
+        The image or PDF, with its format, size, timing, diagnostics and alternative text.
 
     Examples
     --------
@@ -1186,10 +1193,12 @@ def as_image(
     ```
 
     The image's bytes are in `cap.data`. As a data URL, the image can go straight into the `src=`
-    of an HTML `<img>` tag.
+    of an HTML `<img>` tag, with its alternative text (escaped, as it's plain text) in `alt=`.
 
     ```python
-    html = f'<img src="{cap.data_url()}" alt="Some cars from gtcars">'
+    import html
+
+    img = f'<img src="{cap.data_url()}" alt="{html.escape(cap.alt_text)}">'
     ```
 
     For a vision model, get the image at its natural size (`zoom=1`) and no larger than 1568 pixels
@@ -1219,10 +1228,12 @@ def as_image(
     """
     import nokap
 
+    from ._image import TableImage
+
     # Get the HTML content of the table
     html_content = as_raw_html(pin_mode(self)._replace(_shared_css=False))
 
-    return nokap.capture(
+    capture = nokap.capture(
         html=html_content,
         format=format,
         selector=selector,
@@ -1234,3 +1245,7 @@ def as_image(
         max_size=max_size,
         renderer=renderer,
     )
+    if alt_text is None:
+        alt_text = self.describe()
+
+    return TableImage._from_capture(capture, alt_text=alt_text)
