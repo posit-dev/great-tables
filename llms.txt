@@ -67,6 +67,7 @@
 - [GT.fmt_icon](https://posit-dev.github.io/great-tables/reference/GT.fmt_icon.html): Use icons within a table's body cells
 - [GT.fmt_nanoplot](https://posit-dev.github.io/great-tables/reference/GT.fmt_nanoplot.html): Format data for nanoplot visualizations
 - [GT.fmt_passthrough](https://posit-dev.github.io/great-tables/reference/GT.fmt_passthrough.html): Format values by passing them through, optionally escaping and decorating
+- [GT.fmt_auto](https://posit-dev.github.io/great-tables/reference/GT.fmt_auto.html): Format the values of columns automatically
 - [GT.fmt](https://posit-dev.github.io/great-tables/reference/GT.fmt.html): Set a column format with a formatter function
 - [GT.sub_missing](https://posit-dev.github.io/great-tables/reference/GT.sub_missing.html): Substitute missing values in the table body
 - [GT.sub_zero](https://posit-dev.github.io/great-tables/reference/GT.sub_zero.html): Substitute zero values in the table body

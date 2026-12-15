@@ -291,6 +291,29 @@ the mantissa or the exponent. When your readers think in SI prefixes (kilo, mega
 engineering notation of [fmt\_engineering()](../reference/GT.fmt_engineering.md#great_tables.GT.fmt_engineering) or the prefixes of [fmt\_number\_si()](../reference/GT.fmt_number_si.md#great_tables.GT.fmt_number_si) may suit
 them better; both are on the [More Formatting Options](more-formatting.md) page.
 
+# Automatic Formatting
+
+When you'd rather not choose a formatter for every column, [fmt\_auto()](../reference/GT.fmt_auto.md#great_tables.GT.fmt_auto) chooses one for you.
+It looks at the values in each numeric column: whole numbers get no decimals, very large or very
+small values are put in scientific notation, and a column whose name ends in a currency code (like
+`price_usd`) is formatted as currency.
+
+```{.python .cell-code}
+sales_df = pl.DataFrame({
+    "region": ["North", "South", "East", "West"],
+    "units": [1200.0, 845.0, 23.0, 4310.0],
+    "share": [0.351, 0.247, 0.0067, 0.395],
+    "revenue_eur": [18450.5, 12980.0, 355.25, 66210.75],
+})
+
+GT(sales_df, rowname_col="region").fmt_auto()
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+With `lg_num_pref="suf"`, large values get suffixes like `"25M"` in place of scientific notation.
+A formatter called after [fmt\_auto()](../reference/GT.fmt_auto.md#great_tables.GT.fmt_auto) replaces its choice for the cells it formats.
+
 # Locales
 
 Number conventions differ around the world. In much of Europe, `1,234.5` is written `1.234,5`. Set

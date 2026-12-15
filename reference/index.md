@@ -118,6 +118,8 @@ Columns of data can be formatted with the `fmt_*()` methods. We can specify the 
   - Format data for nanoplot visualizations.
 * [GT.fmt\_passthrough()](GT.fmt_passthrough.md#great_tables.GT.fmt_passthrough)
   - Format values by passing them through, optionally escaping and decorating.
+* [GT.fmt\_auto()](GT.fmt_auto.md#great_tables.GT.fmt_auto)
+  - Format the values of columns automatically.
 * [GT.fmt()](GT.fmt.md#great_tables.GT.fmt)
   - Set a column format with a formatter function.
 * [GT.sub\_missing()](GT.sub_missing.md#great_tables.GT.sub_missing)
