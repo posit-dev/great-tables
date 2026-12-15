@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import polars as pl
 import pytest
+from multimark import extract_tables
 
 from great_tables import GT, GTI, html, loc, md, style
 from tests.utils import DataFrameConstructor
@@ -282,7 +283,7 @@ def test_options_are_checked():
     for kwargs, match in [
         ({"group_style": "rows"}, '`group_style=` must be `"row"` or `"heading"`'),
         ({"spanners": "joined"}, '`spanners=` must be `"join"` or `"break"`'),
-        ({"notes": None}, '`notes=` must be `"text"` or `"footnotes"`'),
+        ({"notes": "plain"}, '`notes=` must be `"text"` or `"footnotes"`'),
         ({"max_rows": -1}, "`max_rows=` must be a whole number"),
         ({"max_rows": 2.0}, "`max_rows=` must be a whole number"),
         ({"max_rows": True}, "`max_rows=` must be a whole number"),
@@ -297,9 +298,6 @@ def test_interactive_tables_have_no_markdown():
 
 
 def test_markdown_reads_back_as_the_table():
-    # (`extract_tables()` was added in multimark 0.7.0)
-    extract_tables = pytest.importorskip("multimark", minversion="0.7.0").extract_tables
-
     data = pl.DataFrame(
         {"a": ["x|y", "*s* _u_", "<b>t</b>", "c|d"], "b": ["[l](https://x.org)", "1", "2", "3"]}
     )
