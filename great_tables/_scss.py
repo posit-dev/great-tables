@@ -549,12 +549,14 @@ def compile_scss(
     all_important: bool = False,
     variables: bool = True,
     shared: bool = False,
+    used_classes: set[str] | None = None,
 ) -> str:
     """
     Return CSS for styling a table, based on options set.
 
     With `shared=True` (and variables), only what the table adds to the shared stylesheet (see
-    `shared_stylesheet()`), which then has its rules.
+    `shared_stylesheet()`), which then has its rules. With `used_classes` (and no variables), lean
+    CSS: only the rules for the classes that the table's HTML has, minified (see `lean_rules()`).
     """
 
     # Obtain the SCSS options, resolved against the table's theme and mode (as light with variables,
@@ -638,6 +640,11 @@ def compile_scss(
         scope, final_params, font_family_attr, compress, all_important
     )
 
+    # (The font imports and the added CSS stay as they are: they're the user's)
+    if used_classes is not None:
+        rules = lean_rules(f"{gt_table_class_str}\n{compiled_css}", used_classes)
+        return f"{google_font_css}{rules}{additional_css_block}"
+
     # Assemble blocks of CSS ----
     blocks = (
         var_blocks(scope or ".gt_table", *theme_declarations(data, resolved)) if variables else ""
@@ -647,6 +654,39 @@ def compile_scss(
     )
 
     return finalized_css
+
+
+# A rule of GT's own CSS (which has no at-rules, comments or nesting), and a class in its selector
+_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+_SELECTOR_CLASS = re.compile(r"\.(-?[_a-zA-Z][\w-]*)")
+
+
+def lean_rules(css: str, used_classes: set[str]) -> str:
+    """
+    Return GT's rules with only the selectors whose classes are all in `used_classes`, minified.
+
+    A rule that's left without selectors goes, and each rule is on a line of its own.
+    """
+    lean: list[str] = []
+    for selector_list, body in _RULE.findall(css):
+        selectors = [" ".join(selector.split()) for selector in selector_list.split(",")]
+        kept = [s for s in selectors if set(_SELECTOR_CLASS.findall(s)) <= used_classes]
+        declarations = [_lean_declaration(d) for d in body.split(";") if d.strip()]
+        if kept and declarations:
+            lean.append(f"{','.join(kept)}{{{';'.join(declarations)}}}")
+    return "\n".join(lean)
+
+
+def _lean_declaration(declaration: str) -> str:
+    name, _, value = declaration.partition(":")
+    value = re.sub(r"\s*,\s*", ",", " ".join(value.split()))
+    return f"{name.strip()}:{value}"
+
+
+def html_classes(html: str) -> set[str]:
+    """Return the classes in the `class` attributes of some HTML."""
+    found = re.findall(r"""\bclass=(?:"([^"]*)"|'([^']*)')""", html)
+    return {name for double, single in found for name in (double or single).split()}
 
 
 _FONT_FAMILY_VAR = (
