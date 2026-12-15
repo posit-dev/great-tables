@@ -1374,11 +1374,32 @@ def _label_nodes(label: Any, styles: _StyleRegistry) -> list[dict]:
                 nodes.append(run)
                 continue
             text, style = run
+            style = dict(style)
+            href = style.pop("href", None)
             if style:
-                nodes.append({"type": "styled_text", "value": text, "style_id": styles.id(style)})
+                node = {"type": "styled_text", "value": text, "style_id": styles.id(style)}
             else:
-                nodes.append({"type": "text", "value": text})
+                node = {"type": "text", "value": text}
+            if href is not None:
+                node["href"] = href
+            nodes.append(node)
     return nodes
+
+
+def _is_link(href: str) -> bool:
+    """Whether `href` is a link gridwell writes: an absolute `http` or `https` URL
+    with a host, or a `mailto` URL with an address, without white space or control
+    characters (gridwell's `href_problem()`). A link of another scheme
+    (`javascript:`, `data:`, `file:`) or a relative one is kept as its text."""
+    if not href or any(c.isspace() or unicodedata.category(c) == "Cc" for c in href):
+        return False
+    scheme, colon, rest = href.partition(":")
+    if not colon:
+        return False
+    if scheme.lower() in ("http", "https"):
+        host = rest[2:] if rest.startswith("//") else ""
+        return bool(host) and host[0] not in "/?#"
+    return scheme.lower() == "mailto" and bool(rest)
 
 
 def _plain(label: Any) -> str:
@@ -1493,8 +1514,9 @@ class _Lowerer(HTMLParser):
         # Where each line of `markup` starts (`getpos()` is a line and column).
         self.line_starts = [0] + [m.end() for m in re.finditer("\n", markup)]
         self.lines: list[_Line] = [[]]
-        # Open tags, each with where a `<sup>`/`<sub>`'s runs start (line, run).
-        self.open: list[tuple[str, tuple[int, int] | None]] = []
+        # Open tags, each with where a `<sup>`/`<sub>`'s runs start (line, run), and an
+        # `<a>`'s link.
+        self.open: list[tuple[str, tuple[int, int] | None, str | None]] = []
         self.hidden = 0
         self.block_break = False
         # Where an `<svg>` being skipped starts in `markup`, and how deep it is.
@@ -1506,11 +1528,14 @@ class _Lowerer(HTMLParser):
         return self.line_starts[line - 1] + col
 
     def _style(self) -> dict[str, str]:
+        # (A run's link is kept with its style, as `href`, the innermost `<a>`'s)
         style: dict[str, str] = {}
-        for tag, _ in self.open:
+        for tag, _, href in self.open:
             if tag in _TAG_STYLES:
                 prop, value = _TAG_STYLES[tag]
                 style[prop] = value
+            if href is not None:
+                style["href"] = href
         return style
 
     def _break(self) -> None:
@@ -1551,7 +1576,8 @@ class _Lowerer(HTMLParser):
         if tag in _VOID:
             return
         start = (len(self.lines) - 1, len(self.lines[-1])) if tag in _SCRIPTS else None
-        self.open.append((tag, start))
+        href = dict(attrs).get("href") if tag == "a" else None
+        self.open.append((tag, start, href.strip() if href and _is_link(href.strip()) else None))
         if tag in _HIDDEN:
             self.hidden += 1
 
@@ -1584,7 +1610,7 @@ class _Lowerer(HTMLParser):
     def _close(self, at: int) -> None:
         """Close the open tags from `at` up, innermost first."""
         while len(self.open) > at:
-            tag, start = self.open.pop()
+            tag, start, _ = self.open.pop()
             self.hidden -= tag in _HIDDEN
             if start is not None:
                 self._script(_SCRIPTS[tag], *start)
