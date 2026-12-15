@@ -105,11 +105,13 @@ reference:
       desc: >
         All tables created in Great Tables begin by using `GT()`. With this class, we supply the
         input data table and some basic options for creating a stub and row groups (with the
-        `rowname_col=` and `groupname_col=` arguments). All GT methods are documented on their
-        own pages.
+        `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown
+        table, such as one in a model's reply, with `GT.from_markdown()`. All GT methods are
+        documented on their own pages.
       contents:
         - name: GT
           members: false
+        - GT.from_markdown
 
     - title: Major structural table parts
       desc: >
@@ -382,9 +384,9 @@ reference:
         gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use
         `as_image()`, which gives it with its alternative text (from `describe()`, which describes
         the table in words). You can also get the table code as an HTML fragment with the
-        `*_raw_html()` methods, as LaTeX with `as_latex()`, as Markdown with `as_markdown()`, as
-        text for a terminal with `as_text()`, and as gridwell's JSON description of the table with
-        `as_gridwell()`.
+        `*_raw_html()` methods, as LaTeX with `as_latex()`, as Markdown with `as_markdown()`
+        (which `GT.from_markdown()` can read back as the same table), as text for a terminal with
+        `as_text()`, and as gridwell's JSON description of the table with `as_gridwell()`.
       contents:
         - GT.gtsave
         - GT.as_image

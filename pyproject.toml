@@ -40,7 +40,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Visualization"
 ]
 dependencies = [
-    "multimark>=0.6.0",
+    "multimark>=0.8.0",
     "latex2mathml>=3.81.0",
     "nokap>=0.3.0",
     "Babel>=2.13.1",
