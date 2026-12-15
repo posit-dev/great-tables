@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2936" data-forks="164"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2938" data-forks="164"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -974,12 +974,24 @@ Write the runtime’s files, for an app to serve.
 <section id="export" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="export">Export</h2>
 <div class="doc-description">
-<p>There may come a day when you need to export a table to some specific format. A great method for that is <a href="GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. You can also get the table code as an HTML fragment with the <code>*_raw_html()</code> methods, as LaTeX with <a href="GT.as_latex.html#great_tables.GT.as_latex" class="gdls-link gdls-code">as_latex()</a>, and as gridwell’s JSON description of the table with <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a>.</p>
+<p>There may come a day when you need to export a table to some specific format. A great method for that is <a href="GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use <a href="GT.as_image.html#great_tables.GT.as_image" class="gdls-link gdls-code">as_image()</a>, which gives it with its alternative text (from <a href="GT.describe.html#great_tables.GT.describe" class="gdls-link gdls-code">describe()</a>, which describes the table in words). You can also get the table code as an HTML fragment with the <code>*_raw_html()</code> methods, as LaTeX with <a href="GT.as_latex.html#great_tables.GT.as_latex" class="gdls-link gdls-code">as_latex()</a>, and as gridwell’s JSON description of the table with <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link gdls-code">as_gridwell()</a>.</p>
 </div>
 <dl>
 <dt><a href="GT.gtsave.html#great_tables.GT.gtsave" class="doc-function doc-label doc-label-method">GT.gtsave()</a></dt>
 <dd>
 Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
+</dd>
+<dt><a href="GT.as_image.html#great_tables.GT.as_image" class="doc-function doc-label doc-label-method">GT.as_image()</a></dt>
+<dd>
+Get a GT table as an image or PDF, in memory.
+</dd>
+<dt><a href="TableImage.html#great_tables.TableImage" class="doc-class doc-label doc-label-dataclass">TableImage</a></dt>
+<dd>
+An image or PDF of a table, with its alternative text.
+</dd>
+<dt><a href="GT.describe.html#great_tables.GT.describe" class="doc-function doc-label doc-label-method">GT.describe()</a></dt>
+<dd>
+Describe a table in a few plain sentences.
 </dd>
 <dt><a href="GT.show.html#great_tables.GT.show" class="doc-function doc-label doc-label-method">GT.show()</a></dt>
 <dd>

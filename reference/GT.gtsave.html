@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2936" data-forks="164"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2938" data-forks="164"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -147,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L880-L1066" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L882-L1096" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">GT</span><span class="hl-operator">.</span><span class="hl-function">gtsave</span>(</span>
@@ -158,6 +158,8 @@ Examples
 <span class="hl-signature-line">    <span class="hl-variable">delay</span><span class="hl-operator">=</span><span class="hl-number">0.2</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">vwidth</span><span class="hl-operator">=</span><span class="hl-number">992</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">vheight</span><span class="hl-operator">=</span><span class="hl-number">744</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">max_size</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">renderer</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
 <span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
@@ -170,10 +172,11 @@ chosen by the file’s extension, so that <code>gtsave(&quot;table.png&quot;)</c
 browser via the <code>nokap</code> package. This provides a reliable way to produce high-resolution image
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
 on the system for these formats. The image is of the table as its HTML draws it, with all of
-its styles, and the <code>selector=</code>, <code>expand=</code>, <code>zoom=</code>, <code>delay=</code>, <code>vwidth=</code> and <code>vheight=</code>
-arguments set what’s captured and how. Chrome can’t make an AVIF image, so for one the table is
-captured as a PNG and converted with Pillow, which needs version 11.3 or later
-(<code>pip install &quot;Pillow&gt;=11.3&quot;</code>).</p>
+its styles, and the <code>selector=</code>, <code>expand=</code>, <code>zoom=</code>, <code>delay=</code>, <code>vwidth=</code>, <code>vheight=</code> and
+<code>max_size=</code> arguments set what’s captured and how. Chrome can’t make an AVIF image, so for one
+the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
+(<code>pip install &quot;Pillow&gt;=11.3&quot;</code>). To get the image as bytes instead of a file, use
+<a href="GT.as_image.html#great_tables.GT.as_image" class="gdls-link"><code>as_image()</code></a>.</p>
 <p>The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 <a href="https://github.com/rich-iannone/gridwell">gridwell</a> from the table’s gridwell IR (see
 <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link"><code>as_gridwell()</code></a>), with no browser needed. Install gridwell with
@@ -227,6 +230,18 @@ table is rendered (e.g., responsive layouts). Defaults to <code>992</code>.
 <dd>
 Viewport height in pixels. Defaults to <code>744</code>.
 </dd>
+<dt><code><span class="doc-parameter-name">max_size</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+The largest width or height of the image, in pixels. A bigger image is drawn smaller,
+keeping its proportions, so that its text stays sharp. Defaults to <code>None</code> (no limit).
+Ignored for PDF output.
+</dd>
+<dt><code><span class="doc-parameter-name">renderer</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Renderer | None</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">None</span></code></dt>
+<dd>
+A <code>nokap.Renderer</code> (a running browser) to capture with, which sets which Chrome is used
+and when it’s closed (the capture doesn’t close it). If <code>None</code> (the default), nokap’s
+shared browser is used, which is started the first time it’s needed and kept running.
+</dd>
 </dl>
 </div>
 </section>
@@ -279,6 +294,17 @@ chaining.
     .<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;msrp&quot;</span>)
     .<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;my_table.pdf&quot;</span>)
 )</code></pre></div>
+<p>Save several tables with a browser of your own, which is closed at the end of the <code>with</code> block.</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">import</span> <span class="hl-variable">nokap</span>
+
+<span class="hl-keyword">with</span> <span class="hl-variable">nokap</span>.<span class="hl-property">Renderer</span>() <span class="hl-keyword">as</span> <span class="hl-variable">renderer</span>:
+    <span class="hl-keyword">for</span> <span class="hl-variable">mfr</span> <span class="hl-operator">in</span> [<span class="hl-string">&quot;Ferrari&quot;</span>, <span class="hl-string">&quot;Lamborghini&quot;</span>, <span class="hl-string">&quot;Maserati&quot;</span>]:
+        (
+            <span class="hl-function">GT</span>(<span class="hl-variable">data</span>.<span class="hl-property">pl</span>.<span class="hl-property">gtcars</span>.<span class="hl-property">filter</span>(<span class="hl-variable">pl</span>.<span class="hl-property">col</span>(<span class="hl-string">&quot;mfr&quot;</span>) <span class="hl-operator">==</span> <span class="hl-variable">mfr</span>).<span class="hl-property">select</span>([<span class="hl-string">&quot;model&quot;</span>, <span class="hl-string">&quot;msrp&quot;</span>]))
+            .<span class="hl-property">tab_header</span>(<span class="hl-variable">title</span><span class="hl-operator">=</span><span class="hl-variable">mfr</span>)
+            .<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;msrp&quot;</span>)
+            .<span class="hl-property">gtsave</span>(<span class="hl-string">f&quot;</span><span class="hl-punctuation-special">{</span><span class="hl-variable">mfr</span><span class="hl-punctuation-special">}</span><span class="hl-string">.png&quot;</span>, <span class="hl-variable">renderer</span><span class="hl-operator">=</span><span class="hl-variable">renderer</span>)
+        )</code></pre></div>
 <p>With gridwell installed, save the same table as SVG, or as a Word document.</p>
 <div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-function">GT</span>(<span class="hl-variable">gtcars_mini</span>).<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;msrp&quot;</span>).<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;my_table.svg&quot;</span>)
 <span class="hl-function">GT</span>(<span class="hl-variable">gtcars_mini</span>).<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;msrp&quot;</span>).<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;my_table.docx&quot;</span>)</code></pre></div>

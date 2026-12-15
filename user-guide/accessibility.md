@@ -148,9 +148,23 @@ are kept as they are. Its controls are labeled buttons and inputs that can be us
 keyboard, a sorted column's label says how it's sorted, and the changes readers make (sorting,
 searching, filtering, or turning the page) are announced to screen readers.
 
-LaTeX output and images saved with [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) have no equivalent markup, so when you place a
-table image in a document, describe the table in that image's alternative text or in the text
-around it.
+LaTeX output and images made with [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) or [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image) have no equivalent markup,
+so when you place a table image in a document, describe the table in that image's alternative text
+or in the text around it. [describe()](../reference/GT.describe.md#great_tables.GT.describe) gives a short description to start from: the table's
+title and subtitle, its size, its column labels, what labels its rows, and its row groups. An image
+from [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image) has it already, as its `alt_text`.
+
+```{.python .cell-code}
+gt_tbl.describe()
+```
+
+```
+'Largest Cities and Towns in Ontario. A table with 6 rows and 2 columns: 1996 and 2021. The rows are labeled by name, in 2 groups: city and town.'
+```
+
+The description is of the table's structure, not its data, and it leaves out spanners, so it
+doesn't say that 1996 and 2021 are populations. Add what it misses to the alternative text, along
+with the point the image makes (the largest city, or a change over time).
 
 # A Short Checklist
 
@@ -161,6 +175,7 @@ around it.
 * Give tables an id (`GT(id=)`) when a page has more than one
 * Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
   when their meaning isn't clear from the icon's name
+* Give an image of a table alternative text, starting from [describe()](../reference/GT.describe.md#great_tables.GT.describe)
 
 The next page, [Making Tables Interactive](interactive-tables.md), adds sorting, searching,
 and paging to a table.

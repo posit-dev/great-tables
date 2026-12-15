@@ -4,7 +4,7 @@ Output a GT object as LaTeX
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L342-L492)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L344-L494)
 
 ```python
 GT.as_latex(

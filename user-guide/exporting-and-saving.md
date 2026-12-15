@@ -12,11 +12,12 @@ code for different output formats. Your single chain of formatting, styling, and
 produces the canonical table, and the export step simply serializes it for the target medium.
 
 Each route out of a table is a method, and the image and document files are both written by
-[gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route):
+[gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route). An image can also
+be had as bytes, without a file, from [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image):
 
-![](d2-3e43608c3df2-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-99a4858553a5-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
 
-![](d2-3e43608c3df2-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-99a4858553a5-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
 
 # Displaying Tables
 
@@ -226,9 +227,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="egbnahejqa" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="pwftbeiwkc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#egbnahejqa table {
+#pwftbeiwkc table {
           font
 ```
 
@@ -445,12 +446,94 @@ time.
 gt_tbl.gtsave("with_delay.png", delay=0.5)
 ```
 
+## Limiting the Image Size
+
+The `max_size=` argument sets the largest width or height of the image, in pixels. A table that
+would be bigger is drawn smaller, keeping its proportions, rather than shrunk afterward, so its text
+stays sharp. This is handy for a long table, whose image at `zoom=2.0` can be thousands of pixels
+tall.
+
+```python
+gt_tbl.gtsave("at_most_1200px.png", max_size=1200)
+```
+
+## Using Your Own Browser
+
+Each call of [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) uses a browser that `nokap` starts the first time it's needed and
+keeps running. To control the browser yourself (to choose which Chrome is used, say, or to close it
+when you're done), start one with `nokap.Renderer()` and pass it as `renderer=`:
+
+```python
+import nokap
+
+with nokap.Renderer() as renderer:
+    for name, table in tables.items():
+        table.gtsave(f"{name}.png", renderer=renderer)
+```
+
+The browser is closed at the end of the `with` block.
+
+## Getting the Image Without a File
+
+To use the image in Python rather than save it, call [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image). It takes the same
+arguments as [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (with `format=` in place of a file name) and returns a [TableImage](../reference/TableImage.md#great_tables.TableImage)
+(a `nokap` `Capture`), which holds the image's bytes and describes them:
+
+```python
+cap = gt_tbl.as_image()
+
+cap.data  # the PNG's bytes
+cap.width, cap.height  # its size, in pixels
+cap.mime_type  # "image/png"
+cap.alt_text  # the table in words, for the image's alternative text
+```
+
+The alternative text is the table's description from [describe()](../reference/GT.describe.md#great_tables.GT.describe), which says what the table
+is, how big it is, and what its columns and rows are, so that someone who can't see the image knows
+what it shows. For this table, it's:
+
+```{.python .cell-code}
+gt_tbl.describe()
+```
+
+```
+'Example Table. A small demonstration. A table with 3 rows and 3 columns: num, char, and currency.'
+```
+
+Pass `alt_text=` to [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image) to give the image a description of your own.
+
+The image is what a web app returns as a response, or what goes in an email or a web page as a data
+URL, with the alternative text in `alt=` (escaped, as it's plain text):
+
+```python
+import html
+
+img = f'<img src="{cap.data_url()}" alt="{html.escape(cap.alt_text)}">'
+```
+
+It's also how a table is shown to a vision model, such as Claude or GPT, in a chat message. For
+that, `zoom=1` is usually enough (the text is still legible, and the image costs about a quarter of
+the tokens), and `max_size=1568` keeps a long table within the size that models scale images down
+to:
+
+```python
+cap = gt_tbl.as_image(zoom=1, max_size=1568)
+
+image_block = {
+    "type": "image",
+    "source": {"type": "base64", "media_type": cap.mime_type, "data": cap.base64()},
+}
+```
+
+The `format=` argument can be `"png"` (the default), `"jpeg"`, `"webp"`, or `"pdf"`. For an AVIF
+image, save it with [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave).
+
 `<i class="callout-icon"></i>`{=html}
 
 Note
 
-For images and PDF, the [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) method requires the `nokap` package and a Chrome or Chromium
-browser to be installed on your system.
+For images and PDF, the [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) and [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image) methods require the `nokap` package and a
+Chrome or Chromium browser to be installed on your system.
 
 # Choosing the Right Export Method
 

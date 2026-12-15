@@ -19827,11 +19827,11 @@ write_runtime(Path(app.static_folder) / "gti")
 
 ## Export
 
-There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, and as gridwell's JSON description of the table with `as_gridwell()`.
+There may come a day when you need to export a table to some specific format. A great method for that is `gtsave()`, which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use `as_image()`, which gives it with its alternative text (from `describe()`, which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with `as_latex()`, and as gridwell's JSON description of the table with `as_gridwell()`.
 
 
 
-gtsave(self: GT, file: Path | str, selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744) -> GT
+gtsave(self: GT, file: Path | str, selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744, max_size: int | None = None, renderer: Renderer | None = None) -> GT
 
 Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 
@@ -19847,10 +19847,11 @@ For images and PDF, the method renders the table to an image or PDF using a head
 browser via the `nokap` package. This provides a reliable way to produce high-resolution image
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
 on the system for these formats. The image is of the table as its HTML draws it, with all of
-its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
-arguments set what's captured and how. Chrome can't make an AVIF image, so for one the table is
-captured as a PNG and converted with Pillow, which needs version 11.3 or later
-(`pip install "Pillow>=11.3"`).
+its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=`, `vheight=` and
+`max_size=` arguments set what's captured and how. Chrome can't make an AVIF image, so for one
+the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`). To get the image as bytes instead of a file, use
+[`as_image()`](`great_tables.GT.as_image`).
 
 The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -19905,6 +19906,18 @@ PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.qmd#saving-docume
 `<code>`{=html}[vheight]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[744]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   Viewport height in pixels. Defaults to `744`.
+
+`<code>`{=html}[max\_size]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The largest width or height of the image, in pixels. A bigger image is drawn smaller,
+    keeping its proportions, so that its text stays sharp. Defaults to `None` (no limit).
+    Ignored for PDF output.
+
+`<code>`{=html}[renderer]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Renderer | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
+    and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
+    shared browser is used, which is started the first time it's needed and kept running.
 :::
 
 ## Returns {.doc-returns}
@@ -19969,11 +19982,254 @@ Save a table as a PDF.
 )
 ```
 
+Save several tables with a browser of your own, which is closed at the end of the `with` block.
+
+```python
+import nokap
+
+with nokap.Renderer() as renderer:
+    for mfr in ["Ferrari", "Lamborghini", "Maserati"]:
+        (
+            GT(data.pl.gtcars.filter(pl.col("mfr") == mfr).select(["model", "msrp"]))
+            .tab_header(title=mfr)
+            .fmt_currency(columns="msrp")
+            .gtsave(f"{mfr}.png", renderer=renderer)
+        )
+```
+
 With gridwell installed, save the same table as SVG, or as a Word document.
 
 ```python
 GT(gtcars_mini).fmt_currency(columns="msrp").gtsave("my_table.svg")
 GT(gtcars_mini).fmt_currency(columns="msrp").gtsave("my_table.docx")
+```
+
+as_image(self: GT, format: Literal['png', 'jpeg', 'jpg', 'webp', 'pdf'] = 'png', selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744, max_size: int | None = None, renderer: Renderer | None = None, alt_text: str | None = None) -> TableImage
+
+Get a GT table as an image or PDF, in memory.
+
+::: {.doc-text}
+
+Where [`gtsave()`](`great_tables.GT.gtsave`) writes an image to a file, `as_image()` returns
+it, so that it can be sent somewhere without a file in between: embedded in a web page or an
+email as a data URL, returned from a web app, or passed to a vision model in a chat message.
+The image is captured in the same way as by `gtsave()`, with a headless Chrome browser via the
+`nokap` package, so Chrome or Chromium must be installed on the system.
+
+The result is a [`TableImage`](`great_tables.TableImage`), which is a nokap `Capture`. Its
+`data` attribute holds the encoded bytes, and `format`, `mime_type`, `width` and `height`
+describe them. Its `data_url()` and `base64()` methods give the bytes as text, and its `save()`
+method writes them to a file. It also has `diagnostics`, the problems the browser noticed (such
+as an image that failed to load), and `timing`, the seconds spent in each step of the capture.
+Its `alt_text` is the table in words, from [`describe()`](`great_tables.GT.describe`), for the
+image's alternative text.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Literal\[[&quot;png&quot;]{.st}, [&quot;jpeg&quot;]{.st}, [&quot;jpg&quot;]{.st}, [&quot;webp&quot;]{.st}, [&quot;pdf&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;png&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The format of the output: `"png"` (the default), `"jpeg"` (or `"jpg"`), `"webp"` or
+    `"pdf"`. For an AVIF image, use `gtsave()`.
+
+`<code>`{=html}[selector]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   A CSS selector targeting the element to capture. Defaults to `"table"`, which captures just
+    the table element with tight bounds.
+
+`<code>`{=html}[expand]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | tuple\[int, int, int, int\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[5]{.dv}]{.doc-parameter-default}`</code>`{=html}
+
+:   Padding (in pixels) to add around the captured element. A single integer applies equal
+    padding on all sides. A 4-tuple specifies `(top, right, bottom, left)` padding individually.
+    Defaults to `5`.
+
+`<code>`{=html}[zoom]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[2.0]{.fl}]{.doc-parameter-default}`</code>`{=html}
+
+:   The scale factor for raster image output. Higher values produce higher resolution images.
+    For example, `zoom=2` produces a retina-quality (2x) image. Defaults to `2.0`. Ignored for
+    PDF output.
+
+`<code>`{=html}[delay]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [float]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[0.2]{.fl}]{.doc-parameter-default}`</code>`{=html}
+
+:   Seconds to wait after page load before capturing. This is useful for ensuring that any
+    web fonts or dynamic content have fully rendered. Defaults to `0.2`.
+
+`<code>`{=html}[vwidth]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[992]{.dv}]{.doc-parameter-default}`</code>`{=html}
+
+:   Viewport width in pixels. This controls the layout width of the page and may affect how the
+    table is rendered (e.g., responsive layouts). Defaults to `992`.
+
+`<code>`{=html}[vheight]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[744]{.dv}]{.doc-parameter-default}`</code>`{=html}
+
+:   Viewport height in pixels. Defaults to `744`.
+
+`<code>`{=html}[max\_size]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [int | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The largest width or height of the image, in pixels. A bigger image is drawn smaller,
+    keeping its proportions, so that its text stays sharp. Vision models scale down images
+    whose long edge is larger than about 1568 pixels, so that's a good size for an image meant
+    for one. Defaults to `None` (no limit). Ignored for PDF output.
+
+`<code>`{=html}[renderer]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [Renderer | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
+    and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
+    shared browser is used, which is started the first time it's needed and kept running.
+
+`<code>`{=html}[alt\_text]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The image's alternative text, if not the description from `describe()`. Defaults to `None`
+    (the description).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [TableImage]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The image or PDF, with its format, size, timing, diagnostics and alternative text.
+:::
+
+## Examples {.doc-examples}
+
+Let's make a table from a small subset of the `gtcars` dataset and get it as a PNG image.
+
+```python
+from great_tables import GT, data
+import polars as pl
+
+gtcars_mini = (
+    data.pl.gtcars
+    .select(["mfr", "model", "msrp"])
+    .head(5)
+)
+
+cap = (
+    GT(gtcars_mini)
+    .tab_header(title="Some Cars from gtcars")
+    .fmt_currency(columns="msrp")
+    .as_image()
+)
+
+cap.width, cap.height
+```
+
+The image's bytes are in `cap.data`. As a data URL, the image can go straight into the `src=`
+of an HTML `<img>` tag, with its alternative text (escaped, as it's plain text) in `alt=`.
+
+```python
+import html
+
+img = f'<img src="{cap.data_url()}" alt="{html.escape(cap.alt_text)}">'
+```
+
+For a vision model, get the image at its natural size (`zoom=1`) and no larger than 1568 pixels
+on its long edge. Here's the image as a block of a message for the Claude API.
+
+```python
+cap = GT(gtcars_mini).fmt_currency(columns="msrp").as_image(zoom=1, max_size=1568)
+
+image_block = {
+    "type": "image",
+    "source": {"type": "base64", "media_type": cap.mime_type, "data": cap.base64()},
+}
+```
+
+To capture tables with a browser of your own, start one with `nokap.Renderer()` and pass it to
+each capture. It's closed at the end of the `with` block.
+
+```python
+import nokap
+
+with nokap.Renderer() as renderer:
+    images = [
+        GT(gtcars_mini.filter(pl.col("mfr") == mfr)).as_image(renderer=renderer)
+        for mfr in ["Ford", "Ferrari"]
+    ]
+```
+
+TableImage(alt_text: str = '')
+
+An image or PDF of a table, with its alternative text.
+
+::: {.doc-text}
+
+This is what [`as_image()`](`great_tables.GT.as_image`) returns: a nokap `Capture` (so it has
+the `data`, `format`, `mime_type`, `width`, `height`, `timing` and `diagnostics` of the
+capture, and its `base64()`, `data_url()` and `save()` methods), with the table's description
+added as `alt_text`.
+:::
+
+## Attributes {.doc-attributes}
+
+::: {.doc-definition-items}
+`<code>`{=html}[alt\_text]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [str]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The table's alternative text: the description from
+    [`describe()`](`great_tables.GT.describe`), unless another was given to `as_image()`. It's
+    plain text, so escape it (with `html.escape()`) when putting it in HTML.
+:::
+
+to_dict(self, *, data: bool = False) -> dict[str, Any]
+
+A JSON-ready description of the image, with its alternative text.
+
+::: {.doc-text}
+
+`data` (as base64) is only included with `data=True`.
+:::
+
+describe(self: GT) -> str
+
+Describe a table in a few plain sentences.
+
+::: {.doc-text}
+
+An image of a table can't be read by a screen reader, and a model that can't see images (or a
+chat app that drops them) gets nothing from it. The `describe()` method gives a short
+description of the table in words, for the alternative text of an image of it, or for the text
+around one. It says what the table is (its title and subtitle), how big it is, what its columns
+are, what labels its rows, and how its rows are grouped. It describes the table's structure,
+not its data: for summary statistics of the data, use the DataFrame's own `describe()`.
+
+The description is in English, and is plain text, so it should be escaped when it's put in
+HTML (with `html.escape()`, for an `alt=` attribute). An image made with
+[`as_image()`](`great_tables.GT.as_image`) comes with it, as its `alt_text` attribute.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [str]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The description, as one to three sentences.
+:::
+
+## Examples {.doc-examples}
+
+Let's make a table of some cars from the `gtcars` dataset, with a title and the models in the
+stub, and describe it.
+
+```{python}
+from great_tables import GT, data
+
+gtcars_mini = data.pl.gtcars.select(["mfr", "model", "year", "msrp"]).head(5)
+
+gt_tbl = (
+    GT(gtcars_mini, rowname_col="model")
+    .tab_header(title="Some Cars from gtcars")
+    .cols_label(mfr="Manufacturer", year="Year", msrp="MSRP")
+    .fmt_currency(columns="msrp")
+)
+
+gt_tbl.describe()
+```
+
+With row groups, the description names them too.
+
+```{python}
+GT(gtcars_mini, rowname_col="model", groupname_col="mfr").describe()
 ```
 
 show(self: GTSelf, target: Literal['auto', 'notebook', 'browser'] = 'auto')
@@ -31740,7 +31996,8 @@ code for different output formats. Your single chain of formatting, styling, and
 produces the canonical table, and the export step simply serializes it for the target medium.
 
 Each route out of a table is a method, and the image and document files are both written by
-`~~GT.gtsave()` (the file's extension picks the format, and with it the route):
+`~~GT.gtsave()` (the file's extension picks the format, and with it the route). An image can also
+be had as bytes, without a file, from `~~GT.as_image()`:
 
 ```{d2}
 #| layout: elk
@@ -31751,7 +32008,7 @@ table: GT table
 show: "show()"
 html: "as_raw_html()\nwrite_raw_html()"
 latex: "as_latex()"
-chrome: "gtsave(), with headless Chrome"
+chrome: "gtsave() or as_image(),\nwith headless Chrome"
 gridwell: "gtsave(), with gridwell"
 
 display: Notebook or browser
@@ -32166,9 +32423,87 @@ time.
 gt_tbl.gtsave("with_delay.png", delay=0.5)
 ```
 
+### Limiting the Image Size
+
+The `max_size=` argument sets the largest width or height of the image, in pixels. A table that
+would be bigger is drawn smaller, keeping its proportions, rather than shrunk afterward, so its text
+stays sharp. This is handy for a long table, whose image at `zoom=2.0` can be thousands of pixels
+tall.
+
+```python
+gt_tbl.gtsave("at_most_1200px.png", max_size=1200)
+```
+
+### Using Your Own Browser
+
+Each call of `~~GT.gtsave()` uses a browser that `nokap` starts the first time it's needed and
+keeps running. To control the browser yourself (to choose which Chrome is used, say, or to close it
+when you're done), start one with `nokap.Renderer()` and pass it as `renderer=`:
+
+```python
+import nokap
+
+with nokap.Renderer() as renderer:
+    for name, table in tables.items():
+        table.gtsave(f"{name}.png", renderer=renderer)
+```
+
+The browser is closed at the end of the `with` block.
+
+### Getting the Image Without a File
+
+To use the image in Python rather than save it, call `~~GT.as_image()`. It takes the same
+arguments as `~~GT.gtsave()` (with `format=` in place of a file name) and returns a `TableImage`
+(a `nokap` `Capture`), which holds the image's bytes and describes them:
+
+```python
+cap = gt_tbl.as_image()
+
+cap.data  # the PNG's bytes
+cap.width, cap.height  # its size, in pixels
+cap.mime_type  # "image/png"
+cap.alt_text  # the table in words, for the image's alternative text
+```
+
+The alternative text is the table's description from `~~GT.describe()`, which says what the table
+is, how big it is, and what its columns and rows are, so that someone who can't see the image knows
+what it shows. For this table, it's:
+
+```{python}
+gt_tbl.describe()
+```
+
+Pass `alt_text=` to `~~GT.as_image()` to give the image a description of your own.
+
+The image is what a web app returns as a response, or what goes in an email or a web page as a data
+URL, with the alternative text in `alt=` (escaped, as it's plain text):
+
+```python
+import html
+
+img = f'<img src="{cap.data_url()}" alt="{html.escape(cap.alt_text)}">'
+```
+
+It's also how a table is shown to a vision model, such as Claude or GPT, in a chat message. For
+that, `zoom=1` is usually enough (the text is still legible, and the image costs about a quarter of
+the tokens), and `max_size=1568` keeps a long table within the size that models scale images down
+to:
+
+```python
+cap = gt_tbl.as_image(zoom=1, max_size=1568)
+
+image_block = {
+    "type": "image",
+    "source": {"type": "base64", "media_type": cap.mime_type, "data": cap.base64()},
+}
+```
+
+The `format=` argument can be `"png"` (the default), `"jpeg"`, `"webp"`, or `"pdf"`. For an AVIF
+image, save it with `~~GT.gtsave()`.
+
 :::{.callout-note}
-For images and PDF, the `gtsave()` method requires the `nokap` package and a Chrome or Chromium
-browser to be installed on your system.
+For images and PDF, the `gtsave()` and `as_image()` methods require the `nokap` package and a
+Chrome or Chromium browser to be installed on your system.
 :::
 
 ## Choosing the Right Export Method
@@ -32180,19 +32515,28 @@ The following table summarizes when to use each export approach:
 import polars as pl
 
 export_df = pl.DataFrame({
-    "Method": ["show()", "as_raw_html()", "as_latex()", "gtsave()", "gtsave() with gridwell"],
+    "Method": [
+        "show()",
+        "as_raw_html()",
+        "as_latex()",
+        "gtsave()",
+        "as_image()",
+        "gtsave() with gridwell",
+    ],
     "Use Case": [
         "Interactive display in notebooks or browser",
         "Embedding in web apps, emails, or HTML docs",
         "Inclusion in LaTeX/PDF documents",
         "Static image files for reports and slides",
+        "Images for web apps, data URLs, and vision models",
         "Office documents, vector graphics, and Typst",
     ],
     "Output": [
         "Rendered display",
         "HTML string",
         "LaTeX string",
-        "PNG/PDF/JPEG/WebP file",
+        "PNG/PDF/JPEG/WebP/AVIF file",
+        "PNG/PDF/JPEG/WebP bytes",
         "SVG/DOCX/XLSX/PPTX/RTF/Typst file",
     ],
 })
@@ -32678,9 +33022,19 @@ are kept as they are. Its controls are labeled buttons and inputs that can be us
 keyboard, a sorted column's label says how it's sorted, and the changes readers make (sorting,
 searching, filtering, or turning the page) are announced to screen readers.
 
-LaTeX output and images saved with `~~GT.gtsave()` have no equivalent markup, so when you place a
-table image in a document, describe the table in that image's alternative text or in the text
-around it.
+LaTeX output and images made with `~~GT.gtsave()` or `~~GT.as_image()` have no equivalent markup,
+so when you place a table image in a document, describe the table in that image's alternative text
+or in the text around it. `~~GT.describe()` gives a short description to start from: the table's
+title and subtitle, its size, its column labels, what labels its rows, and its row groups. An image
+from `~~GT.as_image()` has it already, as its `alt_text`.
+
+```{python}
+gt_tbl.describe()
+```
+
+The description is of the table's structure, not its data, and it leaves out spanners, so it
+doesn't say that 1996 and 2021 are populations. Add what it misses to the alternative text, along
+with the point the image makes (the largest city, or a change over time).
 
 ## A Short Checklist
 
@@ -32691,6 +33045,7 @@ around it.
 - Give tables an id (`GT(id=)`) when a page has more than one
 - Give informative images alternative text (`fmt_image(alt=)`), and pair icons with a text label
   when their meaning isn't clear from the icon's name
+- Give an image of a table alternative text, starting from `~~GT.describe()`
 
 The next page, [Making Tables Interactive](./27-interactive-tables.qmd), adds sorting, searching,
 and paging to a table.

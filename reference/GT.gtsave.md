@@ -4,7 +4,7 @@ Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPo
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L880-L1066)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L882-L1096)
 
 ```python
 GT.gtsave(
@@ -15,6 +15,8 @@ GT.gtsave(
     delay=0.2,
     vwidth=992,
     vheight=744,
+    max_size=None,
+    renderer=None,
 )
 ```
 
@@ -28,10 +30,11 @@ For images and PDF, the method renders the table to an image or PDF using a head
 browser via the `nokap` package. This provides a reliable way to produce high-resolution image
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
 on the system for these formats. The image is of the table as its HTML draws it, with all of
-its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=` and `vheight=`
-arguments set what's captured and how. Chrome can't make an AVIF image, so for one the table is
-captured as a PNG and converted with Pillow, which needs version 11.3 or later
-(`pip install "Pillow>=11.3"`).
+its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=`, `vheight=` and
+`max_size=` arguments set what's captured and how. Chrome can't make an AVIF image, so for one
+the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
+(`pip install "Pillow>=11.3"`). To get the image as bytes instead of a file, use
+[`as_image()`](GT.as_image.md#great_tables.GT.as_image).
 
 The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -73,6 +76,14 @@ PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.md#saving-documen
     table is rendered (e.g., responsive layouts). Defaults to `992`.
 * `vheight: int = 744`
   - Viewport height in pixels. Defaults to `744`.
+* `max_size: int | None = None`
+  - The largest width or height of the image, in pixels. A bigger image is drawn smaller,
+    keeping its proportions, so that its text stays sharp. Defaults to `None` (no limit).
+    Ignored for PDF output.
+* `renderer: Renderer | None = None`
+  - A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
+    and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
+    shared browser is used, which is started the first time it's needed and kept running.
 
 :::
 
@@ -137,6 +148,21 @@ Save a table as a PDF.
     .fmt_currency(columns="msrp")
     .gtsave("my_table.pdf")
 )
+```
+
+Save several tables with a browser of your own, which is closed at the end of the `with` block.
+
+```python
+import nokap
+
+with nokap.Renderer() as renderer:
+    for mfr in ["Ferrari", "Lamborghini", "Maserati"]:
+        (
+            GT(data.pl.gtcars.filter(pl.col("mfr") == mfr).select(["model", "msrp"]))
+            .tab_header(title=mfr)
+            .fmt_currency(columns="msrp")
+            .gtsave(f"{mfr}.png", renderer=renderer)
+        )
 ```
 
 With gridwell installed, save the same table as SVG, or as a Word document.

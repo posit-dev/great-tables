@@ -14,7 +14,7 @@ most of them measured for only some of its compounds.
 
 The table uses Polars.
 
-1.  **The table describes the package itself.** A function, `describe()`, takes the name of a
+1.  **The table describes the package itself.** A function, [describe()](../../../reference/GT.describe.md#great_tables.GT.describe), takes the name of a
     dataset and returns a dictionary of its facts: its size from `height` and `width`, its missing
     values from `null_count()`, the first line of its docstring, and the size of its CSV file,
     found with `importlib.resources`. A `pl.DataFrame()` of those dictionaries is the table.
