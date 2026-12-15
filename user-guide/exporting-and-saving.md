@@ -1,9 +1,9 @@
 # Exporting and Saving Tables
 
 Once you have built a table, you need to get it into its final destination. That might be a notebook
-cell, a standalone HTML file, a LaTeX document, an image file, or a Word document, Excel workbook,
-or PowerPoint slide for a report or presentation. **Great Tables** provides several export methods
-to cover these use cases, each with options to control the output format.
+cell, a standalone HTML file, a LaTeX document, a Markdown file, an image file, or a Word document,
+Excel workbook, or PowerPoint slide for a report or presentation. **Great Tables** provides several
+export methods to cover these use cases, each with options to control the output format.
 
 The general principle is: build your table once, export it many ways. The same [GT](../reference/GT.md#great_tables.GT) object can be
 displayed interactively, saved as HTML, rendered as LaTeX, captured as an image, or saved as a
@@ -15,9 +15,9 @@ Each route out of a table is a method, and the image and document files are both
 [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (the file's extension picks the format, and with it the route). An image can also
 be had as bytes, without a file, from [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image):
 
-![](d2-99a4858553a5-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-abd209199e22-light.svg){.light-mode-only .img-fluid fig-alt="D2 diagram"}
 
-![](d2-99a4858553a5-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
+![](d2-abd209199e22-dark.svg){.dark-mode-only .img-fluid fig-alt="D2 diagram"}
 
 # Displaying Tables
 
@@ -227,9 +227,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="pwftbeiwkc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="bixommzdyt" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#pwftbeiwkc table {
+#bixommzdyt table {
           font
 ```
 
@@ -365,6 +365,87 @@ typesetting. If you are writing papers in LaTeX or producing PDF reports via Qua
 lets you bring your Python-built tables into that workflow without manual conversion. You get the
 convenience of building tables programmatically in Python with the typographic quality of LaTeX's
 table rendering.
+
+# Markdown Output
+
+The [as\_markdown()](../reference/GT.as_markdown.md#great_tables.GT.as_markdown) method writes the table as a GitHub Flavored Markdown table, for a README
+or a GitHub issue, a chat with a model, or anywhere else that text is read as Markdown. The values
+are written as they're formatted, and the parts of the table that a Markdown table has no place for
+go around it: the title and subtitle above it, and the footnotes and source notes after it.
+
+```{.python .cell-code}
+print(gt_tbl.as_markdown())
+```
+
+```
+**Example Table**
+
+*A small demonstration*
+
+|   num | char    | currency |
+| ----: | :------ | -------: |
+|  0.11 | apricot |   $49.95 |
+|  2.22 | banana  |   $17.95 |
+| 33.33 | coconut |    $1.39 |
+```
+
+Spanners are joined into the column labels beneath them, and row groups are bold rows that start
+each group. Summary rows are in bold too. Bold, italic, strikethrough, and code text are kept, and
+so are links, but other styles (colors, fills, and borders) aren't.
+
+```{.python .cell-code}
+grouped_tbl = (
+    GT(
+        data.pl.exibble.head(5).select("group", "row", "num", "currency"),
+        rowname_col="row",
+        groupname_col="group",
+    )
+    .tab_spanner(label="Values", columns=["num", "currency"])
+    .fmt_number(columns="num", decimals=2)
+    .fmt_currency(columns="currency")
+)
+
+print(grouped_tbl.as_markdown())
+```
+
+```
+|           | Values: num | Values: currency |
+| :-------- | ----------: | ---------------: |
+| **grp_a** |             |                  |
+| row_1     |        0.11 |           $49.95 |
+| row_2     |        2.22 |           $17.95 |
+| row_3     |       33.33 |            $1.39 |
+| row_4     |      444.40 |       $65,100.00 |
+| **grp_b** |             |                  |
+| row_5     |    5,550.00 |        $1,325.81 |
+```
+
+With `group_style="heading"`, each row group gets a table of its own, under a heading with its
+label. `spanners="break"` puts each spanner on a line of its own in the column labels (with `<br>`),
+and `notes="footnotes"` writes the footnotes as GFM footnotes (`[^1]`), which GitHub shows as links.
+For a long table, `max_rows=` writes only the first rows, followed by a line that says how many
+were left out:
+
+```{.python .cell-code}
+towny_tbl = GT(data.pl.towny.select("name", "population_2021")).fmt_integer()
+
+print(towny_tbl.as_markdown(max_rows=5))
+```
+
+```
+| name                | population_2021 |
+| :------------------ | --------------: |
+| Addington Highlands |           2,534 |
+| Adelaide Metcalfe   |           3,011 |
+| Adjala-Tosorontio   |          10,989 |
+| Admaston/Bromley    |           2,995 |
+| Ajax                |         126,666 |
+
+… and 409 more rows.
+```
+
+Text in the table is escaped, so a `|`, a `*`, or an HTML tag in a cell is shown as it's written
+rather than read as Markdown.
 
 # Saving as an Image
 
