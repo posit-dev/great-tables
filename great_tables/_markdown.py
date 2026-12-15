@@ -10,10 +10,12 @@ the column labels, row groups as bold rows, summary rows in bold, and the notes 
 from __future__ import annotations
 
 import html
+import json
 import re
 import unicodedata
 from typing import TYPE_CHECKING, Any, Literal
 
+from ._from_markdown import SPEC
 from ._gridwell import _SCRIPTS, build_ir
 
 if TYPE_CHECKING:
@@ -32,8 +34,9 @@ def as_markdown(
     *,
     group_style: Literal["row", "heading"] = "row",
     spanners: Literal["join", "break"] = "join",
-    notes: Literal["text", "footnotes"] = "text",
+    notes: Literal["text", "footnotes"] | None = None,
     max_rows: int | None = None,
+    directives: bool = False,
 ) -> str:
     """
     Output a table as Markdown.
@@ -67,12 +70,21 @@ def as_markdown(
         them with colons (`Limits: Storage`); `"break"` puts each one on a line of its own in the
         label (with `<br>`), for Markdown renderers that show HTML line breaks.
     notes
-        How footnotes are written: `"text"` (the default) gives the marks as superscript
-        characters, with each footnote as a paragraph after the table; `"footnotes"` writes GFM
-        footnotes (`[^1]`), which renderers that support them show as links to the notes.
+        How footnotes are written: `"text"` gives the marks as superscript characters, with each
+        footnote as a paragraph after the table; `"footnotes"` writes GFM footnotes (`[^1]`),
+        which renderers that support them show as links to the notes. The default is `"text"`,
+        or `"footnotes"` with `directives=True`.
     max_rows
         The most body rows to write. When there are more, a line after the table says how many
         were left out. Defaults to `None` (all of the rows).
+    directives
+        Whether to write a `<!-- gt: ... -->` comment (a directive) right before the table, which
+        isn't shown when the Markdown is rendered. It holds what the Markdown can't show (the
+        column ids, the stub and row groups, and the GT methods that give the table its header,
+        spanners, column labels and notes), so that
+        [`GT.from_markdown()`](`great_tables.GT.from_markdown`) can read the Markdown back as
+        the same table. It needs `group_style="row"` and `notes="footnotes"`. By default, this is
+        `False`.
 
     Returns
     -------
@@ -118,10 +130,36 @@ def as_markdown(
 
     print(gt_grouped.as_markdown(group_style="heading"))
     ```
+
+    With `directives=True`, the table has a directive before it, so that
+    [`GT.from_markdown()`](`great_tables.GT.from_markdown`) can make the same table from the
+    Markdown (formatted values and all). Markdown like this can be given to a model, and a model
+    can write it too.
+
+    ```{python}
+    gt_md = gt_grouped.tab_header(title="Cities and Towns").as_markdown(directives=True)
+
+    print(gt_md)
+    ```
+
+    ```{python}
+    GT.from_markdown(gt_md)
+    ```
     """
     _check_choice(group_style, "group_style", ("row", "heading"))
     _check_choice(spanners, "spanners", ("join", "break"))
+    if notes is None:
+        notes = "footnotes" if directives else "text"
     _check_choice(notes, "notes", ("text", "footnotes"))
+    if directives and group_style != "row":
+        raise ValueError(
+            '`directives=True` needs `group_style="row"`, as a directive is for a single table.'
+        )
+    if directives and notes != "footnotes":
+        raise ValueError(
+            '`directives=True` needs `notes="footnotes"`, so that the footnote marks in the cells '
+            "can be read apart from their text."
+        )
     if max_rows is not None and (
         isinstance(max_rows, bool) or not isinstance(max_rows, int) or max_rows < 0
     ):
@@ -145,6 +183,10 @@ def as_markdown(
         # (A GFM table has a header row, so it's left empty)
         labels = [""] * len(columns)
     table: list[list[str]] = []
+    # (The rows of the table, for its directive: the positions of the group rows, and the content
+    # of the other rows, with their positions among those rows)
+    group_rows: list[tuple[int, dict[str, Any]]] = []
+    data_rows: list[tuple[int, dict[str, Any]]] = []
     # (With `group_style="heading"`, whether the table being written is a group's)
     in_group = False
     shown = left_out = 0
@@ -161,6 +203,7 @@ def as_markdown(
                 blocks.append(f"### {heading}".rstrip())
         elif group_label is not None and not is_full:
             label = writer.inline(group_label["content"], group_label["style_id"], "b")
+            group_rows.append((len(table), group_label))
             table.append([label] + [""] * (len(columns) - 1))
         for row in group["rows"] + group["summary_rows"]:
             is_body = row["role"] is None
@@ -170,6 +213,7 @@ def as_markdown(
             shown += is_body
             # (Summary rows are bold, as their values summarize the rows above them)
             emphasis = None if is_body else "b"
+            data_rows.append((len(table) - len(group_rows), row))
             table.append(
                 [
                     ""
@@ -182,6 +226,9 @@ def as_markdown(
     # are written already)
     if columns and (table or not blocks or not blocks[-1].startswith("|")):
         blocks.append(_table(labels, table, columns))
+        if directives:
+            found = _Directive(self, ir, writer).write(group_rows, data_rows)
+            blocks[-1] = found + "\n" + blocks[-1]
     if left_out:
         blocks.append(f"… and {left_out:,} more {'row' if left_out == 1 else 'rows'}.")
 
@@ -281,6 +328,164 @@ def _note_label(mark: str) -> str:
     return re.sub(r"[\s\[\]^]", "", mark.rstrip(",")) or "note"
 
 
+class _Directive:
+    """Writes a table's directive (`<!-- gt: ... -->`), with what its Markdown can't show, for
+    `GT.from_markdown()` to read."""
+
+    def __init__(self, gt: GT, ir: dict[str, Any], writer: _Writer):
+        self.gt = gt
+        self.ir = ir
+        self.writer = writer
+        self.ids: list[str] = [column["id"] for column in ir["column_spec"]]
+        self.stub = [column.var for column in gt._boxhead._get_stub_columns()]
+        group = gt._boxhead._get_row_group_column()
+        self.group = None if group is None else group.var
+        self.group_as_column = self.group is not None and self.group in self.ids
+        # (Each footnote's locations, by the footnote's id)
+        self.places: dict[str, list[dict[str, Any]]] = {}
+
+    def write(
+        self,
+        group_rows: list[tuple[int, dict[str, Any]]],
+        data_rows: list[tuple[int, dict[str, Any]]],
+    ) -> str:
+        value = self.writer.value
+        directive: dict[str, Any] = {"spec": SPEC, "columns": self.ids}
+        gt_args: dict[str, Any] = {}
+        if self.stub:
+            gt_args["rowname_col"] = self.stub[0] if len(self.stub) == 1 else self.stub
+        if self.group is not None and (group_rows or self.group_as_column):
+            gt_args["groupname_col"] = self.group
+        if gt_args:
+            directive["gt"] = gt_args
+        if group_rows and not self.group_as_column:
+            directive["groups"] = [position for position, _ in group_rows]
+
+        calls: list[list[Any]] = []
+        header = self.ir["header"]
+        title, subtitle = header["title"], header["subtitle"]
+        if title is not None and title["content"]:
+            args = {"title": value(title["content"], title["style_id"])}
+            self._marks(title["content"], {"title": {}})
+            if subtitle is not None and subtitle["content"]:
+                args["subtitle"] = value(subtitle["content"], subtitle["style_id"])
+                self._marks(subtitle["content"], {"subtitle": {}})
+            calls.append(["tab_header", args])
+        calls.extend(self._head())
+        for _, group in group_rows:
+            label = value(group["content"])
+            text = label if isinstance(label, str) else _plain(group["content"])
+            self._marks(group["content"], {"row_groups": {"rows": [text]}})
+        for i, row in data_rows:
+            for j, cell in enumerate(row["cells"]):
+                if cell["is_placeholder"] or j >= len(self.ids):
+                    continue
+                column = self.ids[j]
+                if column == self.group:
+                    place = {"row_groups": {"rows": [_plain(cell["content"])]}}
+                elif column in self.stub:
+                    place = {"stub": {"rows": [i]}}
+                else:
+                    place = {"body": {"columns": [column], "rows": [i]}}
+                self._marks(cell["content"], place)
+
+        footer = self.ir["footer"]
+        for note in footer["footnotes"]:
+            args: dict[str, Any] = {"footnote": value(note["content"], note["style_id"])}
+            places = self.places.get(note["id"], [])
+            if places:
+                args["locations"] = places[0] if len(places) == 1 else places
+            calls.append(["tab_footnote", args])
+        for source_note in footer["source_notes"]:
+            text = value(source_note["content"], source_note["style_id"])
+            calls.append(["tab_source_note", {"source_note": text}])
+        options: dict[str, Any] = {}
+        if self.gt._options.column_labels_hidden.value:
+            options["column_labels_hidden"] = True
+        if self.group_as_column:
+            options["row_group_as_column"] = True
+        if options:
+            calls.append(["tab_options", options])
+        if calls:
+            directive["calls"] = calls
+        # (The comment can't have its end in it)
+        body = json.dumps(directive, ensure_ascii=False).replace("-->", "--\\u003e")
+        return f"<!-- gt: {body} -->"
+
+    def _head(self) -> list[list[Any]]:
+        """The calls for the stubhead, the column labels and the spanners."""
+        value = self.writer.value
+        rows = self.ir["table"]["thead"]["rows"]
+        calls: list[list[Any]] = []
+        # (Hidden column labels are given too, as their footnotes are still numbered)
+        stub_width = sum(1 for column in self.ids if column in self.stub or column == self.group)
+        labels: dict[str, Any] = {}
+        for row in rows:
+            if row["role"] != "column_label":
+                continue
+            for j, cell in enumerate(row["cells"]):
+                if cell["is_placeholder"] or j >= len(self.ids):
+                    continue
+                label = value(cell["content"], cell["style_id"])
+                if stub_width and j == 0:
+                    if label:
+                        calls.append(["tab_stubhead", {"label": label}])
+                    self._marks(cell["content"], {"stubhead": {}})
+                    continue
+                if j < stub_width:
+                    continue
+                if label != self.ids[j]:
+                    labels[self.ids[j]] = label
+                self._marks(cell["content"], {"column_labels": {"columns": [self.ids[j]]}})
+        if labels:
+            calls.append(["cols_label", {"cases": labels}])
+
+        # The spanners, from the lowest level up, each placed where GT would place it unless
+        # its level is given
+        spanner_rows = [row for row in rows if row["role"] == "spanner_label"]
+        placed: list[tuple[int, set[str]]] = []
+        used: set[str] = set()
+        for k, row in enumerate(reversed(spanner_rows)):
+            for j, cell in enumerate(row["cells"]):
+                if cell["is_placeholder"] or not cell["content"]:
+                    continue
+                covered = self.ids[j : j + (cell["colspan"] or 1)]
+                label = value(cell["content"], cell["style_id"])
+                args: dict[str, Any] = {"label": label, "columns": covered}
+                level = max((at for at, over in placed if over & set(covered)), default=-1) + 1
+                if level != k:
+                    args["level"] = k
+                # (A spanner's id is its label's text, unless that's taken)
+                spanner_id = label if isinstance(label, str) else label["md"]
+                if spanner_id in used:
+                    n = 2
+                    while f"{spanner_id}-{n}" in used:
+                        n += 1
+                    spanner_id = args["id"] = f"{spanner_id}-{n}"
+                used.add(spanner_id)
+                placed.append((k, set(covered)))
+                calls.append(["tab_spanner", args])
+                self._marks(cell["content"], {"spanner_labels": {"ids": [spanner_id]}})
+        return calls
+
+    def _marks(self, nodes: list[dict[str, Any]], place: dict[str, Any]) -> None:
+        """Note the content's footnote marks as being at `place`."""
+        for node in nodes:
+            if node.get("type") == "footnote_mark":
+                found = self.places.setdefault(node["ref"], [])
+                if place not in found:
+                    found.append(place)
+
+
+def _plain(nodes: list[dict[str, Any]]) -> str:
+    """Content as text, as multimark reads it from the Markdown."""
+    return "".join(
+        node["value"] if node.get("type") in ("text", "styled_text") else " "
+        for node in nodes
+        if node.get("type") in ("text", "styled_text", "line_break")
+    ).strip()
+
+
 class _Writer:
     """Writes the IR's content nodes as Markdown."""
 
@@ -328,7 +533,19 @@ class _Writer:
             found.add("c")
         return frozenset(found)
 
-    def _runs(self, nodes: list[dict[str, Any]], base: frozenset[str]) -> list[_Run]:
+    def value(
+        self, nodes: list[dict[str, Any]], style_id: str | None = None
+    ) -> str | dict[str, str]:
+        """Content as a directive's value: its text, or `{"md": ...}` for formatted text (without
+        its footnote marks, which the directive's footnotes place)."""
+        runs = self._runs(nodes, self._emphasis(style_id), marks=False)
+        if all(not emphasis and href is None for _, emphasis, href, _ in runs):
+            return "".join(run[0] for run in runs).strip()
+        return {"md": _join(runs)}
+
+    def _runs(
+        self, nodes: list[dict[str, Any]], base: frozenset[str], marks: bool = True
+    ) -> list[_Run]:
         runs: list[_Run] = []
         for node in nodes:
             kind = node.get("type")
@@ -339,7 +556,7 @@ class _Writer:
                 runs.append((node["value"], emphasis, node.get("href"), False))
             elif kind == "line_break":
                 runs.append((" ", base, None, False))
-            elif kind == "footnote_mark":
+            elif kind == "footnote_mark" and marks:
                 mark = node["mark_text"]
                 if self.notes == "footnotes":
                     runs.append((f"[^{_note_label(mark)}]", frozenset(), None, True))
