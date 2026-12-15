@@ -382,8 +382,9 @@ reference:
         gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use
         `as_image()`, which gives it with its alternative text (from `describe()`, which describes
         the table in words). You can also get the table code as an HTML fragment with the
-        `*_raw_html()` methods, as LaTeX with `as_latex()`, as Markdown with `as_markdown()`, and
-        as gridwell's JSON description of the table with `as_gridwell()`.
+        `*_raw_html()` methods, as LaTeX with `as_latex()`, as Markdown with `as_markdown()`, as
+        text for a terminal with `as_text()`, and as gridwell's JSON description of the table with
+        `as_gridwell()`.
       contents:
         - GT.gtsave
         - GT.as_image
@@ -394,6 +395,7 @@ reference:
         - GT.write_raw_html
         - GT.as_latex
         - GT.as_markdown
+        - GT.as_text
         - GT.as_gridwell
 
     - title: Pipeline

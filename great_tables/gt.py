@@ -121,6 +121,7 @@ from ._tab_create_modify import (
 )
 from ._tab_stub_indent import tab_stub_indent
 from ._tbl_data import _get_cell, _set_cell, _set_cells, n_rows
+from ._terminal import as_text
 from ._theme import color_scheme_style_attr, opt_theme, render_mode, resolve_options, uses_variables
 from ._utils import _migrate_unformatted_to_output
 from ._utils_render_html import (
@@ -537,11 +538,17 @@ class GT(
     write_raw_html = write_raw_html
     as_latex = as_latex
     as_markdown = as_markdown
+    as_text = as_text
     as_gridwell = as_gridwell
 
     pipe = pipe
 
     # -----
+
+    def __str__(self) -> str:
+        # The table drawn as text (what `print()` shows), without color, so that the string is
+        # the same wherever it's written; `repr()` is the summary of the table's parts
+        return self.as_text(color=False)
 
     def _repr_html_(self):
         # Some rendering environments expect that the HTML provided is a full page; however, quite

@@ -2496,6 +2496,14 @@ class GTI(GT):
         """Not available for a GTI table, which is interactive HTML only."""
         raise TypeError(_static_only("as_markdown()"))
 
+    def as_text(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Not available for a GTI table, which is interactive HTML only."""
+        raise TypeError(_static_only("as_text()"))
+
+    def __str__(self) -> str:
+        # (A GTI table has no text to draw, so `print()` shows its summary)
+        return repr(self)
+
     def opt_interactive(self, *args: Any, **kwargs: Any) -> NoReturn:
         """Not available for a GTI table, which has its own `i_` methods."""
         raise TypeError(
