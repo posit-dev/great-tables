@@ -15,8 +15,8 @@ import re
 import unicodedata
 from typing import TYPE_CHECKING, Any, Literal
 
-from ._from_markdown import SPEC
 from ._gridwell import _SCRIPTS, build_ir
+from ._spec import SPEC
 
 if TYPE_CHECKING:
     from .gt import GT
