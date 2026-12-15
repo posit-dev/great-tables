@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import time
@@ -12,6 +13,7 @@ from typing import TYPE_CHECKING, Literal, TypeAlias
 
 from ._helpers import random_id
 from ._scss import compile_scss
+from ._terminal import _stdout_is_terminal
 from ._theme import pin_mode
 from ._utils import _try_import
 from ._utils_render_latex import _render_as_latex
@@ -82,23 +84,61 @@ def _infer_render_target(
     return target
 
 
+def _choose_target(interactive: bool = False) -> Literal["notebook", "browser", "text"]:
+    """Where `show(target="auto")` shows a table: the target set in `GT_SHOW_TARGET`, or else the
+    notebook if there is one, or else the browser, unless the table is better printed as text."""
+    value = os.environ.get("GT_SHOW_TARGET", "")
+    chosen = value.strip().lower()
+    if not chosen:
+        target = "notebook" if _infer_render_target() == "notebook" else "browser"
+        # (With no one to look at a browser, the table is printed)
+        unseen = _agent_is_running() or not _stdout_is_terminal()
+        if target == "browser" and unseen and not interactive:
+            return "text"
+        return target
+    if chosen not in ("notebook", "browser", "text"):
+        raise ValueError(
+            "The `GT_SHOW_TARGET` environment variable must be `notebook`, `browser` or `text`, "
+            f"not {value!r}."
+        )
+    # (An interactive table has no text to print)
+    if chosen == "text" and interactive:
+        return "browser"
+    return chosen
+
+
+def _agent_is_running() -> bool:
+    # (Claude Code sets `CLAUDECODE`, and Codex sets variables that start with `CODEX_`)
+    return bool(os.environ.get("CLAUDECODE")) or any(
+        name.startswith("CODEX_") for name in os.environ
+    )
+
+
 def show(
     self: GTSelf,
-    target: Literal["auto", "notebook", "browser"] = "auto",
+    target: Literal["auto", "notebook", "browser", "text"] = "auto",
 ):
-    """Display the table in a notebook or a web browser.
+    """Display the table in a notebook, a web browser, or as text.
 
     In a notebook, a table is shown when it's the last value of a cell, so a cell shows one table
     at most, and a table made in a loop or a function isn't shown at all. In a Python console or a
     script, there's nowhere to draw a table. The `show()` method shows the table wherever it's
-    called: in the cell's output in a notebook (so one cell can show several tables), or in a web
-    browser otherwise.
+    called: in the cell's output in a notebook (so one cell can show several tables), in a web
+    browser, or printed as text.
 
     With `target="auto"` (the default), the table goes to the notebook when there is one (Jupyter,
     VS Code, Quarto, marimo and others) and to the browser when there isn't (as in a plain Python
     console, or IPython in a terminal). In a browser, the table is a page of its own, served once
-    from a local address. Either way the table has all of
-    its CSS, even when made with [`opt_shared_css()`](`great_tables.GT.opt_shared_css`).
+    from a local address. Either way the table has all of its CSS, even when made with
+    [`opt_shared_css()`](`great_tables.GT.opt_shared_css`).
+
+    When no one is there to look at a browser, the table is printed as text instead, with
+    [`as_text()`](`great_tables.GT.as_text`): that's when the output isn't a terminal (as when it's
+    written to a file, or read by another program) and when a coding agent is running the code
+    (Claude Code and Codex are detected from their environment variables). The
+    `GT_SHOW_TARGET` environment variable sets where `target="auto"` shows tables, as `notebook`,
+    `browser` or `text`. An interactive table ([`GTI`](`great_tables.GTI`)) has no text, so it's
+    never printed.
 
     To get the table's HTML instead of showing it, use
     [`as_raw_html()`](`great_tables.GT.as_raw_html`), and to save it as a file, use
@@ -108,9 +148,9 @@ def show(
     Parameters
     ----------
     target
-        Where to show the table: `"auto"` (the default) to choose between the two, `"notebook"`
-        for the output of the cell, or `"browser"` for a web browser. Another value raises a
-        `ValueError`.
+        Where to show the table: `"auto"` (the default) to choose one of the others, `"notebook"`
+        for the output of the cell, `"browser"` for a web browser, or `"text"` to print it as text
+        (with [`as_text()`](`great_tables.GT.as_text`)). Another value raises a `ValueError`.
 
     Returns
     -------
@@ -132,7 +172,9 @@ def show(
     """
 
     if target == "auto":
-        target = _infer_render_target()
+        from .gti import GTI
+
+        target = _choose_target(interactive=isinstance(self, GTI))
 
     # (The table is shown apart from the page: in an iframe in a notebook, or on a page of its own,
     # where no shared CSS can reach it)
@@ -161,6 +203,8 @@ def show(
             server = _create_temp_file_server(f_path)
             webbrowser.open(f"http://127.0.0.1:{server.server_port}/{f_path.name}")
             server.handle_request()
+    elif target == "text":
+        print(table.as_text())
     else:
         raise ValueError(f"Unknown target display: {target}")
 
