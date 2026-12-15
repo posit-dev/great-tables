@@ -177,6 +177,7 @@ reference:
         - GT.fmt_icon
         - GT.fmt_nanoplot
         - GT.fmt_passthrough
+        - GT.fmt_auto
         - GT.fmt
         - GT.sub_missing
         - GT.sub_zero
