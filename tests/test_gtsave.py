@@ -190,6 +190,14 @@ class TestAsImage:
         assert cap.data.startswith(b"\x89PNG")
         assert (tmp_path / "table.png").exists()
 
+    def test_alt_text(self, gt_tbl: GT):
+        from great_tables import TableImage
+
+        cap = gt_tbl.as_image()
+        assert isinstance(cap, TableImage)
+        assert cap.alt_text == gt_tbl.describe()
+        assert gt_tbl.as_image(format="pdf", alt_text="A table").alt_text == "A table"
+
 
 def _png_size(path: Path) -> tuple[int, int]:
     # (The width and height are in the PNG's IHDR chunk)
