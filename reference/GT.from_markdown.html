@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.53-nightly.20261215">
+<meta name="description" content="Make a table from a Markdown table.">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/GT.from_markdown.html">
+<title>GT.from_markdown() | Great Tables</title>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-ed4c7724ec7b51f7.css">
+<meta name="quarto:offset" content="../">
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer src="../gd-lightbox-annotate.js"></script>
+<link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/great-tables/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/great-tables/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/great-tables/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://posit-dev.github.io/great-tables/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://posit-dev.github.io/great-tables/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../theme-init.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
+<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*=&#x27;width: 100%&#x27;])&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-12-08">
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta property="og:title" content="GT.from_markdown() | Great Tables">
+<meta property="og:description" content="Make a table from a Markdown table.">
+<meta property="og:site_name" content="Great Tables">
+<meta name="twitter:title" content="GT.from_markdown() | Great Tables">
+<meta name="twitter:description" content="Make a table from a Markdown table.">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "Great Tables", "description": "Easily generate information-rich, publication-quality tables from Python.", "codeRepository": "https://github.com/posit-dev/great-tables", "license": "https://opensource.org/licenses/MIT", "url": "https://posit-dev.github.io/great-tables", "documentation": "https://posit-dev.github.io/great-tables", "programmingLanguage": {"@type": "ComputerLanguage", "name": "Python"}}, {"@context": "https://schema.org", "@type": "WebPage", "name": "GT.from_markdown - Great Tables", "isPartOf": {"@type": "WebSite", "name": "Great Tables"}, "url": "https://posit-dev.github.io/great-tables/reference/GT.from_markdown.html"}]</script>
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/GT.from_markdown.html">
+<meta property="og:url" content="https://posit-dev.github.io/great-tables/reference/GT.from_markdown.html">
+<link rel="alternate" type="text/markdown" href="GT.from_markdown.md">
+</head>
+<body class="nav-sidebar floating doc-api-page doc-py-api-page nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<div id="quarto-search-results"></div>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../GT_mark.svg" alt="Great Tables" class="navbar-logo"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="../user-guide/introduction.html" class="nav-link"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Examples</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2938" data-forks="164"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title"><span class="doc-object-name doc-function doc-label doc-label-method">GT.from_markdown()</span></h1>
+    </a>
+  </div>
+</nav>
+</header>
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
+    <ul class="list-unstyled mt-1">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="index.html" class="sidebar-item-text sidebar-link"><span class="menu-text">API Index</span></a>
+        </div>
+      </li>
+    </ul>
+  </div>
+<script src="gd-sidebar-reference.js" data-page="reference/GT.from_markdown.html"></script>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#parameters" class="nav-link active" data-scroll-target="#parameters">
+Parameters
+</a>
+</li>
+<li>
+<a href="#returns" class="nav-link" data-scroll-target="#returns">
+Returns
+</a>
+</li>
+<li>
+<a href="#examples" class="nav-link" data-scroll-target="#examples">
+Examples
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block"><span class="doc-object-name doc-function doc-label doc-label-method">GT.from_markdown()</span></h1>
+</div>
+<div class="quarto-title-meta">
+</div>
+
+</header>
+
+
+<div id="great_tables.GT.from_markdown">
+</div>
+<div class="doc-subject">
+<p>Make a table from a Markdown table.</p>
+</div>
+<div class="doc-usage-source">
+<p>Usage</p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L52-L185" target="_blank" rel="noopener">Source</a></p>
+</div>
+<div class="doc-signature doc-function">
+<div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">GT</span><span class="hl-operator">.</span><span class="hl-function">from_markdown</span>(</span>
+<span class="hl-signature-line">    <span class="hl-variable">markdown</span>,</span>
+<span class="hl-signature-line">    <span class="hl-operator">*</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">index</span><span class="hl-operator">=</span><span class="hl-number">0</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">unsafe</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
+<span class="hl-signature-line">    <span class="hl-operator">**</span><span class="hl-variable">kwargs</span>,</span>
+<span class="hl-signature-line">)</span></code></pre></div>
+</div>
+<div class="doc-text">
+<p>The <a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">GT.from_markdown()</a> constructor reads a GitHub Flavored Markdown (GFM) table, such as one
+in a model’s reply or one written by <a href="GT.as_markdown.html#great_tables.GT.as_markdown" class="gdls-link"><code>as_markdown()</code></a>, and
+makes it a GT table. The cells become the table’s data (a column of numbers holds numbers), and
+the table keeps what the Markdown shows: each column’s alignment and the formatting of the
+cells and column labels (bold, italic, code, links and the rest).</p>
+<p>A Markdown table can’t say much more than that, so a <code>&lt;!-- gt: ... --&gt;</code> comment right before
+the table (or right after it) can say the rest. This directive holds JSON, which is never shown
+when the Markdown is rendered:</p>
+<pre><code>&lt;!-- gt: {&quot;spec&quot;: &quot;great_tables/1&quot;, &quot;columns&quot;: [&quot;plan&quot;, &quot;price&quot;], &quot;calls&quot;: [
+  [&quot;tab_header&quot;, {&quot;title&quot;: &quot;Plans&quot;}], [&quot;cols_label&quot;, {&quot;cases&quot;: {&quot;plan&quot;: &quot;Plan&quot;}}]]} --&gt;</code></pre>
+<p>It has these parts, all but <code>&quot;spec&quot;</code> optional:</p>
+<ul>
+<li><code>&quot;spec&quot;</code>: the version of the directive’s format, <code>&quot;great_tables/1&quot;</code></li>
+<li><code>&quot;columns&quot;</code>: an id for each of the Markdown table’s columns, used as the column names (by
+default, the names are the column labels in the header row)</li>
+<li><code>&quot;gt&quot;</code>: the arguments for <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, like <code>&quot;rowname_col&quot;</code> and <code>&quot;groupname_col&quot;</code></li>
+<li><code>&quot;groups&quot;</code>: the rows that start row groups, given as their positions among the Markdown
+table’s rows (from <code>0</code>), or <code>&quot;bold-rows&quot;</code> for each row with only a bold first cell. A group’s
+rows are the ones after it, and its label is the text of its row. If <code>&quot;gt&quot;</code> gives a
+<code>&quot;groupname_col&quot;</code> that’s one of the columns, its empty cells take the label above them.</li>
+<li><code>&quot;calls&quot;</code>: the GT methods to call, in order, each one as <code>[method, arguments]</code></li>
+</ul>
+<p>The methods can be <a href="GT.tab_header.html#great_tables.GT.tab_header" class="gdls-link gdls-code">tab_header()</a>, <a href="GT.tab_stubhead.html#great_tables.GT.tab_stubhead" class="gdls-link gdls-code">tab_stubhead()</a>, <a href="GT.tab_spanner.html#great_tables.GT.tab_spanner" class="gdls-link gdls-code">tab_spanner()</a>, <a href="GT.cols_label.html#great_tables.GT.cols_label" class="gdls-link gdls-code">cols_label()</a>,
+<a href="GT.cols_align.html#great_tables.GT.cols_align" class="gdls-link gdls-code">cols_align()</a>, <a href="GT.tab_footnote.html#great_tables.GT.tab_footnote" class="gdls-link gdls-code">tab_footnote()</a>, <a href="GT.tab_source_note.html#great_tables.GT.tab_source_note" class="gdls-link gdls-code">tab_source_note()</a>, <a href="GT.tab_style.html#great_tables.GT.tab_style" class="gdls-link gdls-code">tab_style()</a>, <a href="GT.tab_options.html#great_tables.GT.tab_options" class="gdls-link gdls-code">tab_options()</a>,
+<a href="GT.sub_missing.html#great_tables.GT.sub_missing" class="gdls-link gdls-code">sub_missing()</a>, <code>fmt_number()</code>, <code>fmt_integer()</code>, <code>fmt_percent()</code> and <code>fmt_currency()</code>. In
+their arguments, <code>{&quot;md&quot;: &quot;...&quot;}</code> is Markdown text (as with <a href="md.html#great_tables.md" class="gdls-link"><code>md()</code></a>) and
+<code>{&quot;html&quot;: &quot;...&quot;}</code> is HTML (read only with <code>unsafe=True</code>). A location is given by its name
+and arguments (<code>{&quot;body&quot;: {&quot;columns&quot;: [&quot;price&quot;], &quot;rows&quot;: [0]}}</code> is <code>loc.body(columns=[&quot;price&quot;], rows=[0])</code>), and so is a style (<code>{&quot;text&quot;: {&quot;weight&quot;: &quot;bold&quot;}}</code>). A directive that can’t be
+followed raises an error that says which part of it is wrong.</p>
+</div>
+<section id="parameters" class="section level2 doc-parameters">
+<h2 class="doc-parameters anchored" data-anchor-id="parameters">Parameters</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code><span class="doc-parameter-name">markdown</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str | Table</span></code></dt>
+<dd>
+The Markdown with the table, or a table found by multimark’s <code>extract_tables()</code>.
+</dd>
+<dt><code><span class="doc-parameter-name">index</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">int</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="dv">0</span></span></code></dt>
+<dd>
+Which of the Markdown’s tables to read, from <code>0</code> (the first, which is the default).
+Negative numbers count from the end.
+</dd>
+<dt><code><span class="doc-parameter-name">unsafe</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
+<dd>
+Whether to let raw HTML and dangerous URLs in the cells through, along with the
+directive’s <code>{&quot;html&quot;: &quot;...&quot;}</code> text. By default, this is <code>False</code>.
+</dd>
+<dt><code><span class="doc-parameter-name">**kwargs</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Any</span></code></dt>
+<dd>
+Arguments for <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, such as <code>rowname_col=</code> or <code>id=</code>. They take the place of the
+directive’s <code>&quot;gt&quot;</code> arguments.
+</dd>
+</dl>
+</div>
+</section>
+<section id="returns" class="section level2 doc-returns">
+<h2 class="doc-returns anchored" data-anchor-id="returns">Returns</h2>
+<div class="doc-definition-items">
+<dl>
+<dt><code> <span class="doc-parameter-annotation">GT</span></code></dt>
+<dd>
+A GT object.
+</dd>
+</dl>
+</div>
+</section>
+<section id="examples" class="section level2 doc-examples">
+<h2 class="doc-examples anchored" data-anchor-id="examples">Examples</h2>
+<p>A model’s reply often has a table in it. Here, the model was asked to add a directive to it,
+so its table gets a title and a footnote, as well as its cells.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-variable">great_tables</span> <span class="hl-keyword">import</span> <span class="hl-constant">GT</span>
+
+<span class="hl-variable">reply</span> <span class="hl-operator">=</span> <span class="hl-string">&#39;&#39;&#39;</span><span class="hl-escape">\
+</span><span class="hl-string">The two plans compare like this:
+
+&lt;!-- gt: {&quot;spec&quot;: &quot;great_tables/1&quot;, &quot;calls&quot;: [
+  [&quot;tab_header&quot;, {&quot;title&quot;: &quot;Our Plans&quot;, &quot;subtitle&quot;: &quot;Prices are monthly&quot;}],
+  [&quot;tab_footnote&quot;, {&quot;footnote&quot;: &quot;For a year&#39;s plan.&quot;,
+    &quot;locations&quot;: {&quot;body&quot;: {&quot;columns&quot;: [&quot;Price&quot;], &quot;rows&quot;: [1]}}}]]} --&gt;
+| Plan    | Price | Storage |
+|:--------|------:|--------:|
+| Free    |     0 |    5 GB |
+| **Pro** |    12 |  100 GB |
+&#39;&#39;&#39;</span>
+
+<span class="hl-constant">GT</span>.<span class="hl-property">from_markdown</span>(<span class="hl-variable">reply</span>).<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;Price&quot;</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ubisfjyjjd" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#ubisfjyjjd table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#ubisfjyjjd {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #ubisfjyjjd {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #ubisfjyjjd,
+  body.vscode-dark #ubisfjyjjd,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #ubisfjyjjd,
+  body.quarto-dark #ubisfjyjjd,
+  [data-bs-theme="dark"] #ubisfjyjjd,
+  body.dark-theme[data-theme="dark"] #ubisfjyjjd {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #ubisfjyjjd,
+  body.vscode-light #ubisfjyjjd,
+  body.vscode-high-contrast-light #ubisfjyjjd,
+  body.quarto-light #ubisfjyjjd,
+  [data-bs-theme="light"] #ubisfjyjjd,
+  body.light-theme[data-theme="light"] #ubisfjyjjd {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #ubisfjyjjd {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #ubisfjyjjd {
+    color-scheme: light;
+  }
+}
+
+#ubisfjyjjd thead, #ubisfjyjjd tbody, #ubisfjyjjd tfoot, #ubisfjyjjd tr, #ubisfjyjjd td, #ubisfjyjjd th { border-style: none; }
+#ubisfjyjjd tr { background-color: transparent; }
+#ubisfjyjjd p { margin: 0; padding: 0; }
+ #ubisfjyjjd .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #ubisfjyjjd .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #ubisfjyjjd .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #ubisfjyjjd .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #ubisfjyjjd .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #ubisfjyjjd .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #ubisfjyjjd .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #ubisfjyjjd .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #ubisfjyjjd .gt_spanner_row { border-bottom-style: hidden; }
+ #ubisfjyjjd .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #ubisfjyjjd .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #ubisfjyjjd .gt_from_md> :first-child { margin-top: 0; }
+ #ubisfjyjjd .gt_from_md> :last-child { margin-bottom: 0; }
+ #ubisfjyjjd .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #ubisfjyjjd .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #ubisfjyjjd .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #ubisfjyjjd .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #ubisfjyjjd .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #ubisfjyjjd .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #ubisfjyjjd .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #ubisfjyjjd .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #ubisfjyjjd .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #ubisfjyjjd .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #ubisfjyjjd .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #ubisfjyjjd .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #ubisfjyjjd .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #ubisfjyjjd .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #ubisfjyjjd .gt_left { text-align: left; }
+ #ubisfjyjjd .gt_center { text-align: center; }
+ #ubisfjyjjd .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #ubisfjyjjd .gt_font_normal { font-weight: normal; }
+ #ubisfjyjjd .gt_font_bold { font-weight: bold; }
+ #ubisfjyjjd .gt_font_italic { font-style: italic; }
+ #ubisfjyjjd .gt_super { font-size: 65%; }
+ #ubisfjyjjd .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #ubisfjyjjd .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #ubisfjyjjd .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #ubisfjyjjd .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #ubisfjyjjd .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #ubisfjyjjd .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #ubisfjyjjd .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" aria-labelledby="title" aria-describedby="subtitle" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="3" class="gt_heading gt_title gt_font_normal" id="title">Our Plans</td>
+  </tr>
+  <tr class="gt_heading">
+    <td colspan="3" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border" id="subtitle">Prices are monthly</td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Plan">Plan</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Price">Price</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Storage">Storage</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td headers="Plan" class="gt_row gt_left">Free</td>
+    <td headers="Price" class="gt_row gt_right">$0.00</td>
+    <td headers="Storage" class="gt_row gt_right">5 GB</td>
+  </tr>
+  <tr>
+    <td style="font-weight: bold;" headers="Plan" class="gt_row gt_left">Pro</td>
+    <td headers="Price" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">1</span> $12.00</td>
+    <td headers="Storage" class="gt_row gt_right">100 GB</td>
+  </tr>
+</tbody>
+<tfoot><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">1</span> For a year&#x27;s plan.</td></tr></tfoot>
+</table>
+
+</div>
+
+</div>
+</div>
+<p>With <code>as_markdown(directives=True)</code>, a table is written with a directive that lets it be
+read back as the same table.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-variable">great_tables</span> <span class="hl-keyword">import</span> <span class="hl-variable">exibble</span>
+
+<span class="hl-variable">gt_tbl</span> <span class="hl-operator">=</span> (
+    <span class="hl-function">GT</span>(<span class="hl-variable">exibble</span>[[<span class="hl-string">&quot;num&quot;</span>, <span class="hl-string">&quot;char&quot;</span>, <span class="hl-string">&quot;fctr&quot;</span>]].<span class="hl-property">head</span>(<span class="hl-number">4</span>), <span class="hl-variable">rowname_col</span><span class="hl-operator">=</span><span class="hl-string">&quot;char&quot;</span>)
+    .<span class="hl-property">tab_header</span>(<span class="hl-variable">title</span><span class="hl-operator">=</span><span class="hl-string">&quot;A Few Rows of exibble&quot;</span>)
+    .<span class="hl-property">tab_spanner</span>(<span class="hl-variable">label</span><span class="hl-operator">=</span><span class="hl-string">&quot;Values&quot;</span>, <span class="hl-variable">columns</span><span class="hl-operator">=</span>[<span class="hl-string">&quot;num&quot;</span>, <span class="hl-string">&quot;fctr&quot;</span>])
+    .<span class="hl-property">fmt_number</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;num&quot;</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">1</span>)
+)
+
+<span class="hl-constant">GT</span>.<span class="hl-property">from_markdown</span>(<span class="hl-variable">gt_tbl</span>.<span class="hl-property">as_markdown</span>(<span class="hl-variable">directives</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>))</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="kgadqygrmc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#kgadqygrmc table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#kgadqygrmc {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #kgadqygrmc {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #kgadqygrmc,
+  body.vscode-dark #kgadqygrmc,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #kgadqygrmc,
+  body.quarto-dark #kgadqygrmc,
+  [data-bs-theme="dark"] #kgadqygrmc,
+  body.dark-theme[data-theme="dark"] #kgadqygrmc {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #kgadqygrmc,
+  body.vscode-light #kgadqygrmc,
+  body.vscode-high-contrast-light #kgadqygrmc,
+  body.quarto-light #kgadqygrmc,
+  [data-bs-theme="light"] #kgadqygrmc,
+  body.light-theme[data-theme="light"] #kgadqygrmc {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #kgadqygrmc {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #kgadqygrmc {
+    color-scheme: light;
+  }
+}
+
+#kgadqygrmc thead, #kgadqygrmc tbody, #kgadqygrmc tfoot, #kgadqygrmc tr, #kgadqygrmc td, #kgadqygrmc th { border-style: none; }
+#kgadqygrmc tr { background-color: transparent; }
+#kgadqygrmc p { margin: 0; padding: 0; }
+ #kgadqygrmc .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #kgadqygrmc .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #kgadqygrmc .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #kgadqygrmc .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #kgadqygrmc .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #kgadqygrmc .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #kgadqygrmc .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #kgadqygrmc .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #kgadqygrmc .gt_spanner_row { border-bottom-style: hidden; }
+ #kgadqygrmc .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #kgadqygrmc .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #kgadqygrmc .gt_from_md> :first-child { margin-top: 0; }
+ #kgadqygrmc .gt_from_md> :last-child { margin-bottom: 0; }
+ #kgadqygrmc .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #kgadqygrmc .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #kgadqygrmc .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #kgadqygrmc .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #kgadqygrmc .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #kgadqygrmc .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #kgadqygrmc .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #kgadqygrmc .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #kgadqygrmc .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #kgadqygrmc .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #kgadqygrmc .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #kgadqygrmc .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #kgadqygrmc .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #kgadqygrmc .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #kgadqygrmc .gt_left { text-align: left; }
+ #kgadqygrmc .gt_center { text-align: center; }
+ #kgadqygrmc .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #kgadqygrmc .gt_font_normal { font-weight: normal; }
+ #kgadqygrmc .gt_font_bold { font-weight: bold; }
+ #kgadqygrmc .gt_font_italic { font-style: italic; }
+ #kgadqygrmc .gt_super { font-size: 65%; }
+ #kgadqygrmc .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #kgadqygrmc .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #kgadqygrmc .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #kgadqygrmc .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #kgadqygrmc .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #kgadqygrmc .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #kgadqygrmc .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" aria-labelledby="title" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="3" class="gt_heading gt_title gt_font_normal" id="title">A Few Rows of exibble</td>
+  </tr>
+<tr class="gt_col_headings gt_spanner_row">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" scope="col"></th>
+  <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="2" scope="colgroup" id="Values">
+    <span class="gt_column_spanner">Values</span>
+  </th>
+</tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="num">num</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="fctr">fctr</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">apricot</th>
+    <td headers="stub-1 Values num" class="gt_row gt_right">0.1</td>
+    <td headers="stub-1 Values fctr" class="gt_row gt_left">one</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">banana</th>
+    <td headers="stub-2 Values num" class="gt_row gt_right">2.2</td>
+    <td headers="stub-2 Values fctr" class="gt_row gt_left">two</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">coconut</th>
+    <td headers="stub-3 Values num" class="gt_row gt_right">33.3</td>
+    <td headers="stub-3 Values fctr" class="gt_row gt_left">three</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-4" class="gt_row gt_left gt_stub">durian</th>
+    <td headers="stub-4 Values num" class="gt_row gt_right">444.4</td>
+    <td headers="stub-4 Values fctr" class="gt_row gt_left">four</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+</section>
+
+</main>
+</div>
+<script src="../repository-widget.js"></script>
+<script src="../copy-page.js"></script>
+<script src="../sidebar-wrap.js"></script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
+<script src="../sidebar-filter.js"></script>
+<script src="../dark-mode-toggle.js"></script>
+<script src="../back-to-top.js"></script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
+<script src="../keyboard-nav.js"></script>
+<script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
+<script src="../details.js"></script>
+<script src="../mermaid-renderer.js"></script>
+<script>window.__GD_TAGS_DATA__={"page_tags": {"user-guide/accessibility.qmd": ["Accessibility"], "user-guide/colorizing-with-data.qmd": ["Styling", "Colors"], "user-guide/dark-mode-and-web-pages.qmd": ["Styling", "Colors"], "user-guide/location-selection.qmd": ["Styling", "Selection"], "user-guide/styling-the-table-body.qmd": ["Styling"], "user-guide/styling-the-whole-table.qmd": ["Styling"], "user-guide/table-options.qmd": ["Styling"], "user-guide/themes.qmd": ["Styling", "Colors"], "examples/business/pizza-sizes/index.qmd": ["Styling", "Structure"], "examples/chemistry/voc-lifetimes/index.qmd": ["Styling", "Structure", "Formatting"], "examples/finance/sp500-calendar/index.qmd": ["Styling", "Colors"], "examples/medicine/lab-results/index.qmd": ["Styling", "Formatting", "Nanoplots"], "examples/engineering/spec-correlations/index.qmd": ["Colors", "Structure"], "examples/physics/half-lives/index.qmd": ["Colors", "Formatting"], "examples/physics/solar-zenith-angles/index.qmd": ["Colors", "Structure"], "examples/social/ontario-municipalities/index.qmd": ["Colors", "Formatting"], "user-guide/column-labels.qmd": ["Structure"], "user-guide/footnotes.qmd": ["Structure"], "user-guide/header-footer-stub.qmd": ["Structure"], "user-guide/introduction.qmd": ["Structure", "Data"], "user-guide/merging-columns.qmd": ["Structure", "Formatting"], "user-guide/removing-parts.qmd": ["Structure"], "user-guide/summary-rows.qmd": ["Structure"], "examples/arts/cannes-directors/index.qmd": ["Structure", "Formatting"], "examples/business/pizza-week/index.qmd": ["Structure", "Nanoplots"], "examples/chemistry/arrhenius-parameters/index.qmd": ["Structure", "Formatting"], "examples/chemistry/photolysis-spectra/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/computing/datasets/index.qmd": ["Structure", "Data", "Formatting", "Nanoplots"], "examples/earth/gibraltar-week/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/engineering/paris-metro/index.qmd": ["Structure", "Formatting"], "examples/engineering/supercar-specs/index.qmd": ["Structure"], "examples/finance/sp500-decades/index.qmd": ["Structure", "Nanoplots"], "examples/medicine/cohort-characteristics/index.qmd": ["Structure", "Selection"], "examples/physics/si-constants/index.qmd": ["Structure", "Formatting"], "examples/physics/stable-isotopes/index.qmd": ["Structure", "Formatting"], "examples/social/most-populous-countries/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/social/oceania-populations/index.qmd": ["Structure"], "user-guide/column-selection.qmd": ["Selection", "Data"], "user-guide/row-selection.qmd": ["Selection", "Data"], "user-guide/datasets.qmd": ["Data"], "user-guide/exporting-and-saving.qmd": ["Export"], "user-guide/extensions.qmd": ["Extending"], "user-guide/formatting-dates-and-times.qmd": ["Formatting"], "user-guide/formatting-values.qmd": ["Formatting"], "user-guide/more-formatting.qmd": ["Formatting"], "user-guide/substituting-values.qmd": ["Formatting"], "user-guide/text-transforms.qmd": ["Formatting"], "examples/computing/every-locale/index.qmd": ["Formatting"], "examples/interactive/cannes-films/index.qmd": ["Formatting", "Interactive"], "user-guide/gti-in-python-and-apps.qmd": ["Interactive", "Apps"], "user-guide/gti-tables.qmd": ["Interactive"], "user-guide/interactive-tables.qmd": ["Interactive"], "examples/interactive/gti-in-apps/index.qmd": ["Interactive", "Apps"], "user-guide/nanoplots.qmd": ["Nanoplots"], "user-guide/supported-environments.qmd": ["Notebooks"]}, "tag_meta": {"Accessibility": {"count": 1, "sections": ["User Guide"]}, "Styling": {"count": 11, "sections": ["Examples", "User Guide"]}, "Colors": {"count": 8, "sections": ["Examples", "User Guide"]}, "Structure": {"count": 25, "sections": ["Examples", "User Guide"]}, "Selection": {"count": 4, "sections": ["Examples", "User Guide"]}, "Data": {"count": 5, "sections": ["Examples", "User Guide"]}, "Export": {"count": 1, "sections": ["User Guide"]}, "Extending": {"count": 1, "sections": ["User Guide"]}, "Formatting": {"count": 21, "sections": ["Examples", "User Guide"]}, "Interactive": {"count": 5, "sections": ["Examples", "User Guide"]}, "Apps": {"count": 2, "sections": ["Examples", "User Guide"]}, "Nanoplots": {"count": 8, "sections": ["Examples", "User Guide"]}, "Notebooks": {"count": 1, "sections": ["User Guide"]}}, "anchors": {"Accessibility": "accessibility", "Styling": "styling", "Colors": "colors", "Structure": "structure", "Selection": "selection", "Data": "data", "Export": "export", "Extending": "extending", "Formatting": "formatting", "Interactive": "interactive", "Apps": "apps", "Nanoplots": "nanoplots", "Notebooks": "notebooks"}, "tooltip_templates": {"one": "1 page in {sections}", "other": "{count} pages in {sections}", "one_no_section": "1 page", "other_no_section": "{count} pages"}, "icons": {"Structure": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect width=\"18\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><\/svg>", "Formatting": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/><\/svg>", "Styling": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"m14.622 17.897-10.68-2.913\"/><path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\"/><path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\"/><\/svg>", "Colors": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/><\/svg>", "Nanoplots": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/><\/svg>", "Selection": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/><\/svg>", "Interactive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/><\/svg>", "Apps": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M10 4v4\"/><path d=\"M2 8h20\"/><path d=\"M6 4v4\"/><\/svg>", "Export": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"m5 11-3 3\"/><path d=\"m5 17-3-3h10\"/><\/svg>", "Accessibility": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"4\" r=\"1\"/><path d=\"m18 19 1-7-6 1\"/><path d=\"m5 8 3-3 5.5 3-2.36 3.5\"/><path d=\"M4.24 14.5a5 5 0 0 0 6.88 6\"/><path d=\"M13.76 17.5a5 5 0 0 0-6.88-6\"/><\/svg>", "Extending": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/><\/svg>", "Data": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/><\/svg>"}, "shadow": [], "hierarchical": true, "default_location": "bottom", "page_tag_locations": {}};</script>
+<script src="../page-tags.js"></script>
+<script src="../tooltips.js"></script>
+<script src="../color-swatch.js"></script>
+<script src="../responsive-tables.js"></script>
+<script src="../video-embed.js"></script>
+<script src="../navbar-widgets.js"></script>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

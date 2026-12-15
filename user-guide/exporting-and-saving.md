@@ -235,9 +235,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="uitighooxi" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="yaicelerqc" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#uitighooxi table {
+#yaicelerqc table {
           font
 ```
 
@@ -483,6 +483,47 @@ print(towny_tbl.as_markdown(max_rows=5))
 
 Text in the table is escaped, so a `|`, a `*`, or an HTML tag in a cell is shown as it's written
 rather than read as Markdown.
+
+## Reading the Markdown Back
+
+A Markdown table can't hold everything a GT table has (its column ids, its stub, or which of its
+labels are spanners), but with `directives=True` the table is written with a directive: a
+`<!-- gt: ... -->` comment right before it, which isn't shown when the Markdown is rendered. The
+directive holds the rest as JSON, so that [from\_markdown()](../reference/GT.from_markdown.md#great_tables.GT.from_markdown) can make the same table from the
+Markdown:
+
+```{.python .cell-code}
+grouped_md = grouped_tbl.tab_header(title="A Few Rows of exibble").as_markdown(directives=True)
+
+print(grouped_md)
+```
+
+```
+**A Few Rows of exibble**
+
+<!-- gt: {"spec": "great_tables/1", "columns": ["row", "num", "currency"], "gt": {"rowname_col": "row", "groupname_col": "group"}, "groups": [0, 5], "calls": [["tab_header", {"title": "A Few Rows of exibble"}], ["tab_spanner", {"label": "Values", "columns": ["num", "currency"]}]]} -->
+|           | Values: num | Values: currency |
+| :-------- | ----------: | ---------------: |
+| **grp_a** |             |                  |
+| row_1     |        0.11 |           $49.95 |
+| row_2     |        2.22 |           $17.95 |
+| row_3     |       33.33 |            $1.39 |
+| row_4     |      444.40 |       $65,100.00 |
+| **grp_b** |             |                  |
+| row_5     |    5,550.00 |        $1,325.81 |
+```
+
+```{.python .cell-code}
+GT.from_markdown(grouped_md)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The values are read as they're written, so the table has its formatted values (and its columns can
+still be formatted further). [GT.from\_markdown()](../reference/GT.from_markdown.md#great_tables.GT.from_markdown) reads any Markdown table, with or without a
+directive. A model can write the directive too, which is a short way for it to give a table a title,
+spanners, row groups, and footnotes; the [from\_markdown()](../reference/GT.from_markdown.md#great_tables.GT.from_markdown) reference page lists what a
+directive can have.
 
 # Text Output
 

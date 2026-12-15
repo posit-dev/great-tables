@@ -2,12 +2,14 @@
 
 ## Table Creation
 
-All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT). With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). All GT methods are documented on their own pages.
+All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT). With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown). All GT methods are documented on their own pages.
 
 ::: {.definition-list}
 
 * [GT](GT.md#great_tables.GT)
   - Create a **Great Tables** object.
+* [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown)
+  - Make a table from a Markdown table.
 
 :::
 
@@ -445,7 +447,7 @@ An interactive table's view (its search, filters and sort) and selection can be 
 
 ## Export
 
-There may come a day when you need to export a table to some specific format. A great method for that is [gtsave()](GT.gtsave.md#great_tables.GT.gtsave), which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use [as\_image()](GT.as_image.md#great_tables.GT.as_image), which gives it with its alternative text (from [describe()](GT.describe.md#great_tables.GT.describe), which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with [as\_latex()](GT.as_latex.md#great_tables.GT.as_latex), as Markdown with [as\_markdown()](GT.as_markdown.md#great_tables.GT.as_markdown), as text for a terminal with [as\_text()](GT.as_text.md#great_tables.GT.as_text), and as gridwell's JSON description of the table with [as\_gridwell()](GT.as_gridwell.md#great_tables.GT.as_gridwell).
+There may come a day when you need to export a table to some specific format. A great method for that is [gtsave()](GT.gtsave.md#great_tables.GT.gtsave), which allows us to save the table as an image file, a PDF, or (with gridwell) a format such as Word or Excel. To get the image as bytes instead of a file, use [as\_image()](GT.as_image.md#great_tables.GT.as_image), which gives it with its alternative text (from [describe()](GT.describe.md#great_tables.GT.describe), which describes the table in words). You can also get the table code as an HTML fragment with the `*_raw_html()` methods, as LaTeX with [as\_latex()](GT.as_latex.md#great_tables.GT.as_latex), as Markdown with [as\_markdown()](GT.as_markdown.md#great_tables.GT.as_markdown) (which [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown) can read back as the same table), as text for a terminal with [as\_text()](GT.as_text.md#great_tables.GT.as_text), and as gridwell's JSON description of the table with [as\_gridwell()](GT.as_gridwell.md#great_tables.GT.as_gridwell).
 
 ::: {.definition-list}
 

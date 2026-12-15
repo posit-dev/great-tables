@@ -4,15 +4,16 @@ Output a table as Markdown.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_markdown.py#L30-L203)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_markdown.py#L32-L250)
 
 ```python
 GT.as_markdown(
     *,
     group_style="row",
     spanners="join",
-    notes="text",
+    notes=None,
     max_rows=None,
+    directives=False,
 )
 ```
 
@@ -46,13 +47,22 @@ so that it's shown as written rather than read as Markdown or HTML.
   - How spanners are shown with the column labels beneath them: `"join"` (the default) joins
     them with colons (`Limits: Storage`); `"break"` puts each one on a line of its own in the
     label (with `<br>`), for Markdown renderers that show HTML line breaks.
-* `notes: Literal["text", "footnotes"] = "text"`
-  - How footnotes are written: `"text"` (the default) gives the marks as superscript
-    characters, with each footnote as a paragraph after the table; `"footnotes"` writes GFM
-    footnotes (`[^1]`), which renderers that support them show as links to the notes.
+* `notes: Literal["text", "footnotes"] | None = None`
+  - How footnotes are written: `"text"` gives the marks as superscript characters, with each
+    footnote as a paragraph after the table; `"footnotes"` writes GFM footnotes (`[^1]`),
+    which renderers that support them show as links to the notes. The default is `"text"`,
+    or `"footnotes"` with `directives=True`.
 * `max_rows: int | None = None`
   - The most body rows to write. When there are more, a line after the table says how many
     were left out. Defaults to `None` (all of the rows).
+* `directives: bool = False`
+  - Whether to write a `<!-- gt: ... -->` comment (a directive) right before the table, which
+    isn't shown when the Markdown is rendered. It holds what the Markdown can't show (the
+    column ids, the stub and row groups, and the GT methods that give the table its header,
+    spanners, column labels and notes), so that
+    [`GT.from_markdown()`](GT.from_markdown.md#great_tables.GT.from_markdown) can read the Markdown back as
+    the same table. It needs `group_style="row"` and `notes="footnotes"`. By default, this is
+    `False`.
 
 :::
 
@@ -134,3 +144,34 @@ print(gt_grouped.as_markdown(group_style="heading"))
 | Barrie     |         147,829 |
 | Belleville |          55,071 |
 ```
+
+With `directives=True`, the table has a directive before it, so that
+[`GT.from_markdown()`](GT.from_markdown.md#great_tables.GT.from_markdown) can make the same table from the
+Markdown (formatted values and all). Markdown like this can be given to a model, and a model
+can write it too.
+
+```{.python .cell-code}
+gt_md = gt_grouped.tab_header(title="Cities and Towns").as_markdown(directives=True)
+
+print(gt_md)
+```
+
+```
+**Cities and Towns**
+
+<!-- gt: {"spec": "great_tables/1", "columns": ["name", "population_2021"], "gt": {"rowname_col": "name", "groupname_col": "csd_type"}, "groups": [0, 3], "calls": [["tab_header", {"title": "Cities and Towns"}]]} -->
+|             | population_2021 |
+| :---------- | --------------: |
+| **town**    |                 |
+| Ajax        |         126,666 |
+| Amherstburg |          23,524 |
+| **city**    |                 |
+| Barrie      |         147,829 |
+| Belleville  |          55,071 |
+```
+
+```{.python .cell-code}
+GT.from_markdown(gt_md)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
