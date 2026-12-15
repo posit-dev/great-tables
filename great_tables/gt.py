@@ -20,6 +20,7 @@ from ._export import as_image, as_latex, as_raw_html, gtsave, save, show, write_
 from ._footnotes import tab_footnote
 from ._formats import (
     fmt,
+    fmt_auto,
     fmt_bytes,
     fmt_chem,
     fmt_currency,
@@ -460,6 +461,7 @@ class GT(
     fmt_nanoplot = fmt_nanoplot
     fmt_tf = fmt_tf
     fmt_passthrough = fmt_passthrough
+    fmt_auto = fmt_auto
     data_color = data_color
 
     sub_missing = sub_missing
