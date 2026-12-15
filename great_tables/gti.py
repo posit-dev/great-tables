@@ -2492,6 +2492,10 @@ class GTI(GT):
         """Not available for a GTI table, which is interactive HTML only."""
         raise TypeError(_static_only("as_latex()"))
 
+    def as_markdown(self, *args: Any, **kwargs: Any) -> NoReturn:
+        """Not available for a GTI table, which is interactive HTML only."""
+        raise TypeError(_static_only("as_markdown()"))
+
     def opt_interactive(self, *args: Any, **kwargs: Any) -> NoReturn:
         """Not available for a GTI table, which has its own `i_` methods."""
         raise TypeError(

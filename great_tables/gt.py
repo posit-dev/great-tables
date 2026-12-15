@@ -61,6 +61,7 @@ from ._locations import (
     resolve,
     resolve_stub_cells,
 )
+from ._markdown import as_markdown
 from ._modify_rows import (
     grand_summary_rows,
     row_group_order,
@@ -535,6 +536,7 @@ class GT(
     as_raw_html = as_raw_html
     write_raw_html = write_raw_html
     as_latex = as_latex
+    as_markdown = as_markdown
     as_gridwell = as_gridwell
 
     pipe = pipe

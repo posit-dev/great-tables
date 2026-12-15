@@ -348,6 +348,18 @@ def make_indented_gt():
     )
 
 
+def make_links_gt() -> GT:
+    """Links of the kinds gridwell writes (http, https and mailto) and of those it doesn't."""
+    data = pd.DataFrame(
+        {
+            "url": ["https://posit.co/about", "javascript:alert(1)"],
+            "email": ["me@example.com", "not an address"],
+            "text": ["[**big** link](HTTP://example.com)", "[relative](docs/a.html)"],
+        }
+    )
+    return GT(data).fmt_url("url").fmt_email("email").fmt_markdown("text")
+
+
 def tables() -> dict[str, GT]:
     """Tables of every kind the emitter handles."""
     st = stub_data()
@@ -360,6 +372,7 @@ def tables() -> dict[str, GT]:
         "shown numbers": make_shown_numbers_gt(),
         "footnoted": make_footnoted_gt(),
         "html body": make_html_body_gt(),
+        "links": make_links_gt(),
         "everywhere": everywhere(),
         "themed": make_themed_gt(),
         "indented": make_indented_gt(),
@@ -1226,6 +1239,22 @@ def test_labels_are_styled_runs_as_great_tables_draws_them():
     assert ids[:3] == ["gw_1", "gw_2", "gw_3"] and ids[3] == "gw_3"
     gw = {k: v for k, v in ir["styles"]["defs"].items() if k.startswith("gw_")}
     assert len(gw) == len({json.dumps(v, sort_keys=True) for v in gw.values()}) == 6
+
+
+def test_links_are_kept_as_href():
+    ir = ir_of(make_links_gt())
+    rows = [r["cells"] for r in ir["table"]["tbody"][0]["rows"]]
+    links = [[[(n["value"], n.get("href")) for n in c["content"]] for c in row] for row in rows]
+    assert links[0] == [
+        [("https://posit.co/about", "https://posit.co/about")],
+        [("me@example.com", "mailto:me@example.com")],
+        [("big", "HTTP://example.com"), (" link", "HTTP://example.com")],
+    ]
+    # (Only http, https and mailto links with a host or an address are kept: others are text)
+    assert [[href for _, href in cell] for cell in links[1]] == [[None], [None], [None]]
+    ir = ir_of(GT(pd.DataFrame({"x": ["https://posit.co/a b", "https:///path"]})).fmt_url("x"))
+    cells = [r["cells"][0]["content"][0] for r in ir["table"]["tbody"][0]["rows"]]
+    assert ["href" in node for node in cells] == [False, False]
 
 
 # Body cells ------------------------------------------------------------------------------------
