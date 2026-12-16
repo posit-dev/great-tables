@@ -97,6 +97,17 @@ tags:
     Extending: puzzle
     Data: database
 
+# Agent Skills (published at /skill.md and /.well-known/agent-skills/, the first one leading the
+# Skills page; the MCP server serves the same skills)
+skill:
+  skills:
+    - name: great-tables
+      file: skills/great-tables/SKILL.md
+    - name: great-tables-markdown
+      file: skills/great-tables-markdown/SKILL.md
+    - name: great-tables-mcp
+      file: skills/great-tables-mcp/SKILL.md
+
 # API Reference Structure
 reference:
   title: "Reference"
