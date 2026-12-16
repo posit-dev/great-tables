@@ -141,6 +141,7 @@ class GTData:
     _theme_mode: str = "auto"
     _shared_css: bool = False
     _shared_theme: Theme | None = None
+    _recipe: _Recipe | None = field(default=None, compare=False)
 
     def __repr__(self) -> str:
         parts = [
@@ -178,6 +179,14 @@ class GTData:
         else:
             options = Options()
 
+        # (The arguments that aren't the defaults, for `GT.to_spec()`)
+        given = {"rowname_col": rowname_col, "groupname_col": groupname_col, "id": id}
+        gt_args: dict[str, Any] = {key: value for key, value in given.items() if value is not None}
+        if not auto_align:
+            gt_args["auto_align"] = False
+        if locale is not None:
+            gt_args["locale"] = locale
+
         return cls(
             _tbl_data=data,
             _body=Body.from_empty(data),
@@ -199,7 +208,31 @@ class GTData:
             _options=options,
             _google_font_imports=GoogleFontImports(),
             _data_colors=[],
+            _recipe=_Recipe(gt_args=gt_args),
         )
+
+
+@dataclass(frozen=True)
+class _Call:
+    """A GT method called on a table, with its arguments (`spec` has them as a spec gave them, for
+    a call made by `GT.from_spec()` or a directive)."""
+
+    name: str
+    args: dict[str, Any]
+    spec: Any = None
+
+
+@dataclass(frozen=True)
+class _Recipe:
+    """How a table was made, for `GT.to_spec()`: the arguments of `GT()` and the GT methods called
+    on the table since (and the spec's data, for a table made by `GT.from_spec()`)."""
+
+    gt_args: dict[str, Any]
+    calls: tuple[_Call, ...] = ()
+    data: Any = None
+
+    def __repr__(self) -> str:
+        return f"<Recipe ({_plural(len(self.calls), 'call', 'calls')})>"
 
 
 def _plural(n: int, singular: str, plural: str) -> str:

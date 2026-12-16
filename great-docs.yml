@@ -106,12 +106,14 @@ reference:
         All tables created in Great Tables begin by using `GT()`. With this class, we supply the
         input data table and some basic options for creating a stub and row groups (with the
         `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown
-        table, such as one in a model's reply, with `GT.from_markdown()`. All GT methods are
-        documented on their own pages.
+        table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON
+        that says how the table is made) with `GT.from_spec()`. All GT methods are documented on
+        their own pages.
       contents:
         - name: GT
           members: false
         - GT.from_markdown
+        - GT.from_spec
 
     - title: Major structural table parts
       desc: >
@@ -409,6 +411,17 @@ reference:
       contents:
         - GT.pipe
         - register_gt_namespace
+
+    - title: Table Specs
+      desc: >
+        A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to
+        call. Every table records the methods called on it, so `GT.to_spec()` can write any table
+        as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python
+        code that makes it. Specs suit tables written by a model or kept in a file, since a spec
+        that can't be followed says which part of it is wrong.
+      contents:
+        - GT.to_spec
+        - spec_to_python
 
     - title: Value Formatting Functions
       desc: >

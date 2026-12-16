@@ -110,6 +110,7 @@ from ._spanners import (
     tab_spanner_delim,
     tab_spanner_label_with,
 )
+from ._spec import from_spec, record_calls, to_spec
 from ._stub import reorder_stub_df
 from ._stubhead import tab_stubhead
 from ._substitution import sub_large_vals, sub_missing, sub_small_vals, sub_values, sub_zero
@@ -542,6 +543,8 @@ class GT(
     as_latex = as_latex
     as_markdown = as_markdown
     from_markdown = classmethod(from_markdown)
+    from_spec = classmethod(from_spec)
+    to_spec = to_spec
     as_text = as_text
     as_gridwell = as_gridwell
 
@@ -834,6 +837,9 @@ def _resolve_cell_colors(data: GT, html_table: str) -> str:
 # =============================================================================
 # End of GT class
 # =============================================================================
+
+# (Each of the methods that build a table records its calls, for `GT.to_spec()`)
+record_calls(GT)
 
 
 # =============================================================================

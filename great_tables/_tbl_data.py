@@ -9,6 +9,7 @@ from contextlib import suppress
 from datetime import datetime, time
 from decimal import Decimal
 from functools import singledispatch
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, TypeAlias, TypeGuard, cast
 
 from ._databackend import AbstractBackend
@@ -1499,6 +1500,32 @@ def frame_from_dict(data: dict[str, list[Any]]) -> DataFrameLike:
         return pa.table(data)
 
     raise ImportError("Making a DataFrame requires polars, pandas, or pyarrow to be installed.")
+
+
+def frame_from_file(path: str) -> DataFrameLike:
+    """Read a CSV, TSV, Parquet, JSON or NDJSON file as a DataFrame, with polars or else pandas."""
+
+    suffix = Path(path).suffix.lower()
+
+    with suppress(ImportError):
+        import polars as pl
+
+        if suffix in (".csv", ".tsv"):
+            return pl.read_csv(path, separator="\t" if suffix == ".tsv" else ",")
+        if suffix == ".parquet":
+            return pl.read_parquet(path)
+        return pl.read_json(path) if suffix == ".json" else pl.read_ndjson(path)
+
+    with suppress(ImportError):
+        import pandas as pd
+
+        if suffix in (".csv", ".tsv"):
+            return pd.read_csv(path, sep="\t" if suffix == ".tsv" else ",")
+        if suffix == ".parquet":
+            return pd.read_parquet(path)
+        return pd.read_json(path, lines=suffix != ".json")
+
+    raise ImportError("Reading a file requires polars or pandas to be installed.")
 
 
 @singledispatch
