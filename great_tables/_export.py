@@ -10,7 +10,7 @@ import webbrowser
 from functools import partial
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
 from ._helpers import random_id
 from ._scss import compile_scss
@@ -22,7 +22,7 @@ from ._utils_render_latex import _render_as_latex
 if TYPE_CHECKING:
     # Note that as_raw_html uses methods on the GT class, not just data
     from IPython.core.interactiveshell import InteractiveShell
-    from nokap import Renderer
+    from nokap import Capture, Renderer
     from selenium import webdriver
 
     from ._image import TableImage
@@ -1351,15 +1351,10 @@ def as_image(
         ]
     ```
     """
-    import nokap
-
     from ._image import TableImage
 
-    # Get the HTML content of the table
-    html_content = as_raw_html(pin_mode(self)._replace(_shared_css=False))
-
-    capture = nokap.capture(
-        html=html_content,
+    capture = _capture(
+        self,
         format=format,
         selector=selector,
         expand=expand,
@@ -1374,3 +1369,11 @@ def as_image(
         alt_text = self.describe()
 
     return TableImage._from_capture(capture, alt_text=alt_text)
+
+
+def _capture(self: GT, **options: Any) -> Capture:
+    """The table captured with a headless browser, as by `as_image()`, with the options of
+    `nokap.capture()` (like `block_network=`, which `as_image()` doesn't have)."""
+    import nokap
+
+    return nokap.capture(html=as_raw_html(pin_mode(self)._replace(_shared_css=False)), **options)
