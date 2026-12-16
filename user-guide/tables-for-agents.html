@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="quarto-rust-2.0.54-nightly.20261216">
+<meta name="description" content="More and more tables are made by agents: a coding agent such as Claude Code or Codex that writes and runs Python for someone, or a chat app whose model…">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/user-guide/tables-for-agents.html">
+<title>Tables for Agents | Great Tables</title>
+<link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-41254c1ddfc7ef6f.css">
+<meta name="quarto:offset" content="../">
+<script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
+<script src="../site_libs/anchor/anchor.min.js"></script>
+<script src="../site_libs/quarto/bootstrap.bundle.min.js"></script>
+<script src="../site_libs/quarto/code-annotations.js"></script>
+<script src="../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../site_libs/quarto-toc/quarto-toc.js"></script>
+<script src="../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../site_libs/quarto-search/quarto-search.js"></script>
+<script src="../site_libs/quarto/tabsets.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../gd-lightbox.css">
+<script defer src="../gd-lightbox.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-compare.css">
+<script defer src="../gd-lightbox-compare.js"></script>
+<link rel="stylesheet" href="../gd-lightbox-annotate.css">
+<script defer src="../gd-lightbox-annotate.js"></script>
+<link rel="icon" type="image/x-icon" href="https://posit-dev.github.io/great-tables/favicon.ico" sizes="48x48">
+<link rel="icon" type="image/svg+xml" href="https://posit-dev.github.io/great-tables/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="https://posit-dev.github.io/great-tables/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://posit-dev.github.io/great-tables/favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="https://posit-dev.github.io/great-tables/apple-touch-icon.png">
+<meta name="gd-wide-layout" data-default="normal" data-min-viewport="1600">
+<style id="gd-wide-layout-vars">:root{--gd-wide-content-scale:1.5;--gd-wide-sidebar-scale:1.2;}</style>
+<script src="../theme-init.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
+<meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*=&#x27;width: 100%&#x27;])&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-12-08">
+<style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
+<style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
+<noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
+<link rel="icon" href="../favicon.ico" type="image/x-icon">
+<meta property="og:title" content="Tables for Agents | Great Tables">
+<meta property="og:description" content="More and more tables are made by agents: a coding agent such as Claude Code or Codex that writes and runs Python for someone, or a chat app whose model…">
+<meta property="og:site_name" content="Great Tables">
+<meta name="twitter:title" content="Tables for Agents | Great Tables">
+<meta name="twitter:description" content="More and more tables are made by agents: a coding agent such as Claude Code or Codex that writes and runs Python for someone, or a chat app whose model…">
+<meta name="twitter:card" content="summary">
+<meta property="og:type" content="website">
+<link rel="canonical" href="https://posit-dev.github.io/great-tables/user-guide/tables-for-agents.html">
+<meta property="og:url" content="https://posit-dev.github.io/great-tables/user-guide/tables-for-agents.html">
+<link rel="alternate" type="text/markdown" href="tables-for-agents.md">
+</head>
+<body class="nav-sidebar floating nav-fixed quarto-light">
+<a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+<div id="quarto-search-results"></div>
+<header id="quarto-header" class="headroom fixed-top">
+<nav class="navbar navbar-expand-lg" aria-label="Site">
+  <div class="navbar-container container-fluid">
+    <div class="navbar-brand-container mx-auto"><a href="../" class="navbar-brand navbar-brand-logo"><img src="../GT_mark.svg" alt="Great Tables" class="navbar-logo"></a></div>
+    <div id="quarto-search" class="" title="Search"></div>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarCollapse" aria-controls="navbarCollapse" aria-expanded="false" aria-label="Toggle navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <span class="navbar-toggler-icon"></span>
+    </button>
+    <div class="collapse navbar-collapse" id="navbarCollapse">
+      <ul class="navbar-nav me-auto">
+    <li class="nav-item"><a href="introduction.html" class="nav-link active" aria-current="page"><span class="menu-text">User Guide</span></a></li>
+    <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Examples</span></a></li>
+    <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
+    <li class="nav-item"><a href="../reference/index.html" class="nav-link"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto">
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2938" data-forks="164"></span></span></a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+<nav class="quarto-secondary-nav" aria-label="Toolbar">
+  <div class="container-fluid d-flex">
+    <button type="button" class="quarto-btn-toggle btn" role="button" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation">
+      <i class="bi bi-layout-text-sidebar-reverse"></i>
+    </button>
+    <a class="flex-grow-1 no-decor" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+      <h1 class="quarto-secondary-nav-title">Tables for Agents</h1>
+    </a>
+  </div>
+</nav>
+</header>
+
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation sidebar-floating overflow-auto" aria-label="Section">
+  <div class="sidebar-menu-container">
+    <ul class="list-unstyled mt-1">
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-0" aria-controls="quarto-sidebar-section-0" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-0-label">Getting Started</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-0" aria-labelledby="quarto-sidebar-section-0-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="introduction.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Introduction</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="datasets.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Working with Datasets</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="supported-environments.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Supported Environments</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-1-label">Table Structure</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="header-footer-stub.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Header, Footer, and Stub</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="column-labels.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Column Labels</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="merging-columns.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Merging Columns</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="footnotes.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Footnotes</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="summary-rows.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Summary Rows</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="removing-parts.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Removing Table Parts</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-2-label">Formatting Data</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="formatting-values.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Formatting Values</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="formatting-dates-and-times.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Formatting Dates and Times</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="more-formatting.html" class="sidebar-item-text sidebar-link"><span class="menu-text">More Formatting Options</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="substituting-values.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Substituting Values</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="text-transforms.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Text Transforms</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-controls="quarto-sidebar-section-3" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-3-label">Styling and Presentation</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-3" aria-labelledby="quarto-sidebar-section-3-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="styling-the-table-body.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Styling the Table Body</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="styling-the-whole-table.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Styling the Whole Table</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="colorizing-with-data.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Colorizing with Data</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="table-options.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Table Options</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="themes.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Themes</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="dark-mode-and-web-pages.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Dark Mode and Web Pages</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="nanoplots.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Nanoplots</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-controls="quarto-sidebar-section-4" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-4-label">Advanced Topics</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-4" aria-labelledby="quarto-sidebar-section-4-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="column-selection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Column Selection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="row-selection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Row Selection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="location-selection.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Location Selection</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="exporting-and-saving.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Exporting and Saving Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="extensions.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Extending Great Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="accessibility.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Accessibility</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-controls="quarto-sidebar-section-5" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-5-label">Interactive Tables</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-5" aria-labelledby="quarto-sidebar-section-5-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="interactive-tables.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Making Tables Interactive</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="gti-tables.html" class="sidebar-item-text sidebar-link"><span class="menu-text">GTI Tables</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="gti-in-python-and-apps.html" class="sidebar-item-text sidebar-link"><span class="menu-text">GTI in Python and Apps</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-controls="quarto-sidebar-section-6" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-6-label">Agents</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-6" aria-labelledby="quarto-sidebar-section-6-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="tables-for-agents.html" class="sidebar-item-text sidebar-link active"><span class="menu-text">Tables for Agents</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="mcp-server.html" class="sidebar-item-text sidebar-link"><span class="menu-text">The MCP Server</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+      <li class="sidebar-item sidebar-item-section">
+        <div class="sidebar-item-container">
+          <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-controls="quarto-sidebar-section-7" aria-expanded="true"><span class="menu-text" id="quarto-sidebar-section-7-label">Reference</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+        </div>
+        <ul id="quarto-sidebar-section-7" aria-labelledby="quarto-sidebar-section-7-label" class="collapse list-unstyled sidebar-section depth1 show">
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="glossary.html" class="sidebar-item-text sidebar-link"><span class="menu-text">Glossary</span></a>
+        </div>
+      </li>
+      <li class="sidebar-item">
+        <div class="sidebar-item-container">
+          <a href="this.html" class="sidebar-item-text sidebar-link"><span class="menu-text">The Zen of Great Tables</span></a>
+        </div>
+      </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+<nav id="TOC" role="doc-toc" class="toc-active" aria-labelledby="toc-title">
+<h2 id="toc-title">On this page</h2>
+<ul>
+<li>
+<a href="#the-table-a-model-reads-and-the-table-people-see" class="nav-link active" data-scroll-target="#the-table-a-model-reads-and-the-table-people-see">
+The Table a Model Reads, and the Table People See
+</a>
+</li>
+<li>
+<a href="#when-an-agent-runs-the-code" class="nav-link" data-scroll-target="#when-an-agent-runs-the-code">
+When an Agent Runs the Code
+</a>
+</li>
+<li>
+<a href="#looking-at-the-table-before-handing-it-over" class="nav-link" data-scroll-target="#looking-at-the-table-before-handing-it-over">
+Looking at the Table Before Handing It Over
+</a>
+</li>
+<li>
+<a href="#reading-a-models-markdown" class="nav-link" data-scroll-target="#reading-a-models-markdown">
+Reading a Model’s Markdown
+</a>
+</li>
+<li>
+<a href="#tables-as-data-specs" class="nav-link" data-scroll-target="#tables-as-data-specs">
+Tables as Data: Specs
+</a>
+</li>
+<li>
+<a href="#skills" class="nav-link" data-scroll-target="#skills">
+Skills
+</a>
+</li>
+</ul>
+</nav>
+</div>
+
+<main class="content" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block">Tables for Agents</h1>
+</div>
+<div class="quarto-title-meta">
+</div>
+
+</header>
+
+
+<p>More and more tables are made by agents: a coding agent such as Claude Code or Codex that writes
+and runs Python for someone, or a chat app whose model answers with a table. An agent works in
+text, but the people it makes a table for read it in many places: in a chat, in a terminal, in a
+notebook, in a document, or as an image. <strong>Great Tables</strong> gives an agent the same table in each of
+those forms, a way to look at the table before it’s handed over, and a way to make a GT table from
+the Markdown table that a model writes.</p>
+<script src="../assets/tabblen.js" defer></script>
+<gt-tabblen float="right" mood="thinking" arms="point rest" cells="|pop|dens|chg/Toronto|2794356|4427.75|0.023/Ottawa|1017449|364.91|0.089" cell-trick="format" intro='[["wait", 600], ["mood", "grin"], ["say", "Markdown for the model, a table for you!"], ["mood", "happy"]]'></gt-tabblen>
+<p>This page is about agents that run Python. An agent that can’t (as in a chat app) can make the same
+tables with the <a href="mcp-server.html">Great Tables MCP server</a>, which is on the next page.</p>
+<section id="the-table-a-model-reads-and-the-table-people-see" class="section level1">
+<h1>The Table a Model Reads, and the Table People See</h1>
+<p>A model reads a table as text, and the text it reads best for the fewest tokens is Markdown.
+<a href="../reference/GT.as_markdown.html#great_tables.GT.as_markdown" class="gdls-link gdls-code">as_markdown()</a> writes the table as a GitHub Flavored Markdown table, with the title above
+it, the spanners joined into the column labels, and the notes after it, so that nothing the table
+says is lost. Here’s a table an agent might make to answer a question about Ontario’s largest
+municipalities. It doesn’t know the data well, so <a href="../reference/GT.fmt_auto.html#great_tables.GT.fmt_auto" class="gdls-link gdls-code">fmt_auto()</a> formats each column to suit
+its values:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-variable">great_tables</span> <span class="hl-keyword">import</span> <span class="hl-constant">GT</span>, <span class="hl-variable">data</span>
+
+<span class="hl-variable">towns</span> <span class="hl-operator">=</span> (
+    <span class="hl-variable">data</span>.<span class="hl-property">pl</span>.<span class="hl-property">towny</span>.<span class="hl-property">select</span>(<span class="hl-string">&quot;name&quot;</span>, <span class="hl-string">&quot;population_2021&quot;</span>, <span class="hl-string">&quot;density_2021&quot;</span>, <span class="hl-string">&quot;pop_change_2016_2021_pct&quot;</span>)
+    .<span class="hl-property">sort</span>(<span class="hl-string">&quot;population_2021&quot;</span>, <span class="hl-variable">descending</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>)
+    .<span class="hl-property">head</span>(<span class="hl-number">5</span>)
+)
+
+<span class="hl-variable">gt_tbl</span> <span class="hl-operator">=</span> (
+    <span class="hl-function">GT</span>(<span class="hl-variable">towns</span>, <span class="hl-variable">rowname_col</span><span class="hl-operator">=</span><span class="hl-string">&quot;name&quot;</span>)
+    .<span class="hl-property">tab_header</span>(<span class="hl-variable">title</span><span class="hl-operator">=</span><span class="hl-string">&quot;Ontario&#39;s Largest Municipalities&quot;</span>, <span class="hl-variable">subtitle</span><span class="hl-operator">=</span><span class="hl-string">&quot;By population, 2021&quot;</span>)
+    .<span class="hl-property">tab_stubhead</span>(<span class="hl-variable">label</span><span class="hl-operator">=</span><span class="hl-string">&quot;Municipality&quot;</span>)
+    .<span class="hl-property">cols_label</span>(
+        <span class="hl-variable">population_2021</span><span class="hl-operator">=</span><span class="hl-string">&quot;Population&quot;</span>,
+        <span class="hl-variable">density_2021</span><span class="hl-operator">=</span><span class="hl-string">&quot;Density (per km²)&quot;</span>,
+        <span class="hl-variable">pop_change_2016_2021_pct</span><span class="hl-operator">=</span><span class="hl-string">&quot;Change since 2016&quot;</span>,
+    )
+    .<span class="hl-property">fmt_auto</span>()
+    .<span class="hl-property">tab_source_note</span>(<span class="hl-string">&quot;Source: Statistics Canada, via the towny dataset.&quot;</span>)
+)
+
+<span class="hl-function-builtin">print</span>(<span class="hl-variable">gt_tbl</span>.<span class="hl-property">as_markdown</span>())</code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>**Ontario&#39;s Largest Municipalities**
+
+*By population, 2021*
+
+| Municipality | Population | Density (per km²) | Change since 2016 |
+| :----------- | ---------: | ----------------: | ----------------: |
+| Toronto      |    3 × 10⁶ |          4,427.75 |             0.023 |
+| Ottawa       |    1 × 10⁶ |            364.91 |             0.089 |
+| Mississauga  |    717,961 |          2,452.56 |            −0.005 |
+| Brampton     |    656,480 |          2,468.99 |             0.106 |
+| Hamilton     |    569,353 |            509.12 |              0.06 |
+
+Source: Statistics Canada, via the towny dataset.</code></pre>
+</div>
+</div>
+<p>The Markdown costs a little more than the bare pipe table that a model would write for the same
+cells (from a fifth to a half more, for the title, the notes, and the padding that lines up the
+columns), and much less than the other forms. The same table drawn as text with box-drawing lines
+costs up to twice as much as the bare pipe table, and its HTML costs from 16 to 120 times as much,
+since most of it is CSS. So an agent that reads its own tables should read their Markdown, and keep
+the other forms for where the table goes:</p>
+<div class="cell">
+<div class="cell-output cell-output-display">
+<div id="wmiuopscvv" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#wmiuopscvv table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#wmiuopscvv {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #wmiuopscvv {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #wmiuopscvv,
+  body.vscode-dark #wmiuopscvv,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #wmiuopscvv,
+  body.quarto-dark #wmiuopscvv,
+  [data-bs-theme="dark"] #wmiuopscvv,
+  body.dark-theme[data-theme="dark"] #wmiuopscvv {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #wmiuopscvv,
+  body.vscode-light #wmiuopscvv,
+  body.vscode-high-contrast-light #wmiuopscvv,
+  body.quarto-light #wmiuopscvv,
+  [data-bs-theme="light"] #wmiuopscvv,
+  body.light-theme[data-theme="light"] #wmiuopscvv {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #wmiuopscvv {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #wmiuopscvv {
+    color-scheme: light;
+  }
+}
+
+#wmiuopscvv thead, #wmiuopscvv tbody, #wmiuopscvv tfoot, #wmiuopscvv tr, #wmiuopscvv td, #wmiuopscvv th { border-style: none; }
+#wmiuopscvv tr { background-color: transparent; }
+#wmiuopscvv p { margin: 0; padding: 0; }
+ #wmiuopscvv .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #wmiuopscvv .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #wmiuopscvv .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #wmiuopscvv .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #wmiuopscvv .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #wmiuopscvv .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #wmiuopscvv .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #wmiuopscvv .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #wmiuopscvv .gt_spanner_row { border-bottom-style: hidden; }
+ #wmiuopscvv .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #wmiuopscvv .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #wmiuopscvv .gt_from_md> :first-child { margin-top: 0; }
+ #wmiuopscvv .gt_from_md> :last-child { margin-bottom: 0; }
+ #wmiuopscvv .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #wmiuopscvv .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #wmiuopscvv .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #wmiuopscvv .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #wmiuopscvv .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #wmiuopscvv .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #wmiuopscvv .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #wmiuopscvv .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #wmiuopscvv .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #wmiuopscvv .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #wmiuopscvv .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #wmiuopscvv .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #wmiuopscvv .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #wmiuopscvv .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #wmiuopscvv .gt_left { text-align: left; }
+ #wmiuopscvv .gt_center { text-align: center; }
+ #wmiuopscvv .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #wmiuopscvv .gt_font_normal { font-weight: normal; }
+ #wmiuopscvv .gt_font_bold { font-weight: bold; }
+ #wmiuopscvv .gt_font_italic { font-style: italic; }
+ #wmiuopscvv .gt_super { font-size: 65%; }
+ #wmiuopscvv .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #wmiuopscvv .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #wmiuopscvv .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #wmiuopscvv .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #wmiuopscvv .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #wmiuopscvv .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #wmiuopscvv .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Where-the-table-goes">Where the table goes</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Use">Use</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">A chat reply, a Markdown file, or a GitHub issue</td>
+    <td headers="Use" class="gt_row gt_left"><code>as_markdown()</code></td>
+  </tr>
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">A terminal, a log, or a script&#x27;s output</td>
+    <td headers="Use" class="gt_row gt_left"><code>print(gt_tbl)</code> or <code>as_text()</code></td>
+  </tr>
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">A notebook</td>
+    <td headers="Use" class="gt_row gt_left">the table as a cell's last value, or <code>show()</code></td>
+  </tr>
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">An image, or a model that reads images</td>
+    <td headers="Use" class="gt_row gt_left"><code>as_image()</code> or <code>gtsave('table.png')</code></td>
+  </tr>
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">A file to share</td>
+    <td headers="Use" class="gt_row gt_left"><code>gtsave()</code>, to <code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.pdf</code> and more</td>
+  </tr>
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">A web page or an email</td>
+    <td headers="Use" class="gt_row gt_left"><code>as_raw_html()</code> (with <code>inline_css=True</code> for an email)</td>
+  </tr>
+  <tr>
+    <td headers="Where-the-table-goes" class="gt_row gt_left">HTML that a model reads, or a chat app&#x27;s frame</td>
+    <td headers="Use" class="gt_row gt_left"><code>as_raw_html(css='lean')</code></td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p><a href="exporting-and-saving.html">Exporting and Saving Tables</a> has the options of each of these. In
+Markdown and in text, the table’s colors, fills, and fonts are gone (bold, italics, and links are
+kept), so a table that marks something with a color should say in a note what the color marks.</p>
+</section>
+<section id="when-an-agent-runs-the-code" class="section level1">
+<h1>When an Agent Runs the Code</h1>
+<p>A coding agent runs Python in a terminal of its own, where no one is looking at a browser. For that,
+<a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> prints the table as text, as <code>print(gt_tbl)</code> does, when it finds that Claude Code or
+Codex is running the code (from the environment variables they set), or when the output isn’t a
+terminal. In a notebook it still shows the table in the cell’s output, and in a terminal of your
+own, in a browser. The <code>GT_SHOW_TARGET</code> environment variable sets where <a href="../reference/GT.show.html#great_tables.GT.show" class="gdls-link gdls-code">show()</a> goes instead
+(<code>notebook</code>, <code>browser</code>, or <a href="../reference/style.text.html#great_tables.style.text" class="gdls-link gdls-code">text</a>), for an agent that isn’t detected.</p>
+<p>The text is drawn by gridwell (<code>pip install &quot;great_tables[gridwell]&quot;</code>), which also writes the Word,
+Excel, and PowerPoint files that people ask an agent for. Without it, the text is the Markdown.</p>
+</section>
+<section id="looking-at-the-table-before-handing-it-over" class="section level1">
+<h1>Looking at the Table Before Handing It Over</h1>
+<p>A table can be right in every value and still read badly: a label that wraps, a column of numbers
+that aren’t formatted the way they should be, or a highlight with no note to say what it means. An
+agent should look at a table as its reader will, and fix what it sees, before it says the table is
+done. The table above, printed as the agent would see it in a terminal, has two such problems:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-function-builtin">print</span>(<span class="hl-variable">gt_tbl</span>)</code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Ontario&#39;s Largest Municipalities
+By population, 2021
+┌──────────────┬────────────┬───────────────────┬───────────────────┐
+│ Municipality │ Population │ Density (per km²) │ Change since 2016 │
+├──────────────┼────────────┼───────────────────┼───────────────────┤
+│ Toronto      │    3 × 10⁶ │          4,427.75 │             0.023 │
+│ Ottawa       │    1 × 10⁶ │            364.91 │             0.089 │
+│ Mississauga  │    717,961 │          2,452.56 │            −0.005 │
+│ Brampton     │    656,480 │          2,468.99 │             0.106 │
+│ Hamilton     │    569,353 │            509.12 │             0.06  │
+└──────────────┴────────────┴───────────────────┴───────────────────┘
+  Source: Statistics Canada, via the towny dataset.</code></pre>
+</div>
+</div>
+<p>The populations of Toronto and Ottawa are in scientific notation (<a href="../reference/GT.fmt_auto.html#great_tables.GT.fmt_auto" class="gdls-link gdls-code">fmt_auto()</a> puts values of
+a million or more that way), and the changes are fractions rather than percentages. A format of the
+agent’s own replaces the one that <a href="../reference/GT.fmt_auto.html#great_tables.GT.fmt_auto" class="gdls-link gdls-code">fmt_auto()</a> chose:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">gt_tbl</span> <span class="hl-operator">=</span> <span class="hl-variable">gt_tbl</span>.<span class="hl-property">fmt_integer</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;population_2021&quot;</span>).<span class="hl-property">fmt_percent</span>(
+    <span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;pop_change_2016_2021_pct&quot;</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">1</span>, <span class="hl-variable">force_sign</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>
+)
+
+<span class="hl-function-builtin">print</span>(<span class="hl-variable">gt_tbl</span>)</code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Ontario&#39;s Largest Municipalities
+By population, 2021
+┌──────────────┬────────────┬───────────────────┬───────────────────┐
+│ Municipality │ Population │ Density (per km²) │ Change since 2016 │
+├──────────────┼────────────┼───────────────────┼───────────────────┤
+│ Toronto      │  2,794,356 │          4,427.75 │             +2.3% │
+│ Ottawa       │  1,017,449 │            364.91 │             +8.9% │
+│ Mississauga  │    717,961 │          2,452.56 │             −0.5% │
+│ Brampton     │    656,480 │          2,468.99 │            +10.6% │
+│ Hamilton     │    569,353 │            509.12 │             +6.0% │
+└──────────────┴────────────┴───────────────────┴───────────────────┘
+  Source: Statistics Canada, via the towny dataset.</code></pre>
+</div>
+</div>
+<p>Text shows the values, the labels, and the layout. What only an image shows are the widths, the
+wrapping, the colors, and the fonts, so an agent that can look at images (as Claude Code can) should
+save the table as a PNG and look at it:</p>
+<div class="sourceCode"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">gt_tbl</span>.<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;check.png&quot;</span>)</code></pre></div>
+<p>An app that has a model can send it the image instead, with <a href="../reference/GT.as_image.html#great_tables.GT.as_image" class="gdls-link gdls-code">as_image()</a>, which gives the
+image’s bytes with no file. At <code>zoom=1</code>, the image costs about as many tokens as the table’s
+Markdown, or fewer. Both methods draw the table with a headless Chrome, so they need Chrome or
+Chromium on the machine. Where there’s none, or where a sandbox stops full Chrome from starting (as
+the ones that coding agents run in on macOS can), <code>nokap install-chrome</code> downloads Chrome’s
+headless shell, which starts there.</p>
+<p>An agent that can’t read images can still be told what’s in the table, in words, with
+<a href="../reference/GT.describe.html#great_tables.GT.describe" class="gdls-link gdls-code">describe()</a>. That’s the image’s alternative text, too:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">gt_tbl</span>.<span class="hl-property">describe</span>()</code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>&quot;Ontario&#39;s Largest Municipalities. By population, 2021. A table with 5 rows and 3 columns: Population, Density (per km²), and Change since 2016. The rows are labeled by Municipality.&quot;</code></pre>
+</div>
+</div>
+</section>
+<section id="reading-a-models-markdown" class="section level1">
+<h1>Reading a Model’s Markdown</h1>
+<p>The other way around, a model writes a table in Markdown, in a reply. <a href="../reference/GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">from_markdown()</a> makes
+it a GT table, with its cells as the data (a column of numbers holds numbers), its columns’
+alignment, and the bold, italics, and links in its cells, so that an app can show the model’s table
+as a great table, or save it as a file:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">reply</span> <span class="hl-operator">=</span> <span class="hl-string">&quot;&quot;&quot;</span><span class="hl-escape">\
+</span><span class="hl-string">The two plans compare like this:
+
+| Plan | Price | Storage |
+|:-----|------:|--------:|
+| Free |     0 |    5 GB |
+| Pro  |    12 |  100 GB |
+
+Both plans can be canceled at any time.
+&quot;&quot;&quot;</span>
+
+<span class="hl-constant">GT</span>.<span class="hl-property">from_markdown</span>(<span class="hl-variable">reply</span>).<span class="hl-property">tab_header</span>(<span class="hl-variable">title</span><span class="hl-operator">=</span><span class="hl-string">&quot;Our Plans&quot;</span>).<span class="hl-property">fmt_currency</span>(<span class="hl-variable">columns</span><span class="hl-operator">=</span><span class="hl-string">&quot;Price&quot;</span>, <span class="hl-variable">decimals</span><span class="hl-operator">=</span><span class="hl-number">0</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="fqosuxhyat" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#fqosuxhyat table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#fqosuxhyat {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #fqosuxhyat {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #fqosuxhyat,
+  body.vscode-dark #fqosuxhyat,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #fqosuxhyat,
+  body.quarto-dark #fqosuxhyat,
+  [data-bs-theme="dark"] #fqosuxhyat,
+  body.dark-theme[data-theme="dark"] #fqosuxhyat {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #fqosuxhyat,
+  body.vscode-light #fqosuxhyat,
+  body.vscode-high-contrast-light #fqosuxhyat,
+  body.quarto-light #fqosuxhyat,
+  [data-bs-theme="light"] #fqosuxhyat,
+  body.light-theme[data-theme="light"] #fqosuxhyat {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #fqosuxhyat {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #fqosuxhyat {
+    color-scheme: light;
+  }
+}
+
+#fqosuxhyat thead, #fqosuxhyat tbody, #fqosuxhyat tfoot, #fqosuxhyat tr, #fqosuxhyat td, #fqosuxhyat th { border-style: none; }
+#fqosuxhyat tr { background-color: transparent; }
+#fqosuxhyat p { margin: 0; padding: 0; }
+ #fqosuxhyat .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #fqosuxhyat .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #fqosuxhyat .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #fqosuxhyat .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #fqosuxhyat .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #fqosuxhyat .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #fqosuxhyat .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #fqosuxhyat .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #fqosuxhyat .gt_spanner_row { border-bottom-style: hidden; }
+ #fqosuxhyat .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #fqosuxhyat .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #fqosuxhyat .gt_from_md> :first-child { margin-top: 0; }
+ #fqosuxhyat .gt_from_md> :last-child { margin-bottom: 0; }
+ #fqosuxhyat .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #fqosuxhyat .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #fqosuxhyat .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #fqosuxhyat .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #fqosuxhyat .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #fqosuxhyat .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #fqosuxhyat .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #fqosuxhyat .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #fqosuxhyat .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #fqosuxhyat .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #fqosuxhyat .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #fqosuxhyat .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #fqosuxhyat .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #fqosuxhyat .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #fqosuxhyat .gt_left { text-align: left; }
+ #fqosuxhyat .gt_center { text-align: center; }
+ #fqosuxhyat .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #fqosuxhyat .gt_font_normal { font-weight: normal; }
+ #fqosuxhyat .gt_font_bold { font-weight: bold; }
+ #fqosuxhyat .gt_font_italic { font-style: italic; }
+ #fqosuxhyat .gt_super { font-size: 65%; }
+ #fqosuxhyat .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #fqosuxhyat .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #fqosuxhyat .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #fqosuxhyat .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #fqosuxhyat .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #fqosuxhyat .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #fqosuxhyat .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" aria-labelledby="title" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="3" class="gt_heading gt_title gt_font_normal" id="title">Our Plans</td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Plan">Plan</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Price">Price</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="Storage">Storage</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td headers="Plan" class="gt_row gt_left">Free</td>
+    <td headers="Price" class="gt_row gt_right">$0</td>
+    <td headers="Storage" class="gt_row gt_right">5 GB</td>
+  </tr>
+  <tr>
+    <td headers="Plan" class="gt_row gt_left">Pro</td>
+    <td headers="Price" class="gt_row gt_right">$12</td>
+    <td headers="Storage" class="gt_row gt_right">100 GB</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p>A model can say more about its table than a Markdown table can hold (a title, spanners, row groups,
+or footnotes) by writing a <code>&lt;!-- gt: --&gt;</code> directive before it: a comment holding the GT methods
+to call, which isn’t shown when the Markdown is rendered. The <a href="../reference/GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">from_markdown()</a> reference page
+has what a directive can have, and the great-tables-markdown skill (below) teaches a model to
+write one.</p>
+<p>A reply streams in a few words at a time, and a table in it is drawn by most chat apps as it grows.
+To swap the table for a GT table once it’s done, find the tables with multimark’s
+<code>extract_tables()</code> (which comes with <strong>Great Tables</strong>): with <code>partial=True</code>, each one says whether
+it’s <code>complete</code>, which it is once something after it starts.</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-keyword">from</span> <span class="hl-variable">multimark</span> <span class="hl-keyword">import</span> <span class="hl-variable">extract_tables</span>
+
+<span class="hl-variable">so_far</span> <span class="hl-operator">=</span> <span class="hl-variable">reply</span>[:<span class="hl-number">110</span>]
+
+[<span class="hl-variable">table</span>.<span class="hl-property">complete</span> <span class="hl-keyword">for</span> <span class="hl-variable">table</span> <span class="hl-operator">in</span> <span class="hl-function">extract_tables</span>(<span class="hl-variable">so_far</span>, <span class="hl-variable">partial</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>)]</code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>[False]</code></pre>
+</div>
+</div>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">tables</span> <span class="hl-operator">=</span> <span class="hl-function">extract_tables</span>(<span class="hl-variable">reply</span>, <span class="hl-variable">partial</span><span class="hl-operator">=</span><span class="hl-constant-builtin">True</span>)
+
+[<span class="hl-variable">table</span>.<span class="hl-property">complete</span> <span class="hl-keyword">for</span> <span class="hl-variable">table</span> <span class="hl-operator">in</span> <span class="hl-variable">tables</span>]</code></pre></div>
+<div class="cell-output cell-output-display">
+<pre><code>[True]</code></pre>
+</div>
+</div>
+<p>A table that <code>extract_tables()</code> found can be given to <a href="../reference/GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">GT.from_markdown()</a> as it is. When the reply
+is done, every table in it is complete, even one at its very end (which <code>partial=True</code> can’t tell,
+since nothing comes after it).</p>
+</section>
+<section id="tables-as-data-specs" class="section level1">
+<h1>Tables as Data: Specs</h1>
+<p>A model can describe a table without writing code, as a spec: JSON that gives the table’s data,
+the arguments for <a href="../reference/GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, and the GT methods to call on it, in order. A spec suits a tool that a
+model calls to make a table, or a table kept in a file. <a href="../reference/GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">from_spec()</a> makes the table:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">spec</span> <span class="hl-operator">=</span> {
+    <span class="hl-string">&quot;spec&quot;</span>: <span class="hl-string">&quot;great_tables/1&quot;</span>,
+    <span class="hl-string">&quot;data&quot;</span>: {
+        <span class="hl-string">&quot;columns&quot;</span>: {
+            <span class="hl-string">&quot;region&quot;</span>: [<span class="hl-string">&quot;West&quot;</span>, <span class="hl-string">&quot;North&quot;</span>, <span class="hl-string">&quot;South&quot;</span>],
+            <span class="hl-string">&quot;sales&quot;</span>: [<span class="hl-number">66210.75</span>, <span class="hl-number">18450.5</span>, <span class="hl-number">12980.0</span>],
+        }
+    },
+    <span class="hl-string">&quot;gt&quot;</span>: {<span class="hl-string">&quot;rowname_col&quot;</span>: <span class="hl-string">&quot;region&quot;</span>},
+    <span class="hl-string">&quot;calls&quot;</span>: [
+        [<span class="hl-string">&quot;tab_header&quot;</span>, {<span class="hl-string">&quot;title&quot;</span>: <span class="hl-string">&quot;Sales by Region&quot;</span>}],
+        [<span class="hl-string">&quot;cols_label&quot;</span>, {<span class="hl-string">&quot;cases&quot;</span>: {<span class="hl-string">&quot;sales&quot;</span>: <span class="hl-string">&quot;Sales (USD)&quot;</span>}}],
+        [<span class="hl-string">&quot;fmt_currency&quot;</span>, {<span class="hl-string">&quot;columns&quot;</span>: <span class="hl-string">&quot;sales&quot;</span>, <span class="hl-string">&quot;decimals&quot;</span>: <span class="hl-number">0</span>}],
+    ],
+}
+
+<span class="hl-constant">GT</span>.<span class="hl-property">from_spec</span>(<span class="hl-variable">spec</span>)</code></pre></div>
+<div class="cell-output cell-output-display">
+<div id="ycllhbpton" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#ycllhbpton table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#ycllhbpton {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #ycllhbpton {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #ycllhbpton,
+  body.vscode-dark #ycllhbpton,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #ycllhbpton,
+  body.quarto-dark #ycllhbpton,
+  [data-bs-theme="dark"] #ycllhbpton,
+  body.dark-theme[data-theme="dark"] #ycllhbpton {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #ycllhbpton,
+  body.vscode-light #ycllhbpton,
+  body.vscode-high-contrast-light #ycllhbpton,
+  body.quarto-light #ycllhbpton,
+  [data-bs-theme="light"] #ycllhbpton,
+  body.light-theme[data-theme="light"] #ycllhbpton {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #ycllhbpton {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #ycllhbpton {
+    color-scheme: light;
+  }
+}
+
+#ycllhbpton thead, #ycllhbpton tbody, #ycllhbpton tfoot, #ycllhbpton tr, #ycllhbpton td, #ycllhbpton th { border-style: none; }
+#ycllhbpton tr { background-color: transparent; }
+#ycllhbpton p { margin: 0; padding: 0; }
+ #ycllhbpton .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #ycllhbpton .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #ycllhbpton .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #ycllhbpton .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #ycllhbpton .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #ycllhbpton .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #ycllhbpton .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #ycllhbpton .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #ycllhbpton .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #ycllhbpton .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #ycllhbpton .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #ycllhbpton .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #ycllhbpton .gt_spanner_row { border-bottom-style: hidden; }
+ #ycllhbpton .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #ycllhbpton .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #ycllhbpton .gt_from_md> :first-child { margin-top: 0; }
+ #ycllhbpton .gt_from_md> :last-child { margin-bottom: 0; }
+ #ycllhbpton .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #ycllhbpton .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #ycllhbpton .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #ycllhbpton .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #ycllhbpton .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #ycllhbpton .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #ycllhbpton .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #ycllhbpton .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #ycllhbpton .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #ycllhbpton .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #ycllhbpton .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #ycllhbpton .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #ycllhbpton .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #ycllhbpton .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #ycllhbpton .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #ycllhbpton .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #ycllhbpton .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #ycllhbpton .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #ycllhbpton .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #ycllhbpton .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #ycllhbpton .gt_left { text-align: left; }
+ #ycllhbpton .gt_center { text-align: center; }
+ #ycllhbpton .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #ycllhbpton .gt_font_normal { font-weight: normal; }
+ #ycllhbpton .gt_font_bold { font-weight: bold; }
+ #ycllhbpton .gt_font_italic { font-style: italic; }
+ #ycllhbpton .gt_super { font-size: 65%; }
+ #ycllhbpton .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #ycllhbpton .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #ycllhbpton .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #ycllhbpton .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #ycllhbpton .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #ycllhbpton .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #ycllhbpton .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" aria-labelledby="title" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+  <tr class="gt_heading">
+    <td colspan="2" class="gt_heading gt_title gt_font_normal" id="title">Sales by Region</td>
+  </tr>
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col"></th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="sales">Sales (USD)</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <th scope="row" id="stub-1" class="gt_row gt_left gt_stub">West</th>
+    <td headers="stub-1 sales" class="gt_row gt_right">$66,211</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-2" class="gt_row gt_left gt_stub">North</th>
+    <td headers="stub-2 sales" class="gt_row gt_right">$18,450</td>
+  </tr>
+  <tr>
+    <th scope="row" id="stub-3" class="gt_row gt_left gt_stub">South</th>
+    <td headers="stub-3 sales" class="gt_row gt_right">$12,980</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p>A spec can’t run code, and by default it can’t put HTML or CSS in the table or read files, so a
+table can be made safely from a spec that a model wrote. One that can’t be followed raises an error
+that says which part of it is wrong, and what was likely meant, so that the model can fix it:</p>
+<div class="cell">
+<div class="sourceCode cell-code"><pre class="sourceCode python"><code class="sourceCode python"><span class="hl-variable">bad_spec</span> <span class="hl-operator">=</span> {<span class="hl-operator">**</span><span class="hl-variable">spec</span>, <span class="hl-string">&quot;calls&quot;</span>: [[<span class="hl-string">&quot;fmt_curency&quot;</span>, {<span class="hl-string">&quot;columns&quot;</span>: <span class="hl-string">&quot;sales&quot;</span>}]]}
+
+<span class="hl-keyword">try</span>:
+    <span class="hl-constant">GT</span>.<span class="hl-property">from_spec</span>(<span class="hl-variable">bad_spec</span>)
+<span class="hl-keyword">except</span> <span class="hl-constructor">ValueError</span> <span class="hl-keyword">as</span> <span class="hl-variable">e</span>:
+    <span class="hl-function-builtin">print</span>(<span class="hl-variable">e</span>)</code></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>The spec&#39;s `calls[0][0]` has an unknown method: &#39;fmt_curency&#39;. Did you mean &#39;fmt_currency&#39;? It can be any GT method that builds a table, like `tab_header()` or `fmt_number()`.</code></pre>
+</div>
+</div>
+<p>Every table can be written as a spec with <a href="../reference/GT.to_spec.html#great_tables.GT.to_spec" class="gdls-link gdls-code">to_spec()</a> (to give a model a table to change),
+<a href="../reference/spec_to_python.html#great_tables.spec_to_python" class="gdls-link gdls-code">spec_to_python()</a> writes a spec as the Python code that makes its table (for someone who wants
+the code), and <a href="../reference/spec_schema.html#great_tables.spec_schema" class="gdls-link gdls-code">spec_schema()</a> gives the JSON Schema of a spec that calls the methods you name,
+for a tool’s input. The <a href="../reference/index.html#table-specs">Table Specs</a> reference has the rest.</p>
+</section>
+<section id="skills" class="section level1">
+<h1>Skills</h1>
+<p>A skill is a set of instructions that an agent reads when a task calls for it. <strong>Great Tables</strong> has
+three:</p>
+<div class="cell">
+<div class="cell-output cell-output-display">
+<div id="kgkxqowswn" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<style>
+#kgkxqowswn table {
+          font-family: var(--gt-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Helvetica Neue', 'Fira Sans', 'Droid Sans', Arial, sans-serif);
+          -webkit-font-smoothing: antialiased;
+          -moz-osx-font-smoothing: grayscale;
+        }
+
+#kgkxqowswn {
+  --_gt-background: var(--gt-table-background-color, var(--gt-color-background, #FFFFFF));
+  --_gt-border: var(--gt-color-border, #D3D3D3);
+  --_gt-border-strong: var(--gt-color-border-strong, #A8A8A8);
+  --_gt-stripe: var(--gt-color-stripe, #F4F4F4);
+  --_gt-text-dark: var(--gt-table-font-color, var(--gt-color-foreground, #333333));
+  --_gt-text-light: var(--gt-table-font-color-light, #FFFFFF);
+  --_gt-font-color-table: var(--_gt-text-dark);
+  --_gt-font-color-heading: var(--_gt-text-dark);
+  --_gt-font-color-column-labels: var(--_gt-text-dark);
+  --_gt-font-color-row-group: var(--_gt-text-dark);
+  --_gt-font-color-stub: var(--_gt-text-dark);
+  --_gt-font-color-stub-row-group: var(--_gt-text-dark);
+  --_gt-font-color-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-grand-summary-row: var(--_gt-text-dark);
+  --_gt-font-color-footnotes: var(--_gt-text-dark);
+  --_gt-font-color-source-notes: var(--_gt-text-dark);
+  --_gt-font-color-row-striping: var(--_gt-text-dark);
+}
+
+@supports (color: light-dark(#000, #fff)) {
+  #kgkxqowswn {
+    --_gt-background: light-dark(var(--gt-table-background-color, var(--gt-color-background, #FFFFFF)), var(--gt-table-background-color, var(--gt-color-background, #1E1E1E)));
+    --_gt-border: light-dark(var(--gt-color-border, #D3D3D3), var(--gt-color-border, #4A4A4A));
+    --_gt-border-strong: light-dark(var(--gt-color-border-strong, #A8A8A8), var(--gt-color-border-strong, #6E6E6E));
+    --_gt-stripe: light-dark(var(--gt-color-stripe, #F4F4F4), var(--gt-color-stripe, #2A2A2A));
+    --_gt-text-dark: light-dark(var(--gt-table-font-color, var(--gt-color-foreground, #333333)), var(--gt-table-font-color, #333333));
+    --_gt-text-light: light-dark(var(--gt-table-font-color-light, #FFFFFF), var(--gt-table-font-color-light, var(--gt-color-foreground, #E0E0E0)));
+    --_gt-font-color-table: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-heading: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-column-labels: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-stub-row-group: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-grand-summary-row: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-footnotes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-source-notes: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+    --_gt-font-color-row-striping: light-dark(var(--_gt-text-dark), var(--_gt-text-light));
+  }
+}
+
+@layer {
+  body[data-jp-theme-light="false"] #kgkxqowswn,
+  body.vscode-dark #kgkxqowswn,
+  body.vscode-high-contrast:not(.vscode-high-contrast-light) #kgkxqowswn,
+  body.quarto-dark #kgkxqowswn,
+  [data-bs-theme="dark"] #kgkxqowswn,
+  body.dark-theme[data-theme="dark"] #kgkxqowswn {
+    color-scheme: dark;
+  }
+  body[data-jp-theme-light="true"] #kgkxqowswn,
+  body.vscode-light #kgkxqowswn,
+  body.vscode-high-contrast-light #kgkxqowswn,
+  body.quarto-light #kgkxqowswn,
+  [data-bs-theme="light"] #kgkxqowswn,
+  body.light-theme[data-theme="light"] #kgkxqowswn {
+    color-scheme: light;
+  }
+}
+
+@scope (body[data-jp-theme-light="false"], body.vscode-dark, body.vscode-high-contrast:not(.vscode-high-contrast-light), body.quarto-dark, [data-bs-theme="dark"], body.dark-theme[data-theme="dark"]) {
+  #kgkxqowswn {
+    color-scheme: dark;
+  }
+}
+
+@scope (body[data-jp-theme-light="true"], body.vscode-light, body.vscode-high-contrast-light, body.quarto-light, [data-bs-theme="light"], body.light-theme[data-theme="light"]) {
+  #kgkxqowswn {
+    color-scheme: light;
+  }
+}
+
+#kgkxqowswn thead, #kgkxqowswn tbody, #kgkxqowswn tfoot, #kgkxqowswn tr, #kgkxqowswn td, #kgkxqowswn th { border-style: none; }
+#kgkxqowswn tr { background-color: transparent; }
+#kgkxqowswn p { margin: 0; padding: 0; }
+ #kgkxqowswn .gt_table { display: table; border-collapse: collapse; line-height: normal; margin-left: var(--gt-table-margin-left, auto); margin-right: var(--gt-table-margin-right, auto); color: var(--_gt-font-color-table); font-size: var(--gt-table-font-size, var(--gt-font-size, 16px)); font-weight: var(--gt-table-font-weight, normal); font-style: var(--gt-table-font-style, normal); background-color: var(--_gt-background); width: var(--gt-table-width, auto); border-top-style: var(--gt-table-border-top-style, solid); border-top-width: var(--gt-table-border-top-width, 2px); border-top-color: var(--gt-table-border-top-color, var(--_gt-border-strong)); border-right-style: var(--gt-table-border-right-style, none); border-right-width: var(--gt-table-border-right-width, 2px); border-right-color: var(--gt-table-border-right-color, var(--_gt-border)); border-bottom-style: var(--gt-table-border-bottom-style, solid); border-bottom-width: var(--gt-table-border-bottom-width, 2px); border-bottom-color: var(--gt-table-border-bottom-color, var(--_gt-border-strong)); border-left-style: var(--gt-table-border-left-style, none); border-left-width: var(--gt-table-border-left-width, 2px); border-left-color: var(--gt-table-border-left-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_caption { padding-top: 4px; padding-bottom: 4px; }
+ #kgkxqowswn .gt_title { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-title-font-size, 125%); font-weight: var(--gt-heading-title-font-weight, initial); padding-top: var(--gt-heading-padding, 4px); padding-bottom: var(--gt-heading-padding, 4px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-bottom-color: var(--_gt-background); border-bottom-width: 0; }
+ #kgkxqowswn .gt_subtitle { color: var(--_gt-font-color-heading); font-size: var(--gt-heading-subtitle-font-size, 85%); font-weight: var(--gt-heading-subtitle-font-weight, initial); padding-top: calc(var(--gt-heading-padding, 4px) - 1px); padding-bottom: calc(var(--gt-heading-padding, 4px) + 1px); padding-left: var(--gt-heading-padding-horizontal, 5px); padding-right: var(--gt-heading-padding-horizontal, 5px); border-top-color: var(--_gt-background); border-top-width: 0; }
+ #kgkxqowswn .gt_heading { background-color: var(--gt-heading-background-color, var(--_gt-background)); text-align: var(--gt-heading-align, center); border-bottom-color: var(--_gt-background); border-left-style: var(--gt-heading-border-lr-style, none); border-left-width: var(--gt-heading-border-lr-width, 1px); border-left-color: var(--gt-heading-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-heading-border-lr-style, none); border-right-width: var(--gt-heading-border-lr-width, 1px); border-right-color: var(--gt-heading-border-lr-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_bottom_border { border-bottom-style: var(--gt-heading-border-bottom-style, solid); border-bottom-width: var(--gt-heading-border-bottom-width, 2px); border-bottom-color: var(--gt-heading-border-bottom-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_col_headings { border-top-style: var(--gt-column-labels-border-top-style, solid); border-top-width: var(--gt-column-labels-border-top-width, 2px); border-top-color: var(--gt-column-labels-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-column-labels-border-lr-style, none); border-left-width: var(--gt-column-labels-border-lr-width, 1px); border-left-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-border-lr-style, none); border-right-width: var(--gt-column-labels-border-lr-width, 1px); border-right-color: var(--gt-column-labels-border-lr-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_col_heading { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); border-left-style: var(--gt-column-labels-vlines-style, none); border-left-width: var(--gt-column-labels-vlines-width, 1px); border-left-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); border-right-style: var(--gt-column-labels-vlines-style, none); border-right-width: var(--gt-column-labels-vlines-width, 1px); border-right-color: var(--gt-column-labels-vlines-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: calc(var(--gt-column-labels-padding, 5px) + 1px); padding-left: var(--gt-column-labels-padding-horizontal, 5px); padding-right: var(--gt-column-labels-padding-horizontal, 5px); overflow-x: hidden; }
+ #kgkxqowswn .gt_column_spanner_outer { color: var(--_gt-font-color-column-labels); background-color: var(--gt-column-labels-background-color, var(--_gt-background)); font-size: var(--gt-column-labels-font-size, 100%); font-weight: var(--gt-column-labels-font-weight, normal); text-transform: var(--gt-column-labels-text-transform, inherit); padding-top: 0; padding-bottom: 0; padding-left: 4px; padding-right: 4px; }
+ #kgkxqowswn .gt_column_spanner_outer:first-child { padding-left: 0; }
+ #kgkxqowswn .gt_column_spanner_outer:last-child { padding-right: 0; }
+ #kgkxqowswn .gt_column_spanner { border-bottom-style: var(--gt-column-labels-border-bottom-style, solid); border-bottom-width: var(--gt-column-labels-border-bottom-width, 2px); border-bottom-color: var(--gt-column-labels-border-bottom-color, var(--_gt-border)); vertical-align: bottom; padding-top: var(--gt-column-labels-padding, 5px); padding-bottom: var(--gt-column-labels-padding, 5px); overflow-x: hidden; display: inline-block; width: 100%; }
+ #kgkxqowswn .gt_spanner_row { border-bottom-style: hidden; }
+ #kgkxqowswn .gt_group_heading { padding-top: var(--gt-row-group-padding, 8px); padding-bottom: var(--gt-row-group-padding, 8px); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); text-transform: var(--gt-row-group-text-transform, inherit); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-row-group-border-left-style, none); border-left-width: var(--gt-row-group-border-left-width, 1px); border-left-color: var(--gt-row-group-border-left-color, var(--_gt-border)); border-right-style: var(--gt-row-group-border-right-style, none); border-right-width: var(--gt-row-group-border-right-width, 1px); border-right-color: var(--gt-row-group-border-right-color, var(--_gt-border)); vertical-align: middle; text-align: left; }
+ #kgkxqowswn .gt_empty_group_heading { padding: 0.5px; color: var(--_gt-font-color-row-group); background-color: var(--gt-row-group-background-color, var(--_gt-background)); font-size: var(--gt-row-group-font-size, 100%); font-weight: var(--gt-row-group-font-weight, initial); border-top-style: var(--gt-row-group-border-top-style, solid); border-top-width: var(--gt-row-group-border-top-width, 2px); border-top-color: var(--gt-row-group-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-row-group-border-bottom-style, solid); border-bottom-width: var(--gt-row-group-border-bottom-width, 2px); border-bottom-color: var(--gt-row-group-border-bottom-color, var(--_gt-border)); vertical-align: middle; }
+ #kgkxqowswn .gt_from_md> :first-child { margin-top: 0; }
+ #kgkxqowswn .gt_from_md> :last-child { margin-bottom: 0; }
+ #kgkxqowswn .gt_row { padding-top: var(--gt-data-row-padding, 8px); padding-bottom: var(--gt-data-row-padding, 8px); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); margin: 10px; border-top-style: var(--gt-table-body-hlines-style, solid); border-top-width: var(--gt-table-body-hlines-width, 1px); border-top-color: var(--gt-table-body-hlines-color, var(--_gt-border)); border-left-style: var(--gt-table-body-vlines-style, none); border-left-width: var(--gt-table-body-vlines-width, 1px); border-left-color: var(--gt-table-body-vlines-color, var(--_gt-border)); border-right-style: var(--gt-table-body-vlines-style, none); border-right-width: var(--gt-table-body-vlines-width, 1px); border-right-color: var(--gt-table-body-vlines-color, var(--_gt-border)); vertical-align: middle; overflow-x: hidden; }
+ #kgkxqowswn .gt_stub { color: var(--_gt-font-color-stub); background-color: var(--gt-stub-background-color, var(--_gt-background)); font-size: var(--gt-stub-font-size, 100%); font-weight: var(--gt-stub-font-weight, initial); text-transform: var(--gt-stub-text-transform, inherit); border-right-style: var(--gt-stub-border-style, solid); border-right-width: var(--gt-stub-border-width, 2px); border-right-color: var(--gt-stub-border-color, var(--_gt-border)); padding-left: var(--gt-data-row-padding-horizontal, 5px); padding-right: var(--gt-data-row-padding-horizontal, 5px); }
+ #kgkxqowswn .gt_indent_1 { text-indent: var(--gt-stub-indent-length, 5px); }
+ #kgkxqowswn .gt_indent_2 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 2); }
+ #kgkxqowswn .gt_indent_3 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 3); }
+ #kgkxqowswn .gt_indent_4 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 4); }
+ #kgkxqowswn .gt_indent_5 { text-indent: calc(var(--gt-stub-indent-length, 5px) * 5); }
+ #kgkxqowswn .gt_stub_row_group { color: var(--_gt-font-color-stub-row-group); background-color: var(--gt-stub-row-group-background-color, var(--_gt-background)); font-size: var(--gt-stub-row-group-font-size, 100%); font-weight: var(--gt-stub-row-group-font-weight, initial); text-transform: var(--gt-stub-row-group-text-transform, inherit); border-right-style: var(--gt-stub-row-group-border-style, solid); border-right-width: var(--gt-stub-row-group-border-width, 2px); border-right-color: var(--gt-stub-row-group-border-color, var(--_gt-border)); padding-left: var(--gt-row-group-padding-horizontal, 5px); padding-right: var(--gt-row-group-padding-horizontal, 5px); vertical-align: top; }
+ #kgkxqowswn .gt_row_group_first td { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #kgkxqowswn .gt_row_group_first th { border-top-width: var(--gt-row-group-border-top-width, 2px); }
+ #kgkxqowswn .gt_striped { color: var(--_gt-font-color-row-striping); background-color: var(--gt-row-striping-background-color, var(--_gt-stripe)); }
+ #kgkxqowswn .gt_table_body { border-top-style: var(--gt-table-body-border-top-style, solid); border-top-width: var(--gt-table-body-border-top-width, 2px); border-top-color: var(--gt-table-body-border-top-color, var(--_gt-border)); border-bottom-style: var(--gt-table-body-border-bottom-style, solid); border-bottom-width: var(--gt-table-body-border-bottom-width, 2px); border-bottom-color: var(--gt-table-body-border-bottom-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_summary_row { color: var(--_gt-font-color-summary-row); background-color: var(--gt-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-summary-row-text-transform, inherit); padding-top: var(--gt-summary-row-padding, 8px); padding-bottom: var(--gt-summary-row-padding, 8px); padding-left: var(--gt-summary-row-padding-horizontal, 5px); padding-right: var(--gt-summary-row-padding-horizontal, 5px); }
+ #kgkxqowswn .gt_first_summary_row { border-top-style: var(--gt-summary-row-border-style, solid); border-top-width: var(--gt-summary-row-border-width, 2px); border-top-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_last_summary_row_top { border-bottom-style: var(--gt-summary-row-border-style, solid); border-bottom-width: var(--gt-summary-row-border-width, 2px); border-bottom-color: var(--gt-summary-row-border-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_grand_summary_row { color: var(--_gt-font-color-grand-summary-row); background-color: var(--gt-grand-summary-row-background-color, var(--_gt-background)); text-transform: var(--gt-grand-summary-row-text-transform, inherit); padding-top: var(--gt-grand-summary-row-padding, 8px); padding-bottom: var(--gt-grand-summary-row-padding, 8px); padding-left: var(--gt-grand-summary-row-padding-horizontal, 5px); padding-right: var(--gt-grand-summary-row-padding-horizontal, 5px); }
+ #kgkxqowswn .gt_first_grand_summary_row_bottom { border-top-style: var(--gt-grand-summary-row-border-style, double); border-top-width: var(--gt-grand-summary-row-border-width, 6px); border-top-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_last_grand_summary_row_top { border-bottom-style: var(--gt-grand-summary-row-border-style, double); border-bottom-width: var(--gt-grand-summary-row-border-width, 6px); border-bottom-color: var(--gt-grand-summary-row-border-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #kgkxqowswn .gt_left { text-align: left; }
+ #kgkxqowswn .gt_center { text-align: center; }
+ #kgkxqowswn .gt_right { text-align: right; font-variant-numeric: tabular-nums; }
+ #kgkxqowswn .gt_font_normal { font-weight: normal; }
+ #kgkxqowswn .gt_font_bold { font-weight: bold; }
+ #kgkxqowswn .gt_font_italic { font-style: italic; }
+ #kgkxqowswn .gt_super { font-size: 65%; }
+ #kgkxqowswn .gt_footnotes { color: var(--_gt-font-color-footnotes); background-color: var(--gt-footnotes-background-color, var(--_gt-background)); border-bottom-style: none; border-bottom-width: 2px; border-bottom-color: #D3D3D3; border-left-style: none; border-left-width: 2px; border-left-color: #D3D3D3; border-right-style: none; border-right-width: 2px; border-right-color: #D3D3D3; }
+ #kgkxqowswn .gt_footnote { margin: 0px; font-size: 90%; padding-top: 4px; padding-bottom: 4px; padding-left: 5px; padding-right: 5px; }
+ #kgkxqowswn .gt_sourcenotes { color: var(--_gt-font-color-source-notes); background-color: var(--gt-source-notes-background-color, var(--_gt-background)); border-bottom-style: var(--gt-source-notes-border-bottom-style, none); border-bottom-width: var(--gt-source-notes-border-bottom-width, 2px); border-bottom-color: var(--gt-source-notes-border-bottom-color, var(--_gt-border)); border-left-style: var(--gt-source-notes-border-lr-style, none); border-left-width: var(--gt-source-notes-border-lr-width, 2px); border-left-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); border-right-style: var(--gt-source-notes-border-lr-style, none); border-right-width: var(--gt-source-notes-border-lr-width, 2px); border-right-color: var(--gt-source-notes-border-lr-color, var(--_gt-border)); }
+ #kgkxqowswn .gt_sourcenote { font-size: var(--gt-source-notes-font-size, 90%); padding-top: var(--gt-source-notes-padding, 4px); padding-bottom: var(--gt-source-notes-padding, 4px); padding-left: var(--gt-source-notes-padding-horizontal, 5px); padding-right: var(--gt-source-notes-padding-horizontal, 5px); text-align: left; }
+ #kgkxqowswn .gt_footnote_marks { font-size: 75%; vertical-align: 0.4em; position: initial; }
+ #kgkxqowswn .gt_asterisk { font-size: 100%; vertical-align: 0; }
+ #kgkxqowswn .gt_table a { color: inherit; font-weight: inherit; text-decoration: underline; text-underline-position: under; text-underline-offset: auto; }
+
+</style>
+<table class="gt_table" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+<thead>
+
+<tr class="gt_col_headings">
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="Skill">Skill</th>
+  <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="1" colspan="1" scope="col" id="What-it-s-for">What it&#x27;s for</th>
+</tr>
+</thead>
+<tbody class="gt_table_body">
+  <tr>
+    <td headers="Skill" class="gt_row gt_left"><code>great-tables</code></td>
+    <td headers="What-it-s-for" class="gt_row gt_left">Making a good table in Python: the design of a table, the methods to use, where the table goes, and a checklist to go over before it&#x27;s handed over</td>
+  </tr>
+  <tr>
+    <td headers="Skill" class="gt_row gt_left"><code>great-tables-markdown</code></td>
+    <td headers="What-it-s-for" class="gt_row gt_left">Writing display tables in Markdown (in a reply), with a directive for what Markdown can&#x27;t say, and reading them into Great Tables</td>
+  </tr>
+  <tr>
+    <td headers="Skill" class="gt_row gt_left"><code>great-tables-mcp</code></td>
+    <td headers="What-it-s-for" class="gt_row gt_left">Making tables with the MCP server: writing specs, and using the server&#x27;s tools</td>
+  </tr>
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+</div>
+<p>They’re published with this site, and the <a href="https://github.com/vercel-labs/skills"><code>skills</code></a> tool
+installs them for most agents (Claude Code, Codex, Cursor, and others):</p>
+<div class="sourceCode"><pre class="sourceCode bash"><code class="sourceCode bash"><span class="hl-function">npx</span> skills add https://posit-dev.github.io/great-tables/</code></pre></div>
+<p>The site’s <a href="https://posit-dev.github.io/great-tables/skills.html">Skills</a> page has each one to read
+or download. The MCP server serves the same skills, at the same version as the <strong>Great Tables</strong> it
+runs, so an agent that uses the server has them already.</p>
+<p>The next page, <a href="mcp-server.html">The MCP Server</a>, sets up the server, for agents that make
+tables without running Python.</p>
+</section>
+
+</main>
+<nav class="page-navigation" aria-label="Page">
+  <div class="nav-page nav-page-previous">
+    <a href="gti-in-python-and-apps.html" class="pagination-link" aria-label="GTI in Python and Apps">
+      <i class="bi bi-arrow-left-short"></i>
+      <span class="nav-page-text">GTI in Python and Apps</span>
+    </a>
+  </div>
+  <div class="nav-page nav-page-next">
+    <a href="mcp-server.html" class="pagination-link" aria-label="The MCP Server">
+      <span class="nav-page-text">The MCP Server</span>
+      <i class="bi bi-arrow-right-short"></i>
+    </a>
+  </div>
+</nav>
+</div>
+<script src="../repository-widget.js"></script>
+<script src="../copy-page.js"></script>
+<script src="../sidebar-wrap.js"></script>
+<script src="../sidebar-float.js"></script>
+<script src="../sticky-sidebars.js"></script>
+<script src="../sidebar-filter.js"></script>
+<script src="../dark-mode-toggle.js"></script>
+<script src="../back-to-top.js"></script>
+<script src="../on-this-page.js"></script>
+<script src="../wide-layout.js"></script>
+<script src="../keyboard-nav.js"></script>
+<script src="../copy-code.js"></script>
+<script src="../heading-anchors.js"></script>
+<script src="../details.js"></script>
+<script src="../mermaid-renderer.js"></script>
+<script>window.__GD_TAGS_DATA__={"page_tags": {"user-guide/accessibility.qmd": ["Accessibility"], "user-guide/colorizing-with-data.qmd": ["Styling", "Colors"], "user-guide/dark-mode-and-web-pages.qmd": ["Styling", "Colors"], "user-guide/location-selection.qmd": ["Styling", "Selection"], "user-guide/styling-the-table-body.qmd": ["Styling"], "user-guide/styling-the-whole-table.qmd": ["Styling"], "user-guide/table-options.qmd": ["Styling"], "user-guide/themes.qmd": ["Styling", "Colors"], "examples/business/pizza-sizes/index.qmd": ["Styling", "Structure"], "examples/chemistry/voc-lifetimes/index.qmd": ["Styling", "Structure", "Formatting"], "examples/finance/sp500-calendar/index.qmd": ["Styling", "Colors"], "examples/medicine/lab-results/index.qmd": ["Styling", "Formatting", "Nanoplots"], "examples/engineering/spec-correlations/index.qmd": ["Colors", "Structure"], "examples/physics/half-lives/index.qmd": ["Colors", "Formatting"], "examples/physics/solar-zenith-angles/index.qmd": ["Colors", "Structure"], "examples/social/ontario-municipalities/index.qmd": ["Colors", "Formatting"], "user-guide/column-labels.qmd": ["Structure"], "user-guide/footnotes.qmd": ["Structure"], "user-guide/header-footer-stub.qmd": ["Structure"], "user-guide/introduction.qmd": ["Structure", "Data"], "user-guide/merging-columns.qmd": ["Structure", "Formatting"], "user-guide/removing-parts.qmd": ["Structure"], "user-guide/summary-rows.qmd": ["Structure"], "examples/arts/cannes-directors/index.qmd": ["Structure", "Formatting"], "examples/business/pizza-week/index.qmd": ["Structure", "Nanoplots"], "examples/chemistry/arrhenius-parameters/index.qmd": ["Structure", "Formatting"], "examples/chemistry/photolysis-spectra/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/computing/datasets/index.qmd": ["Structure", "Data", "Formatting", "Nanoplots"], "examples/earth/gibraltar-week/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/engineering/paris-metro/index.qmd": ["Structure", "Formatting"], "examples/engineering/supercar-specs/index.qmd": ["Structure"], "examples/finance/sp500-decades/index.qmd": ["Structure", "Nanoplots"], "examples/medicine/cohort-characteristics/index.qmd": ["Structure", "Selection"], "examples/physics/si-constants/index.qmd": ["Structure", "Formatting"], "examples/physics/stable-isotopes/index.qmd": ["Structure", "Formatting"], "examples/social/most-populous-countries/index.qmd": ["Structure", "Formatting", "Nanoplots"], "examples/social/oceania-populations/index.qmd": ["Structure"], "user-guide/column-selection.qmd": ["Selection", "Data"], "user-guide/row-selection.qmd": ["Selection", "Data"], "user-guide/datasets.qmd": ["Data"], "user-guide/exporting-and-saving.qmd": ["Export"], "user-guide/tables-for-agents.qmd": ["Export", "Agents"], "user-guide/extensions.qmd": ["Extending"], "user-guide/formatting-dates-and-times.qmd": ["Formatting"], "user-guide/formatting-values.qmd": ["Formatting"], "user-guide/more-formatting.qmd": ["Formatting"], "user-guide/substituting-values.qmd": ["Formatting"], "user-guide/text-transforms.qmd": ["Formatting"], "examples/computing/every-locale/index.qmd": ["Formatting"], "examples/interactive/cannes-films/index.qmd": ["Formatting", "Interactive"], "user-guide/gti-in-python-and-apps.qmd": ["Interactive", "Apps"], "user-guide/gti-tables.qmd": ["Interactive"], "user-guide/interactive-tables.qmd": ["Interactive"], "examples/interactive/gti-in-apps/index.qmd": ["Interactive", "Apps"], "user-guide/mcp-server.qmd": ["Agents"], "user-guide/nanoplots.qmd": ["Nanoplots"], "user-guide/supported-environments.qmd": ["Notebooks"]}, "tag_meta": {"Accessibility": {"count": 1, "sections": ["User Guide"]}, "Styling": {"count": 11, "sections": ["Examples", "User Guide"]}, "Colors": {"count": 8, "sections": ["Examples", "User Guide"]}, "Structure": {"count": 25, "sections": ["Examples", "User Guide"]}, "Selection": {"count": 4, "sections": ["Examples", "User Guide"]}, "Data": {"count": 5, "sections": ["Examples", "User Guide"]}, "Export": {"count": 2, "sections": ["User Guide"]}, "Extending": {"count": 1, "sections": ["User Guide"]}, "Formatting": {"count": 21, "sections": ["Examples", "User Guide"]}, "Interactive": {"count": 5, "sections": ["Examples", "User Guide"]}, "Apps": {"count": 2, "sections": ["Examples", "User Guide"]}, "Agents": {"count": 2, "sections": ["User Guide"]}, "Nanoplots": {"count": 8, "sections": ["Examples", "User Guide"]}, "Notebooks": {"count": 1, "sections": ["User Guide"]}}, "anchors": {"Accessibility": "accessibility", "Styling": "styling", "Colors": "colors", "Structure": "structure", "Selection": "selection", "Data": "data", "Export": "export", "Extending": "extending", "Formatting": "formatting", "Interactive": "interactive", "Apps": "apps", "Agents": "agents", "Nanoplots": "nanoplots", "Notebooks": "notebooks"}, "tooltip_templates": {"one": "1 page in {sections}", "other": "{count} pages in {sections}", "one_no_section": "1 page", "other_no_section": "{count} pages"}, "icons": {"Structure": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect width=\"18\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\"/><rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\"/><\/svg>", "Formatting": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\"/><line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\"/><line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\"/><line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\"/><\/svg>", "Styling": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"m14.622 17.897-10.68-2.913\"/><path d=\"M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z\"/><path d=\"M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15\"/><\/svg>", "Colors": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z\"/><circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\"/><circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\"/><\/svg>", "Nanoplots": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"m19 9-5 5-4-4-3 3\"/><\/svg>", "Selection": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"/><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"/><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"/><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"/><\/svg>", "Interactive": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/><\/svg>", "Apps": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\"/><path d=\"M10 4v4\"/><path d=\"M2 8h20\"/><path d=\"M6 4v4\"/><\/svg>", "Export": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127\"/><path d=\"M14 2v5a1 1 0 0 0 1 1h5\"/><path d=\"m5 11-3 3\"/><path d=\"m5 17-3-3h10\"/><\/svg>", "Accessibility": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><circle cx=\"16\" cy=\"4\" r=\"1\"/><path d=\"m18 19 1-7-6 1\"/><path d=\"m5 8 3-3 5.5 3-2.36 3.5\"/><path d=\"M4.24 14.5a5 5 0 0 0 6.88 6\"/><path d=\"M13.76 17.5a5 5 0 0 0-6.88-6\"/><\/svg>", "Extending": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z\"/><\/svg>", "Data": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\"/><path d=\"M3 5V19A9 3 0 0 0 21 19V5\"/><path d=\"M3 12A9 3 0 0 0 21 12\"/><\/svg>", "Agents": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"gd-tag-icon-svg\" aria-hidden=\"true\"><path d=\"M12 8V4H8\"/><rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\"/><path d=\"M2 14h2\"/><path d=\"M20 14h2\"/><path d=\"M15 13v2\"/><path d=\"M9 13v2\"/><\/svg>"}, "shadow": [], "hierarchical": true, "default_location": "bottom", "page_tag_locations": {}};</script>
+<script src="../page-tags.js"></script>
+<script src="../tooltips.js"></script>
+<script src="../color-swatch.js"></script>
+<script src="../responsive-tables.js"></script>
+<script src="../video-embed.js"></script>
+<script src="../navbar-widgets.js"></script>
+<!-- quarto-anchor-sections -->
+<script>
+window.document.addEventListener("DOMContentLoaded", function (event) {
+const anchorJS = new window.AnchorJS();
+anchorJS.options = {
+placement: 'right',
+icon: '\ue9cb'
+};
+anchorJS.add('.anchored');
+});
+</script>
+<footer class="footer">
+  <div class="container-fluid">
+    <div class="nav-footer">
+    <div class="nav-footer-left"></div>
+    <div class="nav-footer-center">Developed by <strong>Richard&nbsp;Iannone</strong>. Supported by <a href="https://posit.co"><strong>Posit&nbsp;Software,&nbsp;PBC</strong></a>. <br>Site created with <strong>Great&nbsp;Docs</strong>.</div>
+    <div class="nav-footer-right"></div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

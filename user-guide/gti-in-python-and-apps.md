@@ -440,5 +440,5 @@ inline, so the policy's `style-src` must allow `'unsafe-inline'`. A table whose 
 Python (with [i\_scale()](../reference/GTI.i_scale.md#great_tables.GTI.i_scale)) needs an app that answers its asks for pages, so in a page an app
 makes, its rows are in the browser.
 
-This is the last page of the guide's topics. The [Glossary](glossary.md) that follows defines
-the terms used throughout it.
+The next pages are about tables that agents make, starting with
+[Tables for Agents](tables-for-agents.md).

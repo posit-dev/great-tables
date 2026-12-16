@@ -10,6 +10,16 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [Accessibility](../user-guide/accessibility.md) `<span class="gd-tag-section">`{=html}User Guide`</span>`{=html}
 
+`<span class="gd-tag-pill" data-tippy-content="2 pages in User Guide">`{=html}`<span style="margin-right:0.4em;display:inline-flex;vertical-align:middle">`{=html}
+
+`<path d="M12 8V4H8"/>`{=html}`<rect width="16" height="12" x="4" y="8" rx="2"/>`{=html}`<path d="M2 14h2"/>`{=html}`<path d="M20 14h2"/>`{=html}`<path d="M15 13v2"/>`{=html}`<path d="M9 13v2"/>`{=html}
+
+`</span>`{=html}Agents`</span>`{=html}
+
+[The MCP Server](../user-guide/mcp-server.md) `<span class="gd-tag-section">`{=html}User Guide`</span>`{=html}
+
+[Tables for Agents](../user-guide/tables-for-agents.md) `<span class="gd-tag-section">`{=html}User Guide`</span>`{=html}
+
 `<span class="gd-tag-pill" data-tippy-content="2 pages in Examples, User Guide">`{=html}`<span style="margin-right:0.4em;display:inline-flex;vertical-align:middle">`{=html}
 
 `<rect x="2" y="4" width="20" height="16" rx="2"/>`{=html}`<path d="M10 4v4"/>`{=html}`<path d="M2 8h20"/>`{=html}`<path d="M6 4v4"/>`{=html}
@@ -58,13 +68,15 @@ Tags provide a way to categorize and cross-reference pages across this documenta
 
 [The Datasets That Come With Great Tables](../examples/computing/datasets/index.md) `<span class="gd-tag-section">`{=html}Examples`</span>`{=html}
 
-`<span class="gd-tag-pill" data-tippy-content="1 page in User Guide">`{=html}`<span style="margin-right:0.4em;display:inline-flex;vertical-align:middle">`{=html}
+`<span class="gd-tag-pill" data-tippy-content="2 pages in User Guide">`{=html}`<span style="margin-right:0.4em;display:inline-flex;vertical-align:middle">`{=html}
 
 `<path d="M4.226 20.925A2 2 0 0 0 6 22h12a2 2 0 0 0 2-2V8a2.4 2.4 0 0 0-.706-1.706l-3.588-3.588A2.4 2.4 0 0 0 14 2H6a2 2 0 0 0-2 2v3.127"/>`{=html}`<path d="M14 2v5a1 1 0 0 0 1 1h5"/>`{=html}`<path d="m5 11-3 3"/>`{=html}`<path d="m5 17-3-3h10"/>`{=html}
 
 `</span>`{=html}Export`</span>`{=html}
 
 [Exporting and Saving Tables](../user-guide/exporting-and-saving.md) `<span class="gd-tag-section">`{=html}User Guide`</span>`{=html}
+
+[Tables for Agents](../user-guide/tables-for-agents.md) `<span class="gd-tag-section">`{=html}User Guide`</span>`{=html}
 
 `<span class="gd-tag-pill" data-tippy-content="1 page in User Guide">`{=html}`<span style="margin-right:0.4em;display:inline-flex;vertical-align:middle">`{=html}
 
