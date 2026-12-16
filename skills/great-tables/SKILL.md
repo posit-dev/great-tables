@@ -1,6 +1,6 @@
 ---
 name: great-tables
-description: Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style or save a table for people to read (a report, a summary, a ranking, a publication table).
+description: Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style, show or save a table for people to read (a report, a summary, a ranking, a publication table, a table in a chat reply).
 ---
 
 # Great Tables
@@ -26,7 +26,8 @@ read.
    `GT(df)`: filter, aggregate, pivot, rank, compute, sort, and put the columns in display order
    in Polars or Pandas. Great Tables is the presentation layer, not a wrangling tool. Check every
    number the table will claim (what is a count counting? does a total add up?).
-4. **Build the table in one chain, save it, look at the render, and fix what you see.**
+4. **Build the table in one chain, look at the render, and fix what you see.** Then give it in
+   the form its venue shows (see "Where the table goes").
 
 ```python
 import polars as pl
@@ -74,6 +75,12 @@ gt_tbl.gtsave("table.png")
 
 Raw numbers make a table look unfinished. Format every numeric and date column:
 
+- **`fmt_auto()` first** when the numbers are raw: it formats each numeric column to suit its
+  values (digit separators, up to three decimals, scientific notation for very large or small
+  values, and currency for a name like `price_usd`). Then format the columns that need more
+  care with their own `fmt_*` call, which replaces `fmt_auto()`'s format. It formats years and
+  IDs as numbers (2,017), so leave those out with `columns=` or follow it with
+  `fmt_integer(columns="year", use_seps=False)`.
 - `fmt_number(decimals=)`, `fmt_integer()`, `fmt_currency(currency="EUR")`, `fmt_percent()`,
   `fmt_scientific()`, `fmt_date(date_style=)`, `fmt_datetime()`.
 - **Precision fits the measurement**: enough decimals that the values differ, no false
@@ -126,6 +133,28 @@ Raw numbers make a table look unfinished. Format every numeric and date column:
   diverging one centered on a meaningful midpoint (zero, a target) for signed values. Color one
   or two columns, not the whole table.
 
+## Where the table goes
+
+Give the table in the form the place it's going can show:
+
+| Venue | Call |
+|---|---|
+| A chat reply, a Markdown file, a GitHub issue | `gt_tbl.as_markdown()` |
+| A terminal, a log, a script's output | `print(gt_tbl)`, or `gt_tbl.as_text()` as a string |
+| A notebook | the table as the cell's last value; `gt_tbl.show()` for several in a cell |
+| A file to share | `gt_tbl.gtsave("table.png")`; also `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.rtf` |
+| An image in memory (for a vision model, an email, a web app) | `gt_tbl.as_image(max_size=1568)` |
+| A web page | `gt_tbl.as_raw_html()`, or `gt_tbl.write_raw_html("table.html")` |
+
+- Markdown and text keep the values, labels, spanners, stub, row groups and notes, and drop
+  colors, borders and fonts. In these, don't let a color or a highlight carry the meaning alone.
+- An image needs alternative text: `as_image()` gives it as `.alt_text` (from
+  `gt_tbl.describe()`). Its `.data` are the bytes and `.save("table.png")` writes them.
+- To look at the render yourself: save a PNG and look at it, if you can read images. Otherwise
+  `print(gt_tbl)` shows the layout as text, but not widths, colors or fonts.
+- A long table in a reply: `as_markdown(max_rows=20)` writes the first rows and says how many
+  were left out.
+
 ## API rules for this version
 
 These are the mistakes that break GT code most often. Each one is a real error or a silently
@@ -171,10 +200,22 @@ wrong table.
 - **Imports** come from `great_tables` only (`GT`, `loc`, `style`, `md`, `html`, `vals`,
   `Theme`), never from its private `great_tables._*` modules.
 - **Saving**: `gt_tbl.gtsave("table.png")`, called on the GT. There's no browser or driver
-  option.
+  option. The format comes from the extension; for HTML use `write_raw_html()`, not `gtsave()`.
+
+## Without running code
+
+With the Great Tables MCP server's tools instead of Python, write the table as a spec: the same
+methods, in order, in `calls`, with the same argument names (`["fmt_number", {"columns": "x",
+"decimals": 1}]`). The advice above holds as it is. The server calls `fmt_auto()` before your
+calls and shows the first 50 rows. A spec can't hold Python, so rows are chosen with
+`{"where": ["x", ">", 0]}`, `{"top_n": ["x", 3]}` or indices, and the methods that need a
+function (`summary_rows()`, `grand_summary_rows()`, `fmt()`) can't be called. HTML and CSS
+can't be given either: use `{"md": "..."}` for markup. Read `great-tables://methods/{name}` for a
+method's arguments.
 
 ## Before you reply
 
 Look at the render and check: a title; a stub header; every label human; units shown once;
 every number formatted and missing values handled; numbers right-aligned; no wrapped labels or
-wide empty columns; highlights explained; every part of the request present.
+wide empty columns; highlights explained; every part of the request present; the table in the
+form its venue shows.
