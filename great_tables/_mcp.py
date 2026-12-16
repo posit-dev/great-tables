@@ -415,9 +415,18 @@ SKILL_NAME = "great-tables"
 SKILL_URI = f"skill://{SKILL_NAME}/SKILL.md"
 
 
+def _skill_dir() -> Any:
+    """The skill's directory: the repository's `skills/great-tables/`, which a wheel has as
+    `great_tables/_skill/` (copied there by `setup.py`)."""
+    packaged = resources.files("great_tables") / "_skill"
+    if packaged.is_dir():
+        return packaged
+    return Path(__file__).parents[1] / "skills" / SKILL_NAME
+
+
 @cache
 def skill_files() -> dict[str, bytes]:
-    """The skill's files (packaged from the repository's `skills/great-tables/`), by path."""
+    """The skill's files, by path."""
     found: dict[str, bytes] = {}
 
     def walk(folder: Any, prefix: str) -> None:
@@ -427,7 +436,12 @@ def skill_files() -> dict[str, bytes]:
             elif item.name.endswith(".md"):
                 found[f"{prefix}{item.name}"] = item.read_bytes()
 
-    walk(resources.files("great_tables") / "_skill", "")
+    if (folder := _skill_dir()).is_dir():
+        walk(folder, "")
+    if "SKILL.md" not in found:
+        raise RuntimeError(
+            "The Great Tables skill wasn't found (it's packaged from the repository)."
+        )
     return found
 
 
