@@ -6,11 +6,32 @@
       "type": "archive",
       "description": "Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style, show or save a table for people to read (a report, a summary, a ranking, a publication table, a table in a chat reply).",
       "url": "great-tables.tar.gz",
-      "digest": "sha256:34fa6c9c7fe1b310827fa33cf3c236adda4b039f673b62966f29bd1ff09595bf",
+      "digest": "sha256:11cfe9a1f38e01b5c75ac0c6546bbf909be5ff4b25f67e8362e96ccda57255dc",
       "files": [
         "SKILL.md",
         "references/api.md",
-        "references/examples.md"
+        "references/examples.md",
+        "references/output.md"
+      ]
+    },
+    {
+      "name": "great-tables-markdown",
+      "type": "skill-md",
+      "description": "Write tables in Markdown that read like finished display tables (a title, human labels, units, aligned and formatted numbers, notes), and turn Markdown tables into Great Tables tables. Use when a chat reply, a Markdown file or a GitHub issue needs a table, or when a table in Markdown (a model's reply, a README) should become a GT table, an image or a file.",
+      "url": "great-tables-markdown/SKILL.md",
+      "digest": "sha256:fada0b1168b51f95c059365f912292310840c7031900319a0e749e78bbf585f3",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    {
+      "name": "great-tables-mcp",
+      "type": "skill-md",
+      "description": "Make display tables with the Great Tables MCP server, by writing a JSON spec of the data and the GT methods to call instead of Python. Use when the great-tables MCP server's tools (render_table, table_from_file, markdown_to_table, export_table) are available and a table is wanted for people to read, as an image, Markdown or a file.",
+      "url": "great-tables-mcp/SKILL.md",
+      "digest": "sha256:48888cb2013716ff1b82c447723e5d6cadc77485f88d1c74dd38bcfa459f43a9",
+      "files": [
+        "SKILL.md"
       ]
     }
   ]

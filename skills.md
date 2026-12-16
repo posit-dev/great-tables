@@ -1,12 +1,12 @@
 # Skills
 
-A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. Install it in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.
+A skill is a package of structured files that teaches an AI coding agent how to work with a specific tool or framework. This project ships multiple skills --- use the switcher below to browse each one. Install a skill in your agent and it will be able to run commands, edit configuration, write content, and troubleshoot problems without step-by-step guidance from you.
 
-**Any agent** --- install with [npx](https://github.com/vercel-labs/skills):
+**Any agent** --- install all with [npx](https://github.com/vercel-labs/skills):
+
+**CLI** --- install all skills in a project:
 
 **Codex / OpenCode**
-
-**Manual** --- download the skill file:
 
 ````markdown
 ---
@@ -165,6 +165,10 @@ Give the table in the form the place it's going can show:
   `print(gt_tbl)` shows the layout as text, but not widths, colors or fonts.
 - A long table in a reply: `as_markdown(max_rows=20)` writes the first rows and says how many
   were left out.
+- `references/output.md` has the options of these calls (email, sandboxed HTML, images for a
+  vision model, the file formats, interactive tables) and how to check a table before you hand
+  it over. For a table written in Markdown by hand, or a Markdown table to read into GT, see the
+  great-tables-markdown skill.
 
 ## API rules for this version
 
@@ -217,12 +221,9 @@ wrong table.
 
 With the Great Tables MCP server's tools instead of Python, write the table as a spec: the same
 methods, in order, in `calls`, with the same argument names (`["fmt_number", {"columns": "x",
-"decimals": 1}]`). The advice above holds as it is. The server calls `fmt_auto()` before your
-calls and shows the first 50 rows. A spec can't hold Python, so rows are chosen with
-`{"where": ["x", ">", 0]}`, `{"top_n": ["x", 3]}` or indices, and the methods that need a
-function (`summary_rows()`, `grand_summary_rows()`, `fmt()`) can't be called. HTML and CSS
-can't be given either: use `{"md": "..."}` for markup. Read `great-tables://methods/{name}` for a
-method's arguments.
+"decimals": 1}]`). The advice above holds as it is. The great-tables-mcp skill
+(`skill://great-tables-mcp/SKILL.md` on the server) has how to write a spec, what it can't do
+(Python functions, HTML and CSS) and how the server builds the table.
 
 ## Before you reply
 
@@ -746,4 +747,430 @@ gt_tbl = (
 )
 gt_tbl.gtsave("table.png")
 ```
+````
+
+````markdown
+# Where the table goes, in detail
+
+SKILL.md's "Where the table goes" gives one call for each venue. This file has the options of
+those calls, what each form keeps and drops, and how to check a table before you hand it over.
+
+## A chat reply, a Markdown file, a GitHub issue
+
+`gt_tbl.as_markdown()` writes a GitHub Flavored Markdown table: the title in bold and the
+subtitle in italics above it, spanners joined into the labels beneath them
+(`Population: 2021`), the stub as the first column, row groups as bold rows, summary rows in
+bold, each column's alignment, and the footnotes and source notes after it. Bold, italics,
+strikethrough, code and links are kept; colors, fills, borders and fonts are dropped. Images are
+given as their alternative text.
+
+- `max_rows=20` writes the first 20 rows and a line saying how many were left out. A reply rarely
+  needs more.
+- `group_style="heading"` writes a table for each row group, under a heading with its label.
+- `spanners="break"` puts a spanner on a line of its own in each label (with `<br>`), for a
+  renderer that shows HTML line breaks.
+- `notes="footnotes"` writes GFM footnotes (`[^1]`), which GitHub shows as links; the default
+  marks are superscripts (`¹`) with the notes as paragraphs.
+- `directives=True` writes a `<!-- gt: -->` comment before the table so that
+  `GT.from_markdown()` reads it back as the same table (the great-tables-markdown skill has
+  more on this). Leave it out of a reply that nothing will read.
+
+Give the Markdown as it is: don't retype the values (that's how a number goes wrong). A
+highlight that was a color is gone in Markdown, so say in a note what it marked, or bold the
+cells with `tab_style(style.text(weight="bold"), ...)`, which Markdown keeps.
+
+## A terminal, a log, a script's output
+
+`print(gt_tbl)` draws the table as a grid of box-drawing lines, with the title above and the
+notes below; `gt_tbl.as_text()` gives the same as a string. The text is drawn by gridwell
+(`pip install "great_tables[gridwell]"`); without it, it's the Markdown.
+
+- `as_text(width=80)` sets the widest line (by default the terminal's width, or 100). Columns
+  that don't fit are narrowed and long values cut with an ellipsis, so for a wide table drop
+  columns instead.
+- `as_text(box=False)` uses ASCII lines (`+-|`), for a log or a file that may not show
+  box-drawing characters; `color=False` leaves out the ANSI codes, which by default are used only
+  in a terminal.
+
+`gt_tbl.show()` shows the table wherever the code runs: in a notebook's output, else in a web
+browser, and as text when no one is looking at a browser (the output isn't a terminal, or a
+coding agent such as Claude Code or Codex is running the code). `show("text")` always prints it;
+the `GT_SHOW_TARGET` environment variable (`notebook`, `browser` or `text`) sets where
+`show()` goes.
+
+## A notebook
+
+A table that's the last value of a cell is drawn as HTML (in Jupyter, VS Code, Quarto, marimo
+and others). A cell shows only its last value, so call `gt_tbl.show()` for each table when a
+cell (or a loop) makes several.
+
+## An image
+
+`gt_tbl.gtsave("table.png")` writes an image; `gt_tbl.as_image()` gives it in memory. Both draw
+the table's HTML with a headless Chrome (through nokap), so they need Chrome or Chromium on the
+machine, and the image has every style the HTML has.
+
+```python
+img = gt_tbl.as_image(zoom=1, max_size=1568)
+img.data  # the PNG's bytes (also .format, .mime_type, .width, .height)
+img.alt_text  # the table in words, from gt_tbl.describe()
+img.diagnostics  # what went wrong in the browser (an image or a font that didn't load)
+img.save("table.png")
+block = {
+    "type": "image",
+    "source": {"type": "base64", "media_type": img.mime_type, "data": img.base64()},
+}
+```
+
+- **`zoom=`**: 2 (the default) is sharp on a high-density screen, for people. For a vision
+  model, `zoom=1` is enough and costs about as many tokens as the Markdown; `zoom=2` costs
+  about four times as many.
+- **`max_size=1568`**: the longest side in pixels. Vision models scale down an image longer than
+  about 1568 pixels, so a bigger one only costs bytes.
+- **Formats**: `as_image(format=)` takes `"png"`, `"jpeg"`, `"webp"` or `"pdf"`; `gtsave()` also
+  writes `.avif` (with Pillow 11.3 or later).
+- **Alternative text**: wherever the image goes, give it `img.alt_text` (in HTML, escaped, in
+  `alt=`; in Markdown, `![...](table.png)`).
+- **Check `img.diagnostics`**: an image in a cell or a Google Font that couldn't be loaded is
+  drawn without it.
+- **Many images**: start one browser for all of them, with `with nokap.Renderer() as r:` and
+  `renderer=r` in each call.
+
+## A file to share
+
+`gtsave()` picks the format from the file's extension:
+
+| Extension | Format | Made with |
+|---|---|---|
+| `.png`, `.jpg`, `.jpeg`, `.webp`, `.avif` | an image | Chrome |
+| `.pdf` | a PDF | Chrome |
+| `.docx`, `.xlsx`, `.pptx`, `.rtf` | Word, Excel, PowerPoint, RTF | gridwell |
+| `.typ`, `.svg` | Typst, SVG | gridwell |
+
+The gridwell formats need `pip install "great_tables[gridwell]"` and no browser: their tables
+are real tables in the document (cells that can be edited, values in Excel's cells), not images.
+For other formats:
+
+- **HTML**: `gt_tbl.write_raw_html("table.html", make_page=True)`, a page of its own (not
+  `gtsave()`).
+- **LaTeX**: `gt_tbl.as_latex()` gives a `table` float to put in a document
+  (`use_longtable=True` for a table that runs over pages, `label="tab:towns"` for `\ref{}`).
+  Styles and most options are left out, and a few methods raise an error.
+
+## A web page or an email
+
+`gt_tbl.as_raw_html()` gives the table with its CSS in a `<style>` block, to put in a page.
+
+- **A page of its own**: `make_page=True` (or `write_raw_html()` for a file).
+- **An email**: `inline_css=True`. The `<style>` block uses CSS custom properties, which Gmail
+  and Outlook don't support, so without inlining the table arrives unstyled.
+- **A page whose CSS restyles tables**: `all_important=True`.
+- **HTML that a model reads, or a chat app's sandboxed frame**: `css="lean"`, which has only the
+  rules this table needs (about 19 KB smaller). A strict Content Security Policy blocks what the
+  HTML loads from elsewhere (a Google Font, an image at a URL), and `css="lean"` warns about it.
+- **Many tables on one page**: `opt_shared_css()` leaves the CSS they all share to the page.
+
+Don't put HTML in a chat reply: it costs 16 to 120 times the tokens of the same table in
+Markdown (most of it CSS), and a chat shows it as code.
+
+## A long table on a web page
+
+A table of hundreds of rows is for browsing, not reading: `gt_tbl.opt_interactive()` (or
+`GTI.from_gt(gt_tbl)`) makes it searchable, sortable and paged in a web page or a notebook. A
+`GTI` table is HTML only (it can't be an image, a PDF or LaTeX), and an interactive table's CSS
+can't be inlined (for an email, use `opt_interactive(active=False)`). Anywhere else, cut the
+table instead: the top rows, a summary, or `as_markdown(max_rows=...)`.
+
+## Checking the table
+
+Look at the table as its reader will see it before you say it's done:
+
+- If you can read images, save a PNG (`gtsave("check.png")`, or `as_image(zoom=1)`) and look at
+  it: widths, wrapping, colors and fonts only show there.
+- Otherwise, `print(gt_tbl)` shows the layout, the values and the labels as text, and
+  `gt_tbl.describe()` says in words what the table has (its title, how many rows and columns,
+  its stub and its groups).
+- Look for: raw numbers or `None`, `snake_case` labels, labels or stub entries that wrap, wide
+  empty columns, a highlight with no note saying what it means, and anything the request asked
+  for that isn't there.
+- In Markdown and text, the colors are gone: check that the table still says what it means
+  without them.
+````
+
+````markdown
+---
+name: great-tables-markdown
+description: Write tables in Markdown that read like finished display tables (a title, human labels, units, aligned and formatted numbers, notes), and turn Markdown tables into Great Tables tables. Use when a chat reply, a Markdown file or a GitHub issue needs a table, or when a table in Markdown (a model's reply, a README) should become a GT table, an image or a file.
+---
+
+# Tables in Markdown
+
+A Markdown table is a display table too: people read it, so it gets the same care as any other
+(a title, human labels, units, formatted numbers, notes). This skill is about writing one well,
+and about turning one into a Great Tables (GT) table. Do what the request asks first; the
+conventions below fill the gaps it leaves.
+
+## Writing a table
+
+Prepare the numbers before you write: compute, sort and round them, and check every total and
+count the table claims. Then write the table in this form, which is the one GT's
+`as_markdown()` writes, so that GT can read it back:
+
+```markdown
+**The largest cities and towns**
+
+*Ontario, 1996 to 2021*
+
+| Municipality¹ | Population: 1996 | Population: 2021 | Change |
+| :------------ | ---------------: | ---------------: | -----: |
+| **Cities**    |                  |                  |        |
+| Toronto       |        2,385,421 |        2,794,356 | +17.1% |
+| Ottawa        |          721,136 |        1,017,449 | +41.1% |
+| **Towns**     |                  |                  |        |
+| Oakville      |          128,405 |          213,759 | +66.5% |
+| Whitby        |           73,794 |          138,501 | +87.7% |
+
+¹ Census subdivisions of the type city or town.
+
+Source: Statistics Canada, census of population.
+```
+
+- **Title and subtitle**: a bold line above the table says what it shows; an italic line under
+  it gives the scope (place, period, units, a filter). Keep both short.
+- **The first column names the rows** (the stub), and its header says what they are
+  (`Municipality`).
+- **Labels are for people**: no `snake_case` or raw codes. Units go in the label, once
+  (`Speed (m/s)`, `Price (USD)`), not in every cell.
+- **Spanners**: columns that belong together share a prefix, joined with a colon
+  (`Population: 1996`, `Population: 2021`).
+- **Row groups**: a row with only a bold label in its first cell starts each group. Use groups
+  instead of a column that repeats the same value down the table.
+- **Totals**: a last row with `**Total**` in the first column and the totals in bold.
+- **Numbers**: right-aligned (`---:`), text left-aligned (`:---`); center only short codes or
+  symbols (`:---:`). Format every number as it should read: digit separators, the same number
+  of decimals down a column, a sign for changes, and no false precision. Years and IDs have no
+  separators (2017, not 2,017).
+- **Missing values**: an em dash (`--`), or the field's convention (`n/a`, `<dl`). Say what it
+  means in a note if that isn't obvious.
+- **Notes**: a footnote mark (`¹`, `²`) on the value or label it's about, with the note in a
+  line after the table; then the source notes, starting with `Source:`. GFM footnotes
+  (`[^1]`) also work where the Markdown is rendered with them, as on GitHub.
+- **Order the rows** by what the table is for: a ranking by its measure, a time series by date,
+  a lookup table alphabetically.
+- **Keep it in view**: a long table shows its first rows and says how many were left out (a
+  line after it: `… and 27 more rows.`); a wide one drops or abbreviates columns, or is turned
+  from wide to long.
+- **Escape a `|` in a cell** as `\|`. Bold and italics are for emphasis that a note explains,
+  not for meaning carried by the look alone.
+
+## A directive, for a table that GT will read
+
+When a GT-aware app (or code calling `GT.from_markdown()`) will read the reply, put a
+`<!-- gt: ... -->` comment right before the table. It isn't shown when the Markdown is
+rendered, and it says what the Markdown alone can't: which column is the stub, which rows are
+groups, and the GT methods that give the table its title, spanners, labels and notes. Leave it
+out when nothing will read it.
+
+```markdown
+**Plans**
+
+*Monthly, in USD*
+
+<!-- gt: {"spec": "great_tables/1", "columns": ["plan", "price", "storage", "users"],
+  "gt": {"rowname_col": "plan"}, "groups": "bold-rows",
+  "calls": [["tab_header", {"title": "Plans", "subtitle": "Monthly, in USD"}],
+    ["tab_stubhead", {"label": "Plan"}],
+    ["cols_label", {"cases": {"price": "Price", "storage": "Storage", "users": "Users"}}],
+    ["tab_spanner", {"label": "Limits", "columns": ["storage", "users"]}],
+    ["tab_source_note", {"source_note": "Source: Prices as of December 2026"}]]} -->
+| Plan         |  Price | Limits: Storage | Limits: Users |
+| :----------- | -----: | --------------: | ------------: |
+| **Personal** |        |                 |               |
+| Free         |  $0.00 |            5 GB |             1 |
+| Pro          | $12.00 |          100 GB |             5 |
+| **Business** |        |                 |               |
+| Team         | $30.50 |            1 TB |            20 |
+
+Source: Prices as of December 2026
+```
+
+- The comment holds one JSON object: `"spec"` is `"great_tables/1"`, and the rest is optional.
+- `"columns"` gives an id for each column, in order, and the calls name columns by these ids.
+  Without it, the ids are the header labels (`"Price"`). With it, give the labels with
+  `cols_label` (or the labels become the ids).
+- `"gt"` holds the arguments for `GT()`: `"rowname_col"` for the stub, `"groupname_col"`.
+- `"groups"`: `"bold-rows"` makes each row with only a bold first cell a group heading (or a
+  list of the rows, by position from 0, that start groups).
+- `"calls"` are GT methods in order, each `[method, {argument: value}]`, with Python's
+  argument names: `tab_header`, `tab_stubhead`, `cols_label`, `tab_spanner`, `tab_footnote`
+  (with `"locations": {"body": {"columns": ["price"], "rows": [1]}}`), `tab_source_note`.
+- The visible title and notes aren't read: the directive's calls give them to the GT table.
+- Write the cells as they should read. GT keeps their text, so the directive needs no
+  formatting calls.
+- No HTML or CSS: Markdown text is `{"md": "*text*"}`.
+
+## Reading a Markdown table into GT
+
+```python
+from great_tables import GT
+
+gt_tbl = GT.from_markdown(reply)  # the first table in the text; `index=` picks another
+gt_tbl = GT.from_markdown(reply, rowname_col="Plan").tab_stubhead(label="Plan")
+```
+
+- The columns are named by their header labels (or by the directive's `"columns"`), and the
+  table keeps each column's alignment and the cells' bold, italics, code and links. A
+  directive before the table is followed.
+- A column of plain numbers holds numbers, shown as they were written; `fmt_*` calls on it
+  format them anew. A cell like `$12.00` or `5 GB` is text, so to reformat such a column, take
+  the data out first: `extract_tables(reply)[0].to_polars()` (from multimark, which GT
+  installs), clean the column in Polars, and make the table with `GT(df)`.
+- The title and notes around the table are read only from a directive. Without one, add them
+  with `tab_header()`, `tab_footnote()` and `tab_source_note()`.
+- Raw HTML in the cells, and links that run scripts, are left out. Pass `unsafe=True` only for
+  Markdown you trust.
+- `multimark.extract_tables(text)` finds every table in a text, also in lists and block quotes,
+  with `partial=True` for a reply that's still arriving (each table says if it's `complete`).
+  Each one has `.to_polars()`, `.to_pandas()`, `.to_csv()`, `.to_gt()` and its `.directive`.
+- `gt_tbl.as_markdown(directives=True)` writes a GT table in the form above, with a directive
+  that reads back as the same table, so a table can pass through a chat or a file and come back.
+
+Then give the table in the form its venue shows (the great-tables skill has the table of
+venues): `as_markdown()` for a reply, `gtsave("table.png")` for an image, and so on. With the
+Great Tables MCP server, the `markdown_to_table` tool does the reading.
+
+## Before you reply
+
+Check: a title; the first column's header; human labels with units; every number formatted,
+right-aligned and with the same decimals down its column; missing values shown and explained;
+notes that agree with the values; a long table cut, with a count of what was left out; a
+directive only if GT will read the table, with valid JSON.
+````
+
+````markdown
+---
+name: great-tables-mcp
+description: Make display tables with the Great Tables MCP server, by writing a JSON spec of the data and the GT methods to call instead of Python. Use when the great-tables MCP server's tools (render_table, table_from_file, markdown_to_table, export_table) are available and a table is wanted for people to read, as an image, Markdown or a file.
+---
+
+# Great Tables with the MCP server
+
+The Great Tables MCP server makes tables from specs: JSON that gives a table's data and the GT
+methods to call on it, in order. A spec is the Python API written as data, so what makes a
+good table is the same. Read the great-tables skill (`skill://great-tables/SKILL.md` on the
+server) for that: its Design section and its checklist hold here as they are. This skill is
+about writing specs and using the tools.
+
+## Workflow
+
+1. **Get the data in presentation shape.** A spec can't filter, aggregate, pivot, sort or
+   compute: the table shows the data's rows as they are, in their order. Work out the rows the
+   table needs yourself (a summary, a ranking, a total row), and give them in the spec. Use a
+   file as it is only when its rows already are the table.
+2. **Pick the tool**:
+   - `render_table` for a spec with its data in it (`{"columns": {name: [values]}}` or
+     `{"records": [{name: value}]}`), or a file or dataset it names.
+   - `table_from_file` for a CSV, TSV, Parquet, JSON or NDJSON file, with the spec's `calls`
+     and `gt`.
+   - `markdown_to_table` for a table that's already Markdown. It gives back the table's spec,
+     to change with `render_table`.
+3. **Look at the image and fix what you see.** The tools show you the table as an image by
+   default, with the table as Markdown and its alternative text. Change the spec and render
+   again until the table reads well.
+4. **Give it to the user** (see "What to give the user").
+
+## The spec
+
+```json
+{
+  "spec": "great_tables/1",
+  "data": {"columns": {
+    "region": ["West", "North", "South", "East"],
+    "sales": [66210.75, 18450.5, 12980.0, 355.25],
+    "change": [0.087, 0.042, -0.013, 0.0]
+  }},
+  "gt": {"rowname_col": "region"},
+  "calls": [
+    ["tab_header", {"title": "Sales by region", "subtitle": {"md": "Fourth quarter, *2026*"}}],
+    ["tab_stubhead", {"label": "Region"}],
+    ["cols_label", {"cases": {"sales": "Sales (USD)", "change": "Change"}}],
+    ["fmt_currency", {"columns": "sales", "decimals": 0}],
+    ["fmt_percent", {"columns": "change", "decimals": 1, "force_sign": true}],
+    ["tab_style", {"style": {"text": {"weight": "bold"}},
+                   "locations": {"body": {"rows": {"top_n": ["sales", 1]}}}}],
+    ["tab_footnote", {"footnote": "The highest sales.",
+                      "locations": {"body": {"columns": ["sales"], "rows": [0]}}}],
+    ["tab_source_note", {"source_note": "Source: The sales ledger, December 2026."}]
+  ]
+}
+```
+
+- **`"data"`**: `{"columns": ...}`, `{"records": ...}`, `{"path": file}` (a file in a
+  directory the server may read) or `{"dataset": name}` (great-tables://datasets).
+- **`"gt"`**: the arguments for `GT()`: `"rowname_col"` (the stub), `"groupname_col"` (row
+  groups), `"locale"`.
+- **`"calls"`**: each `[method, {argument: value}]`, with the arguments named as in Python.
+  Columns are named by the data's names, also after `cols_label`.
+- **Text** is a string; `{"md": "**bold**"}` is Markdown. **Lengths** are `{"px": 40}` or
+  `{"pct": 30}`.
+- **Locations** are `{name: {arguments}}`: `{"body": {"columns": [...], "rows": [...]}}`,
+  `"column_labels"`, `"stub"`, `"title"`, `{"spanner_labels": {"ids": ["Sales"]}}`. A list
+  gives several. **Styles** are the same: `{"text": {"color": "#B91C1C", "weight": "bold"}}`,
+  `{"fill": {"color": "#FEF3C7"}}`, `{"borders": {"sides": "bottom", "weight": "2px"}}`.
+- **Columns** by name, or with `{"starts_with": "pop_"}`, `{"ends_with": ...}`,
+  `{"contains": ...}`, `{"matches": regex}`.
+- **Rows** by position (from 0), or by value: `{"where": ["sales", ">", 10000]}` (operators
+  `==`, `!=`, `<`, `<=`, `>`, `>=`, `in`, `not in`; a list of conditions must all hold; a
+  missing value never matches; an ISO date like `"2024-05-01"` compares as a date),
+  `{"top_n": ["sales", 3]}`, `{"bottom_n": ["sales", 3]}`. `"stub()"` names the stub column.
+
+### What a spec can't do
+
+- Call the methods that take Python functions: `summary_rows()`, `grand_summary_rows()`,
+  `fmt()`, `text_transform()`, `text_case_when()` and `tab_spanner_label_with()`. For totals,
+  compute them and add a row to the data, then bold it with `tab_style` and a `where` on the
+  stub.
+- Put HTML or CSS in the table: no `{"html": ...}`, no `opt_css()` or `style.css()`, and
+  Markdown text has no raw HTML. Use `{"md": ...}` and the style objects.
+- Load images or fonts from the web (unless the server was started with `--allow-network`),
+  or read files outside the directories it may use (the `doctor` tool lists them).
+
+## How the server builds a table
+
+- **`fmt_auto()` comes first**: each numeric column is formatted to suit its values. Your own
+  `fmt_*` call on a column replaces that. It formats years and IDs as numbers (2,017), so give
+  those `["fmt_integer", {"columns": "year", "use_seps": false}]`, or pass
+  `"auto_format": false` to the tool to format every column yourself.
+- **At most 50 rows are shown** (`max_rows`, up to 1,000), with a source note saying how many
+  the data has. A table this long needs a reason: summarize it or show the top rows. Formats
+  and colors that depend on the values (`fmt_auto()`, `data_color()`) are worked out from the
+  rows shown.
+- **`export_table` writes all of the rows**, to a file whose extension gives the format:
+  `.png`, `.pdf`, `.svg`, `.docx`, `.xlsx`, `.pptx`, `.rtf`, `.typ`, `.tex` or `.html`. An
+  interactive table (`opt_interactive`) can only be written as HTML.
+
+## When a spec fails
+
+The error names the part of the spec that's wrong, by its path, and what was likely meant:
+"The spec's `calls[5][1].locations.body.rows.where[0]` has an unknown column: 'sale'. Did you
+mean 'sales'? It can be one of 'region', 'sales', 'change'." Fix that part and try again. For
+a method's arguments, read `great-tables://methods/{name}`, or call `spec_schema` with the
+methods you'll use for their JSON Schema. `validate_spec` checks a spec without drawing it, and
+gives the Python code that makes the table (for a user who wants the code).
+
+## What to give the user
+
+- **Hosts differ in what the user sees** of a tool's result: some show the image, some show an
+  interactive view of the table (MCP Apps), and some show it only to you. When you aren't sure
+  the user saw it, put the table's Markdown (from the tool's result) in your reply, or export a
+  file and say where it is.
+- In a text reply, give the Markdown as it is: it has the title, labels, notes and formatted
+  values.
+- For a file, call `export_table` and give its path.
+
+## Before you reply
+
+Look at the image and check, as the great-tables skill says: a title; a stub header; human
+labels; units once; every number formatted and missing values handled; highlights explained;
+every part of the request present. Then check that the user can see the table.
 ````
