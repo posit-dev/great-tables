@@ -83,7 +83,7 @@ def text(result: types.CallToolResult, index: int = 0) -> str:
 def test_the_skill_is_the_repositorys():
     # (a wheel has `skills/great-tables/` as `great_tables/_skill/`, which `setup.py` copies there)
     repo = {
-        path.relative_to(SKILL_DIR).as_posix(): path.read_bytes()
+        path.relative_to(SKILL_DIR).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
         for path in SKILL_DIR.rglob("*.md")
     }
     assert _mcp.skill_files() == repo
@@ -387,7 +387,7 @@ def test_files_are_read_in_the_clients_roots(tmp_path: Path, mode: str):
 def test_the_allowed_files_take_the_place_of_the_roots(tmp_path: Path, monkeypatch):
     (tmp_path / "d.csv").write_text("a\n1\n")
     monkeypatch.setattr(gt_mcp, "_settings", gt_mcp._Settings(allow_files=(tmp_path,)))
-    found = call("table_from_file", {"path": "d.csv", "output": "markdown"}, roots=[Path("/x")])
+    found = call("table_from_file", {"path": "d.csv", "output": "markdown"}, roots=[tmp_path / "x"])
     assert not found.is_error
 
 
