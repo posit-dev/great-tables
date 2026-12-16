@@ -4,7 +4,7 @@ Make a table from a spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L135-L280)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L135-L286)
 
 ```python
 GT.from_spec(
@@ -69,9 +69,15 @@ makes its table with [`spec_to_python()`](spec_to_python.md#great_tables.spec_to
   - Whether to read a file named by the spec's `{"path": ...}` data. By default, this is
     `False`, so that a spec can't read files.
 * `unsafe: bool = False`
-  - Whether to read the spec's `{"html": "..."}` text. By default, this is `False`. (Markdown
-    text, CSS and the `pattern=` of formatters can put HTML in a table too, so a table from a
-    spec that isn't trusted should be shown only where its HTML can do no harm.)
+  - Whether the spec can put HTML and CSS in the table as they're written. By default, this is
+    `False`, so that a table can be made from a spec that isn't trusted (like one a model
+    wrote): the spec's `{"html": "..."}` text isn't read, its Markdown (and the Markdown in a
+    column given to `fmt_markdown()`) has no raw HTML, a link can't run a script (as with
+    `javascript:`), `fmt_image()` doesn't read files, and the text given to arguments that
+    aren't for text (like the `pattern=` of formatters) can't have a `"` or a `<` that starts a
+    tag. The calls that put CSS or HTML in the table as it's written ([opt\_css()](GT.opt_css.md#great_tables.GT.opt_css),
+    [style.css()](style.css.md#great_tables.style.css), `tab_options(table_additional_css=)` and `fmt_passthrough(escape=False)`)
+    can't be made.
 
 :::
 

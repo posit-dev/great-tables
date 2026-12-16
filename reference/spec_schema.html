@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="generator" content="quarto-rust-2.0.53-nightly.20261215">
+<meta name="generator" content="quarto-rust-2.0.54-nightly.20261216">
 <meta name="description" content="The JSON Schema of a spec.">
 <link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/spec_schema.html">
 <title>spec_schema() | Great Tables</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-072a74c080b95b35.css">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-41254c1ddfc7ef6f.css">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js"></script>
@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2937" data-forks="164"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2937" data-forks="163"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -147,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec_schema.py#L59-L136" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec_schema.py#L61-L140" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-function">spec_schema</span>(</span>
@@ -188,8 +188,10 @@ documentation. Without them, the schema is a little over half the size.
 </dd>
 <dt><code><span class="doc-parameter-name">unsafe</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">False</span></span></code></dt>
 <dd>
-Whether a spec’s text can be HTML (<code>{&quot;html&quot;: ...}</code>), as it can be when a spec is read with
-<code>GT.from_spec(unsafe=True)</code>. By default it can’t, as in <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">from_spec()</a>.
+Whether a spec can do what it can only do when it’s read with <code>GT.from_spec(unsafe=True)</code>:
+have HTML as its text (<code>{&quot;html&quot;: ...}</code>), and put CSS or HTML in the table as it’s written,
+with <a href="GT.opt_css.html#great_tables.GT.opt_css" class="gdls-link gdls-code">opt_css()</a>, <a href="style.css.html#great_tables.style.css" class="gdls-link gdls-code">style.css()</a>, <code>tab_options(table_additional_css=)</code> and
+<code>fmt_passthrough(escape=False)</code>. By default it can’t, as in <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">from_spec()</a>.
 </dd>
 </dl>
 </div>
@@ -294,7 +296,7 @@ package, which says what’s wrong with a call that doesn’t follow it.</p>
 
 <span class="hl-function-builtin">print</span>(<span class="hl-function-builtin">len</span>(<span class="hl-variable">json</span>.<span class="hl-property">dumps</span>(<span class="hl-variable">small</span>)) <span class="hl-operator">/</span> <span class="hl-function-builtin">len</span>(<span class="hl-variable">json</span>.<span class="hl-property">dumps</span>(<span class="hl-variable">schema</span>)))</code></pre></div>
 <div class="cell-output cell-output-stdout">
-<pre><code>0.06651731366291844</code></pre>
+<pre><code>0.06720768586920921</code></pre>
 </div>
 </div>
 </section>

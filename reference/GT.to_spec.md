@@ -4,7 +4,7 @@ Write the table as a spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L946-L1028)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L1025-L1107)
 
 ```python
 GT.to_spec(data=False)

@@ -4,7 +4,7 @@ Get a GT table as an image or PDF, in memory.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1224-L1376)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1224-L1371)
 
 ```python
 GT.as_image(

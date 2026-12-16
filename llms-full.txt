@@ -220,7 +220,9 @@ error that says which part of it is wrong.
 `<code>`{=html}[unsafe]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
 :   Whether to let raw HTML and dangerous URLs in the cells through, along with the
-    directive's `{"html": "..."}` text. By default, this is `False`.
+    directive's `{"html": "..."}` text and the rest of what a spec can only do with
+    `unsafe=True` (see [`GT.from_spec()`](`great_tables.GT.from_spec`)). By default, this is
+    `False`.
 
 `<code>`{=html}[\*\*kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Any](`typing.Any`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
@@ -343,9 +345,15 @@ makes its table with [`spec_to_python()`](`great_tables.spec_to_python`).
 
 `<code>`{=html}[unsafe]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
-:   Whether to read the spec's `{"html": "..."}` text. By default, this is `False`. (Markdown
-    text, CSS and the `pattern=` of formatters can put HTML in a table too, so a table from a
-    spec that isn't trusted should be shown only where its HTML can do no harm.)
+:   Whether the spec can put HTML and CSS in the table as they're written. By default, this is
+    `False`, so that a table can be made from a spec that isn't trusted (like one a model
+    wrote): the spec's `{"html": "..."}` text isn't read, its Markdown (and the Markdown in a
+    column given to `fmt_markdown()`) has no raw HTML, a link can't run a script (as with
+    `javascript:`), `fmt_image()` doesn't read files, and the text given to arguments that
+    aren't for text (like the `pattern=` of formatters) can't have a `"` or a `<` that starts a
+    tag. The calls that put CSS or HTML in the table as it's written (`opt_css()`,
+    `style.css()`, `tab_options(table_additional_css=)` and `fmt_passthrough(escape=False)`)
+    can't be made.
 :::
 
 ## Returns {.doc-returns}
@@ -21739,8 +21747,10 @@ that calls only some of the methods, which is far smaller.
 
 `<code>`{=html}[unsafe]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
-:   Whether a spec's text can be HTML (`{"html": ...}`), as it can be when a spec is read with
-    `GT.from_spec(unsafe=True)`. By default it can't, as in `from_spec()`.
+:   Whether a spec can do what it can only do when it's read with `GT.from_spec(unsafe=True)`:
+    have HTML as its text (`{"html": ...}`), and put CSS or HTML in the table as it's written,
+    with `opt_css()`, `style.css()`, `tab_options(table_additional_css=)` and
+    `fmt_passthrough(escape=False)`. By default it can't, as in `from_spec()`.
 :::
 
 ## Returns {.doc-returns}

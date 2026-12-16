@@ -4,7 +4,7 @@ The JSON Schema of a spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec_schema.py#L59-L136)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec_schema.py#L61-L140)
 
 ```python
 spec_schema(
@@ -42,8 +42,10 @@ that calls only some of the methods, which is far smaller.
   - Whether to describe each method and argument, with the first sentence of its
     documentation. Without them, the schema is a little over half the size.
 * `unsafe: bool = False`
-  - Whether a spec's text can be HTML (`{"html": ...}`), as it can be when a spec is read with
-    `GT.from_spec(unsafe=True)`. By default it can't, as in [from\_spec()](GT.from_spec.md#great_tables.GT.from_spec).
+  - Whether a spec can do what it can only do when it's read with `GT.from_spec(unsafe=True)`:
+    have HTML as its text (`{"html": ...}`), and put CSS or HTML in the table as it's written,
+    with [opt\_css()](GT.opt_css.md#great_tables.GT.opt_css), [style.css()](style.css.md#great_tables.style.css), `tab_options(table_additional_css=)` and
+    `fmt_passthrough(escape=False)`. By default it can't, as in [from\_spec()](GT.from_spec.md#great_tables.GT.from_spec).
 
 :::
 
@@ -154,5 +156,5 @@ print(len(json.dumps(small)) / len(json.dumps(schema)))
 ```
 
 ```
-0.06651731366291844
+0.06720768586920921
 ```

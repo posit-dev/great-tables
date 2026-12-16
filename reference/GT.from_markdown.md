@@ -4,7 +4,7 @@ Make a table from a Markdown table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L29-L166)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L29-L168)
 
 ```python
 GT.from_markdown(
@@ -62,7 +62,9 @@ error that says which part of it is wrong.
     Negative numbers count from the end.
 * `unsafe: bool = False`
   - Whether to let raw HTML and dangerous URLs in the cells through, along with the
-    directive's `{"html": "..."}` text. By default, this is `False`.
+    directive's `{"html": "..."}` text and the rest of what a spec can only do with
+    `unsafe=True` (see [`GT.from_spec()`](GT.from_spec.md#great_tables.GT.from_spec)). By default, this is
+    `False`.
 * `**kwargs: Any`
   - Arguments for [GT()](GT.md#great_tables.GT), such as `rowname_col=` or `id=`. They take the place of the
     directive's `"gt"` arguments.
