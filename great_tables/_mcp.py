@@ -434,7 +434,8 @@ def skill_files() -> dict[str, bytes]:
             if item.is_dir():
                 walk(item, f"{prefix}{item.name}/")
             elif item.name.endswith(".md"):
-                found[f"{prefix}{item.name}"] = item.read_bytes()
+                # (with `\n` line endings, as a Windows checkout may have `\r\n`)
+                found[f"{prefix}{item.name}"] = item.read_bytes().replace(b"\r\n", b"\n")
 
     if (folder := _skill_dir()).is_dir():
         walk(folder, "")
