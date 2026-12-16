@@ -22,6 +22,8 @@ from ._spec import (
     _FILES,
     _METHODS,
     _OPERATORS,
+    _UNSAFE_ARGS,
+    _UNSAFE_CALLS,
     SPEC,
     _branches,
     _params,
@@ -87,8 +89,10 @@ def spec_schema(
         Whether to describe each method and argument, with the first sentence of its
         documentation. Without them, the schema is a little over half the size.
     unsafe
-        Whether a spec's text can be HTML (`{"html": ...}`), as it can be when a spec is read with
-        `GT.from_spec(unsafe=True)`. By default it can't, as in `from_spec()`.
+        Whether a spec can do what it can only do when it's read with `GT.from_spec(unsafe=True)`:
+        have HTML as its text (`{"html": ...}`), and put CSS or HTML in the table as it's written,
+        with `opt_css()`, `style.css()`, `tab_options(table_additional_css=)` and
+        `fmt_passthrough(escape=False)`. By default it can't, as in `from_spec()`.
 
     Returns
     -------
@@ -156,6 +160,14 @@ class _Schema:
                     f"`{name}()` can't be in a spec, since it needs a function, which JSON can't "
                     "hold."
                 )
+            if name in _UNSAFE_CALLS and not self.unsafe:
+                if methods is not None:
+                    raise ValueError(
+                        f"`{name}()` can't be in a spec unless it's read with `unsafe=True` (and "
+                        "the schema made with `unsafe=True`), since it puts CSS in the table as "
+                        "it's written."
+                    )
+                continue
             if found is not None:
                 self.defs[f"call.{name}"] = found
                 calls.append(name)
@@ -225,7 +237,11 @@ class _Schema:
             annotation = str(param.annotation)
             if _takes_functions(annotation):
                 continue
+            if not self.unsafe and _UNSAFE_ARGS.get(owner) == key:
+                continue
             found = self.annotation(owner, key, annotation)
+            if not self.unsafe and (owner, key) == ("fmt_passthrough", "escape"):
+                found = {"const": True}
             if param.kind is inspect.Parameter.VAR_POSITIONAL:
                 found = {"type": "array", "items": found}
             elif param.default is inspect.Parameter.empty:
@@ -291,7 +307,10 @@ class _Schema:
         needs no arguments)."""
         names: list[str] = []
         properties: dict[str, Any] = {}
-        for name in found.__all__:
+        kinds = [
+            name for name in found.__all__ if self.unsafe or f"{module}.{name}" not in _UNSAFE_CALLS
+        ]
+        for name in kinds:
             make = getattr(found, name)
             args = self.arguments(f"{module}.{name}", make)
             if not args.get("required"):
@@ -304,7 +323,7 @@ class _Schema:
                 "type": "object",
                 "minProperties": 1,
                 "maxProperties": 1,
-                "propertyNames": {"type": "string", "enum": list(found.__all__)},
+                "propertyNames": {"type": "string", "enum": kinds},
                 "properties": properties,
             },
             {"type": "string", "enum": names},
