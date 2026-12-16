@@ -36,6 +36,7 @@ from ._tbl_data import (
     _get_column_kind,
     _get_column_values,
     frame_from_dict,
+    frame_from_file,
     get_column_names,
     is_na,
 )
@@ -375,23 +376,8 @@ def _read_data(found: Any, paths: bool, ctx: _Context) -> Any:
 
 
 def _read_file(path: str, at: str, ctx: _Context) -> Any:
-    suffix = Path(path).suffix.lower()
     try:
-        if _has_polars():
-            import polars as pl
-
-            if suffix in (".csv", ".tsv"):
-                return pl.read_csv(path, separator="\t" if suffix == ".tsv" else ",")
-            if suffix == ".parquet":
-                return pl.read_parquet(path)
-            return pl.read_json(path) if suffix == ".json" else pl.read_ndjson(path)
-        import pandas as pd
-
-        if suffix in (".csv", ".tsv"):
-            return pd.read_csv(path, sep="\t" if suffix == ".tsv" else ",")
-        if suffix == ".parquet":
-            return pd.read_parquet(path)
-        return pd.read_json(path, lines=suffix != ".json")
+        return frame_from_file(path)
     except Exception as e:
         raise ValueError(f"{ctx.at(at)} couldn't be read: {e}") from e
 
