@@ -314,6 +314,10 @@ def _roots_for_spec(ctx: Context, spec: Any) -> ListRoots | None:
     return _asks_roots(ctx) if _mcp.names_file(_parsed(spec)) else None
 
 
+# (A tool's `roots` is keyword-only, with no default: on Python 3.10, a `None` default makes
+# `get_type_hints()` wrap its annotation in `Optional[...]`, which the SDK refuses)
+
+
 def _dirs(roots: ListRootsResult | None) -> tuple[Path, ...]:
     """The directories files may be read from and written to: those the server was started
     with, or else the client's roots, or else the working directory (unless it's a drive's
@@ -427,7 +431,8 @@ def render_table(
     max_rows: MaxRowsArg = MAX_ROWS,
     max_size: MaxSizeArg = MAX_SIZE,
     color_scheme: ColorSchemeArg = "light",
-    roots: Annotated[ListRootsResult | None, Resolve(_roots_for_spec)] = None,
+    *,
+    roots: Annotated[ListRootsResult | None, Resolve(_roots_for_spec)],
 ) -> CallToolResult:
     with _tool_errors():
         table = _mcp.build(spec, dirs=_dirs(roots), auto_format=auto_format, max_rows=max_rows)
@@ -459,7 +464,8 @@ def table_from_file(
     output: OutputArg = "png",
     auto_format: AutoFormatArg = True,
     max_rows: MaxRowsArg = MAX_ROWS,
-    roots: Annotated[ListRootsResult | None, Resolve(_roots)] = None,
+    *,
+    roots: Annotated[ListRootsResult | None, Resolve(_roots)],
 ) -> CallToolResult:
     spec: dict[str, Any] = {"spec": SPEC, "data": {"path": path}}
     if gt is not None:
@@ -530,7 +536,8 @@ def export_table(
     spec: SpecArg,
     path: Annotated[str, Field(description="The file (a relative path is in the first root).")],
     auto_format: AutoFormatArg = True,
-    roots: Annotated[ListRootsResult | None, Resolve(_roots)] = None,
+    *,
+    roots: Annotated[ListRootsResult | None, Resolve(_roots)],
 ) -> str:
     with _tool_errors():
         dirs = _dirs(roots)
@@ -556,7 +563,8 @@ def export_table(
 def validate_spec(
     spec: SpecArg,
     auto_format: AutoFormatArg = True,
-    roots: Annotated[ListRootsResult | None, Resolve(_roots_for_spec)] = None,
+    *,
+    roots: Annotated[ListRootsResult | None, Resolve(_roots_for_spec)],
 ) -> str:
     return json.dumps(_mcp.validate(spec, dirs=_dirs(roots), auto_format=auto_format))
 
@@ -591,7 +599,7 @@ def spec_schema(
     annotations=_READS,
     structured_output=False,
 )
-def doctor(roots: Annotated[ListRootsResult | None, Resolve(_roots)] = None) -> str:
+def doctor(*, roots: Annotated[ListRootsResult | None, Resolve(_roots)]) -> str:
     from nokap._browser import find_chrome, is_headless_shell
 
     found: dict[str, Any] = {
