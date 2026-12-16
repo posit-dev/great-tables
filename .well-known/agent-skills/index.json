@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "great-tables",
+      "type": "archive",
+      "description": "Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style, show or save a table for people to read (a report, a summary, a ranking, a publication table, a table in a chat reply).",
+      "url": "great-tables.tar.gz",
+      "digest": "sha256:34fa6c9c7fe1b310827fa33cf3c236adda4b039f673b62966f29bd1ff09595bf",
+      "files": [
+        "SKILL.md",
+        "references/api.md",
+        "references/examples.md"
+      ]
+    }
+  ]
+}
