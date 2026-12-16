@@ -96,6 +96,7 @@ tags:
     Accessibility: accessibility
     Extending: puzzle
     Data: database
+    Agents: bot
 
 # Agent Skills (published at /skill.md and /.well-known/agent-skills/, the first one leading the
 # Skills page; the MCP server serves the same skills)
