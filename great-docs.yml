@@ -418,10 +418,12 @@ reference:
         call. Every table records the methods called on it, so `GT.to_spec()` can write any table
         as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python
         code that makes it. Specs suit tables written by a model or kept in a file, since a spec
-        that can't be followed says which part of it is wrong.
+        that can't be followed says which part of it is wrong. `spec_schema()` gives the JSON
+        Schema that a spec follows, for a tool that writes specs or checks them.
       contents:
         - GT.to_spec
         - spec_to_python
+        - spec_schema
 
     - title: Value Formatting Functions
       desc: >
