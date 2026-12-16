@@ -22,7 +22,7 @@ from pydantic import TypeAdapter  # noqa: E402
 import great_tables.mcp as gt_mcp  # noqa: E402
 from great_tables import _mcp  # noqa: E402
 
-SKILL_DIR = Path(__file__).parents[1] / "skills" / "great-tables"
+SKILLS_DIR = Path(__file__).parents[1] / "skills"
 
 
 def spec(*calls: list, data: dict | None = None, **gt: Any) -> dict:
@@ -80,18 +80,26 @@ def text(result: types.CallToolResult, index: int = 0) -> str:
 # The skill ----
 
 
-def test_the_skill_is_the_repositorys():
-    # (a wheel has `skills/great-tables/` as `great_tables/_skill/`, which `setup.py` copies there)
-    repo = {
-        path.relative_to(SKILL_DIR).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
-        for path in SKILL_DIR.rglob("*.md")
-    }
-    assert _mcp.skill_files() == repo
+def test_the_skills_are_the_repositorys():
+    # (a wheel has `skills/` as `great_tables/_skills/`, which `setup.py` copies there)
+    names = sorted(path.parent.name for path in SKILLS_DIR.glob("*/SKILL.md"))
+    assert _mcp.skill_names() == ("great-tables", "great-tables-markdown", "great-tables-mcp")
+    assert list(_mcp.skill_names()) == names
+    for name in names:
+        folder = SKILLS_DIR / name
+        repo = {
+            path.relative_to(folder).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
+            for path in folder.rglob("*.md")
+        }
+        assert _mcp.skill_files(name) == repo
 
 
 def test_the_skills_frontmatter():
-    found = _mcp.frontmatter(_mcp.skill_files()["SKILL.md"].decode())
-    assert found["name"] == "great-tables"
+    for name in _mcp.skill_names():
+        found = _mcp.frontmatter(_mcp.skill_files(name)["SKILL.md"].decode())
+        assert found["name"] == name
+        assert found["description"]
+    found = _mcp.frontmatter(_mcp.skill_files("great-tables")["SKILL.md"].decode())
     assert found["description"].startswith("Build display tables in Python")
     with pytest.raises(ValueError, match="isn't plain"):
         _mcp.frontmatter('---\nname: "quoted"\n---\n')
@@ -102,26 +110,31 @@ def test_the_skills_frontmatter():
 def test_skills_list_and_get():
     async def test(client: Client) -> None:
         listed = await request(client, "skills/list", {})
-        assert listed["skills"] == [_mcp.skill_entry()]
-        entry = listed["skills"][0]
-        assert entry["uri"] == "skill://great-tables/SKILL.md"
-        assert [r["uri"] for r in entry["resources"]] == [
+        assert listed["skills"] == [_mcp.skill_entry(name) for name in _mcp.skill_names()]
+        assert [entry["uri"] for entry in listed["skills"]] == [
+            "skill://great-tables/SKILL.md",
+            "skill://great-tables-markdown/SKILL.md",
+            "skill://great-tables-mcp/SKILL.md",
+        ]
+        assert [r["uri"] for r in listed["skills"][0]["resources"]] == [
             "skill://great-tables/SKILL.md",
             "skill://great-tables/references/api.md",
             "skill://great-tables/references/examples.md",
+            "skill://great-tables/references/output.md",
         ]
         # (each file's digest and size are those of what `resources/read` gives)
-        for resource in entry["resources"]:
-            read = await client.read_resource(resource["uri"])
-            content = read.contents[0]
-            assert isinstance(content, types.TextResourceContents)
-            assert content.mime_type == "text/markdown"
-            data = content.text.encode("utf-8")
-            assert resource["digest"] == f"sha256:{hashlib.sha256(data).hexdigest()}"
-            assert resource["size"] == len(data)
+        for entry in listed["skills"]:
+            for resource in entry["resources"]:
+                read = await client.read_resource(resource["uri"])
+                content = read.contents[0]
+                assert isinstance(content, types.TextResourceContents)
+                assert content.mime_type == "text/markdown"
+                data = content.text.encode("utf-8")
+                assert resource["digest"] == f"sha256:{hashlib.sha256(data).hexdigest()}"
+                assert resource["size"] == len(data)
 
-        got = await request(client, "skills/get", {"uri": entry["uri"]})
-        assert got["skill"] == entry
+            got = await request(client, "skills/get", {"uri": entry["uri"]})
+            assert got["skill"] == entry
         with pytest.raises(MCPError) as e:
             await request(client, "skills/get", {"uri": "skill://other/SKILL.md"})
         assert e.value.error.code == -32602
@@ -131,6 +144,16 @@ def test_skills_list_and_get():
         assert capabilities.extensions["io.modelcontextprotocol/skills"] == {}
 
     run(test)
+
+
+def test_the_skills_point_to_each_other():
+    assert "skill://great-tables/SKILL.md" in gt_mcp.INSTRUCTIONS
+    assert "skill://great-tables-mcp/SKILL.md" in gt_mcp.INSTRUCTIONS
+    mcp_skill = _mcp.skill_files("great-tables-mcp")["SKILL.md"].decode()
+    assert "skill://great-tables/SKILL.md" in mcp_skill
+    main_skill = _mcp.skill_files("great-tables")["SKILL.md"].decode()
+    assert "great-tables-mcp" in main_skill and "great-tables-markdown" in main_skill
+    assert "references/output.md" in main_skill
 
 
 # Tables ----
