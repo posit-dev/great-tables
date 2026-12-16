@@ -114,7 +114,7 @@ async def _lifespan(_: MCPServer[Any]) -> AsyncGenerator[dict[str, Any]]:
             await anyio.to_thread.run_sync(_close_renderer)
 
 
-# The skill, as SEP-2640 serves it ----
+# The skills, as SEP-2640 serves them ----
 
 
 class _ListSkillsParams(PaginatedRequestParams):
@@ -126,33 +126,35 @@ class _GetSkillParams(RequestParams):
 
 
 async def _list_skills(_: ServerRequestContext[Any, Any], params: _ListSkillsParams) -> Any:
-    return {"skills": [_mcp.skill_entry()]}
+    return {"skills": [_mcp.skill_entry(name) for name in _mcp.skill_names()]}
 
 
 async def _get_skill(_: ServerRequestContext[Any, Any], params: _GetSkillParams) -> Any:
-    if params.uri != _mcp.SKILL_URI:
-        raise MCPError(-32602, f"This server has no skill at {params.uri!r}.")
-    return {"skill": _mcp.skill_entry()}
+    for name in _mcp.skill_names():
+        if params.uri == _mcp.skill_uri(name):
+            return {"skill": _mcp.skill_entry(name)}
+    raise MCPError(-32602, f"This server has no skill at {params.uri!r}.")
 
 
 class _Skills(Extension):
-    """The Great Tables skill (the repository's `skills/great-tables/`), as resources."""
+    """The Great Tables skills (the repository's `skills/`), as resources."""
 
     identifier = "io.modelcontextprotocol/skills"
 
     def resources(self) -> Sequence[ResourceBinding]:
-        about = _mcp.skill_entry()["frontmatter"]
         found: list[ResourceBinding] = []
-        for path, content in _mcp.skill_files().items():
-            skill = path == "SKILL.md"
-            resource = TextResource(
-                uri=_mcp.skill_uri(path),
-                name=about["name"] if skill else path,
-                description=about["description"] if skill else None,
-                mime_type="text/markdown",
-                text=content.decode("utf-8"),
-            )
-            found.append(ResourceBinding(resource=resource))
+        for name in _mcp.skill_names():
+            about = _mcp.skill_entry(name)["frontmatter"]
+            for path, content in _mcp.skill_files(name).items():
+                skill = path == "SKILL.md"
+                resource = TextResource(
+                    uri=_mcp.skill_uri(name, path),
+                    name=about["name"] if skill else f"{name}/{path}",
+                    description=about["description"] if skill else None,
+                    mime_type="text/markdown",
+                    text=content.decode("utf-8"),
+                )
+                found.append(ResourceBinding(resource=resource))
         return found
 
     def methods(self) -> Sequence[MethodBinding]:
@@ -268,8 +270,8 @@ apps.add_html_resource(
 
 INSTRUCTIONS = f"""\
 This server makes display tables with Great Tables from a spec: a JSON object with a table's data \
-and the GT methods to call on it ({SPEC}). Read the skill at skill://great-tables/SKILL.md for \
-how to make a good table.
+and the GT methods to call on it ({SPEC}). Read the skills at skill://great-tables-mcp/SKILL.md \
+(writing specs and using these tools) and skill://great-tables/SKILL.md (making a good table).
 
 - `render_table` makes a table from a spec, and shows it to you as an image (with the table as \
 Markdown), or as Markdown, text or HTML.
@@ -481,9 +483,9 @@ def table_from_file(
     name="markdown_to_table",
     title="Make a table from Markdown",
     description=(
-        "Make a table from a Markdown table (its alignment, Markdown in its cells and the "
-        "caption before it are kept), and see it. Gives the table's spec too, to change it with "
-        "`render_table`."
+        "Make a table from a Markdown table (its alignment, the Markdown in its cells and a "
+        "`<!-- gt: -->` directive before it are kept), and see it. Gives the table's spec too, "
+        "to change it with `render_table`."
     ),
     annotations=_READS,
     structured_output=False,
@@ -730,8 +732,8 @@ def make_table(
     if path:
         parts.append(f"The data is in `{path}`: use `table_from_file`.")
     parts.append(
-        "First read skill://great-tables/SKILL.md. Look at the table as an image, and fix what "
-        "doesn't read well, before you say it's done."
+        "First read skill://great-tables-mcp/SKILL.md and skill://great-tables/SKILL.md. Look at "
+        "the table as an image, and fix what doesn't read well, before you say it's done."
     )
     return "\n\n".join(parts)
 
