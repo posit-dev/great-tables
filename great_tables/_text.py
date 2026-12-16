@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import html
 import re
+from contextvars import ContextVar
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from latex2mathml.converter import convert as _tex_to_mathml
@@ -45,6 +47,18 @@ class Md(Text):
         return _md_latex(self.text)
 
 
+class SandboxedMd(Md):
+    """Markdown text from a spec read without `unsafe=True`, which can't put HTML in the table"""
+
+    def to_html(self) -> str:
+        return _md_html(self.text, safe=True)
+
+
+# Whether a GT method is being called by a spec read without `unsafe=True` (so that the formatters
+# it sets up know to keep HTML and scripts out of the table)
+_sandboxed: ContextVar[bool] = ContextVar("_sandboxed", default=False)
+
+
 class Html(Text):
     """HTML text"""
 
@@ -53,7 +67,7 @@ class Html(Text):
             from great_tables._helpers import UnitStr
 
             unit_str = UnitStr.from_str(self.text)
-            return unit_str.to_html()
+            return unit_str._to_html(lambda text: text)
         return self.text
 
     def to_latex(self) -> str:
@@ -62,24 +76,65 @@ class Html(Text):
         return _latex_escape(html.unescape(stripped))
 
 
-def _md_html(x: str) -> str:
+def _md_html(x: str, safe: bool = False) -> str:
+    """Markdown text as HTML.
+
+    With `safe=True`, raw HTML is left out and links can't run scripts (as with `javascript:`), and
+    math is drawn only if its MathML has no links or tags that aren't MathML.
+    """
+    units: list[str] = []
     if "{{" in x and "}}" in x:
         from great_tables._helpers import UnitStr
 
         unit_str = UnitStr.from_str(x)
-        processed_text = unit_str.to_html()
+        if safe:
+            # (The units' HTML is put in after the Markdown is read, in the place of a placeholder)
+            parts: list[str] = []
+            for part in unit_str.units_str:
+                if isinstance(part, str):
+                    parts.append(part.replace(_UNIT_OPEN, "").replace(_UNIT_CLOSE, ""))
+                else:
+                    parts.append(f"{_UNIT_OPEN}{len(units)}{_UNIT_CLOSE}")
+                    units.append(part.to_html())
+            processed_text = "".join(parts)
+        else:
+            processed_text = unit_str._to_html(lambda text: text)
     else:
         processed_text = x
 
     str_result = markdown_to_html(
         _encode_space_link_dests(processed_text),
-        unsafe=True,
+        unsafe=not safe,
         extensions=["table", "math"],
-        math_renderer=_math_html,
+        math_renderer=_safe_math_html if safe else _math_html,
     )
     if str_result is None:  # pragma: no cover
         return processed_text
+    if safe:
+        str_result = _with_units(str_result.replace("<!-- raw HTML omitted -->", ""), units)
     return re.sub(r"^<p>|</p>\n$", "", str_result)
+
+
+# The placeholder for a unit in safe Markdown (characters from Unicode's private use area)
+_UNIT_OPEN = "\ue000"
+_UNIT_CLOSE = "\ue001"
+_UNIT_OR_TAG = re.compile(r"<[^>]*>|\ue000(\d+)\ue001")
+_UNIT_PLACEHOLDER = re.compile(r"\ue000\d*\ue001?|\ue001")
+
+
+def _with_units(text: str, units: list[str]) -> str:
+    """The HTML of safe Markdown, with its units in the place of their placeholders.
+
+    A placeholder that ended up in a tag (as in an image's `alt` text) is dropped, as HTML can't go
+    there.
+    """
+
+    def unit(m: re.Match[str]) -> str:
+        if m[1] is None:
+            return _UNIT_PLACEHOLDER.sub("", m[0])
+        return units[int(m[1])]
+
+    return _UNIT_OR_TAG.sub(unit, text)
 
 
 def _math_html(tex: str, display: bool) -> str:
@@ -91,9 +146,74 @@ def _math_html(tex: str, display: bool) -> str:
     try:
         mathml = _tex_to_mathml(tex, display="block" if display else "inline")
     except Exception:  # noqa: BLE001 (latex2mathml's errors have no common base class)
-        dollars = "$$" if display else "$"
-        return html.escape(f"{dollars}{tex}{dollars}")
+        return _tex_as_text(tex, display)
     return mathml.replace("<math ", f'<math alttext="{html.escape(tex)}" ', 1)
+
+
+def _tex_as_text(tex: str, display: bool) -> str:
+    dollars = "$$" if display else "$"
+    return html.escape(f"{dollars}{tex}{dollars}")
+
+
+def _safe_math_html(tex: str, display: bool) -> str:
+    """TeX math as MathML (as with `_math_html()`), or as its TeX if the MathML has a link or a
+    tag that isn't MathML.
+
+    latex2mathml writes `\\href` as a link, and the text of `\\text` as it is (so that a `<` in it
+    starts a tag).
+    """
+    mathml = _math_html(tex, display)
+    checker = _MathChecker()
+    checker.feed(mathml)
+    checker.close()
+    return _tex_as_text(tex, display) if checker.unsafe else mathml
+
+
+# The tags of presentation MathML
+_MATHML_TAGS = frozenset(
+    {
+        "math", "maction", "menclose", "merror", "mfenced", "mfrac", "mi", "mlabeledtr",
+        "mmultiscripts", "mn", "mo", "mover", "mpadded", "mphantom", "mprescripts", "mroot",
+        "mrow", "ms", "mspace", "msqrt", "mstyle", "msub", "msubsup", "msup", "mtable", "mtd",
+        "mtext", "mtr", "munder", "munderover", "none", "semantics", "annotation",
+    }
+)  # fmt: skip
+
+# Attributes that can load something or run a script
+_MATHML_UNSAFE_ATTRS = ("href", "xlink:href", "src", "action", "formaction")
+
+
+class _MathChecker(HTMLParser):
+    """Whether MathML has a tag that isn't MathML, or an attribute that loads or runs something."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.unsafe = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag not in _MATHML_TAGS or any(
+            key.startswith("on") or key in _MATHML_UNSAFE_ATTRS for key, _ in attrs
+        ):
+            self.unsafe = True
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        self.handle_starttag(tag, attrs)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag not in _MATHML_TAGS:
+            self.unsafe = True
+
+    def handle_comment(self, data: str) -> None:
+        self.unsafe = True
+
+    def handle_decl(self, decl: str) -> None:
+        self.unsafe = True
+
+    def handle_pi(self, data: str) -> None:
+        self.unsafe = True
+
+    def unknown_decl(self, data: str) -> None:
+        self.unsafe = True
 
 
 # Text where link syntax is literal: fenced code blocks (to their closing fence, or the end), code
