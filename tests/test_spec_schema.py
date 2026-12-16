@@ -48,7 +48,9 @@ def test_the_schema_is_a_json_schema(options):
 
 
 def test_the_schema_has_the_methods_that_build_a_table():
-    assert calls_of(spec_schema()) == set(_METHODS) - NEEDS_A_FUNCTION
+    assert calls_of(spec_schema(unsafe=True)) == set(_METHODS) - NEEDS_A_FUNCTION
+    # (without `unsafe=True`, a spec can't call `opt_css()`, as `from_spec()` refuses it)
+    assert calls_of(spec_schema()) == set(_METHODS) - NEEDS_A_FUNCTION - {"opt_css"}
 
 
 @pytest.mark.parametrize("found", SPECS)
@@ -186,6 +188,28 @@ def test_html_follows_the_schema_only_when_unsafe():
     assert errors_of(found) != []
     assert errors_of(found, spec_schema(unsafe=True)) == []
     assert '"html"' not in json.dumps(spec_schema())
+
+
+@pytest.mark.parametrize(
+    "call",
+    [
+        ["opt_css", {"css": "p {}"}],
+        ["tab_style", {"style": {"css": {"rule": "color: red;"}}, "locations": "body"}],
+        ["tab_options", {"table_additional_css": ["p {}"]}],
+        ["fmt_passthrough", {"columns": "num", "escape": False}],
+    ],
+)
+def test_css_and_html_as_written_follow_the_schema_only_when_unsafe(call):
+    # (as `from_spec()` refuses them unless `unsafe=True`)
+    found = spec(call)
+    assert errors_of(found) != []
+    assert errors_of(found, spec_schema(unsafe=True)) == []
+
+
+def test_a_schema_with_opt_css_must_be_unsafe():
+    with pytest.raises(ValueError, match=r"`opt_css\(\)` can't be in a spec unless"):
+        spec_schema(["opt_css"])
+    assert calls_of(spec_schema(["opt_css"], unsafe=True)) == {"opt_css"}
 
 
 def test_a_schema_for_some_of_the_methods():

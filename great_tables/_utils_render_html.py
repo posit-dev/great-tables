@@ -209,8 +209,9 @@ def _flatten_styles(styles: Styles, wrap: bool = False) -> str | None:
 
     if wrap:
         if rendered_styles:
-            # return style html attribute
-            return f' style="{" ".join(rendered_styles)}"'
+            # return style html attribute (a value from a column can't end the attribute)
+            declarations = " ".join(rendered_styles).replace("&", "&amp;").replace('"', "&quot;")
+            return f' style="{declarations}"'
         # if no rendered styles, just return a blank
         return ""
     if rendered_styles:

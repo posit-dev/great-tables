@@ -82,7 +82,9 @@ def from_markdown(
         Negative numbers count from the end.
     unsafe
         Whether to let raw HTML and dangerous URLs in the cells through, along with the
-        directive's `{"html": "..."}` text. By default, this is `False`.
+        directive's `{"html": "..."}` text and the rest of what a spec can only do with
+        `unsafe=True` (see [`GT.from_spec()`](`great_tables.GT.from_spec`)). By default, this is
+        `False`.
     **kwargs
         Arguments for `GT()`, such as `rowname_col=` or `id=`. They take the place of the
         directive's `"gt"` arguments.
@@ -155,12 +157,12 @@ def from_markdown(
     from .gt import GT
 
     directive = _read(table.directive)
+    ctx = dataclasses.replace(_DIRECTIVE, unsafe=unsafe)
     # (multimark's `to_gt()` makes the table with `GT()`, whatever `cls` is)
-    gt_args = check_gt_args(GT, directive.get("gt", {}), _DIRECTIVE)
+    gt_args = check_gt_args(GT, directive.get("gt", {}), ctx)
     gt_args.update(kwargs)
     derived = _derived(table, directive, gt_args)
     gt = derived.to_gt(unsafe=unsafe, directive=False, **gt_args)
-    ctx = dataclasses.replace(_DIRECTIVE, unsafe=unsafe)
     for i, call in enumerate(directive.get("calls", [])):
         gt = apply_call(gt, call, f"calls[{i}]", ctx)
     return gt
