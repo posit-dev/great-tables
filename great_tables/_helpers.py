@@ -6,7 +6,7 @@ import string
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
-from ._text import BaseText, Html, Md, _latex_escape, _md_html, _md_latex
+from ._text import BaseText, Html, Md, _html_escape, _latex_escape, _md_html, _md_latex
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1051,11 +1051,12 @@ class UnitDefinition:
             unit = _md_html(
                 _escape_html_tags(
                     _units_symbol_replacements(text=units_object.unit.replace("-", "&minus;"))
-                )
+                ),
+                safe=True,
             )
 
         else:
-            unit = _md_html(units_object.unit.replace("-", "&minus;"))
+            unit = _md_html(_escape_html_tags(units_object.unit.replace("-", "&minus;")), safe=True)
 
         # In the special case where the unit is 'x10', we replace the 'x' with a
         # multiplication symbol:
@@ -1080,12 +1081,15 @@ class UnitDefinition:
                         _units_symbol_replacements(
                             text=units_object.exponent.replace("-", "&minus;")
                         )
-                    )
+                    ),
+                    safe=True,
                 )
             )
 
         else:
-            exponent = _units_to_superscript(content=units_object.exponent.replace("-", "&minus;"))
+            exponent = _units_to_superscript(
+                content=_escape_html_tags(units_object.exponent.replace("-", "&minus;"))
+            )
 
         # Perform formatting of the unit subscript:
         #   * The `unit_subscript` attribute is the subscript part of the unit (e.g., '2' in
@@ -1103,13 +1107,14 @@ class UnitDefinition:
                         _units_symbol_replacements(
                             text=units_object.unit_subscript.replace("-", "&minus;")
                         )
-                    )
+                    ),
+                    safe=True,
                 )
             )
 
         else:
             unit_subscript = _units_to_subscript(
-                content=units_object.unit_subscript.replace("-", "&minus;")
+                content=_escape_html_tags(units_object.unit_subscript.replace("-", "&minus;"))
             )
 
         units_str += unit
@@ -1131,24 +1136,26 @@ class UnitDefinition:
                         _units_symbol_replacements(
                             text=units_object.unit_subscript.replace("-", "&minus;")
                         )
-                    )
+                    ),
+                    safe=True,
                 ),
                 content_sup=_md_html(
                     _escape_html_tags(
                         _units_symbol_replacements(
                             text=units_object.exponent.replace("-", "&minus;")
                         )
-                    )
+                    ),
+                    safe=True,
                 ),
             )
 
         # In the special case where the unit is a chemical formula, we take the formatted unit
         # and place all numbers (which are recognized now to be part of the chemical formula)
-        # into spans that are styled to be subscripts:
+        # into spans that are styled to be subscripts (but not numbers in a tag, like a link's):
         elif units_object.chemical_formula:
             units_str = re.sub(
-                "(\\d+)",
-                '<span style="white-space:nowrap;"><sub style="line-height:0;">\\1</sub></span>',
+                r"<[^>]*>|(\d+)",
+                lambda m: m[0] if m[1] is None else _units_to_subscript(m[1]),
                 units_str,
             )
 
@@ -1208,9 +1215,14 @@ class UnitStr(BaseText):
         return f"{type(self).__name__}({self.units_str})"
 
     def to_html(self) -> str:
+        # Text around the units is escaped, as it would be in a plain string label
+        return self._to_html(_html_escape)
+
+    def _to_html(self, text: Callable[[str], str]) -> str:
+        """The units as HTML, with `text()` applied to the text around them."""
         built_units = "".join(
             [
-                unit_def.to_html() if isinstance(unit_def, UnitDefinitionList) else unit_def
+                unit_def.to_html() if isinstance(unit_def, UnitDefinitionList) else text(unit_def)
                 for unit_def in self.units_str
             ]
         )
