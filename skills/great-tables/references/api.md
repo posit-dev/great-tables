@@ -55,6 +55,7 @@ All take `columns=` and `rows=`. Most take `decimals=`, `use_seps=`, `pattern="{
 
 | Method | Use |
 |---|---|
+| `fmt_auto(columns=None, lg_num_pref="sci")` | Every numeric column, to suit its values; `"suf"` for 25M |
 | `fmt_number(decimals=2, n_sigfig=None, compact=False, scale_by=1)` | Numbers |
 | `fmt_integer(use_seps=True)` | Whole numbers; `use_seps=False` for years and IDs |
 | `fmt_percent(decimals=1, scale_values=True)` | 0.12 -> 12.0%; `scale_values=False` if already in % |
@@ -175,7 +176,23 @@ palette and a domain symmetric about the midpoint. Text color adapts to the fill
 
 ## Output
 
-`gt_tbl.gtsave("table.png")` (also `zoom=`, `expand=`). `gt_tbl.as_raw_html()` for HTML.
+| Method | Use |
+|---|---|
+| `gtsave("table.png", zoom=2, expand=5, max_size=None)` | A file: `.png`, `.jpg`, `.webp`, `.pdf` (Chrome); `.docx`, `.xlsx`, `.pptx`, `.rtf`, `.typ`, `.svg` (gridwell) |
+| `as_image(format="png", max_size=None)` | A `TableImage`: `.data` (bytes), `.mime_type`, `.alt_text`, `.base64()`, `.save(path)`; `max_size=1568` for a model |
+| `as_markdown(max_rows=None, group_style="row")` | GFM Markdown; `group_style="heading"` for a table per group |
+| `as_text(width=None, color=None)` | Text for a terminal; `print(gt_tbl)` shows it |
+| `describe()` | The table in a few sentences, for alt text |
+| `show()` | In a notebook, a browser, or as text when an agent runs the code |
+| `as_raw_html()`, `write_raw_html("table.html", make_page=True)` | HTML |
+| `as_latex()` | LaTeX |
+
+## From Markdown or a spec
+
+`GT.from_markdown(text)` makes a GT of a Markdown table (as in a model's reply), and
+`as_markdown(directives=True)` writes one that `from_markdown()` reads back as the same table.
+`gt_tbl.to_spec()` writes the table as a spec (JSON), `GT.from_spec(spec, data=df)` makes it again,
+and `spec_to_python(spec)` (from `great_tables`) writes it as Python code.
 
 ## Not in this version
 
