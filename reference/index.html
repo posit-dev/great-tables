@@ -1059,7 +1059,7 @@ Register a class of add-on methods as a namespace on <a href="GT.html#great_tabl
 <section id="table-specs" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="table-specs">Table Specs</h2>
 <div class="doc-description">
-<p>A spec describes a table in JSON: its data, the arguments for <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, and the GT methods to call. Every table records the methods called on it, so <a href="GT.to_spec.html#great_tables.GT.to_spec" class="gdls-link gdls-code">GT.to_spec()</a> can write any table as a spec, <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">GT.from_spec()</a> makes the table back, and <a href="spec_to_python.html#great_tables.spec_to_python" class="gdls-link gdls-code">spec_to_python()</a> writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can’t be followed says which part of it is wrong.</p>
+<p>A spec describes a table in JSON: its data, the arguments for <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, and the GT methods to call. Every table records the methods called on it, so <a href="GT.to_spec.html#great_tables.GT.to_spec" class="gdls-link gdls-code">GT.to_spec()</a> can write any table as a spec, <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">GT.from_spec()</a> makes the table back, and <a href="spec_to_python.html#great_tables.spec_to_python" class="gdls-link gdls-code">spec_to_python()</a> writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can’t be followed says which part of it is wrong. <a href="spec_schema.html#great_tables.spec_schema" class="gdls-link gdls-code">spec_schema()</a> gives the JSON Schema that a spec follows, for a tool that writes specs or checks them.</p>
 </div>
 <dl>
 <dt><a href="GT.to_spec.html#great_tables.GT.to_spec" class="doc-function doc-label doc-label-method">GT.to_spec()</a></dt>
@@ -1069,6 +1069,10 @@ Write the table as a spec.
 <dt><a href="spec_to_python.html#great_tables.spec_to_python" class="doc-function doc-label doc-label-function">spec_to_python()</a></dt>
 <dd>
 Write a spec as the Python code that makes its table.
+</dd>
+<dt><a href="spec_schema.html#great_tables.spec_schema" class="doc-function doc-label doc-label-function">spec_schema()</a></dt>
+<dd>
+The JSON Schema of a spec.
 </dd>
 </dl>
 </section>

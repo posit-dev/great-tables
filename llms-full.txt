@@ -21581,7 +21581,7 @@ towny_mini = data.pl.towny.head(5).select("name", "land_area_km2", "density_2021
 
 ## Table Specs
 
-A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to call. Every table records the methods called on it, so `GT.to_spec()` can write any table as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong.
+A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to call. Every table records the methods called on it, so `GT.to_spec()` can write any table as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong. `spec_schema()` gives the JSON Schema that a spec follows, for a tool that writes specs or checks them.
 
 
 
@@ -21699,6 +21699,94 @@ spec = {
 }
 
 print(spec_to_python(spec))
+```
+
+spec_schema(methods: list[str] | None = None, *, descriptions: bool = True, unsafe: bool = False) -> dict[str, Any]
+
+The JSON Schema of a spec.
+
+::: {.doc-text}
+
+A spec describes a table in JSON (see [`GT.from_spec()`](`great_tables.GT.from_spec`)), and
+`spec_schema()` gives the [JSON Schema](https://json-schema.org) that a spec follows: its keys,
+the GT methods it can call, and each method's arguments, with the values they can have. The
+schema is made from the signatures and docstrings of the GT methods, so it's always the one
+for the installed version of Great Tables.
+
+A schema suits a tool that writes specs, such as a model given a tool whose input is a spec,
+or an editor that checks a spec as it's written. A spec that follows the schema can still fail
+in `GT.from_spec()` for reasons a schema can't know, such as naming a column the data doesn't
+have, and then `from_spec()` says why.
+
+The whole schema is large (most of it for the many arguments of
+[`tab_options()`](`great_tables.GT.tab_options`)), so `methods=` can give a schema for a spec
+that calls only some of the methods, which is far smaller.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[methods]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The methods a spec can call, by name (like `["tab_header", "fmt_number"]`). By default, a
+    spec can call any of the methods that build a table, except those that need a function (like
+    `fmt()`, whose `fns=` takes one).
+
+`<code>`{=html}[descriptions]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether to describe each method and argument, with the first sentence of its
+    documentation. Without them, the schema is a little over half the size.
+
+`<code>`{=html}[unsafe]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether a spec's text can be HTML (`{"html": ...}`), as it can be when a spec is read with
+    `GT.from_spec(unsafe=True)`. By default it can't, as in `from_spec()`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Any](`typing.Any`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The schema, as a dictionary (ready for `json.dumps()`), in the 2020-12 draft of JSON
+    Schema.
+:::
+
+## Examples {.doc-examples}
+
+The schema lists the methods a spec can call, each one as `[method, arguments]`.
+
+```{python}
+import json
+from great_tables import spec_schema
+
+schema = spec_schema()
+
+print(json.dumps(schema["$defs"]["call.tab_header"], indent=2))
+```
+
+A spec can be checked against the schema with a JSON Schema validator, like the `jsonschema`
+package, which says what's wrong with a call that doesn't follow it.
+
+```{python}
+import jsonschema
+
+spec = {
+    "spec": "great_tables/1",
+    "data": {"dataset": "exibble"},
+    "calls": [["fmt_number", {"columns": "num", "decimals": "two"}]],
+}
+
+for error in jsonschema.Draft202012Validator(schema).iter_errors(spec):
+    print(list(error.absolute_path), error.message)
+```
+
+A schema for a spec that calls only a few methods is a small part of the whole.
+
+```{python}
+small = spec_schema(["tab_header", "fmt_number", "tab_source_note"])
+
+print(len(json.dumps(small)) / len(json.dumps(schema)))
 ```
 
 
