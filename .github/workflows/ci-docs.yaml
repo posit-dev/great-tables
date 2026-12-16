@@ -66,6 +66,8 @@ jobs:
         with:
           name: docs-html
           path: great-docs/_site
+          # (for `.well-known/`, where the site publishes its skills for agents to discover)
+          include-hidden-files: true
 
   publish-docs:
     name: "Publish Docs"
