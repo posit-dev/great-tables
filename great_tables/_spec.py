@@ -40,7 +40,7 @@ from ._tbl_data import (
     get_column_names,
     is_na,
 )
-from ._text import Html, Md, Text
+from ._text import Html, Md, SandboxedMd, Text, _sandboxed
 
 if TYPE_CHECKING:
     from .gt import GT
@@ -195,9 +195,15 @@ def from_spec(
         Whether to read a file named by the spec's `{"path": ...}` data. By default, this is
         `False`, so that a spec can't read files.
     unsafe
-        Whether to read the spec's `{"html": "..."}` text. By default, this is `False`. (Markdown
-        text, CSS and the `pattern=` of formatters can put HTML in a table too, so a table from a
-        spec that isn't trusted should be shown only where its HTML can do no harm.)
+        Whether the spec can put HTML and CSS in the table as they're written. By default, this is
+        `False`, so that a table can be made from a spec that isn't trusted (like one a model
+        wrote): the spec's `{"html": "..."}` text isn't read, its Markdown (and the Markdown in a
+        column given to `fmt_markdown()`) has no raw HTML, a link can't run a script (as with
+        `javascript:`), `fmt_image()` doesn't read files, and the text given to arguments that
+        aren't for text (like the `pattern=` of formatters) can't have a `"` or a `<` that starts a
+        tag. The calls that put CSS or HTML in the table as it's written (`opt_css()`,
+        `style.css()`, `tab_options(table_additional_css=)` and `fmt_passthrough(escape=False)`)
+        can't be made.
 
     Returns
     -------
@@ -308,6 +314,9 @@ def check_gt_args(cls: type[GT], args: Any, ctx: _Context) -> dict[str, Any]:
     for key in found:
         if key not in names:
             raise _unknown("argument", key, names, "gt", ctx)
+    # (The table's `id` is written in its HTML and its CSS)
+    if not ctx.unsafe and "id" in found:
+        _check_plain(found["id"], "gt.id", ctx)
     return dict(found)
 
 
@@ -392,10 +401,14 @@ def apply_call(gt: GT, call: Any, path: str, ctx: _Context) -> GT:
     method = _METHODS[name]
     pos, kwargs = _arguments(gt, name, method, found, f"{path}[1]", ctx)
     before = gt._recipe
+    # (The formatters that the method sets up keep HTML out of the table, unless `unsafe=True`)
+    token = _sandboxed.set(not ctx.unsafe)
     try:
         result = getattr(gt, name)(*pos, **kwargs)
     except Exception as e:
         raise ValueError(f"{ctx.at(path)} (`{name}()`) failed: {e}") from e
+    finally:
+        _sandboxed.reset(token)
     # (The call keeps the spec's arguments, which `to_spec()` writes as they were)
     recipe = result._recipe
     if before is not None and recipe is not None and len(recipe.calls) == len(before.calls) + 1:
@@ -488,6 +501,8 @@ def _arguments(
     """The positional and keyword arguments for a call, from the spec's arguments."""
     pos: list[Any] = []
     kwargs: dict[str, Any] = {}
+    if not ctx.unsafe:
+        _check_safe(owner, found, path, ctx)
     for key, param in _check_args(owner, fn, found, path, ctx).items():
         at = f"{path}.{key}"
         value = _convert(gt, owner, key, str(param.annotation), found[key], at, ctx)
@@ -496,6 +511,67 @@ def _arguments(
         else:
             kwargs[key] = value
     return pos, kwargs
+
+
+# The calls (and the arguments of calls) that put CSS or HTML in the table as it's written, which a
+# spec can only make when it's read with `unsafe=True` (as can `fmt_passthrough(escape=False)`)
+_UNSAFE_CALLS = ("opt_css", "style.css")
+_UNSAFE_ARGS = {"tab_options": "table_additional_css"}
+
+
+def _check_safe(owner: str, found: dict[str, Any], path: str, ctx: _Context) -> None:
+    """Refuse the calls (and arguments) that put CSS or HTML in the table as it's written."""
+    if owner in _UNSAFE_CALLS:
+        what, at = f"`{owner}()`", path
+    elif _UNSAFE_ARGS.get(owner) in found:
+        key = _UNSAFE_ARGS[owner]
+        what, at = f"`{owner}({key}=)`", f"{path}.{key}"
+    elif owner == "fmt_passthrough" and found.get("escape") is False:
+        what, at = "`fmt_passthrough(escape=False)`", f"{path}.escape"
+    else:
+        return
+    puts = "HTML" if owner == "fmt_passthrough" else "CSS"
+    raise ValueError(
+        f"{ctx.at(at)} can't be followed: {what} puts {puts} in the table as it's written, which "
+        f"a {ctx.noun} can only do when it's read with `unsafe=True`."
+    )
+
+
+# Text in HTML that could start a tag (or a comment), or end an attribute's value (a list or an
+# object given where a string is taken is written as Python writes it, which puts a string with `'`
+# in `"`)
+_UNSAFE_TEXT = re.compile(r'<[A-Za-z/!?]|"')
+_UNSAFE_NESTED_TEXT = re.compile(r"<[A-Za-z/!?]|[\"']")
+
+# An annotation that takes text, where a string is escaped as it's written (and `md()` can be given)
+_TEXT_ANNOTATION = re.compile(r"\b(?:Base)?Text\b")
+
+
+def _check_plain(value: Any, at: str, ctx: _Context, nested: bool = False) -> None:
+    """Refuse the strings (in a value, or in its lists and objects) that could put HTML in the
+    table, as a string given to an argument that isn't for text is written as it is."""
+    if isinstance(value, str):
+        if (_UNSAFE_NESTED_TEXT if nested else _UNSAFE_TEXT).search(value):
+            marks = "quotation marks" if nested else 'a `"`'
+            raise ValueError(
+                f"{ctx.at(at)} can't have {marks} or a `<` that starts a tag, since it's written "
+                f"in the table as it is (a {ctx.noun} can only have them here when it's read with "
+                "`unsafe=True`)."
+            )
+    elif isinstance(value, list):
+        for k, item in enumerate(cast(list[Any], value)):
+            _check_plain(item, f"{at}[{k}]", ctx, nested=True)
+    elif isinstance(value, dict):
+        found = cast(dict[str, Any], value)
+        if not _is_tag(found):
+            for k, item in found.items():
+                _check_plain(k, at, ctx, nested=True)
+                _check_plain(item, f"{at}.{k}", ctx, nested=True)
+        else:
+            # (Markdown given where text isn't taken is written as Python writes it, too)
+            tag, arg = next(iter(found.items()))
+            if tag in ("md", "google_font"):
+                _check_plain(arg, f"{at}.{tag}", ctx, nested=True)
 
 
 def _kind(owner: str, key: str, annotation: str) -> str:
@@ -534,6 +610,8 @@ def _convert(
         return _rows(gt, owner, value, at, ctx)
     if kind == "columns":
         return _columns(value, at, ctx)
+    if not ctx.unsafe and not _TEXT_ANNOTATION.search(annotation):
+        _check_plain(value, at, ctx)
     if kind == "mapping" and isinstance(value, dict) and not _is_tag(value):
         found = cast(dict[str, Any], value)
         return {_stub_ref(k): _value(v, f"{at}.{k}", ctx) for k, v in found.items()}
@@ -564,7 +642,8 @@ def _tag(tag: str, arg: Any, at: str, ctx: _Context) -> Any:
         if not isinstance(arg, str):
             raise ValueError(f'{ctx.at(at)} must be `{{"{tag}": text}}`, with text as a string.')
         if tag == "md":
-            return md(arg)
+            # (Markdown from a spec that isn't trusted can't have HTML, or links to scripts)
+            return md(arg) if ctx.unsafe else SandboxedMd(arg)
         if tag == "google_font":
             return google_font(arg)
         if not ctx.unsafe:
