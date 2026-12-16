@@ -154,6 +154,10 @@ Give the table in the form the place it's going can show:
   `print(gt_tbl)` shows the layout as text, but not widths, colors or fonts.
 - A long table in a reply: `as_markdown(max_rows=20)` writes the first rows and says how many
   were left out.
+- `references/output.md` has the options of these calls (email, sandboxed HTML, images for a
+  vision model, the file formats, interactive tables) and how to check a table before you hand
+  it over. For a table written in Markdown by hand, or a Markdown table to read into GT, see the
+  great-tables-markdown skill.
 
 ## API rules for this version
 
@@ -206,12 +210,9 @@ wrong table.
 
 With the Great Tables MCP server's tools instead of Python, write the table as a spec: the same
 methods, in order, in `calls`, with the same argument names (`["fmt_number", {"columns": "x",
-"decimals": 1}]`). The advice above holds as it is. The server calls `fmt_auto()` before your
-calls and shows the first 50 rows. A spec can't hold Python, so rows are chosen with
-`{"where": ["x", ">", 0]}`, `{"top_n": ["x", 3]}` or indices, and the methods that need a
-function (`summary_rows()`, `grand_summary_rows()`, `fmt()`) can't be called. HTML and CSS
-can't be given either: use `{"md": "..."}` for markup. Read `great-tables://methods/{name}` for a
-method's arguments.
+"decimals": 1}]`). The advice above holds as it is. The great-tables-mcp skill
+(`skill://great-tables-mcp/SKILL.md` on the server) has how to write a spec, what it can't do
+(Python functions, HTML and CSS) and how the server builds the table.
 
 ## Before you reply
 

@@ -409,24 +409,37 @@ def datasets() -> list[dict[str, Any]]:
     return found
 
 
-# The skill (served as SEP-2640 describes) ----
-
-SKILL_NAME = "great-tables"
-SKILL_URI = f"skill://{SKILL_NAME}/SKILL.md"
+# The skills (served as SEP-2640 describes) ----
 
 
-def _skill_dir() -> Any:
-    """The skill's directory: the repository's `skills/great-tables/`, which a wheel has as
-    `great_tables/_skill/` (copied there by `setup.py`)."""
-    packaged = resources.files("great_tables") / "_skill"
+def _skills_dir() -> Any:
+    """The skills' directory: the repository's `skills/`, which a wheel has as
+    `great_tables/_skills/` (copied there by `setup.py`)."""
+    packaged = resources.files("great_tables") / "_skills"
     if packaged.is_dir():
         return packaged
-    return Path(__file__).parents[1] / "skills" / SKILL_NAME
+    return Path(__file__).parents[1] / "skills"
 
 
 @cache
-def skill_files() -> dict[str, bytes]:
-    """The skill's files, by path."""
+def skill_names() -> tuple[str, ...]:
+    """The names of the skills, in order (which puts `great-tables` first)."""
+    folder = _skills_dir()
+    names = (
+        sorted(item.name for item in folder.iterdir() if (item / "SKILL.md").is_file())
+        if folder.is_dir()
+        else []
+    )
+    if "great-tables" not in names:
+        raise RuntimeError(
+            "The Great Tables skill wasn't found (it's packaged from the repository)."
+        )
+    return tuple(names)
+
+
+@cache
+def skill_files(name: str) -> dict[str, bytes]:
+    """A skill's files, by path."""
     found: dict[str, bytes] = {}
 
     def walk(folder: Any, prefix: str) -> None:
@@ -437,17 +450,12 @@ def skill_files() -> dict[str, bytes]:
                 # (with `\n` line endings, as a Windows checkout may have `\r\n`)
                 found[f"{prefix}{item.name}"] = item.read_bytes().replace(b"\r\n", b"\n")
 
-    if (folder := _skill_dir()).is_dir():
-        walk(folder, "")
-    if "SKILL.md" not in found:
-        raise RuntimeError(
-            "The Great Tables skill wasn't found (it's packaged from the repository)."
-        )
+    walk(_skills_dir() / name, "")
     return found
 
 
-def skill_uri(path: str) -> str:
-    return f"skill://{SKILL_NAME}/{path}"
+def skill_uri(name: str, path: str = "SKILL.md") -> str:
+    return f"skill://{name}/{path}"
 
 
 def frontmatter(text: str) -> dict[str, str]:
@@ -465,15 +473,15 @@ def frontmatter(text: str) -> dict[str, str]:
 
 
 @cache
-def skill_entry() -> dict[str, Any]:
-    """The skill's entry for `skills/list` and `skills/get`."""
-    files = skill_files()
+def skill_entry(name: str) -> dict[str, Any]:
+    """A skill's entry for `skills/list` and `skills/get`."""
+    files = skill_files(name)
     return {
-        "uri": SKILL_URI,
+        "uri": skill_uri(name),
         "frontmatter": frontmatter(files["SKILL.md"].decode("utf-8")),
         "resources": [
             {
-                "uri": skill_uri(path),
+                "uri": skill_uri(name, path),
                 "digest": f"sha256:{hashlib.sha256(content).hexdigest()}",
                 "size": len(content),
             }
