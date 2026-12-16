@@ -4,7 +4,7 @@ Make a table from a Markdown table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L52-L185)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L29-L166)
 
 ```python
 GT.from_markdown(
@@ -43,13 +43,13 @@ It has these parts, all but `"spec"` optional:
   `"groupname_col"` that's one of the columns, its empty cells take the label above them.
 * `"calls"`: the GT methods to call, in order, each one as `[method, arguments]`
 
-The methods can be [tab\_header()](GT.tab_header.md#great_tables.GT.tab_header), [tab\_stubhead()](GT.tab_stubhead.md#great_tables.GT.tab_stubhead), [tab\_spanner()](GT.tab_spanner.md#great_tables.GT.tab_spanner), [cols\_label()](GT.cols_label.md#great_tables.GT.cols_label),
-[cols\_align()](GT.cols_align.md#great_tables.GT.cols_align), [tab\_footnote()](GT.tab_footnote.md#great_tables.GT.tab_footnote), [tab\_source\_note()](GT.tab_source_note.md#great_tables.GT.tab_source_note), [tab\_style()](GT.tab_style.md#great_tables.GT.tab_style), [tab\_options()](GT.tab_options.md#great_tables.GT.tab_options),
-[sub\_missing()](GT.sub_missing.md#great_tables.GT.sub_missing), `fmt_number()`, `fmt_integer()`, `fmt_percent()` and `fmt_currency()`. In
-their arguments, `{"md": "..."}` is Markdown text (as with [`md()`](md.md#great_tables.md)) and
+The calls are those of a spec (see [`GT.from_spec()`](GT.from_spec.md#great_tables.GT.from_spec)): any of
+the GT methods that build a table, with their arguments named as they are in Python. In their
+arguments, `{"md": "..."}` is Markdown text (as with [`md()`](md.md#great_tables.md)) and
 `{"html": "..."}` is HTML (read only with `unsafe=True`). A location is given by its name
-and arguments (`{"body": {"columns": ["price"], "rows": [0]}}` is `loc.body(columns=["price"], rows=[0])`), and so is a style (`{"text": {"weight": "bold"}}`). A directive that can't be
-followed raises an error that says which part of it is wrong.
+and arguments (`{"body": {"columns": ["price"], "rows": [0]}}` is `loc.body(columns=["price"], rows=[0])`), and so is a style (`{"text": {"weight": "bold"}}`), and rows can be chosen by
+their values (`{"where": ["price", ">", 10]}`). A directive that can't be followed raises an
+error that says which part of it is wrong.
 
 ## Parameters
 

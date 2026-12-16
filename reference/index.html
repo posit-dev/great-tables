@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2938" data-forks="164"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2937" data-forks="164"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -185,6 +185,11 @@ Pipeline
 </a>
 </li>
 <li>
+<a href="#table-specs" class="nav-link" data-scroll-target="#table-specs">
+Table Specs
+</a>
+</li>
+<li>
 <a href="#value-formatting-functions" class="nav-link" data-scroll-target="#value-formatting-functions">
 Value Formatting Functions
 </a>
@@ -218,7 +223,7 @@ Built-in Datasets
 <section id="table-creation" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="table-creation">Table Creation</h2>
 <div class="doc-description">
-<p>All tables created in Great Tables begin by using <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the <code>rowname_col=</code> and <code>groupname_col=</code> arguments). A table can also be made from a Markdown table, such as one in a model’s reply, with <a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">GT.from_markdown()</a>. All GT methods are documented on their own pages.</p>
+<p>All tables created in Great Tables begin by using <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the <code>rowname_col=</code> and <code>groupname_col=</code> arguments). A table can also be made from a Markdown table, such as one in a model’s reply, with <a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">GT.from_markdown()</a>, or from a spec (JSON that says how the table is made) with <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">GT.from_spec()</a>. All GT methods are documented on their own pages.</p>
 </div>
 <dl>
 <dt><a href="GT.html#great_tables.GT" class="doc-class doc-label doc-label-class">GT</a></dt>
@@ -228,6 +233,10 @@ Create a <strong>Great Tables</strong> object.
 <dt><a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="doc-function doc-label doc-label-method">GT.from_markdown()</a></dt>
 <dd>
 Make a table from a Markdown table.
+</dd>
+<dt><a href="GT.from_spec.html#great_tables.GT.from_spec" class="doc-function doc-label doc-label-method">GT.from_spec()</a></dt>
+<dd>
+Make a table from a spec.
 </dd>
 </dl>
 </section>
@@ -1044,6 +1053,22 @@ Provide a structured way to chain a function for a GT object.
 <dt><a href="register_gt_namespace.html#great_tables.register_gt_namespace" class="doc-function doc-label doc-label-function">register_gt_namespace()</a></dt>
 <dd>
 Register a class of add-on methods as a namespace on <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT</a> tables.
+</dd>
+</dl>
+</section>
+<section id="table-specs" class="section level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="table-specs">Table Specs</h2>
+<div class="doc-description">
+<p>A spec describes a table in JSON: its data, the arguments for <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>, and the GT methods to call. Every table records the methods called on it, so <a href="GT.to_spec.html#great_tables.GT.to_spec" class="gdls-link gdls-code">GT.to_spec()</a> can write any table as a spec, <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">GT.from_spec()</a> makes the table back, and <a href="spec_to_python.html#great_tables.spec_to_python" class="gdls-link gdls-code">spec_to_python()</a> writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can’t be followed says which part of it is wrong.</p>
+</div>
+<dl>
+<dt><a href="GT.to_spec.html#great_tables.GT.to_spec" class="doc-function doc-label doc-label-method">GT.to_spec()</a></dt>
+<dd>
+Write the table as a spec.
+</dd>
+<dt><a href="spec_to_python.html#great_tables.spec_to_python" class="doc-function doc-label doc-label-function">spec_to_python()</a></dt>
+<dd>
+Write a spec as the Python code that makes its table.
 </dd>
 </dl>
 </section>

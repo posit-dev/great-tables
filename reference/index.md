@@ -2,7 +2,7 @@
 
 ## Table Creation
 
-All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT). With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown). All GT methods are documented on their own pages.
+All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT). With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown), or from a spec (JSON that says how the table is made) with [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec). All GT methods are documented on their own pages.
 
 ::: {.definition-list}
 
@@ -10,6 +10,8 @@ All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT).
   - Create a **Great Tables** object.
 * [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown)
   - Make a table from a Markdown table.
+* [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec)
+  - Make a table from a spec.
 
 :::
 
@@ -488,6 +490,19 @@ Sometimes, you might want to programmatically manipulate the table while still b
   - Provide a structured way to chain a function for a GT object.
 * [register\_gt\_namespace()](register_gt_namespace.md#great_tables.register_gt_namespace)
   - Register a class of add-on methods as a namespace on [GT](GT.md#great_tables.GT) tables.
+
+:::
+
+## Table Specs
+
+A spec describes a table in JSON: its data, the arguments for [GT()](GT.md#great_tables.GT), and the GT methods to call. Every table records the methods called on it, so [GT.to\_spec()](GT.to_spec.md#great_tables.GT.to_spec) can write any table as a spec, [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec) makes the table back, and [spec\_to\_python()](spec_to_python.md#great_tables.spec_to_python) writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong.
+
+::: {.definition-list}
+
+* [GT.to\_spec()](GT.to_spec.md#great_tables.GT.to_spec)
+  - Write the table as a spec.
+* [spec\_to\_python()](spec_to_python.md#great_tables.spec_to_python)
+  - Write a spec as the Python code that makes its table.
 
 :::
 

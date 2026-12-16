@@ -7,11 +7,12 @@
 ### API Reference
 
 #### Table Creation
-> All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`. All GT methods are documented on their own pages.
+> All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON that says how the table is made) with `GT.from_spec()`. All GT methods are documented on their own pages.
 
 
 - [GT](https://posit-dev.github.io/great-tables/reference/GT.html): Create a **Great Tables** object
 - [GT.from_markdown](https://posit-dev.github.io/great-tables/reference/GT.from_markdown.html): Make a table from a Markdown table
+- [GT.from_spec](https://posit-dev.github.io/great-tables/reference/GT.from_spec.html): Make a table from a spec
 
 #### Major structural table parts
 > A table can contain a few useful components for conveying additional information. These include a header (with a titles and subtitle), a footer (with source notes), and additional areas for labels (row group labels, column spanner labels, the stubhead label). We can perform styling on targeted table locations with the [`tab_style()`](`great_tables.GT.tab_style`) method.
@@ -258,6 +259,13 @@
 
 - [GT.pipe](https://posit-dev.github.io/great-tables/reference/GT.pipe.html): Provide a structured way to chain a function for a GT object
 - [register_gt_namespace](https://posit-dev.github.io/great-tables/reference/register_gt_namespace.html): Register a class of add-on methods as a namespace on `GT` tables
+
+#### Table Specs
+> A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to call. Every table records the methods called on it, so `GT.to_spec()` can write any table as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong.
+
+
+- [GT.to_spec](https://posit-dev.github.io/great-tables/reference/GT.to_spec.html): Write the table as a spec
+- [spec_to_python](https://posit-dev.github.io/great-tables/reference/spec_to_python.html): Write a spec as the Python code that makes its table
 
 #### Value Formatting Functions
 > If you have single values (or lists of them) in need of formatting, we have a set of `vals.fmt_*()` functions that have been adapted from the corresponding `fmt_*()` methods.

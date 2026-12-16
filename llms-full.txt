@@ -5,7 +5,7 @@ This is the API documentation for the great_tables library.
 
 ## Table Creation
 
-All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`. All GT methods are documented on their own pages.
+All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON that says how the table is made) with `GT.from_spec()`. All GT methods are documented on their own pages.
 
 
 
@@ -195,14 +195,14 @@ It has these parts, all but `"spec"` optional:
   `"groupname_col"` that's one of the columns, its empty cells take the label above them.
 - `"calls"`: the GT methods to call, in order, each one as `[method, arguments]`
 
-The methods can be `tab_header()`, `tab_stubhead()`, `tab_spanner()`, `cols_label()`,
-`cols_align()`, `tab_footnote()`, `tab_source_note()`, `tab_style()`, `tab_options()`,
-`sub_missing()`, `fmt_number()`, `fmt_integer()`, `fmt_percent()` and `fmt_currency()`. In
-their arguments, `{"md": "..."}` is Markdown text (as with [`md()`](`great_tables.md`)) and
+The calls are those of a spec (see [`GT.from_spec()`](`great_tables.GT.from_spec`)): any of
+the GT methods that build a table, with their arguments named as they are in Python. In their
+arguments, `{"md": "..."}` is Markdown text (as with [`md()`](`great_tables.md`)) and
 `{"html": "..."}` is HTML (read only with `unsafe=True`). A location is given by its name
 and arguments (`{"body": {"columns": ["price"], "rows": [0]}}` is `loc.body(columns=["price"],
-rows=[0])`), and so is a style (`{"text": {"weight": "bold"}}`). A directive that can't be
-followed raises an error that says which part of it is wrong.
+rows=[0])`), and so is a style (`{"text": {"weight": "bold"}}`), and rows can be chosen by
+their values (`{"where": ["price", ">", 10]}`). A directive that can't be followed raises an
+error that says which part of it is wrong.
 :::
 
 ## Parameters {.doc-parameters}
@@ -274,6 +274,136 @@ gt_tbl = (
 )
 
 GT.from_markdown(gt_tbl.as_markdown(directives=True))
+```
+
+from_spec(cls: type[GT], spec: dict[str, Any] | str, *, data: Any = None, paths: bool = False, unsafe: bool = False) -> GT
+
+Make a table from a spec.
+
+::: {.doc-text}
+
+A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to
+call, in order. The `GT.from_spec()` constructor makes the table a spec describes, so that a
+table can be made from a spec that a model writes (or one kept in a file) without running any
+code. A spec that can't be followed raises an error that says which part of it is wrong, and
+for a misspelled name, what was likely meant, so that a model can correct it.
+
+A spec is a JSON object with these keys, all but `"spec"` optional:
+
+- `"spec"`: the version of the spec's format, `"great_tables/1"`
+- `"data"`: the table's data, as `{"columns": {name: [values]}}`, as `{"records": [{name:
+  value}]}`, as `{"dataset": name}` for one of the datasets in `great_tables.data`, or as
+  `{"path": file}` for a CSV, TSV, Parquet, JSON or NDJSON file (read only with `paths=True`).
+  It can be left out when `data=` gives the data.
+- `"gt"`: the arguments for `GT()`, like `"rowname_col"` and `"groupname_col"`
+- `"calls"`: the GT methods to call, each one as `[method, arguments]`
+
+A call can be any of the GT methods that build a table (not those that make something of it,
+like `as_raw_html()`), with its arguments named as they are in Python. Arguments that take
+functions (like the `fns=` of `fmt()`) can't be given, since JSON can't hold functions. In the
+arguments:
+
+- `{"md": "..."}` is Markdown text (as with [`md()`](`great_tables.md`)), and
+  `{"html": "..."}` is HTML (read only with `unsafe=True`)
+- `{"px": 2}` and `{"pct": 50}` are lengths, `{"google_font": name}` is a font from Google
+  Fonts, and `{"from_column": column}` takes a style's values from a column
+- a location is given by its name and arguments (`{"body": {"columns": ["price"]}}` is
+  `loc.body(columns=["price"])`), and so is a style (`{"text": {"weight": "bold"}}`)
+- columns can be chosen by their names, with `{"starts_with": text}`, `{"ends_with": text}`,
+  `{"contains": text}` or `{"matches": regex}`
+- rows can be chosen by their values, with `{"where": [column, operator, value]}` (or a list
+  of these conditions, which must all hold), where the operator is `"=="`, `"!="`, `"<"`,
+  `"<="`, `">"`, `">="`, `"in"` or `"not in"`. A missing value never matches, and in a column
+  of dates, a date in ISO 8601 form (like `"2024-05-01"`) is compared as a date. The rows with
+  a column's highest or lowest values are chosen with `{"top_n": [column, n]}` and
+  `{"bottom_n": [column, n]}`.
+- `"stub()"` is the stub (and `"stub(1)"` a level of it), as with [`stub`](`great_tables.stub`)
+
+Data given in the spec (or read from a dataset or a file) are made a Polars DataFrame, or a
+Pandas DataFrame if Polars isn't installed. Any table can be written as a spec with
+[`to_spec()`](`great_tables.GT.to_spec`), and a spec can be written as the Python code that
+makes its table with [`spec_to_python()`](`great_tables.spec_to_python`).
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[spec]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Any](`typing.Any`){.gd-type-link}\] | [str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The spec, as a dictionary or as JSON text.
+
+`<code>`{=html}[data]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Any](`typing.Any`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The table's data, as a DataFrame. It takes the place of the spec's `"data"`.
+
+`<code>`{=html}[paths]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether to read a file named by the spec's `{"path": ...}` data. By default, this is
+    `False`, so that a spec can't read files.
+
+`<code>`{=html}[unsafe]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether to read the spec's `{"html": "..."}` text. By default, this is `False`. (Markdown
+    text, CSS and the `pattern=` of formatters can put HTML in a table too, so a table from a
+    spec that isn't trusted should be shown only where its HTML can do no harm.)
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GT](`great_tables.gt.GT`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A GT object.
+:::
+
+## Examples {.doc-examples}
+
+Here, a spec gives a table's data, a title, the formatting of its values and a style for the
+row with the highest sales.
+
+```{python}
+from great_tables import GT
+
+spec = {
+    "spec": "great_tables/1",
+    "data": {
+        "columns": {
+            "region": ["North", "South", "East", "West"],
+            "sales": [18450.5, 12980.0, 355.25, 66210.75],
+            "change": [0.042, -0.013, 0.0, 0.087],
+        }
+    },
+    "gt": {"rowname_col": "region"},
+    "calls": [
+        ["tab_header", {"title": "Sales by Region", "subtitle": {"md": "*Fourth quarter*"}}],
+        ["fmt_currency", {"columns": "sales", "decimals": 0}],
+        ["fmt_percent", {"columns": "change", "decimals": 1, "force_sign": True}],
+        [
+            "tab_style",
+            {
+                "style": {"text": {"weight": "bold"}},
+                "locations": {"body": {"rows": {"top_n": ["sales", 1]}}},
+            },
+        ],
+    ],
+}
+
+GT.from_spec(spec)
+```
+
+A spec with a mistake in it raises an error that says where the mistake is.
+
+```{python}
+spec = {
+    "spec": "great_tables/1",
+    "data": {"dataset": "exibble"},
+    "calls": [["fmt_numbr", {"columns": "num"}]],
+}
+
+try:
+    GT.from_spec(spec)
+except ValueError as e:
+    print(e)
 ```
 
 
@@ -21446,6 +21576,129 @@ towny_mini = data.pl.towny.head(5).select("name", "land_area_km2", "density_2021
     .towny.highlight(columns="density_2021")
     .tab_header(title="Five Ontario municipalities")
 )
+```
+
+
+## Table Specs
+
+A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to call. Every table records the methods called on it, so `GT.to_spec()` can write any table as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong.
+
+
+
+to_spec(self: GT, data: bool = False) -> dict[str, Any]
+
+Write the table as a spec.
+
+::: {.doc-text}
+
+Every GT table keeps a record of how it was made: the arguments it was given in `GT()` and the
+methods called on it since. The `to_spec()` method writes that record as a spec, the JSON
+description of a table that [`GT.from_spec()`](`great_tables.GT.from_spec`) reads. A spec can
+be kept (as text, with `json.dumps()`), given to a model as the table to change, or written
+as Python code with [`spec_to_python()`](`great_tables.spec_to_python`).
+
+A spec can't hold functions, so a table made with one (like the `fns=` of `fmt()`) can't be
+written as a spec, and neither can one made with Polars expressions or selectors (like
+`rows=pl.col("x") > 0`). For these, `to_spec()` raises an error that names the call. Methods
+called by other code (like those of an add-on, or of a function given to `pipe()`) are in the
+spec as well.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[data]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether to put the table's data in the spec. By default, this is `False`, so that the spec
+    says how the table is made from its data (and `GT.from_spec(spec, data=df)` makes it
+    again). With `True`, the data are written as `{"columns": ...}`, with dates and times in
+    ISO 8601 form (a table made by `GT.from_spec()` has its data written as the spec gave
+    them).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Any](`typing.Any`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The spec, which `json.dumps()` writes as JSON.
+:::
+
+## Examples {.doc-examples}
+
+Here's a table, written as a spec.
+
+```{python}
+import json
+from great_tables import GT, exibble
+
+gt_tbl = (
+    GT(exibble[["num", "char", "currency"]].head(3), rowname_col="char")
+    .tab_header(title="Three Rows of exibble")
+    .fmt_currency(columns="currency")
+)
+
+print(json.dumps(gt_tbl.to_spec(), indent=2))
+```
+
+With `data=True`, the spec has the data too, so it makes the same table on its own.
+
+```{python}
+GT.from_spec(gt_tbl.to_spec(data=True))
+```
+
+spec_to_python(spec: dict[str, Any] | str) -> str
+
+Write a spec as the Python code that makes its table.
+
+::: {.doc-text}
+
+A spec (as one that [`to_spec()`](`great_tables.GT.to_spec`) writes, or one that a model
+writes) says how a table is made, and the `spec_to_python()` function writes the same table
+as Python code, with the GT methods of the spec's calls chained one after the other. The code
+is for Polars: the spec's data are a `pl.DataFrame()`, and rows chosen by their values (with
+`{"where": ...}`) are a Polars expression. A spec without data gets the code for its table,
+for a `data` that has to be filled in.
+
+The spec is checked as [`GT.from_spec()`](`great_tables.GT.from_spec`) checks it, and one that
+can't be followed raises the same errors. (The columns of rows chosen by their values are
+checked only for a spec with its data in it, or with a dataset. For one whose data are read
+from a file, or are left out, a date compared with a column's values is written as text, which
+Polars compares only with a column of text.)
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[spec]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Any](`typing.Any`){.gd-type-link}\] | [str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The spec, as a dictionary or as JSON text.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The Python code.
+:::
+
+## Examples {.doc-examples}
+
+```{python}
+from great_tables import spec_to_python
+
+spec = {
+    "spec": "great_tables/1",
+    "data": {"columns": {"region": ["North", "South"], "sales": [18450.5, 12980.0]}},
+    "gt": {"rowname_col": "region"},
+    "calls": [
+        ["tab_header", {"title": {"md": "**Sales**"}}],
+        ["fmt_currency", {"columns": "sales", "rows": {"where": ["sales", ">", 15000]}}],
+    ],
+}
+
+print(spec_to_python(spec))
 ```
 
 
