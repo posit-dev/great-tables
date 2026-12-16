@@ -59,6 +59,7 @@ from ._text import (
     _latex_escape,
     _md_html,
     _md_latex,
+    _sandboxed,
     escape_pattern_str_latex,
 )
 from ._utils import _str_detect, _str_replace, is_valid_http_schema
@@ -4139,7 +4140,7 @@ _CHEM_HTML = _ChemMarkup(
     thin_space="&#8201;",
     middot="&middot;",
     minus="&minus;",
-    escape=lambda text: text,
+    escape=lambda text: html.escape(text, quote=False),
     em=lambda text: f"<em>{text}</em>",
     sub=lambda text: (
         f'<span style="white-space:nowrap;"><sub style="line-height:0;">{text}</sub></span>'
@@ -4655,6 +4656,17 @@ def _build_link_html(
     )
 
 
+# A URL's scheme (after the characters that browsers drop from a URL are dropped)
+_URL_SCHEME = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*):")
+_URL_SAFE_SCHEMES = ("http", "https", "mailto", "tel")
+
+
+def _is_safe_url(href: str) -> bool:
+    """Whether a URL is a web or email address (or a relative one), which can't run a script."""
+    scheme = _URL_SCHEME.match(re.sub(r"[\x00-\x20\x7f]", "", href))
+    return scheme is None or scheme[1].lower() in _URL_SAFE_SCHEMES
+
+
 def _build_link_latex(href: str, label: str | BaseText) -> str:
     # `%`, `#` and `&` would otherwise start a comment, a macro parameter or a new cell;
     # hyperref drops the backslashes again when writing the link target
@@ -4884,6 +4896,8 @@ def _fmt_url_formatter(
 
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
+    sandboxed = _sandboxed.get()
+
     def fmt_url_fn(x: str, context: str):
         if is_na(data._tbl_data, x):
             return x
@@ -4903,6 +4917,13 @@ def _fmt_url_formatter(
                 display = label(url)
             else:
                 display = label
+
+        # (A spec read without `unsafe=True` can't link to a script, as with `javascript:`)
+        if sandboxed and not _is_safe_url(href):
+            if isinstance(display, BaseText):
+                return display.to_latex() if context == "latex" else display.to_html()
+            text = str(display)
+            return _latex_escape(text) if context == "latex" else html.escape(text, quote=False)
 
         if context == "latex":
             return _build_link_latex(href=href, label=display)
@@ -7868,6 +7889,7 @@ def _fmt_markdown_formatter(data: PFrameData) -> Callable[..., Any]:
     pf_format = partial(
         fmt_markdown_context,
         data=data,
+        safe=_sandboxed.get(),
     )
 
     return pf_format
@@ -7877,6 +7899,7 @@ def fmt_markdown_context(
     x: Any,
     data: PFrameData,
     context: str,
+    safe: bool = False,
 ) -> str:
     if is_na(data._tbl_data, x):
         return x
@@ -7886,7 +7909,8 @@ def fmt_markdown_context(
 
     x_str: str = str(x)
 
-    x_formatted = _md_html(x_str)
+    # (A spec read without `unsafe=True` can't put HTML in the table, even through its data)
+    x_formatted = _md_html(x_str, safe=safe)
 
     return x_formatted
 
@@ -10097,7 +10121,17 @@ def _fmt_image_formatter(
     if height is None and width is None:
         height = "2em"
 
-    formatter = FmtImage(data._tbl_data, height, width, sep, path, file_pattern, encode, alt=alt)
+    formatter = FmtImage(
+        data._tbl_data,
+        height,
+        width,
+        sep,
+        path,
+        file_pattern,
+        encode,
+        alt=alt,
+        sandboxed=_sandboxed.get(),
+    )
 
     def fmt_image_fn(x: Any, context: str) -> str | FormatterSkipElement:
         return formatter.to_latex(x) if context == "latex" else formatter.to_html(x)
@@ -10117,6 +10151,8 @@ class FmtImage:
     # Alternative text, with `{x}` replaced by each image's reference in the cell (an empty `alt`
     # marks the image as decorative)
     alt: str | None = None
+    # Whether the images are from a spec read without `unsafe=True`, which can't read files
+    sandboxed: bool = False
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
 
@@ -10153,6 +10189,11 @@ class FmtImage:
                 uri = f"{norm_path}/{file}"
             # Case 3:
             else:
+                if self.sandboxed:
+                    raise ValueError(
+                        f"The image {file!r} isn't a web address (`http://` or `https://`), and "
+                        "a spec read without `unsafe=True` can't read files."
+                    )
                 filename = str((Path(self.path or "") / file).expanduser().absolute())
 
                 uri = self._get_image_uri(filename) if self.encode else filename
@@ -10214,7 +10255,10 @@ class FmtImage:
             ]
         )
 
-        return f'<img src="{uri}" alt="{html.escape(alt)}" style="{style_string}">'
+        return (
+            f'<img src="{html.escape(uri)}" alt="{html.escape(alt)}" '
+            f'style="{html.escape(style_string)}">'
+        )
 
 
 def fmt_icon(
