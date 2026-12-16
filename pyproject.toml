@@ -58,6 +58,7 @@ all = [
     "great_tables[marimo]",
     "great_tables[gridwell]",
     "great_tables[brand]",
+    "great_tables[mcp]",
 ]
 
 extra = [
@@ -97,6 +98,14 @@ marimo = [
 brand = [
     "brand_yml>=0.2.0",
 ]
+
+# For the MCP server (`great-tables-mcp`)
+mcp = [
+    "mcp>=2.3",
+]
+
+[project.scripts]
+great-tables-mcp = "great_tables.mcp:main"
 
 [project.urls]
 homepage = "https://github.com/posit-dev/great-tables"
