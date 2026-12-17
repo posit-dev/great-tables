@@ -19,7 +19,8 @@ the Markdown table that a model writes.
 ```
 
 This page is about agents that run Python. An agent that can't (as in a chat app) can make the same
-tables with the [Great Tables MCP server](./33-mcp-server.qmd), which is on the next page.
+tables with the [Great Tables MCP server](./33-mcp-server.qmd), which is on the next page, or,
+in an app built with chatlas, with [a table tool](#a-table-tool-for-a-chat-app).
 
 ## The Table a Model Reads, and the Table People See
 
