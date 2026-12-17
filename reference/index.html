@@ -74,7 +74,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2938" data-forks="164"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2939" data-forks="164"></span></span></a></li>
       </ul>
     </div>
   </div>
@@ -223,7 +223,7 @@ Built-in Datasets
 <section id="table-creation" class="section level2 doc-group">
 <h2 class="doc-group anchored" data-anchor-id="table-creation">Table Creation</h2>
 <div class="doc-description">
-<p>All tables created in Great Tables begin by using <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the <code>rowname_col=</code> and <code>groupname_col=</code> arguments). A table can also be made from a Markdown table, such as one in a model’s reply, with <a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">GT.from_markdown()</a>, or from a spec (JSON that says how the table is made) with <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">GT.from_spec()</a>. All GT methods are documented on their own pages.</p>
+<p>All tables created in Great Tables begin by using <a href="GT.html#great_tables.GT" class="gdls-link gdls-code">GT()</a>. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the <code>rowname_col=</code> and <code>groupname_col=</code> arguments). A table can also be made from a Markdown table, such as one in a model’s reply, with <a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="gdls-link gdls-code">GT.from_markdown()</a>, or from a spec (JSON that says how the table is made) with <a href="GT.from_spec.html#great_tables.GT.from_spec" class="gdls-link gdls-code">GT.from_spec()</a>. In a shinychat app, <a href="shinychat.gt_tables.html#great_tables.shinychat.gt_tables" class="gdls-link gdls-code">shinychat.gt_tables()</a> swaps each table in a model’s reply for a GT table as the reply streams in. All GT methods are documented on their own pages.</p>
 </div>
 <dl>
 <dt><a href="GT.html#great_tables.GT" class="doc-class doc-label doc-label-class">GT</a></dt>
@@ -233,6 +233,10 @@ Create a <strong>Great Tables</strong> object.
 <dt><a href="GT.from_markdown.html#great_tables.GT.from_markdown" class="doc-function doc-label doc-label-method">GT.from_markdown()</a></dt>
 <dd>
 Make a table from a Markdown table.
+</dd>
+<dt><a href="shinychat.gt_tables.html#great_tables.shinychat.gt_tables" class="doc-function doc-label doc-label-async">shinychat.gt_tables()</a></dt>
+<dd>
+Show the tables in a model’s reply as GT tables, in a shinychat app.
 </dd>
 <dt><a href="GT.from_spec.html#great_tables.GT.from_spec" class="doc-function doc-label doc-label-method">GT.from_spec()</a></dt>
 <dd>

@@ -2,7 +2,7 @@
 
 ## Table Creation
 
-All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT). With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown), or from a spec (JSON that says how the table is made) with [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec). All GT methods are documented on their own pages.
+All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT). With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown), or from a spec (JSON that says how the table is made) with [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec). In a shinychat app, [shinychat.gt\_tables()](shinychat.gt_tables.md#great_tables.shinychat.gt_tables) swaps each table in a model's reply for a GT table as the reply streams in. All GT methods are documented on their own pages.
 
 ::: {.definition-list}
 
@@ -10,6 +10,8 @@ All tables created in Great Tables begin by using [GT()](GT.md#great_tables.GT).
   - Create a **Great Tables** object.
 * [GT.from\_markdown()](GT.from_markdown.md#great_tables.GT.from_markdown)
   - Make a table from a Markdown table.
+* [shinychat.gt\_tables()](shinychat.gt_tables.md#great_tables.shinychat.gt_tables)
+  - Show the tables in a model's reply as GT tables, in a shinychat app.
 * [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec)
   - Make a table from a spec.
 

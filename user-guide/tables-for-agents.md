@@ -223,8 +223,35 @@ tables = extract_tables(reply, partial=True)
 ```
 
 A table that `extract_tables()` found can be given to [GT.from\_markdown()](../reference/GT.from_markdown.md#great_tables.GT.from_markdown) as it is. When the reply
-is done, every table in it is complete, even one at its very end (which `partial=True` can't tell,
-since nothing comes after it).
+is done, read it once more without `partial=True`. That finds the table at its very end, which
+`partial=True` can't call complete (nothing comes after it), and leaves out what only started like
+a table (a row with no line under it).
+
+In a [shinychat](https://posit-dev.github.io/shinychat/) app, [gt\_tables()](../reference/shinychat.gt_tables.md#great_tables.shinychat.gt_tables) does all of
+this. Give it the model's stream and the chat, and the reply streams in as before, with each table
+swapped for a GT table once it's done:
+
+```python
+import chatlas
+from shinychat.express import Chat
+
+from great_tables.shinychat import gt_tables
+
+client = chatlas.ChatAnthropic()
+
+chat = Chat(id="chat")
+chat.ui()
+
+@chat.on_user_submit
+async def _(user_input: str):
+    stream = await client.stream_async(user_input, content="all")
+    await chat.append_message_stream(gt_tables(stream, chat))
+```
+
+It needs `pip install "great_tables[shinychat]"`, and Polars or Pandas for the tables\' data. A
+table's `<!-- gt: -->` directive is read too, and `fn=` is given each GT table to style it (as
+with `fn=lambda gt: gt.opt_stylize(style=2)`). A table that can't be made into a GT table, or one
+in a list or a quote, is left as the model wrote it.
 
 # Tables as Data: Specs
 

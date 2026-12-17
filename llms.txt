@@ -67,10 +67,11 @@
 ### API Reference
 
 #### Table Creation
-> All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON that says how the table is made) with `GT.from_spec()`. All GT methods are documented on their own pages.
+> All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON that says how the table is made) with `GT.from_spec()`. In a shinychat app, `shinychat.gt_tables()` swaps each table in a model's reply for a GT table as the reply streams in. All GT methods are documented on their own pages.
 
 - [GT](https://posit-dev.github.io/great-tables/reference/GT.md): Create a **Great Tables** object
 - [GT.from_markdown](https://posit-dev.github.io/great-tables/reference/GT.from_markdown.md): Make a table from a Markdown table
+- [shinychat.gt_tables](https://posit-dev.github.io/great-tables/reference/shinychat.gt_tables.md): Show the tables in a model's reply as GT tables, in a shinychat app
 - [GT.from_spec](https://posit-dev.github.io/great-tables/reference/GT.from_spec.md): Make a table from a spec
 
 #### Major structural table parts

@@ -1333,6 +1333,12 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://posit-dev.github.io/great-tables/reference/shinychat.gt_tables.html</loc>
+    <lastmod>2026-12-17</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://posit-dev.github.io/great-tables/reference/solara.GTITable.html</loc>
     <lastmod>2026-12-17</lastmod>
     <changefreq>monthly</changefreq>

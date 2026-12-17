@@ -5,7 +5,7 @@ This is the API documentation for the great_tables library.
 
 ## Table Creation
 
-All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON that says how the table is made) with `GT.from_spec()`. All GT methods are documented on their own pages.
+All tables created in Great Tables begin by using `GT()`. With this class, we supply the input data table and some basic options for creating a stub and row groups (with the `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON that says how the table is made) with `GT.from_spec()`. In a shinychat app, `shinychat.gt_tables()` swaps each table in a model's reply for a GT table as the reply streams in. All GT methods are documented on their own pages.
 
 
 
@@ -276,6 +276,74 @@ gt_tbl = (
 )
 
 GT.from_markdown(gt_tbl.as_markdown(directives=True))
+```
+
+gt_tables(stream: Iterable[Any] | AsyncIterable[Any], chat: Chat, *, fn: Callable[[GT], GT] | None = None) -> AsyncIterator[Any]
+
+Show the tables in a model's reply as GT tables, in a shinychat app.
+
+::: {.doc-text}
+
+A model writes a table in its reply in Markdown, which a chat shows as a plain table. Give
+`chat.append_message_stream()` the model's stream through `gt_tables()`, and the reply streams
+in as before, with each table shown in Markdown as it grows. Once a table is done (something
+after it starts, or the reply ends), it's swapped for a GT table, made by
+[`GT.from_markdown()`](`great_tables.GT.from_markdown`). The GT table has the Markdown table's
+cells, alignment, and formatting, and whatever a `<!-- gt: -->` directive before the table
+says (a title, spanners, footnotes, and the rest).
+
+The rest of the stream (a chatlas tool call and its result, or a model's thinking) is shown as
+it would be without `gt_tables()`. A table that can't be made into a GT table, or one inside a
+list or a quote, stays as it is. A GT table's data is a Polars DataFrame (or a Pandas one,
+without Polars), so the app needs one of them installed.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[stream]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Iterable](`collections.abc.Iterable`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\] | [AsyncIterable](`collections.abc.AsyncIterable`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\]]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The model's stream: an iterable or an async iterable of chunks, like the one from
+    chatlas's `chat.stream_async()`.
+
+`<code>`{=html}[chat]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Chat](`shinychat.Chat`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   The shinychat chat that the stream is appended to.
+
+`<code>`{=html}[fn]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Callable](`collections.abc.Callable`){.gd-type-link}\[\[[GT](`great_tables.gt.GT`){.gd-type-link}\], [GT](`great_tables.gt.GT`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A function that's given each GT table and returns the one to show, to style the tables
+    or format their columns (like `lambda gt: gt.opt_stylize(style=2)`).
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[AsyncIterator](`collections.abc.AsyncIterator`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A stream for `chat.append_message_stream()`. It yields nothing: it shows the reply in a
+    `chat.message_stream_context()` of its own, so that a table can be swapped.
+:::
+
+## Examples {.doc-examples}
+
+A shinychat app whose model's tables are GT tables:
+
+```python
+import chatlas
+from shinychat.express import Chat
+
+from great_tables.shinychat import gt_tables
+
+client = chatlas.ChatAnthropic()
+
+chat = Chat(id="chat")
+chat.ui()
+
+@chat.on_user_submit
+async def _(user_input: str):
+    stream = await client.stream_async(user_input, content="all")
+    await chat.append_message_stream(gt_tables(stream, chat))
 ```
 
 from_spec(cls: type[GT], spec: dict[str, Any] | str, *, data: Any = None, paths: bool = False, unsafe: bool = False) -> GT
@@ -35949,8 +36017,35 @@ tables = extract_tables(reply, partial=True)
 ```
 
 A table that `extract_tables()` found can be given to `GT.from_markdown()` as it is. When the reply
-is done, every table in it is complete, even one at its very end (which `partial=True` can't tell,
-since nothing comes after it).
+is done, read it once more without `partial=True`. That finds the table at its very end, which
+`partial=True` can't call complete (nothing comes after it), and leaves out what only started like
+a table (a row with no line under it).
+
+In a [shinychat](https://posit-dev.github.io/shinychat/) app, `~~shinychat.gt_tables()` does all of
+this. Give it the model's stream and the chat, and the reply streams in as before, with each table
+swapped for a GT table once it's done:
+
+```python
+import chatlas
+from shinychat.express import Chat
+
+from great_tables.shinychat import gt_tables
+
+client = chatlas.ChatAnthropic()
+
+chat = Chat(id="chat")
+chat.ui()
+
+@chat.on_user_submit
+async def _(user_input: str):
+    stream = await client.stream_async(user_input, content="all")
+    await chat.append_message_stream(gt_tables(stream, chat))
+```
+
+It needs `pip install "great_tables[shinychat]"`, and Polars or Pandas for the tables' data. A
+table's `<!-- gt: -->` directive is read too, and `fn=` is given each GT table to style it (as
+with `fn=lambda gt: gt.opt_stylize(style=2)`). A table that can't be made into a GT table, or one
+in a list or a quote, is left as the model wrote it.
 
 ## Tables as Data: Specs
 

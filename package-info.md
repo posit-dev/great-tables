@@ -4,7 +4,7 @@
 
 ## `all`
 
-Includes the [`extra`](#extra), [`widget`](#widget), [`streamlit`](#streamlit), [`panel`](#panel), [`solara`](#solara), [`marimo`](#marimo), [`gridwell`](#gridwell), [`brand`](#brand), [`mcp`](#mcp) and [`chatlas`](#chatlas) groups.
+Includes the [`extra`](#extra), [`widget`](#widget), [`streamlit`](#streamlit), [`panel`](#panel), [`solara`](#solara), [`marimo`](#marimo), [`gridwell`](#gridwell), [`brand`](#brand), [`mcp`](#mcp), [`chatlas`](#chatlas) and [`shinychat`](#shinychat) groups.
 
 ## `brand`
 
@@ -20,6 +20,8 @@ Includes the [`extra`](#extra), [`widget`](#widget), [`streamlit`](#streamlit), 
 
 ## `panel`
 
+## `shinychat`
+
 ## `solara`
 
 ## `streamlit`
@@ -30,5 +32,5 @@ Includes the [`extra`](#extra), [`widget`](#widget), [`streamlit`](#streamlit), 
 
 * **Requires:** Python `>=3.10`
 * **Runtime Dependencies:** 5
-* **Optional Dependencies:** 11 groups (12 unique packages)
-* **Total unique dependencies:** 17
+* **Optional Dependencies:** 12 groups (13 unique packages)
+* **Total unique dependencies:** 18
