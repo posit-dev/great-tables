@@ -249,6 +249,53 @@ Every table can be written as a spec with `~~GT.to_spec()` (to give a model a ta
 the code), and `~~spec_schema()` gives the JSON Schema of a spec that calls the methods you name,
 for a tool's input. The [Table Specs](/reference/index.qmd#table-specs) reference has the rest.
 
+## A Table Tool for a Chat App
+
+A chat app that talks to a model with [chatlas](https://posit-dev.github.io/chatlas/) can give
+the model a tool that makes tables from specs. `~~chatlas.table_tool()` makes it (with
+`pip install "great_tables[chatlas]"`), and the tool's description tells the model how to write a
+spec. Give the tool the app's data, as DataFrames by name, and a spec names one with
+`{"dataset": name}`:
+
+```python
+import chatlas
+from great_tables.chatlas import table_tool
+
+chat = chatlas.ChatAnthropic()
+chat.register_tool(table_tool(data={"towns": towns}))
+
+chat.chat("Make a table of these towns, with their populations and densities.")
+```
+
+The tool's description lists the datasets (their names, numbers of rows, and columns' types), and
+the model sees no more of the data than the tables it makes show. A spec can't filter, sort, or add
+to a dataset's rows, though, so give the tool the data as its tables should show it. The model is
+given each table back to check: as an image (drawn with Chrome, by nokap), with the table as
+Markdown and in words. With `output="markdown"`, it's given only the Markdown, which needs no
+browser. A spec with a mistake comes back as an error that says what to fix, and the model tries
+again. The tool never reads a file, and the browser that draws a table loads nothing the table
+links to.
+
+In a [shinychat](https://posit-dev.github.io/shinychat/) app, the person sees the table itself, in
+the tool's result. The app streams the chat with `content="all"`, so that the results are shown:
+
+```python
+from shiny.express import ui
+from shinychat.express import Chat
+
+chat = Chat(id="chat")
+chat.ui()
+
+@chat.on_user_submit
+async def _(user_input: str):
+    stream = await client.stream_async(user_input, content="all")
+    await chat.append_message_stream(stream)
+```
+
+Here `client` is the chatlas chat that the tool is registered with. In a chat that can't show a
+tool's result (one in a terminal, say), `table_tool(display=False)` tells the model that the person
+doesn't see the table, so that it gives the table in its reply.
+
 ## Skills
 
 A skill is a set of instructions that an agent reads when a task calls for it. **Great Tables** has
