@@ -60,6 +60,7 @@ all = [
     "great_tables[brand]",
     "great_tables[mcp]",
     "great_tables[chatlas]",
+    "great_tables[shinychat]",
 ]
 
 extra = [
@@ -108,6 +109,11 @@ mcp = [
 # For the chatlas tool (`great_tables.chatlas.table_tool()`)
 chatlas = [
     "chatlas>=0.14.0",
+]
+
+# For a model's tables as GT tables in a shinychat app (`great_tables.shinychat.gt_tables()`)
+shinychat = [
+    "shinychat>=0.2.0",
 ]
 
 [project.scripts]
