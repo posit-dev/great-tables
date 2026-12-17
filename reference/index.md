@@ -495,7 +495,7 @@ Sometimes, you might want to programmatically manipulate the table while still b
 
 ## Table Specs
 
-A spec describes a table in JSON: its data, the arguments for [GT()](GT.md#great_tables.GT), and the GT methods to call. Every table records the methods called on it, so [GT.to\_spec()](GT.to_spec.md#great_tables.GT.to_spec) can write any table as a spec, [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec) makes the table back, and [spec\_to\_python()](spec_to_python.md#great_tables.spec_to_python) writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong. [spec\_schema()](spec_schema.md#great_tables.spec_schema) gives the JSON Schema that a spec follows, for a tool that writes specs or checks them.
+A spec describes a table in JSON: its data, the arguments for [GT()](GT.md#great_tables.GT), and the GT methods to call. Every table records the methods called on it, so [GT.to\_spec()](GT.to_spec.md#great_tables.GT.to_spec) can write any table as a spec, [GT.from\_spec()](GT.from_spec.md#great_tables.GT.from_spec) makes the table back, and [spec\_to\_python()](spec_to_python.md#great_tables.spec_to_python) writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong. [spec\_schema()](spec_schema.md#great_tables.spec_schema) gives the JSON Schema that a spec follows, for a tool that writes specs or checks them. [chatlas.table\_tool()](chatlas.table_tool.md#great_tables.chatlas.table_tool) is such a tool, for a chat app that uses chatlas.
 
 ::: {.definition-list}
 
@@ -505,6 +505,8 @@ A spec describes a table in JSON: its data, the arguments for [GT()](GT.md#great
   - Write a spec as the Python code that makes its table.
 * [spec\_schema()](spec_schema.md#great_tables.spec_schema)
   - The JSON Schema of a spec.
+* [chatlas.table\_tool()](chatlas.table_tool.md#great_tables.chatlas.table_tool)
+  - A chatlas tool that makes a table from a spec.
 
 :::
 

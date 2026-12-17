@@ -21589,7 +21589,7 @@ towny_mini = data.pl.towny.head(5).select("name", "land_area_km2", "density_2021
 
 ## Table Specs
 
-A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to call. Every table records the methods called on it, so `GT.to_spec()` can write any table as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong. `spec_schema()` gives the JSON Schema that a spec follows, for a tool that writes specs or checks them.
+A spec describes a table in JSON: its data, the arguments for `GT()`, and the GT methods to call. Every table records the methods called on it, so `GT.to_spec()` can write any table as a spec, `GT.from_spec()` makes the table back, and `spec_to_python()` writes the Python code that makes it. Specs suit tables written by a model or kept in a file, since a spec that can't be followed says which part of it is wrong. `spec_schema()` gives the JSON Schema that a spec follows, for a tool that writes specs or checks them. `chatlas.table_tool()` is such a tool, for a chat app that uses chatlas.
 
 
 
@@ -21798,6 +21798,136 @@ small = spec_schema(["tab_header", "fmt_number", "tab_source_note"])
 
 print(len(json.dumps(small)) / len(json.dumps(schema)))
 ```
+
+table_tool(data: Mapping[str, Any] | None = None, *, name: str = 'make_table', output: Output = 'png', auto_format: bool = True, max_rows: int = MAX_ROWS, max_size: int = MAX_SIZE, renderer: Renderer | None = None, block_network: bool = True, display: bool = True) -> Tool
+
+A chatlas tool that makes a table from a spec.
+
+::: {.doc-text}
+
+Register the tool with a chatlas chat (`chat.register_tool(table_tool())`), and the model can
+make a table by writing its spec: the data, the arguments for [`GT()`](`great_tables.GT`), and
+the GT methods to call. The tool's description tells the model how to write one. The model is
+given the table back (as an image, with the table as Markdown and in words) so it can check
+what it made, and a spec with a mistake gets an error that says what to fix. In a shinychat
+app, the person sees the table itself, in the tool's result.
+
+The model can give the data in the spec, but it's better to give the tool the data you have,
+with `data=`: a dictionary of DataFrames by name. The tool's description lists them (their
+names, their numbers of rows, and their columns' types), and a spec uses one with
+`{"dataset": name}`. The model sees no more of the data than the tables it makes show, and
+the tool never reads a file. A spec can't filter, sort, or add to a dataset's rows, so give the
+tool the data as its tables should show it.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[data]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Mapping](`collections.abc.Mapping`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Any](`typing.Any`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The datasets that a spec can name, as a dictionary of DataFrames (Pandas, Polars, or
+    another kind that [`GT()`](`great_tables.GT`) takes) by name. A name is used over a
+    packaged dataset of the same name.
+
+`<code>`{=html}[name]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;make\_table&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The tool's name, as the model sees it.
+
+`<code>`{=html}[output]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Output](`great_tables._mcp.Output`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;png&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   What the model is given back: `"png"` (an image of the table, with the table as Markdown
+    and in words), `"markdown"`, `"text"` (the table as a terminal shows it) or `"html"`. With
+    `"png"`, a table is drawn with Chrome (by nokap); if Chrome isn't found, the model is given
+    the table as Markdown instead.
+
+`<code>`{=html}[auto\_format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether each column is formatted for its data (with
+    [`fmt_auto()`](`great_tables.GT.fmt_auto`)) before the spec's calls.
+
+`<code>`{=html}[max\_rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [MAX\_ROWS]{.doc-parameter-default}`</code>`{=html}
+
+:   The most rows of a dataset that a table shows. A table of a dataset with more rows shows
+    the first `max_rows`, and gets a source note that says so.
+
+`<code>`{=html}[max\_size]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[int](`int`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [MAX\_SIZE]{.doc-parameter-default}`</code>`{=html}
+
+:   The longest an image's width or height may be, in pixels (about 1568 suits a vision
+    model, which scales down a bigger image).
+
+`<code>`{=html}[renderer]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Renderer](`nokap.Renderer`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   The `nokap.Renderer` (a browser) that draws the tables. By default, nokap's shared one is
+    used, which is started by the first table.
+
+`<code>`{=html}[block\_network]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether the browser that draws a table is kept from loading anything a table links to
+    (like an image or a font on the web). A spec is written by a model, so this is `True` by
+    default.
+
+`<code>`{=html}[display]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
+
+:   Whether the person sees the table in the tool's result, as a shinychat app shows it. With
+    `display=False` (for a chat in a terminal, say), the model is told to give the table in
+    its reply.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[Tool](`chatlas.Tool`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A chatlas tool, for `chat.register_tool()`.
+:::
+
+## Examples {.doc-examples}
+
+A chat with a model that can make tables of an app's sales data:
+
+```python
+import chatlas
+import polars as pl
+from great_tables.chatlas import table_tool
+
+sales = pl.read_csv("sales.csv")
+
+chat = chatlas.ChatAnthropic()
+chat.register_tool(table_tool(data={"sales": sales}))
+```
+
+Asked for a table of the sales in dollars, the model calls the tool with a spec like this one:
+
+```json
+{
+  "spec": "great_tables/1",
+  "data": {"dataset": "sales"},
+  "gt": {"rowname_col": "region"},
+  "calls": [
+    ["tab_header", {"title": "Sales by Region"}],
+    ["fmt_currency", {"columns": ["q2_revenue", "q3_revenue"]}]
+  ]
+}
+```
+
+In a [shinychat](https://posit-dev.github.io/shinychat/) app, the table shows in the tool's
+result, which is open from the start. The app streams the chat with `content="all"`, so that
+the tool's results are shown:
+
+```python
+from shiny.express import ui
+from shinychat.express import Chat
+
+chat = Chat(id="chat")
+chat.ui()
+
+@chat.on_user_submit
+async def _(user_input: str):
+    stream = await client.stream_async(user_input, content="all")
+    await chat.append_message_stream(stream)
+```
+
+Here `client` is the chatlas chat that the tool is registered with.
 
 
 ## Value Formatting Functions
@@ -35636,7 +35766,8 @@ the Markdown table that a model writes.
 ```
 
 This page is about agents that run Python. An agent that can't (as in a chat app) can make the same
-tables with the [Great Tables MCP server](./33-mcp-server.qmd), which is on the next page.
+tables with the [Great Tables MCP server](./33-mcp-server.qmd), which is on the next page, or,
+in an app built with chatlas, with [a table tool](#a-table-tool-for-a-chat-app).
 
 ## The Table a Model Reads, and the Table People See
 
@@ -35864,6 +35995,53 @@ Every table can be written as a spec with `~~GT.to_spec()` (to give a model a ta
 `~~spec_to_python()` writes a spec as the Python code that makes its table (for someone who wants
 the code), and `~~spec_schema()` gives the JSON Schema of a spec that calls the methods you name,
 for a tool's input. The [Table Specs](/reference/index.qmd#table-specs) reference has the rest.
+
+## A Table Tool for a Chat App
+
+A chat app that talks to a model with [chatlas](https://posit-dev.github.io/chatlas/) can give
+the model a tool that makes tables from specs. `~~chatlas.table_tool()` makes it (with
+`pip install "great_tables[chatlas]"`), and the tool's description tells the model how to write a
+spec. Give the tool the app's data, as DataFrames by name, and a spec names one with
+`{"dataset": name}`:
+
+```python
+import chatlas
+from great_tables.chatlas import table_tool
+
+chat = chatlas.ChatAnthropic()
+chat.register_tool(table_tool(data={"towns": towns}))
+
+chat.chat("Make a table of these towns, with their populations and densities.")
+```
+
+The tool's description lists the datasets (their names, numbers of rows, and columns' types), and
+the model sees no more of the data than the tables it makes show. A spec can't filter, sort, or add
+to a dataset's rows, though, so give the tool the data as its tables should show it. The model is
+given each table back to check: as an image (drawn with Chrome, by nokap), with the table as
+Markdown and in words. With `output="markdown"`, it's given only the Markdown, which needs no
+browser. A spec with a mistake comes back as an error that says what to fix, and the model tries
+again. The tool never reads a file, and the browser that draws a table loads nothing the table
+links to.
+
+In a [shinychat](https://posit-dev.github.io/shinychat/) app, the person sees the table itself, in
+the tool's result. The app streams the chat with `content="all"`, so that the results are shown:
+
+```python
+from shiny.express import ui
+from shinychat.express import Chat
+
+chat = Chat(id="chat")
+chat.ui()
+
+@chat.on_user_submit
+async def _(user_input: str):
+    stream = await client.stream_async(user_input, content="all")
+    await chat.append_message_stream(stream)
+```
+
+Here `client` is the chatlas chat that the tool is registered with. In a chat that can't show a
+tool's result (one in a terminal, say), `table_tool(display=False)` tells the model that the person
+doesn't see the table, so that it gives the table in its reply.
 
 ## Skills
 
