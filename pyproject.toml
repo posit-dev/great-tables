@@ -59,6 +59,7 @@ all = [
     "great_tables[gridwell]",
     "great_tables[brand]",
     "great_tables[mcp]",
+    "great_tables[chatlas]",
 ]
 
 extra = [
@@ -102,6 +103,11 @@ brand = [
 # For the MCP server (`great-tables-mcp`)
 mcp = [
     "mcp>=2.3",
+]
+
+# For the chatlas tool (`great_tables.chatlas.table_tool()`)
+chatlas = [
+    "chatlas>=0.14.0",
 ]
 
 [project.scripts]
