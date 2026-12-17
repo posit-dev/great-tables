@@ -119,12 +119,14 @@ reference:
         input data table and some basic options for creating a stub and row groups (with the
         `rowname_col=` and `groupname_col=` arguments). A table can also be made from a Markdown
         table, such as one in a model's reply, with `GT.from_markdown()`, or from a spec (JSON
-        that says how the table is made) with `GT.from_spec()`. All GT methods are documented on
-        their own pages.
+        that says how the table is made) with `GT.from_spec()`. In a shinychat app,
+        `shinychat.gt_tables()` swaps each table in a model's reply for a GT table as the reply
+        streams in. All GT methods are documented on their own pages.
       contents:
         - name: GT
           members: false
         - GT.from_markdown
+        - shinychat.gt_tables
         - GT.from_spec
 
     - title: Major structural table parts
