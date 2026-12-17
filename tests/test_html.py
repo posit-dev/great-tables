@@ -132,7 +132,8 @@ def test_matches_htmltools(x):
 
 def test_htmltools_only_imported_by_shiny_module():
     # htmltools isn't a dependency of great_tables (only of shiny, which `great_tables.shiny`
-    # requires), so no other module may import it
+    # requires), so no other module may import it, except `great_tables.chatlas`, which tries it
+    # for a shinychat app (and does without it)
     package_dir = Path(great_tables.__file__).parent
     importers = {
         path.relative_to(package_dir).as_posix()
@@ -142,4 +143,4 @@ def test_htmltools_only_imported_by_shiny_module():
         )
     }
 
-    assert importers == {"shiny.py"}
+    assert importers == {"shiny.py", "chatlas.py"}

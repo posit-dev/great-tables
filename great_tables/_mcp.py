@@ -492,12 +492,14 @@ def skill_entry(name: str) -> dict[str, Any]:
 
 # The spec in brief, for the tools' descriptions ----
 
-SPEC_BRIEF = f"""\
+
+def spec_brief(data: str, more: str) -> str:
+    """What a model needs to know to write a spec, given what its `"data"` can be (`data`) and
+    where it can learn more (`more`)."""
+    return f"""\
 A spec is a JSON object: {{"spec": "{SPEC}", "data": ..., "gt": {{...}}, "calls": [...]}}.
 
-- "data": {{"columns": {{name: [values]}}}}, {{"records": [{{name: value}}]}}, \
-{{"dataset": name}} for a packaged dataset (great-tables://datasets), or {{"path": file}} for a \
-CSV, TSV, Parquet, JSON or NDJSON file in a directory this server may read.
+- "data": {data}
 - "gt": the arguments for GT(), like "rowname_col", "groupname_col" and "locale".
 - "calls": GT methods in order, each [method, {{argument: value}}] with Python's argument names, \
 like ["tab_header", {{"title": "Sales"}}] or ["fmt_currency", {{"columns": "price"}}].
@@ -509,6 +511,13 @@ Columns are chosen by name or with {{"starts_with": text}}, {{"ends_with": text}
 {{"contains": text}} or {{"matches": regex}}; rows by index or with {{"where": [column, operator, \
 value]}}, {{"top_n": [column, n]}} or {{"bottom_n": [column, n]}}. HTML and CSS can't be given.
 
-Call `spec_schema` with the methods you'll use for their arguments, or read \
-great-tables://methods/{{name}}.\
-"""
+{more}"""
+
+
+SPEC_BRIEF = spec_brief(
+    '{"columns": {name: [values]}}, {"records": [{name: value}]}, {"dataset": name} for a '
+    'packaged dataset (great-tables://datasets), or {"path": file} for a CSV, TSV, Parquet, JSON '
+    "or NDJSON file in a directory this server may read.",
+    "Call `spec_schema` with the methods you'll use for their arguments, or read "
+    "great-tables://methods/{name}.",
+)
