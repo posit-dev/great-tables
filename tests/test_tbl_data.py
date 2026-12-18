@@ -50,7 +50,9 @@ from great_tables._utils_render_html import create_body_component_h
 from tests.conftest import (
     frame_constructors,
     narwhals_frame_constructors,
+    narwhals_series_constructors,
     with_narwhals_constructors,
+    with_narwhals_series_constructors,
 )
 from tests.utils import (
     Backend,
@@ -119,6 +121,10 @@ params_set_cells_values: list[dict[int, str | None]] = [
     {0: None, 2: "z"},
     {},
 ]
+
+
+def _native_values(ser: Any) -> list[Any]:
+    return ser.to_pylist() if isinstance(ser, (pa.Array, pa.ChunkedArray)) else ser.to_list()
 
 
 def _column_cells(df: DataFrameLike, column: str) -> list[Any]:
@@ -1062,6 +1068,7 @@ def test_validate_frame_passthrough(df: DataFrameLike):
     assert validate_frame(df) is df
 
 
+@with_narwhals_series_constructors
 def test_is_series(ser: SeriesLike):
     assert is_series(ser)
 
@@ -1080,18 +1087,34 @@ def test_to_list_dtype_matrix(series_constructor: SeriesConstructor, snapshot: S
     assert snapshot == result
 
 
+@pytest.mark.parametrize("series_constructor", narwhals_series_constructors)
+def test_to_list_narwhals_series(series_constructor: SeriesConstructor):
+    # A Narwhals series gives the values of the series it wraps
+    for values in DTYPE_MATRIX.values():
+        ser = series_constructor(values)
+        assert isinstance(ser, nw.Series)
+        expected = [_describe(value) for value in _native_values(ser.to_native())]
+        assert [_describe(value) for value in to_list(ser)] == expected
+
+
 @pytest.mark.parametrize("indexes, expected", [([2, 0], [3.5, 1.5]), ([], [])])
+@with_narwhals_series_constructors
 def test_get_rows(series_constructor: SeriesConstructor, indexes: list[int], expected: list[float]):
     ser = series_constructor([1.5, 2.5, 3.5])
-    assert to_list(get_rows(ser, indexes)) == expected
+    rows = get_rows(ser, indexes)
+
+    assert type(rows) is type(ser)
+    assert to_list(rows) == expected
 
 
 @pytest.mark.skipif(not hasattr(pa, "string_view"), reason="requires pyarrow>=16")
 def test_get_rows_pyarrow_string_view():
     # (PyArrow has no `take` for a string_view)
+    chunked = pa.chunked_array([["a", None], ["c"]], pa.string_view())
     for ser in [
         pa.array(["a", None, "c"], pa.string_view()),
-        pa.chunked_array([["a", None], ["c"]], pa.string_view()),
+        chunked,
+        nw.from_native(chunked, series_only=True),
     ]:
         assert to_list(get_rows(ser, [2, 1])) == ["c", None]
     tbl = pa.table({"x": pa.array(["a", "b", "a"], pa.string_view())})
@@ -1521,6 +1544,8 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
         create_empty_frame,
         pytest.param(lambda data: replace_null_frame(data, data), id="replace_null_frame"),
+        to_list,
+        pytest.param(lambda data: get_rows(data, [0]), id="get_rows"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):

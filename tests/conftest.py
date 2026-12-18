@@ -107,11 +107,30 @@ def pyarrow_chunked_array_constructor(obj: list[Any]) -> SeriesLike:
     return pa.chunked_array([obj])
 
 
+def narwhals_pandas_series_constructor(obj: list[Any]) -> SeriesLike:
+    import narwhals.stable.v2 as nw
+
+    return nw.from_native(pandas_series_constructor(obj), series_only=True)
+
+
+def narwhals_polars_series_constructor(obj: list[Any]) -> SeriesLike:
+    import narwhals.stable.v2 as nw
+
+    return nw.from_native(polars_series_constructor(obj), series_only=True)
+
+
+def narwhals_pyarrow_series_constructor(obj: list[Any]) -> SeriesLike:
+    import narwhals.stable.v2 as nw
+
+    return nw.from_native(pyarrow_chunked_array_constructor(obj), series_only=True)
+
+
 frame_constructors: list[DataFrameConstructor] = []
 series_constructors: list[SeriesConstructor] = []
 # Only the contract tests of generics with a Narwhals registration use these, through
-# `with_narwhals_constructors`
+# `with_narwhals_constructors` and `with_narwhals_series_constructors`
 narwhals_frame_constructors: list[DataFrameConstructor] = []
+narwhals_series_constructors: list[SeriesConstructor] = []
 
 is_pandas_installed = find_spec("pandas") is not None
 is_polars_installed = find_spec("polars") is not None
@@ -125,6 +144,7 @@ if is_pandas_installed:
     frame_constructors.append(pandas_nullable_constructor)
     series_constructors.append(pandas_nullable_series_constructor)
     narwhals_frame_constructors.append(narwhals_pandas_constructor)
+    narwhals_series_constructors.append(narwhals_pandas_series_constructor)
 
     if is_pyarrow_installed:
         frame_constructors.append(pandas_pyarrow_constructor)
@@ -134,15 +154,20 @@ if is_polars_installed:
     frame_constructors.append(polars_constructor)
     series_constructors.append(polars_series_constructor)
     narwhals_frame_constructors.append(narwhals_polars_constructor)
+    narwhals_series_constructors.append(narwhals_polars_series_constructor)
 
 if is_pyarrow_installed:
     frame_constructors.append(pyarrow_table_constructor)
     series_constructors.append(pyarrow_array_constructor)
     series_constructors.append(pyarrow_chunked_array_constructor)
     narwhals_frame_constructors.append(narwhals_pyarrow_constructor)
+    narwhals_series_constructors.append(narwhals_pyarrow_series_constructor)
 
 with_narwhals_constructors = pytest.mark.parametrize(
     "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
+)
+with_narwhals_series_constructors = pytest.mark.parametrize(
+    "series_constructor", [*series_constructors, *narwhals_series_constructors]
 )
 
 

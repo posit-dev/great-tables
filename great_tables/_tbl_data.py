@@ -144,6 +144,16 @@ def _to_nw(data: Any) -> NwDataFrame:
         _raise_not_implemented(data)
 
 
+def _to_nw_series(ser: Any) -> NwSeries:
+    import narwhals.stable.v2 as nw
+
+    try:
+        return nw.from_native(ser, series_only=True)
+    # Only TypeError means "unsupported": an error from a broken Narwhals plugin must surface
+    except TypeError:
+        _raise_not_implemented(ser)
+
+
 def _re_version(raw_version: str) -> tuple[int, int, int]:
     """Return a semver-like version string as a 3-tuple of integers.
 
@@ -1190,26 +1200,24 @@ def _(df: PdDataFrame, replacement: PdDataFrame) -> PdDataFrame:
 
 @singledispatch
 def to_list(ser: SeriesLike) -> list[Any]:
-    raise NotImplementedError(f"Unsupported type: {type(ser)}")  # pragma: no cover
+    return to_list(_to_nw_series(ser))
 
 
-@to_list.register
+@to_list.register(NwSeries)
+def _(ser: NwSeries) -> list[Any]:
+    return ser.to_list()
+
+
+# pandas: native, as `fmt_nanoplot()` calls this per cell on a column of Series
+@to_list.register(PdSeries)
 def _(ser: PdSeries) -> list[Any]:
     return ser.tolist()
 
 
-@to_list.register
-def _(ser: PlSeries) -> list[Any]:
-    return ser.to_list()
-
-
-@to_list.register
-def _(ser: PyArrowArray) -> list[Any]:
-    return ser.to_pylist()
-
-
-@to_list.register
-def _(ser: PyArrowChunkedArray) -> list[Any]:
+# pyarrow: Narwhals rejects a pa.Array (a pa.ChunkedArray shares the one-liner)
+@to_list.register(PyArrowArray)
+@to_list.register(PyArrowChunkedArray)
+def _(ser: PyArrowArray | PyArrowChunkedArray) -> list[Any]:
     return ser.to_pylist()
 
 
@@ -1217,27 +1225,18 @@ def _(ser: PyArrowChunkedArray) -> list[Any]:
 
 
 @singledispatch
-def is_series(ser: Any) -> bool:
+def is_series(ser: Any) -> TypeGuard[SeriesLike]:
     return False
 
 
-@is_series.register
-def _(ser: PdSeries) -> bool:
-    return True
-
-
-@is_series.register
-def _(ser: PlSeries) -> bool:
-    return True
-
-
-@is_series.register
-def _(ser: PyArrowArray) -> bool:
-    return True
-
-
-@is_series.register
-def _(ser: PyArrowChunkedArray) -> bool:
+# pandas, polars, pyarrow: native, as Narwhals' `is_into_series()` loads its plugins to check any
+# other object
+@is_series.register(PdSeries)
+@is_series.register(PlSeries)
+@is_series.register(PyArrowArray)
+@is_series.register(PyArrowChunkedArray)
+@is_series.register(NwSeries)
+def _(ser: SeriesLike) -> TypeGuard[SeriesLike]:
     return True
 
 
@@ -1540,20 +1539,19 @@ def _(df: PyArrowTable, expr: Callable[[PyArrowTable], PyArrowTable]) -> dict[st
 
 @singledispatch
 def get_rows(ser: SeriesLike, indexes: list[int]) -> SeriesLike:
-    """Returns values of the series at `indexes` position.`"""
-    raise NotImplementedError(f"Unsupported type: {type(ser)}")  # pragma: no cover
+    """Return the values of the series at the `indexes` positions."""
+    return cast("NwSeries", get_rows(_to_nw_series(ser), indexes)).to_native()
 
 
-@get_rows.register
-def _(ser: PdSeries, indexes: list[int]) -> PdSeries:
-    return ser.iloc[indexes]
-
-
-@get_rows.register
-def _(ser: PlSeries, indexes: list[int]) -> PlSeries:
+@get_rows.register(NwSeries)
+def _(ser: NwSeries, indexes: list[int]) -> NwSeries:
+    if ser.implementation.is_pyarrow():
+        # (for a string_view, see the pyarrow registration)
+        return _to_nw_series(get_rows(ser.to_native(), indexes))
     return ser[indexes]
 
 
+# pyarrow: Narwhals rejects a pa.Array, and has no `take` for a string_view
 @get_rows.register(PyArrowArray)
 @get_rows.register(PyArrowChunkedArray)
 def _(ser: Any, indexes: list[int]) -> PyArrowArray | PyArrowChunkedArray:
