@@ -107,16 +107,6 @@ def pyarrow_chunked_array_constructor(obj: list[Any]) -> SeriesLike:
     return pa.chunked_array([obj])
 
 
-# the frame constructor that builds the same backend and dtypes as each series constructor
-frame_constructor_by_series: dict[SeriesConstructor, DataFrameConstructor] = {
-    pandas_series_constructor: pandas_constructor,
-    pandas_nullable_series_constructor: pandas_nullable_constructor,
-    pandas_pyarrow_series_constructor: pandas_pyarrow_constructor,
-    polars_series_constructor: polars_constructor,
-    pyarrow_array_constructor: pyarrow_table_constructor,
-    pyarrow_chunked_array_constructor: pyarrow_table_constructor,
-}
-
 frame_constructors: list[DataFrameConstructor] = []
 series_constructors: list[SeriesConstructor] = []
 # Only the contract tests of generics with a Narwhals registration use these, through
@@ -174,8 +164,3 @@ def pandas_frame_constructor(request: pytest.FixtureRequest) -> DataFrameConstru
 @pytest.fixture(params=series_constructors)
 def series_constructor(request: pytest.FixtureRequest) -> SeriesConstructor:
     return request.param  # type: ignore[no-any-return]
-
-
-@pytest.fixture
-def paired_frame_constructor(series_constructor: SeriesConstructor) -> DataFrameConstructor:
-    return frame_constructor_by_series[series_constructor]

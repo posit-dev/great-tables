@@ -7,7 +7,6 @@ import polars as pl
 import pytest
 from great_tables import GT, vals
 from great_tables._formats_vals import _VALS_CONTEXT, _frameless
-from great_tables._tbl_data import to_frame
 from great_tables.gt import _get_column_of_values
 
 
@@ -57,7 +56,7 @@ def _is_typed(values):
 
 
 def _as_list(values):
-    return list(values), to_frame(list(values), name="x")
+    return list(values), _as_polars(values)[1]
 
 
 def _as_polars(values):
