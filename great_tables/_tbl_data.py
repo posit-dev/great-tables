@@ -698,22 +698,17 @@ def _(data: PyArrowTable, column: str) -> list[int | None] | None:
 @singledispatch
 def _get_column_values(data: DataFrameLike, column: str) -> list[Any]:
     """Get a column's values, as a list (missing values as the backend has them)."""
-    _raise_not_implemented(data)  # pragma: no cover
+    return _get_column_values(_to_nw(data), column)
 
 
-@_get_column_values.register
-def _(data: PdDataFrame, column: str) -> list[Any]:
-    return data[column].to_list()
-
-
-@_get_column_values.register
-def _(data: PlDataFrame, column: str) -> list[Any]:
-    return data[column].to_list()
-
-
-@_get_column_values.register
-def _(data: PyArrowTable, column: str) -> list[Any]:
-    return data.column(column).to_pylist()
+# pandas, polars, pyarrow: through `to_list()`, as wrapping the whole frame for each column made
+# `fmt_auto()` on 1000 columns up to 40% slower
+@_get_column_values.register(PdDataFrame)
+@_get_column_values.register(PlDataFrame)
+@_get_column_values.register(PyArrowTable)
+@_get_column_values.register(NwDataFrame)
+def _(data: DataFrameLike, column: str) -> list[Any]:
+    return to_list(data[column])
 
 
 # _get_column_missing ----
@@ -723,23 +718,36 @@ def _(data: PyArrowTable, column: str) -> list[Any]:
 def _get_column_missing(data: DataFrameLike, column: str) -> list[int]:
     """Get the rows whose value in a column is missing: null, or NaN in a column of floats (as
     pandas has NaN already)."""
-    _raise_not_implemented(data)  # pragma: no cover
+    return _get_column_missing(_to_nw(data), column)
 
 
-@_get_column_missing.register
+@_get_column_missing.register(NwDataFrame)
+def _(data: NwDataFrame, column: str) -> list[int]:
+    # shortcut: counts some NaN as missing that the native registrations below don't; send
+    # pandas, polars and pyarrow-backed frames to those once GT takes Narwhals frames
+    ser = data.get_column(column)
+    missing = ser.is_null() | ser.is_nan() if ser.dtype.is_float() else ser.is_null()
+    return missing.arg_true().to_list()
+
+
+# pandas: `isna()` leaves out a NaN in a pyarrow-backed float column (and, on pandas 2, in a
+# nullable one), which Narwhals counts as missing
+@_get_column_missing.register(PdDataFrame)
 def _(data: PdDataFrame, column: str) -> list[int]:
     missing = data[column].isna().to_list()
     return [i for i, is_missing in enumerate(missing) if is_missing]
 
 
-@_get_column_missing.register
+# polars: Narwhals before 2.24 reads Float16 as Unknown and leaves out its NaN
+@_get_column_missing.register(PlDataFrame)
 def _(data: PlDataFrame, column: str) -> list[int]:
     ser = data[column]
     missing = ser.is_null() | ser.is_nan() if ser.dtype.is_float() else ser.is_null()
     return [i for i, is_missing in enumerate(missing.to_list()) if is_missing]
 
 
-@_get_column_missing.register
+# pyarrow: Narwhals leaves out a NaN in a dictionary-encoded float column
+@_get_column_missing.register(PyArrowTable)
 def _(data: PyArrowTable, column: str) -> list[int]:
     import pyarrow.compute as pc
 

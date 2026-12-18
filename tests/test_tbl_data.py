@@ -22,6 +22,8 @@ from great_tables._tbl_data import (
     _get_column_dtype,
     _get_column_dtype_name,
     _get_column_levels,
+    _get_column_missing,
+    _get_column_values,
     _is_numeric_dtype,
     _re_version,
     _set_cell,
@@ -527,6 +529,64 @@ def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
     df = wrap(pd.DataFrame({"x": pd.Series([cell, None], dtype=object)}))
 
     assert _get_cell(df, 0, "x") is cell
+
+
+@with_narwhals_constructors
+def test_get_column_values(matrix_df: DataFrameLike):
+    native_df = nw.to_native(matrix_df, pass_through=True)
+    for col in MATRIX_COLUMNS:
+        expected = [_describe(value) for value in _native_values(native_df[col])]
+        assert [_describe(value) for value in _get_column_values(matrix_df, col)] == expected
+
+
+@with_narwhals_constructors
+def test_get_column_missing(matrix_df: DataFrameLike):
+    # Each column's last value is missing
+    assert {col: _get_column_missing(matrix_df, col) for col in MATRIX_COLUMNS} == {
+        col: [2] for col in MATRIX_COLUMNS
+    }
+
+
+@with_narwhals_constructors
+def test_get_column_missing_float_nan(frame_constructor: DataFrameConstructor):
+    # A NaN is missing too, whether the backend has it as null (pandas) or as a value
+    df = frame_constructor({"x": [math.nan, 1.5, None]})
+
+    assert _get_column_missing(df, "x") == [0, 2]
+
+
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+@pytest.mark.parametrize("nullable", [False, True], ids=["pyarrow-backed", "nullable"])
+def test_get_column_missing_pandas_nan(wrap: Callable[[Any], Any], nullable: bool):
+    # pandas doesn't count a NaN in a pyarrow-backed float column as missing (nor, on pandas 2, in a
+    # nullable one), Narwhals does
+    if nullable:
+        # (0 / 0 makes a NaN; the constructor would make it pd.NA)
+        x = pd.Series([0.0, 1.5, None], dtype="Float64")
+        x = x / pd.Series([0.0, 1.0, 1.0], dtype="Float64")
+    else:
+        x = pd.Series(pa.array([math.nan, 1.5, None]), dtype=pd.ArrowDtype(pa.float64()))
+    df = wrap(pd.DataFrame({"x": x}))
+
+    pandas_counts_nan = nullable and pandas_ge_v3
+    expected = [2] if isinstance(df, pd.DataFrame) and not pandas_counts_nan else [0, 2]
+    assert _get_column_missing(df, "x") == expected
+
+
+@pytest.mark.skipif(older_than("pyarrow", "26.0.0"), reason="pyarrow < 26 keeps the NaN")
+def test_get_column_missing_pyarrow_dictionary_nan():
+    # (Narwhals doesn't count a NaN in a dictionary-encoded float column as missing)
+    df = pa.table({"x": pa.array([math.nan, 1.5, None]).dictionary_encode()})
+
+    assert _get_column_missing(df, "x") == [0, 2]
+
+
+@pytest.mark.skipif(not hasattr(pl, "Float16"), reason="needs pl.Float16")
+def test_get_column_missing_polars_float16_nan():
+    # (Narwhals before 2.24 doesn't count a NaN in a Float16 column as missing)
+    df = pl.DataFrame({"x": pl.Series([math.nan, 1.5, None], dtype=pl.Float16)})
+
+    assert _get_column_missing(df, "x") == [0, 2]
 
 
 @with_narwhals_constructors
@@ -1544,6 +1604,8 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
         create_empty_frame,
         pytest.param(lambda data: replace_null_frame(data, data), id="replace_null_frame"),
+        pytest.param(lambda data: _get_column_values(data, "x"), id="_get_column_values"),
+        pytest.param(lambda data: _get_column_missing(data, "x"), id="_get_column_missing"),
         to_list,
         pytest.param(lambda data: get_rows(data, [0]), id="get_rows"),
     ],
