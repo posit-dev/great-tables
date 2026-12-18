@@ -147,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1224-L1371" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1411-L1569" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">GT</span><span class="hl-operator">.</span><span class="hl-function">as_image</span>(</span>
@@ -161,6 +161,7 @@ Examples
 <span class="hl-signature-line">    <span class="hl-variable">max_size</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">renderer</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">alt_text</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">engine</span><span class="hl-operator">=</span><span class="hl-string">&quot;auto&quot;</span>,</span>
 <span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
@@ -168,7 +169,9 @@ Examples
 it, so that it can be sent somewhere without a file in between: embedded in a web page or an
 email as a data URL, returned from a web app, or passed to a vision model in a chat message.
 The image is captured in the same way as by <a href="GT.gtsave.html#great_tables.GT.gtsave" class="gdls-link gdls-code">gtsave()</a>, with a headless Chrome browser via the
-<code>nokap</code> package, so Chrome or Chromium must be installed on the system.</p>
+<code>nokap</code> package, so Chrome or Chromium must be installed on the system. Where no browser can
+run, a PNG image is drawn by <a href="https://github.com/rich-iannone/gridwell">gridwell</a> instead (if
+it’s installed), from the table’s gridwell IR; see <code>engine=</code>.</p>
 <p>The result is a <a href="TableImage.html#great_tables.TableImage" class="gdls-link"><code>TableImage</code></a>, which is a nokap <code>Capture</code>. Its
 <a href="panel.GTIPane.html#great_tables.panel.GTIPane.data" class="gdls-link gdls-code">data</a> attribute holds the encoded bytes, and <code>format</code>, <code>mime_type</code>, <code>width</code> and <code>height</code>
 describe them. Its <code>data_url()</code> and <code>base64()</code> methods give the bytes as text, and its <code>save()</code>
@@ -234,6 +237,15 @@ shared browser is used, which is started the first time it’s needed and kept r
 <dd>
 The image’s alternative text, if not the description from <a href="GT.describe.html#great_tables.GT.describe" class="gdls-link gdls-code">describe()</a>. Defaults to <code>None</code>
 (the description).
+</dd>
+<dt><code><span class="doc-parameter-name">engine</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Engine</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;auto&quot;</span></span></code></dt>
+<dd>
+What draws a PNG image: <code>&quot;auto&quot;</code> (the default) for the browser, or gridwell if no browser
+is found or one doesn’t start; <code>&quot;browser&quot;</code> for the browser only; or <code>&quot;gridwell&quot;</code> for
+gridwell only. gridwell needs installing (<code>pip install &quot;great_tables[gridwell]&quot;</code>), and uses
+only <code>expand=</code> (its largest side, for four), <code>zoom=</code> and <code>max_size=</code>. When gridwell draws
+the image because no browser could, the <code>diagnostics</code> say so, as its layout and fonts can
+differ from the HTML’s. The other formats need the browser.
 </dd>
 </dl>
 </div>

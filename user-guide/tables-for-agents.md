@@ -152,7 +152,10 @@ image's bytes with no file. At `zoom=1`, the image costs about as many tokens as
 Markdown, or fewer. Both methods draw the table with a headless Chrome, so they need Chrome or
 Chromium on the machine. Where there's none, or where a sandbox stops full Chrome from starting (as
 the ones that coding agents run in on macOS can), `nokap install-chrome` downloads Chrome's
-headless shell, which starts there.
+headless shell, which starts there. Where no browser can run at all, a PNG is drawn by gridwell
+instead, once it's installed (`pip install "great_tables[gridwell]"`): its layout and fonts can
+differ from the browser's, so [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) warns and [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image) says so in the image's
+`diagnostics`.
 
 An agent that can't read images can still be told what's in the table, in words, with
 [describe()](../reference/GT.describe.md#great_tables.GT.describe). That's the image's alternative text, too:

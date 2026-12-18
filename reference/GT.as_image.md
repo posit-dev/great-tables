@@ -4,7 +4,7 @@ Get a GT table as an image or PDF, in memory.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1224-L1371)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1411-L1569)
 
 ```python
 GT.as_image(
@@ -18,6 +18,7 @@ GT.as_image(
     max_size=None,
     renderer=None,
     alt_text=None,
+    engine="auto",
 )
 ```
 
@@ -25,7 +26,9 @@ Where [`gtsave()`](GT.gtsave.md#great_tables.GT.gtsave) writes an image to a fil
 it, so that it can be sent somewhere without a file in between: embedded in a web page or an
 email as a data URL, returned from a web app, or passed to a vision model in a chat message.
 The image is captured in the same way as by [gtsave()](GT.gtsave.md#great_tables.GT.gtsave), with a headless Chrome browser via the
-`nokap` package, so Chrome or Chromium must be installed on the system.
+`nokap` package, so Chrome or Chromium must be installed on the system. Where no browser can
+run, a PNG image is drawn by [gridwell](https://github.com/rich-iannone/gridwell) instead (if
+it's installed), from the table's gridwell IR; see `engine=`.
 
 The result is a [`TableImage`](TableImage.md#great_tables.TableImage), which is a nokap `Capture`. Its
 [data](panel.GTIPane.md#great_tables.panel.GTIPane.data) attribute holds the encoded bytes, and `format`, `mime_type`, `width` and `height`
@@ -73,6 +76,13 @@ image's alternative text.
 * `alt_text: str | None = None`
   - The image's alternative text, if not the description from [describe()](GT.describe.md#great_tables.GT.describe). Defaults to `None`
     (the description).
+* `engine: Engine = "auto"`
+  - What draws a PNG image: `"auto"` (the default) for the browser, or gridwell if no browser
+    is found or one doesn't start; `"browser"` for the browser only; or `"gridwell"` for
+    gridwell only. gridwell needs installing (`pip install "great_tables[gridwell]"`), and uses
+    only `expand=` (its largest side, for four), `zoom=` and `max_size=`. When gridwell draws
+    the image because no browser could, the `diagnostics` say so, as its layout and fonts can
+    differ from the HTML's. The other formats need the browser.
 
 :::
 

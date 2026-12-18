@@ -6,7 +6,7 @@
       "type": "archive",
       "description": "Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style, show or save a table for people to read (a report, a summary, a ranking, a publication table, a table in a chat reply).",
       "url": "great-tables.tar.gz",
-      "digest": "sha256:11cfe9a1f38e01b5c75ac0c6546bbf909be5ff4b25f67e8362e96ccda57255dc",
+      "digest": "sha256:863998bbc99fbb7cfd7c325857389427736b922aa34f176661efe30663e9cab8",
       "files": [
         "SKILL.md",
         "references/api.md",

@@ -27,8 +27,10 @@ Two more things widen what the server can do:
 
 * **A browser, for images and PDFs.** The server draws a table's image with a headless Chrome
   (through nokap), so it needs Chrome or Chromium on the machine. Without one, `nokap install-chrome` (or `uvx nokap install-chrome`) downloads Chrome's headless shell for it.
-* **gridwell, for documents.** To save tables as Word, Excel, PowerPoint, RTF, Typst, or SVG
-  files, install the `gridwell` extra too: `pip install "great_tables[mcp,gridwell]"`.
+* **gridwell, for documents (and images without a browser).** To save tables as Word, Excel,
+  PowerPoint, RTF, Typst, or SVG files, install the `gridwell` extra too: `pip install "great_tables[mcp,gridwell]"`. With it, a PNG image is drawn by gridwell when no browser
+  starts, and the image's diagnostics say so (its layout and fonts can differ from the
+  browser's). JPEG, WebP, and PDF files still need the browser.
 
 # Adding It to a Client
 

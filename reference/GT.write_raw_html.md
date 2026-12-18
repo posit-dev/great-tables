@@ -4,7 +4,7 @@ Write the table to an HTML file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L852-L971)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L854-L973)
 
 ```python
 GT.write_raw_html(

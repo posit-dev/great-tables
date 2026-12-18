@@ -147,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/chatlas.py#L35-L183" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/chatlas.py#L36-L184" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">chatlas</span><span class="hl-operator">.</span><span class="hl-function">table_tool</span>(</span>
@@ -195,8 +195,8 @@ The tool’s name, as the model sees it.
 <dd>
 What the model is given back: <code>&quot;png&quot;</code> (an image of the table, with the table as Markdown
 and in words), <code>&quot;markdown&quot;</code>, <code>&quot;text&quot;</code> (the table as a terminal shows it) or <code>&quot;html&quot;</code>. With
-<code>&quot;png&quot;</code>, a table is drawn with Chrome (by nokap); if Chrome isn’t found, the model is given
-the table as Markdown instead.
+<code>&quot;png&quot;</code>, a table is drawn with Chrome (by nokap), or by gridwell if no browser starts and
+gridwell is installed; without either, the model is given the table as Markdown instead.
 </dd>
 <dt><code><span class="doc-parameter-name">auto_format</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">bool</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="va">True</span></span></code></dt>
 <dd>

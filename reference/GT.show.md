@@ -4,7 +4,7 @@ Display the table in a notebook, a web browser, or as text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L118-L210)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L120-L212)
 
 ```python
 GT.show(target="auto")

@@ -729,7 +729,8 @@ A table saved as a PNG image by <a href="../reference/GT.gtsave.html#great_table
 extension), which takes a screenshot of the <strong>HTML table</strong> in a headless Chrome or Chromium
 browser (through the <code>nokap</code> package). <code>zoom=</code> sets the image’s resolution (2, for twice the
 pixels, by default) and <code>expand=</code> the space around the table. JPEG (<code>.jpg</code>) and WebP (<code>.webp</code>)
-images are saved in the same way.
+images are saved in the same way. Where no browser can run, <strong>gridwell</strong> draws a PNG instead
+(<code>engine=</code>).
 </dd>
 <dt>Polars</dt>
 <dd>

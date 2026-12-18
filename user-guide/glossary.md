@@ -319,7 +319,8 @@ has a direct counterpart in the API, the relevant class, method, or module is no
     extension), which takes a screenshot of the **HTML table** in a headless Chrome or Chromium
     browser (through the `nokap` package). `zoom=` sets the image's resolution (2, for twice the
     pixels, by default) and `expand=` the space around the table. JPEG (`.jpg`) and WebP (`.webp`)
-    images are saved in the same way.
+    images are saved in the same way. Where no browser can run, **gridwell** draws a PNG instead
+    (`engine=`).
 * Polars
   - A DataFrame library for Python, one of those whose tables [GT()](../reference/GT.md#great_tables.GT) and [GTI()](../reference/GTI.md#great_tables.GTI) take (along with
      **Pandas** and **PyArrow**), and the one the User Guide mostly uses. With a Polars DataFrame,

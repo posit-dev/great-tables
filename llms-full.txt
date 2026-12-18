@@ -20280,7 +20280,7 @@ There may come a day when you need to export a table to some specific format. A 
 
 
 
-gtsave(self: GT, file: Path | str, selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744, max_size: int | None = None, renderer: Renderer | None = None) -> GT
+gtsave(self: GT, file: Path | str, selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744, max_size: int | None = None, renderer: Renderer | None = None, engine: Engine = 'auto') -> GT
 
 Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or Typst).
 
@@ -20295,12 +20295,19 @@ chosen by the file's extension, so that `gtsave("table.png")` makes an image and
 For images and PDF, the method renders the table to an image or PDF using a headless Chrome
 browser via the `nokap` package. This provides a reliable way to produce high-resolution image
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
-on the system for these formats. The image is of the table as its HTML draws it, with all of
-its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=`, `vheight=` and
-`max_size=` arguments set what's captured and how. Chrome can't make an AVIF image, so for one
+on the system for these formats (though PNG and AVIF have a fallback, below). The image is of
+the table as its HTML draws it, with all of its styles, and the `selector=`, `expand=`,
+`zoom=`, `delay=`, `vwidth=`, `vheight=` and `max_size=` arguments set what's captured and
+how. Chrome can't make an AVIF image, so for one
 the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
 (`pip install "Pillow>=11.3"`). To get the image as bytes instead of a file, use
 [`as_image()`](`great_tables.GT.as_image`).
+
+Where no browser can run (in some sandboxes, say), a PNG or AVIF image can be drawn by
+[gridwell](https://github.com/rich-iannone/gridwell) instead, from the table's gridwell IR.
+By default (`engine="auto"`), that's done when no browser is found or one doesn't start, with
+a warning, as the image's layout and fonts can differ from the HTML's. Use `engine="gridwell"`
+to draw with gridwell (without the warning), or `engine="browser"` to use only the browser.
 
 The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -20367,6 +20374,14 @@ PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.qmd#saving-docume
 :   A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
     and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
     shared browser is used, which is started the first time it's needed and kept running.
+
+`<code>`{=html}[engine]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Engine](`great_tables._export.Engine`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   What draws a PNG or AVIF image: `"auto"` (the default) for the browser, or gridwell if no
+    browser is found or one doesn't start; `"browser"` for the browser only; or `"gridwell"`
+    for gridwell only. gridwell needs installing (`pip install "great_tables[gridwell]"`), and
+    uses only `expand=` (its largest side, for four), `zoom=` and `max_size=`. The other
+    formats ignore this.
 :::
 
 ## Returns {.doc-returns}
@@ -20453,7 +20468,7 @@ GT(gtcars_mini).fmt_currency(columns="msrp").gtsave("my_table.svg")
 GT(gtcars_mini).fmt_currency(columns="msrp").gtsave("my_table.docx")
 ```
 
-as_image(self: GT, format: Literal['png', 'jpeg', 'jpg', 'webp', 'pdf'] = 'png', selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744, max_size: int | None = None, renderer: Renderer | None = None, alt_text: str | None = None) -> TableImage
+as_image(self: GT, format: Literal['png', 'jpeg', 'jpg', 'webp', 'pdf'] = 'png', selector: str = 'table', expand: int | tuple[int, int, int, int] = 5, zoom: float = 2.0, delay: float = 0.2, vwidth: int = 992, vheight: int = 744, max_size: int | None = None, renderer: Renderer | None = None, alt_text: str | None = None, engine: Engine = 'auto') -> TableImage
 
 Get a GT table as an image or PDF, in memory.
 
@@ -20463,7 +20478,9 @@ Where [`gtsave()`](`great_tables.GT.gtsave`) writes an image to a file, `as_imag
 it, so that it can be sent somewhere without a file in between: embedded in a web page or an
 email as a data URL, returned from a web app, or passed to a vision model in a chat message.
 The image is captured in the same way as by `gtsave()`, with a headless Chrome browser via the
-`nokap` package, so Chrome or Chromium must be installed on the system.
+`nokap` package, so Chrome or Chromium must be installed on the system. Where no browser can
+run, a PNG image is drawn by [gridwell](https://github.com/rich-iannone/gridwell) instead (if
+it's installed), from the table's gridwell IR; see `engine=`.
 
 The result is a [`TableImage`](`great_tables.TableImage`), which is a nokap `Capture`. Its
 `data` attribute holds the encoded bytes, and `format`, `mime_type`, `width` and `height`
@@ -20530,6 +20547,15 @@ image's alternative text.
 
 :   The image's alternative text, if not the description from `describe()`. Defaults to `None`
     (the description).
+
+`<code>`{=html}[engine]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Engine](`great_tables._export.Engine`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;auto&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   What draws a PNG image: `"auto"` (the default) for the browser, or gridwell if no browser
+    is found or one doesn't start; `"browser"` for the browser only; or `"gridwell"` for
+    gridwell only. gridwell needs installing (`pip install "great_tables[gridwell]"`), and uses
+    only `expand=` (its largest side, for four), `zoom=` and `max_size=`. When gridwell draws
+    the image because no browser could, the `diagnostics` say so, as its layout and fonts can
+    differ from the HTML's. The other formats need the browser.
 :::
 
 ## Returns {.doc-returns}
@@ -21905,8 +21931,8 @@ tool the data as its tables should show it.
 
 :   What the model is given back: `"png"` (an image of the table, with the table as Markdown
     and in words), `"markdown"`, `"text"` (the table as a terminal shows it) or `"html"`. With
-    `"png"`, a table is drawn with Chrome (by nokap); if Chrome isn't found, the model is given
-    the table as Markdown instead.
+    `"png"`, a table is drawn with Chrome (by nokap), or by gridwell if no browser starts and
+    gridwell is installed; without either, the model is given the table as Markdown instead.
 
 `<code>`{=html}[auto\_format]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
 
@@ -33646,6 +33672,27 @@ with nokap.Renderer() as renderer:
 
 The browser is closed at the end of the `with` block.
 
+### Without a Browser
+
+Where no browser can run (in some sandboxes, say, or on a server without Chrome), a PNG image can
+still be made. [gridwell](https://github.com/rich-iannone/gridwell) draws it from the table's
+gridwell IR (see `~~GT.as_gridwell()`) once it's installed (`pip install "great_tables[gridwell]"`,
+with a gridwell that writes PNG images). By default (`engine="auto"`), `~~GT.gtsave()` (and
+`~~GT.as_image()`, below) uses the browser, and gridwell only when no browser is found or one
+doesn't start. gridwell lays out and draws the table itself, so its image can differ from the
+browser's in its layout and fonts. When it's used this way, `gtsave()` warns, and `as_image()`
+says so in the image's `diagnostics`.
+
+To draw with gridwell from the start, and without the warning, pass `engine="gridwell"`. With
+`engine="browser"`, only the browser is used, and an error is raised without one.
+
+```python
+gt_tbl.gtsave("no_browser.png", engine="gridwell")
+```
+
+gridwell draws PNG images only (and AVIF images, from a PNG), and of the image options it uses
+`expand=`, `zoom=` and `max_size=`. A JPEG, WebP or PDF file still needs the browser.
+
 ### Getting the Image Without a File
 
 To use the image in Python rather than save it, call `~~GT.as_image()`. It takes the same
@@ -33699,7 +33746,8 @@ image, save it with `~~GT.gtsave()`.
 
 :::{.callout-note}
 For images and PDF, the `gtsave()` and `as_image()` methods require the `nokap` package and a
-Chrome or Chromium browser to be installed on your system.
+Chrome or Chromium browser to be installed on your system. Without a browser, a PNG image can be
+drawn by gridwell instead (see [Without a Browser](#without-a-browser)).
 :::
 
 ## Choosing the Right Export Method
@@ -35960,7 +36008,10 @@ image's bytes with no file. At `zoom=1`, the image costs about as many tokens as
 Markdown, or fewer. Both methods draw the table with a headless Chrome, so they need Chrome or
 Chromium on the machine. Where there's none, or where a sandbox stops full Chrome from starting (as
 the ones that coding agents run in on macOS can), `nokap install-chrome` downloads Chrome's
-headless shell, which starts there.
+headless shell, which starts there. Where no browser can run at all, a PNG is drawn by gridwell
+instead, once it's installed (`pip install "great_tables[gridwell]"`): its layout and fonts can
+differ from the browser's, so `gtsave()` warns and `as_image()` says so in the image's
+`diagnostics`.
 
 An agent that can't read images can still be told what's in the table, in words, with
 `~~GT.describe()`. That's the image's alternative text, too:
@@ -36211,8 +36262,11 @@ Two more things widen what the server can do:
 - **A browser, for images and PDFs.** The server draws a table's image with a headless Chrome
   (through nokap), so it needs Chrome or Chromium on the machine. Without one, `nokap
   install-chrome` (or `uvx nokap install-chrome`) downloads Chrome's headless shell for it.
-- **gridwell, for documents.** To save tables as Word, Excel, PowerPoint, RTF, Typst, or SVG
-  files, install the `gridwell` extra too: `pip install "great_tables[mcp,gridwell]"`.
+- **gridwell, for documents (and images without a browser).** To save tables as Word, Excel,
+  PowerPoint, RTF, Typst, or SVG files, install the `gridwell` extra too: `pip install
+  "great_tables[mcp,gridwell]"`. With it, a PNG image is drawn by gridwell when no browser
+  starts, and the image's diagnostics say so (its layout and fonts can differ from the
+  browser's). JPEG, WebP, and PDF files still need the browser.
 
 ## Adding It to a Client
 
@@ -36779,7 +36833,8 @@ PNG
   extension), which takes a screenshot of the **HTML table** in a headless Chrome or Chromium
   browser (through the `nokap` package). `zoom=` sets the image's resolution (2, for twice the
   pixels, by default) and `expand=` the space around the table. JPEG (`.jpg`) and WebP (`.webp`)
-  images are saved in the same way.
+  images are saved in the same way. Where no browser can run, **gridwell** draws a PNG instead
+  (`engine=`).
 
 Polars
 : A DataFrame library for Python, one of those whose tables `GT()` and `GTI()` take (along with

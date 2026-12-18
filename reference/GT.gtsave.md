@@ -4,7 +4,7 @@ Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPo
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1007-L1221)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1163-L1408)
 
 ```python
 GT.gtsave(
@@ -17,6 +17,7 @@ GT.gtsave(
     vheight=744,
     max_size=None,
     renderer=None,
+    engine="auto",
 )
 ```
 
@@ -29,12 +30,19 @@ chosen by the file's extension, so that `gtsave("table.png")` makes an image and
 For images and PDF, the method renders the table to an image or PDF using a headless Chrome
 browser via the `nokap` package. This provides a reliable way to produce high-resolution image
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
-on the system for these formats. The image is of the table as its HTML draws it, with all of
-its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=`, `vheight=` and
-`max_size=` arguments set what's captured and how. Chrome can't make an AVIF image, so for one
+on the system for these formats (though PNG and AVIF have a fallback, below). The image is of
+the table as its HTML draws it, with all of its styles, and the `selector=`, `expand=`,
+`zoom=`, `delay=`, `vwidth=`, `vheight=` and `max_size=` arguments set what's captured and
+how. Chrome can't make an AVIF image, so for one
 the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
 (`pip install "Pillow>=11.3"`). To get the image as bytes instead of a file, use
 [`as_image()`](GT.as_image.md#great_tables.GT.as_image).
+
+Where no browser can run (in some sandboxes, say), a PNG or AVIF image can be drawn by
+[gridwell](https://github.com/rich-iannone/gridwell) instead, from the table's gridwell IR.
+By default (`engine="auto"`), that's done when no browser is found or one doesn't start, with
+a warning, as the image's layout and fonts can differ from the HTML's. Use `engine="gridwell"`
+to draw with gridwell (without the warning), or `engine="browser"` to use only the browser.
 
 The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -84,6 +92,12 @@ PowerPoint, Typst, and SVG](../user-guide/exporting-and-saving.md#saving-documen
   - A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
     and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
     shared browser is used, which is started the first time it's needed and kept running.
+* `engine: Engine = "auto"`
+  - What draws a PNG or AVIF image: `"auto"` (the default) for the browser, or gridwell if no
+    browser is found or one doesn't start; `"browser"` for the browser only; or `"gridwell"`
+    for gridwell only. gridwell needs installing (`pip install "great_tables[gridwell]"`), and
+    uses only `expand=` (its largest side, for four), `zoom=` and `max_size=`. The other
+    formats ignore this.
 
 :::
 

@@ -235,9 +235,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="hkrciwiepp" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="hsiqenkzor" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#hkrciwiepp table {
+#hsiqenkzor table {
           font
 ```
 
@@ -679,6 +679,27 @@ with nokap.Renderer() as renderer:
 
 The browser is closed at the end of the `with` block.
 
+## Without a Browser
+
+Where no browser can run (in some sandboxes, say, or on a server without Chrome), a PNG image can
+still be made. [gridwell](https://github.com/rich-iannone/gridwell) draws it from the table's
+gridwell IR (see [as\_gridwell()](../reference/GT.as_gridwell.md#great_tables.GT.as_gridwell)) once it's installed (`pip install "great_tables[gridwell]"`,
+with a gridwell that writes PNG images). By default (`engine="auto"`), [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) (and
+[as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image), below) uses the browser, and gridwell only when no browser is found or one
+doesn't start. gridwell lays out and draws the table itself, so its image can differ from the
+browser's in its layout and fonts. When it's used this way, [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) warns, and [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image)
+says so in the image's `diagnostics`.
+
+To draw with gridwell from the start, and without the warning, pass `engine="gridwell"`. With
+`engine="browser"`, only the browser is used, and an error is raised without one.
+
+```python
+gt_tbl.gtsave("no_browser.png", engine="gridwell")
+```
+
+gridwell draws PNG images only (and AVIF images, from a PNG), and of the image options it uses
+`expand=`, `zoom=` and `max_size=`. A JPEG, WebP or PDF file still needs the browser.
+
 ## Getting the Image Without a File
 
 To use the image in Python rather than save it, call [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image). It takes the same
@@ -739,7 +760,8 @@ image, save it with [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave)
 Note
 
 For images and PDF, the [gtsave()](../reference/GT.gtsave.md#great_tables.GT.gtsave) and [as\_image()](../reference/GT.as_image.md#great_tables.GT.as_image) methods require the `nokap` package and a
-Chrome or Chromium browser to be installed on your system.
+Chrome or Chromium browser to be installed on your system. Without a browser, a PNG image can be
+drawn by gridwell instead (see [Without a Browser](#without-a-browser)).
 
 # Choosing the Right Export Method
 

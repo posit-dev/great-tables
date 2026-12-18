@@ -4,7 +4,7 @@ A chatlas tool that makes a table from a spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/chatlas.py#L35-L183)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/chatlas.py#L36-L184)
 
 ```python
 chatlas.table_tool(
@@ -48,8 +48,8 @@ tool the data as its tables should show it.
 * `output: Output = "png"`
   - What the model is given back: `"png"` (an image of the table, with the table as Markdown
     and in words), `"markdown"`, `"text"` (the table as a terminal shows it) or `"html"`. With
-    `"png"`, a table is drawn with Chrome (by nokap); if Chrome isn't found, the model is given
-    the table as Markdown instead.
+    `"png"`, a table is drawn with Chrome (by nokap), or by gridwell if no browser starts and
+    gridwell is installed; without either, the model is given the table as Markdown instead.
 * `auto_format: bool = True`
   - Whether each column is formatted for its data (with
     [`fmt_auto()`](GT.fmt_auto.md#great_tables.GT.fmt_auto)) before the spec's calls.

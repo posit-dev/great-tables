@@ -147,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1007-L1221" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L1163-L1408" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">GT</span><span class="hl-operator">.</span><span class="hl-function">gtsave</span>(</span>
@@ -160,6 +160,7 @@ Examples
 <span class="hl-signature-line">    <span class="hl-variable">vheight</span><span class="hl-operator">=</span><span class="hl-number">744</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">max_size</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">renderer</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">engine</span><span class="hl-operator">=</span><span class="hl-string">&quot;auto&quot;</span>,</span>
 <span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
@@ -171,12 +172,18 @@ chosen by the file’s extension, so that <code>gtsave(&quot;table.png&quot;)</c
 <p>For images and PDF, the method renders the table to an image or PDF using a headless Chrome
 browser via the <code>nokap</code> package. This provides a reliable way to produce high-resolution image
 files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
-on the system for these formats. The image is of the table as its HTML draws it, with all of
-its styles, and the <code>selector=</code>, <code>expand=</code>, <code>zoom=</code>, <code>delay=</code>, <code>vwidth=</code>, <code>vheight=</code> and
-<code>max_size=</code> arguments set what’s captured and how. Chrome can’t make an AVIF image, so for one
+on the system for these formats (though PNG and AVIF have a fallback, below). The image is of
+the table as its HTML draws it, with all of its styles, and the <code>selector=</code>, <code>expand=</code>,
+<code>zoom=</code>, <code>delay=</code>, <code>vwidth=</code>, <code>vheight=</code> and <code>max_size=</code> arguments set what’s captured and
+how. Chrome can’t make an AVIF image, so for one
 the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
 (<code>pip install &quot;Pillow&gt;=11.3&quot;</code>). To get the image as bytes instead of a file, use
 <a href="GT.as_image.html#great_tables.GT.as_image" class="gdls-link"><code>as_image()</code></a>.</p>
+<p>Where no browser can run (in some sandboxes, say), a PNG or AVIF image can be drawn by
+<a href="https://github.com/rich-iannone/gridwell">gridwell</a> instead, from the table’s gridwell IR.
+By default (<code>engine=&quot;auto&quot;</code>), that’s done when no browser is found or one doesn’t start, with
+a warning, as the image’s layout and fonts can differ from the HTML’s. Use <code>engine=&quot;gridwell&quot;</code>
+to draw with gridwell (without the warning), or <code>engine=&quot;browser&quot;</code> to use only the browser.</p>
 <p>The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
 <a href="https://github.com/rich-iannone/gridwell">gridwell</a> from the table’s gridwell IR (see
 <a href="GT.as_gridwell.html#great_tables.GT.as_gridwell" class="gdls-link"><code>as_gridwell()</code></a>), with no browser needed. Install gridwell with
@@ -241,6 +248,14 @@ Ignored for PDF output.
 A <code>nokap.Renderer</code> (a running browser) to capture with, which sets which Chrome is used
 and when it’s closed (the capture doesn’t close it). If <code>None</code> (the default), nokap’s
 shared browser is used, which is started the first time it’s needed and kept running.
+</dd>
+<dt><code><span class="doc-parameter-name">engine</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">Engine</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;auto&quot;</span></span></code></dt>
+<dd>
+What draws a PNG or AVIF image: <code>&quot;auto&quot;</code> (the default) for the browser, or gridwell if no
+browser is found or one doesn’t start; <code>&quot;browser&quot;</code> for the browser only; or <code>&quot;gridwell&quot;</code>
+for gridwell only. gridwell needs installing (<code>pip install &quot;great_tables[gridwell]&quot;</code>), and
+uses only <code>expand=</code> (its largest side, for four), <code>zoom=</code> and <code>max_size=</code>. The other
+formats ignore this.
 </dd>
 </dl>
 </div>

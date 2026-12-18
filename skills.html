@@ -968,6 +968,9 @@ machine, and the image has every style the HTML has.
   drawn without it.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Many images</span><span class="hl-punctuation-special">**</span>: start one browser for all of them, with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">with nokap.Renderer() as r:</span><span class="hl-punctuation-special">`</span> and
   <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">renderer=r</span><span class="hl-punctuation-special">`</span> in each call.
+<span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">No browser</span><span class="hl-punctuation-special">**</span>: where Chrome can&#39;t run, a PNG is drawn by gridwell instead (with
+  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">great_tables[gridwell]</span><span class="hl-punctuation-special">`</span>), and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">img.diagnostics</span><span class="hl-punctuation-special">`</span> has an<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;engine&quot;</span><span class="hl-punctuation-special">`</span> entry that says so (its
+  layout and fonts can differ).<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">engine=&quot;gridwell&quot;</span><span class="hl-punctuation-special">`</span> draws with gridwell from the start.
 
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> A file to share
 </span>
