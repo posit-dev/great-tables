@@ -51,7 +51,7 @@ from mcp.types import (
 from pydantic import Field
 
 from . import _mcp
-from ._export import _BROWSER_FORMATS
+from ._export import _BROWSER_FORMATS, _gridwell_png_problem
 from ._mcp import MAX_ROWS, MAX_SIZE, SPEC_BRIEF, Output
 from ._spec import SPEC
 from ._spec_schema import spec_schema as _spec_schema
@@ -375,7 +375,7 @@ def _render(table: _mcp.Table, ctx: Context, output: Output, **options: Any) -> 
     return _mcp.render(
         table,
         output,
-        renderer=_get_renderer() if output == "png" else None,
+        renderer=_get_renderer if output == "png" else None,
         block_network=not _settings.allow_network,
         view=client_supports_apps(ctx),
         **options,
@@ -413,7 +413,7 @@ MaxSizeArg = Annotated[
 ]
 ColorSchemeArg = Annotated[
     Literal["light", "dark"],
-    Field(description="The color scheme the browser draws the image in."),
+    Field(description="The color scheme the browser draws the image in (gridwell draws light)."),
 ]
 
 
@@ -545,7 +545,7 @@ def export_table(
         dirs = _dirs(roots)
         file = _mcp.local_path(path, dirs)
         table = _mcp.build(spec, dirs=dirs, auto_format=auto_format, max_rows=None)
-        renderer = _get_renderer() if file.suffix.lower() in _BROWSER_FORMATS else None
+        renderer = _get_renderer if file.suffix.lower() in _BROWSER_FORMATS else None
         found = _mcp.export(
             table, file, renderer=renderer, block_network=not _settings.allow_network
         )
@@ -596,7 +596,8 @@ def spec_schema(
     title="Check the server",
     description=(
         "Check what this server can do: the versions of the packages it uses, whether a browser "
-        "for images and PDFs is found and works, and the directories it may use."
+        "for images and PDFs is found and works (and whether a PNG can be drawn without one), and "
+        "the directories it may use."
     ),
     annotations=_READS,
     structured_output=False,
@@ -635,11 +636,18 @@ def doctor(*, roots: Annotated[ListRootsResult | None, Resolve(_roots)]) -> str:
             browser["version"] = None
         try:
             table = _mcp.build({"spec": SPEC, "data": {"columns": {"x": [1]}}})
-            _mcp.capture(table.gt, _get_renderer())
+            _mcp.capture(table.gt, _get_renderer, engine="browser")
             browser["test"] = "passed"
         except Exception as e:  # noqa: BLE001
             browser["test"] = f"failed: {e}"
         found["browser"] = browser
+    # (A PNG image is drawn by gridwell when no browser starts)
+    problem = _gridwell_png_problem()
+    found["png_without_a_browser"] = (
+        {"available": True, "engine": "gridwell"}
+        if problem is None
+        else {"available": False, "why": problem}
+    )
     found["files"] = [str(path) for path in _dirs(roots)]
     found["network"] = _settings.allow_network
     found["limits"] = {"max_rows": MAX_ROWS, "max_size": MAX_SIZE}
