@@ -150,7 +150,7 @@ def test_without_chrome_the_model_is_given_markdown(monkeypatch):
     monkeypatch.setattr(_mcp, "capture", capture)
     found = table_tool(data={"sales": SALES}).func(spec=spec()).value
     assert isinstance(found, str) and "| North  |" in found
-    assert "Chrome wasn't found" in found
+    assert "Chrome or Chromium wasn't found to draw the table" in found
 
 
 def test_the_result_shows_the_table_in_shinychat(no_browser):
