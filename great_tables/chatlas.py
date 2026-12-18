@@ -20,6 +20,7 @@ except ImportError as e:  # pragma: no cover
 
 from . import _mcp
 from ._describe import _count
+from ._export import _no_browser
 from ._gridwell import _plain
 from ._mcp import MAX_ROWS, MAX_SIZE, Output
 from ._tbl_data import _get_column_dtype_name, get_column_names, n_rows
@@ -72,8 +73,8 @@ def table_tool(
     output
         What the model is given back: `"png"` (an image of the table, with the table as Markdown
         and in words), `"markdown"`, `"text"` (the table as a terminal shows it) or `"html"`. With
-        `"png"`, a table is drawn with Chrome (by nokap); if Chrome isn't found, the model is given
-        the table as Markdown instead.
+        `"png"`, a table is drawn with Chrome (by nokap), or by gridwell if no browser starts and
+        gridwell is installed; without either, the model is given the table as Markdown instead.
     auto_format
         Whether each column is formatted for its data (with
         [`fmt_auto()`](`great_tables.GT.fmt_auto`)) before the spec's calls.
@@ -253,9 +254,10 @@ def _result(
         rendered = _mcp.render(
             table, output, renderer=renderer, max_size=max_size, block_network=block_network
         )
-    except nokap.ChromeNotFoundError:
+    except (nokap.ChromeNotFoundError, nokap.ChromeStartError) as e:
+        # (No browser, and no gridwell that can draw the table without one)
         rendered = _mcp.render(table, "markdown")
-        rendered.text += "\n\n(Chrome wasn't found to draw the table, so it's given as Markdown.)"
+        rendered.text += f"\n\n({_no_browser(e)} to draw the table, so it's given as Markdown.)"
     value: Any = rendered.text
     if rendered.image is not None:
         image = ContentImageInline(
