@@ -83,6 +83,9 @@ block = {
   drawn without it.
 - **Many images**: start one browser for all of them, with `with nokap.Renderer() as r:` and
   `renderer=r` in each call.
+- **No browser**: where Chrome can't run, a PNG is drawn by gridwell instead (with
+  `great_tables[gridwell]`), and `img.diagnostics` has an `"engine"` entry that says so (its
+  layout and fonts can differ). `engine="gridwell"` draws with gridwell from the start.
 
 ## A file to share
 

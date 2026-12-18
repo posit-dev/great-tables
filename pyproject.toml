@@ -73,7 +73,8 @@ widget = [
     "anywidget>=0.9",
 ]
 
-# For `GT.gtsave()` to SVG, Word, Excel, PowerPoint, RTF, and Typst
+# For `GT.gtsave()` to SVG, Word, Excel, PowerPoint, RTF, and Typst, and PNG images without a
+# browser (with a gridwell that writes them)
 gridwell = [
     "gridwell>=0.1.0",
 ]

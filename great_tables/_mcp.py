@@ -30,9 +30,11 @@ from ._tbl_data import _get_column_dtype_name, get_column_names, n_rows
 from .gt import GT
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Callable, Sequence
 
     from nokap import Capture, Renderer
+
+    from ._export import Engine
 
 Output = Literal["png", "markdown", "text", "html"]
 
@@ -167,7 +169,7 @@ def render(
     table: Table,
     output: Output,
     *,
-    renderer: Renderer | None = None,
+    renderer: Renderer | Callable[[], Renderer] | None = None,
     max_size: int = MAX_SIZE,
     color_scheme: Literal["light", "dark"] = "light",
     block_network: bool = True,
@@ -176,7 +178,8 @@ def render(
     """The table as the tool's `output`, with the table's HTML for a view if `view=True`.
 
     An image is always given with text: the table as Markdown and in words (its alternative text),
-    for a model that can't see images, and the problems the browser noticed.
+    for a model that can't see images, and the problems the browser noticed (or that gridwell
+    drew it, if no browser started).
     """
     gt = table.gt
     if output not in get_args(Output):
@@ -214,22 +217,30 @@ def static_html(gt: GT) -> str:
 
 def capture(
     gt: GT,
-    renderer: Renderer | None,
+    renderer: Renderer | Callable[[], Renderer] | None,
     *,
     format: str = "png",
     zoom: float = 1,
     max_size: int | None = MAX_SIZE,
     color_scheme: Literal["light", "dark"] = "light",
     block_network: bool = True,
+    engine: Engine = "auto",
 ) -> Capture:
     """The table captured by a browser that loads nothing from the web (unless
-    `block_network=False`), at its natural size for a model.
+    `block_network=False`), at its natural size for a model, or drawn by gridwell if no browser
+    starts (with `engine="auto"`).
 
-    The page has no base URL, so it can't load local files (as an image's relative path would be)
-    even when the web is allowed.
+    `renderer` is the browser, or a function that starts it (which is called only when it's
+    needed, so that a browser that doesn't start is drawn without too). The page has no base URL,
+    so it can't load local files (as an image's relative path would be) even when the web is
+    allowed.
     """
+    # (A Renderer can't be called)
+    start = renderer if callable(renderer) else None
     return _capture(
         gt,
+        engine=engine,
+        start_renderer=start,
         format=format,
         selector="table",
         expand=5,
@@ -238,7 +249,7 @@ def capture(
         color_scheme=color_scheme,
         block_network=block_network,
         base_url=None,
-        renderer=renderer,
+        renderer=None if start is not None else cast("Renderer | None", renderer),
     )
 
 
@@ -247,7 +258,11 @@ def _diagnostic(found: dict[str, Any]) -> dict[str, Any]:
 
 
 def export(
-    table: Table, path: Path, *, renderer: Renderer | None = None, block_network: bool = True
+    table: Table,
+    path: Path,
+    *,
+    renderer: Renderer | Callable[[], Renderer] | None = None,
+    block_network: bool = True,
 ) -> dict[str, Any]:
     """Write the table to `path`, in the format of its extension, and say what was written."""
     suffix = path.suffix.lower()

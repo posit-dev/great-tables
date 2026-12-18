@@ -10,7 +10,7 @@ import webbrowser
 from functools import partial
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeVar
 
 from ._helpers import random_id
 from ._scss import compile_scss
@@ -20,6 +20,8 @@ from ._utils import _try_import
 from ._utils_render_latex import _render_as_latex
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     # Note that as_raw_html uses methods on the GT class, not just data
     from IPython.core.interactiveshell import InteractiveShell
     from nokap import Capture, Renderer
@@ -1004,6 +1006,160 @@ def _check_avif_support() -> None:
         )
 
 
+# What draws an image: a headless browser (with `nokap`), gridwell (a PNG only, from the table's
+# gridwell IR, with no browser), or the browser unless none starts, and then gridwell ("auto")
+Engine: TypeAlias = Literal["auto", "browser", "gridwell"]
+
+# The names of the formats that gridwell can't draw, for messages
+_FORMAT_NAMES = {"jpeg": "JPEG", "jpg": "JPEG", "webp": "WebP", "pdf": "PDF"}
+
+_T = TypeVar("_T")
+
+
+def _gridwell_png_problem() -> str | None:
+    """Why gridwell can't draw a PNG image here, or `None` if it can."""
+    try:
+        import gridwell
+    except ImportError:
+        return 'gridwell isn\'t installed (`pip install "great_tables[gridwell]"`)'
+    # (gridwell's PNG writer is newer than its first release)
+    if not any(found.get("name") == "png" for found in gridwell.formats()):
+        return "the installed gridwell can't write PNG images (`pip install --upgrade gridwell`)"
+    return None
+
+
+def _no_browser(error: Exception) -> str:
+    import nokap
+
+    if isinstance(error, nokap.ChromeNotFoundError):
+        return "Chrome or Chromium wasn't found"
+    return "Chrome didn't start"
+
+
+def _draw(
+    engine: Engine,
+    format: str,
+    browser: Callable[[], _T],
+    gridwell: Callable[[str | None], _T],
+) -> _T:
+    """The image drawn by `browser()`, or by `gridwell(reason)`: with `engine="gridwell"` (and no
+    reason), or with `engine="auto"` when no browser starts (and the reason it didn't)."""
+    import nokap
+
+    if engine not in ("auto", "browser", "gridwell"):
+        raise ValueError(f"`engine` must be 'auto', 'browser' or 'gridwell', not {engine!r}.")
+    if engine == "gridwell":
+        if format != "png":
+            raise ValueError(
+                f"gridwell draws only PNG images, not a {_FORMAT_NAMES.get(format, format)}. "
+                'Use `engine="browser"` (or `"auto"`) for one.'
+            )
+        problem = _gridwell_png_problem()
+        if problem is not None:
+            raise ImportError(
+                f'`engine="gridwell"` needs a gridwell that draws PNG images, but {problem}.'
+            )
+        return gridwell(None)
+    try:
+        return browser()
+    except (nokap.ChromeNotFoundError, nokap.ChromeStartError) as e:
+        if engine == "browser":
+            raise
+        if format != "png":
+            note = (
+                "Without a browser, Great Tables can draw only a PNG image (with gridwell), not a "
+                f"{_FORMAT_NAMES.get(format, format)}."
+            )
+        else:
+            problem = _gridwell_png_problem()
+            if problem is None:
+                return gridwell(_no_browser(e))
+            note = (
+                f"Without a browser, Great Tables draws a PNG image with gridwell, but {problem}."
+            )
+        # (Notes are new in Python 3.11)
+        if hasattr(e, "add_note"):
+            e.add_note(note)
+        raise
+
+
+def _gridwell_capture(
+    self: GT,
+    reason: str | None = None,
+    *,
+    expand: int | tuple[int, int, int, int] = 5,
+    zoom: float = 2.0,
+    max_size: int | None = None,
+    color_scheme: str | None = None,
+    **browser_only: Any,
+) -> Capture:
+    """The table as a PNG image drawn by gridwell, as a capture with what gridwell couldn't draw
+    in its diagnostics (and that no browser could draw it, if `reason` is why).
+
+    The options that only a browser has (like `selector=` and `delay=`) are ignored, and an
+    `expand=` of four sides is its largest side all round.
+    """
+    import gridwell
+    from nokap import Capture, Diagnostic
+
+    started = time.perf_counter()
+    # (Typed loosely, as `render_png()` is newer than gridwell's first release)
+    table: Any = gridwell.Table(self.as_gridwell())
+    margin = max(expand) if isinstance(expand, tuple) else expand
+    if max_size is not None:
+        # The table's size at a zoom of 1, from its SVG (much quicker to make than a PNG)
+        svg = re.search(
+            r'<svg\b[^>]*?\bwidth="([\d.]+)"[^>]*?\bheight="([\d.]+)"', table.render("svg")
+        )
+        if svg is not None:
+            long_edge = max(float(svg[1]), float(svg[2])) + 2 * margin
+            # (A little under, as each side is rounded up to a whole pixel)
+            zoom = min(zoom, max_size / long_edge * (1 - 1e-9))
+    data = table.render_png(zoom=zoom, margin=margin)
+    timing = {"capture": time.perf_counter() - started}
+
+    diagnostics: list[Diagnostic] = []
+    if reason is not None:
+        diagnostics.append(
+            Diagnostic(
+                kind="engine",
+                severity="warning",
+                message=(
+                    f"No browser could draw the image ({reason}), so gridwell drew it from the "
+                    "table's gridwell IR. Its layout and fonts can differ from the table's HTML."
+                ),
+                hint=(
+                    "For the image as the HTML draws it, install Chrome or Chromium, or run "
+                    "`nokap install-chrome`."
+                ),
+            )
+        )
+    if color_scheme == "dark":
+        diagnostics.append(
+            Diagnostic(
+                kind="color_scheme",
+                severity="warning",
+                message="gridwell draws only a table's light look, so the image isn't dark.",
+            )
+        )
+    for warning in table.warnings("png"):
+        # Each is like "[UNSUPPORTED_FEATURE] png can't express ..."
+        found = re.match(r"\[([A-Z_]+)\] (.*)", warning, re.DOTALL)
+        kind, message = (found[1].lower(), found[2]) if found else ("gridwell", warning)
+        diagnostics.append(Diagnostic(kind=kind, severity="warning", message=message))
+
+    # A PNG's width and height are in its header (IHDR) chunk, after its signature
+    width, height = int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    return Capture(
+        data=data,
+        format="png",
+        width=width,
+        height=height,
+        timing=timing,
+        diagnostics=tuple(diagnostics),
+    )
+
+
 def gtsave(
     self: GT,
     file: Path | str,
@@ -1015,6 +1171,7 @@ def gtsave(
     vheight: int = 744,
     max_size: int | None = None,
     renderer: Renderer | None = None,
+    engine: Engine = "auto",
 ) -> GT:
     """
     Save a GT table to a file (PNG, JPEG, WebP, AVIF, PDF, SVG, Word, Excel, PowerPoint, RTF, or
@@ -1029,12 +1186,19 @@ def gtsave(
     For images and PDF, the method renders the table to an image or PDF using a headless Chrome
     browser via the `nokap` package. This provides a reliable way to produce high-resolution image
     files of tables without requiring Selenium or Playwright. Chrome or Chromium must be installed
-    on the system for these formats. The image is of the table as its HTML draws it, with all of
-    its styles, and the `selector=`, `expand=`, `zoom=`, `delay=`, `vwidth=`, `vheight=` and
-    `max_size=` arguments set what's captured and how. Chrome can't make an AVIF image, so for one
+    on the system for these formats (though PNG and AVIF have a fallback, below). The image is of
+    the table as its HTML draws it, with all of its styles, and the `selector=`, `expand=`,
+    `zoom=`, `delay=`, `vwidth=`, `vheight=` and `max_size=` arguments set what's captured and
+    how. Chrome can't make an AVIF image, so for one
     the table is captured as a PNG and converted with Pillow, which needs version 11.3 or later
     (`pip install "Pillow>=11.3"`). To get the image as bytes instead of a file, use
     [`as_image()`](`great_tables.GT.as_image`).
+
+    Where no browser can run (in some sandboxes, say), a PNG or AVIF image can be drawn by
+    [gridwell](https://github.com/rich-iannone/gridwell) instead, from the table's gridwell IR.
+    By default (`engine="auto"`), that's done when no browser is found or one doesn't start, with
+    a warning, as the image's layout and fonts can differ from the HTML's. Use `engine="gridwell"`
+    to draw with gridwell (without the warning), or `engine="browser"` to use only the browser.
 
     The other formats (SVG, Word, Excel, PowerPoint, RTF, and Typst) are written by
     [gridwell](https://github.com/rich-iannone/gridwell) from the table's gridwell IR (see
@@ -1082,6 +1246,12 @@ def gtsave(
         A `nokap.Renderer` (a running browser) to capture with, which sets which Chrome is used
         and when it's closed (the capture doesn't close it). If `None` (the default), nokap's
         shared browser is used, which is started the first time it's needed and kept running.
+    engine
+        What draws a PNG or AVIF image: `"auto"` (the default) for the browser, or gridwell if no
+        browser is found or one doesn't start; `"browser"` for the browser only; or `"gridwell"`
+        for gridwell only. gridwell needs installing (`pip install "great_tables[gridwell]"`), and
+        uses only `expand=` (its largest side, for four), `zoom=` and `max_size=`. The other
+        formats ignore this.
 
     Returns
     -------
@@ -1191,26 +1361,43 @@ def gtsave(
 
     import nokap
 
-    # Get the HTML content of the table
-    html_content = as_raw_html(pin_mode(self)._replace(_shared_css=False))
-
     with tempfile.TemporaryDirectory() as tmp_dir:
         # An AVIF image is captured as a PNG first, which is then converted
         capture_path = Path(tmp_dir) / "table.png" if suffix == ".avif" else out_path
 
-        # Use nokap.from_html() to render the table to an image or PDF
-        nokap.from_html(
-            html=html_content,
-            file=capture_path,
-            selector=selector,
-            expand=expand,
-            zoom=zoom,
-            delay=delay,
-            vwidth=vwidth,
-            vheight=vheight,
-            max_size=max_size,
-            renderer=renderer,
-        )
+        def with_browser() -> str | None:
+            # Use nokap.from_html() to render the table to an image or PDF
+            nokap.from_html(
+                html=as_raw_html(pin_mode(self)._replace(_shared_css=False)),
+                file=capture_path,
+                selector=selector,
+                expand=expand,
+                zoom=zoom,
+                delay=delay,
+                vwidth=vwidth,
+                vheight=vheight,
+                max_size=max_size,
+                renderer=renderer,
+            )
+            return None
+
+        def with_gridwell(reason: str | None) -> str | None:
+            found = _gridwell_capture(self, expand=expand, zoom=zoom, max_size=max_size)
+            capture_path.write_bytes(found.data)
+            return reason
+
+        format = "png" if suffix in (".png", ".avif") else suffix[1:]
+        reason = _draw(engine, format, with_browser, with_gridwell)
+        if reason is not None:
+            warnings.warn(
+                f"No browser could draw `{out_path.name}` ({reason}), so gridwell drew it from "
+                "the table's gridwell IR: its layout and fonts can differ from the table's HTML. "
+                "For the image as the HTML draws it, install Chrome or Chromium, or run "
+                "`nokap install-chrome`; to use gridwell without this warning, pass "
+                '`engine="gridwell"`.',
+                UserWarning,
+                stacklevel=2,
+            )
 
         if suffix == ".avif":
             from PIL import Image
@@ -1233,6 +1420,7 @@ def as_image(
     max_size: int | None = None,
     renderer: Renderer | None = None,
     alt_text: str | None = None,
+    engine: Engine = "auto",
 ) -> TableImage:
     """
     Get a GT table as an image or PDF, in memory.
@@ -1241,7 +1429,9 @@ def as_image(
     it, so that it can be sent somewhere without a file in between: embedded in a web page or an
     email as a data URL, returned from a web app, or passed to a vision model in a chat message.
     The image is captured in the same way as by `gtsave()`, with a headless Chrome browser via the
-    `nokap` package, so Chrome or Chromium must be installed on the system.
+    `nokap` package, so Chrome or Chromium must be installed on the system. Where no browser can
+    run, a PNG image is drawn by [gridwell](https://github.com/rich-iannone/gridwell) instead (if
+    it's installed), from the table's gridwell IR; see `engine=`.
 
     The result is a [`TableImage`](`great_tables.TableImage`), which is a nokap `Capture`. Its
     `data` attribute holds the encoded bytes, and `format`, `mime_type`, `width` and `height`
@@ -1287,6 +1477,13 @@ def as_image(
     alt_text
         The image's alternative text, if not the description from `describe()`. Defaults to `None`
         (the description).
+    engine
+        What draws a PNG image: `"auto"` (the default) for the browser, or gridwell if no browser
+        is found or one doesn't start; `"browser"` for the browser only; or `"gridwell"` for
+        gridwell only. gridwell needs installing (`pip install "great_tables[gridwell]"`), and uses
+        only `expand=` (its largest side, for four), `zoom=` and `max_size=`. When gridwell draws
+        the image because no browser could, the `diagnostics` say so, as its layout and fonts can
+        differ from the HTML's. The other formats need the browser.
 
     Returns
     -------
@@ -1364,6 +1561,7 @@ def as_image(
         vheight=vheight,
         max_size=max_size,
         renderer=renderer,
+        engine=engine,
     )
     if alt_text is None:
         alt_text = self.describe()
@@ -1371,9 +1569,29 @@ def as_image(
     return TableImage._from_capture(capture, alt_text=alt_text)
 
 
-def _capture(self: GT, **options: Any) -> Capture:
+def _capture(
+    self: GT,
+    *,
+    engine: Engine = "browser",
+    renderer: Renderer | None = None,
+    start_renderer: Callable[[], Renderer] | None = None,
+    **options: Any,
+) -> Capture:
     """The table captured with a headless browser, as by `as_image()`, with the options of
-    `nokap.capture()` (like `block_network=`, which `as_image()` doesn't have)."""
+    `nokap.capture()` (like `block_network=`, which `as_image()` doesn't have), or drawn by
+    gridwell (as `engine=` says).
+
+    `start_renderer` gives the browser (in place of `renderer`) when it's needed, so that a browser
+    that doesn't start is drawn without, as one that isn't found is.
+    """
     import nokap
 
-    return nokap.capture(html=as_raw_html(pin_mode(self)._replace(_shared_css=False)), **options)
+    def with_browser() -> Capture:
+        html = as_raw_html(pin_mode(self)._replace(_shared_css=False))
+        found = start_renderer() if start_renderer is not None else renderer
+        return nokap.capture(html=html, renderer=found, **options)
+
+    def with_gridwell(reason: str | None) -> Capture:
+        return _gridwell_capture(self, reason, **options)
+
+    return _draw(engine, options.get("format", "png"), with_browser, with_gridwell)
