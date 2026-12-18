@@ -21,6 +21,7 @@ from pydantic import TypeAdapter  # noqa: E402
 
 import great_tables.mcp as gt_mcp  # noqa: E402
 from great_tables import _mcp  # noqa: E402
+from great_tables._export import _gridwell_png_problem  # noqa: E402
 
 SKILLS_DIR = Path(__file__).parents[1] / "skills"
 
@@ -490,5 +491,10 @@ def test_export_table_as_an_image_and_a_pdf(tmp_path: Path):
 def test_doctor(tmp_path: Path):
     found = json.loads(text(call("doctor", {}, roots=[tmp_path])))
     assert found["browser"]["test"] == "passed"
+    problem = _gridwell_png_problem()
+    if problem is None:
+        assert found["png_without_a_browser"] == {"available": True, "engine": "gridwell"}
+    else:
+        assert found["png_without_a_browser"] == {"available": False, "why": problem}
     assert found["files"] == [str(tmp_path)]
     assert found["packages"]["mcp"]
