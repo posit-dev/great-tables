@@ -145,7 +145,7 @@ Give the table in the form the place it's going can show:
 | A file to share | `gt_tbl.gtsave("table.png")`; also `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.rtf` |
 | An image in memory (for a vision model, a web app) | `gt_tbl.as_image(max_size=1568)` |
 | A web page | `gt_tbl.as_raw_html()`, or `gt_tbl.write_raw_html("table.html")` |
-| An email | `gt_tbl.as_raw_html(inline_css=True)`: Gmail and Outlook drop a `<style>` block |
+| An email | `gt_tbl.write_raw_html("table.html", inline_css=True)`, or `as_raw_html(inline_css=True)` for a string: Gmail and Outlook drop a `<style>` block |
 
 - Markdown and text keep the values, labels, spanners, stub, row groups and notes, and drop
   colors, borders and fonts. In these, don't let a color or a highlight carry the meaning alone.
