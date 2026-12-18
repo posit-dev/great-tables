@@ -30,6 +30,21 @@ class TestFmtDurationNarrow:
         result = vals.fmt_duration([2], input_units="weeks")
         assert result == ["2w"]
 
+    @pytest.mark.parametrize(
+        "x, input_units, expected",
+        [
+            (4.1, "hours", "4h 6m"),
+            (-4.1, "hours", "−4h 6m"),
+            (4.1, "minutes", "4m 6s"),
+            (0.7, "days", "16h 48m"),
+            (1 / 3, "hours", "20m"),
+            # A part of a second that isn't a floating point error is still dropped
+            (59.999, "seconds", "59s"),
+        ],
+    )
+    def test_whole_seconds_from_float(self, x: float, input_units: str, expected: str):
+        assert vals.fmt_duration([x], input_units=input_units) == [expected]
+
     def test_zero_value(self):
         result = vals.fmt_duration([0], input_units="seconds")
         assert result == ["0s"]

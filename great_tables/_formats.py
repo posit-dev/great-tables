@@ -6199,6 +6199,11 @@ def fmt_duration_context(
             x_seconds, force_sign=force_sign, pattern=pattern, context=context
         )
 
+    # Converting to seconds can land just below a whole second (`4.1 * 3600` is
+    # 14759.999999999998), and the time parts are rounded down, so 4.1 hours would be `4h 5m 59s`
+    if math.isclose(x_seconds, round(x_seconds), rel_tol=1e-14):
+        x_seconds = float(round(x_seconds))
+
     # Determine sign
     is_negative = x_seconds < 0
     x_seconds_abs = abs(x_seconds)
