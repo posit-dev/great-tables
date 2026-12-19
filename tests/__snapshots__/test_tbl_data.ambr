@@ -588,7 +588,7 @@
   dict({
     'bool': 'object',
     'categorical': 'cat',
-    'categorical_ordered': 'cat',
+    'categorical_ordered': 'enum',
     'date': 'object',
     'datetime': 'datetime',
     'datetime_tz': 'datetime',
@@ -604,7 +604,7 @@
   dict({
     'bool': 'bool',
     'categorical': 'cat',
-    'categorical_ordered': 'cat',
+    'categorical_ordered': 'enum',
     'date': 'object',
     'datetime': 'datetime',
     'datetime_tz': 'datetime',
@@ -620,7 +620,7 @@
   dict({
     'bool': 'bool',
     'categorical': 'cat',
-    'categorical_ordered': 'cat',
+    'categorical_ordered': 'enum',
     'date': 'object',
     'datetime': 'datetime',
     'datetime_tz': 'datetime',

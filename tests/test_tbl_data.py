@@ -253,7 +253,13 @@ def test_get_column_dtype_name_dtype_matrix(matrix_df: DataFrameLike, snapshot: 
     [
         (pa.int8(), "i8"),
         (pa.uint16(), "u16"),
-        (pa.float16(), "f16"),
+        pytest.param(
+            pa.float16(),
+            "f16",
+            marks=pytest.mark.skipif(
+                older_than("narwhals", "2.23.0"), reason="older Narwhals reads float16 as Unknown"
+            ),
+        ),
         (pa.float32(), "f32"),
         (pa.large_string(), "str"),
         (pa.dictionary(pa.int32(), pa.string()), "cat"),
@@ -263,8 +269,9 @@ def test_get_column_dtype_name_dtype_matrix(matrix_df: DataFrameLike, snapshot: 
         (pa.list_(pa.int64(), 2), "array"),
         (pa.struct([("a", pa.int64())]), "struct"),
         (pa.binary(), "binary"),
-        (pa.null(), "null"),
-        (pa.map_(pa.string(), pa.int64()), "map"),
+        # (Types Narwhals doesn't know)
+        (pa.null(), "unknown"),
+        (pa.map_(pa.string(), pa.int64()), "unknown"),
     ],
 )
 def test_get_column_dtype_name_arrow(dtype: pa.DataType, name: str):
@@ -285,7 +292,7 @@ def test_get_column_dtype_name_arrow(dtype: pa.DataType, name: str):
         (pl.Array(pl.Int64, 2), "array"),
         (pl.Struct({"a": pl.Int64}), "struct"),
         (pl.Binary, "binary"),
-        (pl.Null, "null"),
+        (pl.Null, "unknown"),
         (pl.Object, "object"),
     ],
 )
@@ -315,7 +322,7 @@ def test_get_column_dtype_name_pandas():
         # (Other objects than strings, even dates, are objects)
         "objects": "object",
         "dates": "object",
-        "period": "period",
+        "period": "unknown",
     }
 
 
