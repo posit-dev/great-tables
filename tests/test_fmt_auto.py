@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import re
+from decimal import Decimal
 
 import pandas as pd
 import polars as pl
@@ -74,6 +75,47 @@ def test_fmt_auto_with_suffixes():
     assert found["dbl"] == ["1.234×10^−4", "1.5", "12,345.678", "25M"]
     # (a quadrillion and up is still in scientific notation)
     assert found["big"] == ["1×10^15", "2T", "3.4B", "5.6M"]
+
+
+@pytest.mark.parametrize("make_df", [pl.DataFrame, pd.DataFrame], ids=["polars", "pandas"])
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        (
+            [-1e18, -1e15, -9.99e14, -2e12, -5.6e6, 5.6e6, 2e12, 9.99e14, 1e15, 1e18],
+            [
+                "−1×10^18",
+                "−1×10^15",
+                "−999T",
+                "−2T",
+                "−5.6M",
+                "5.6M",
+                "2T",
+                "999T",
+                "1×10^15",
+                "1×10^18",
+            ],
+        ),
+        (
+            [
+                Decimal("-2e15"),
+                Decimal("-1e15"),
+                Decimal("-2e12"),
+                Decimal("2e12"),
+                Decimal("1e15"),
+                Decimal("2e15"),
+            ],
+            ["−2×10^15", "−1×10^15", "−2T", "2T", "1×10^15", "2×10^15"],
+        ),
+        (
+            [float("-inf"), -1e15, 1e15, float("inf")],
+            ["−inf", "−1×10^15", "1×10^15", "inf"],
+        ),
+    ],
+    ids=["float", "decimal", "inf"],
+)
+def test_fmt_auto_with_suffixes_negative_quadrillion(make_df, values, expected):
+    assert cells(GT(make_df({"x": values})).fmt_auto(lg_num_pref="suf"))["x"] == expected
 
 
 def test_fmt_auto_scope():

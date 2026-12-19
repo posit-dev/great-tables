@@ -11803,7 +11803,7 @@ def fmt_auto(
         rows_suf: set[int] = set()
         if lg_num_pref == "suf":
             # (a value that's suited to both is suffixed)
-            rows_suf = {i for i in rows_sci if abs(values[i]) >= 1e6 and values[i] < 1e15}
+            rows_suf = {i for i in rows_sci if abs(values[i]) >= 1e6 and abs(values[i]) < 1e15}
             rows_sci -= rows_suf
         rows_num = [i for i in row_idx if i not in rows_sci and i not in rows_suf]
 
