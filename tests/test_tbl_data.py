@@ -1,9 +1,8 @@
 import math
 import re
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Callable, TypeVar
-from zoneinfo import ZoneInfo
 
 import narwhals.stable.v2 as nw
 import numpy as np
@@ -23,8 +22,9 @@ from great_tables._tbl_data import (
     _get_column_dtype,
     _get_column_dtype_name,
     _get_column_levels,
+    _get_column_missing,
+    _get_column_values,
     _is_numeric_dtype,
-    _is_same_value,
     _re_version,
     _set_cell,
     _set_cells,
@@ -44,7 +44,6 @@ from great_tables._tbl_data import (
     n_rows,
     reorder,
     replace_null_frame,
-    to_frame,
     to_list,
     validate_frame,
 )
@@ -53,7 +52,9 @@ from great_tables._utils_render_html import create_body_component_h
 from tests.conftest import (
     frame_constructors,
     narwhals_frame_constructors,
+    narwhals_series_constructors,
     with_narwhals_constructors,
+    with_narwhals_series_constructors,
 )
 from tests.utils import (
     Backend,
@@ -122,6 +123,10 @@ params_set_cells_values: list[dict[int, str | None]] = [
     {0: None, 2: "z"},
     {},
 ]
+
+
+def _native_values(ser: Any) -> list[Any]:
+    return ser.to_pylist() if isinstance(ser, (pa.Array, pa.ChunkedArray)) else ser.to_list()
 
 
 def _column_cells(df: DataFrameLike, column: str) -> list[Any]:
@@ -524,6 +529,64 @@ def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
     df = wrap(pd.DataFrame({"x": pd.Series([cell, None], dtype=object)}))
 
     assert _get_cell(df, 0, "x") is cell
+
+
+@with_narwhals_constructors
+def test_get_column_values(matrix_df: DataFrameLike):
+    native_df = nw.to_native(matrix_df, pass_through=True)
+    for col in MATRIX_COLUMNS:
+        expected = [_describe(value) for value in _native_values(native_df[col])]
+        assert [_describe(value) for value in _get_column_values(matrix_df, col)] == expected
+
+
+@with_narwhals_constructors
+def test_get_column_missing(matrix_df: DataFrameLike):
+    # Each column's last value is missing
+    assert {col: _get_column_missing(matrix_df, col) for col in MATRIX_COLUMNS} == {
+        col: [2] for col in MATRIX_COLUMNS
+    }
+
+
+@with_narwhals_constructors
+def test_get_column_missing_float_nan(frame_constructor: DataFrameConstructor):
+    # A NaN is missing too, whether the backend has it as null (pandas) or as a value
+    df = frame_constructor({"x": [math.nan, 1.5, None]})
+
+    assert _get_column_missing(df, "x") == [0, 2]
+
+
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+@pytest.mark.parametrize("nullable", [False, True], ids=["pyarrow-backed", "nullable"])
+def test_get_column_missing_pandas_nan(wrap: Callable[[Any], Any], nullable: bool):
+    # pandas doesn't count a NaN in a pyarrow-backed float column as missing (nor, on pandas 2, in a
+    # nullable one), Narwhals does
+    if nullable:
+        # (0 / 0 makes a NaN; the constructor would make it pd.NA)
+        x = pd.Series([0.0, 1.5, None], dtype="Float64")
+        x = x / pd.Series([0.0, 1.0, 1.0], dtype="Float64")
+    else:
+        x = pd.Series(pa.array([math.nan, 1.5, None]), dtype=pd.ArrowDtype(pa.float64()))
+    df = wrap(pd.DataFrame({"x": x}))
+
+    pandas_counts_nan = nullable and pandas_ge_v3
+    expected = [2] if isinstance(df, pd.DataFrame) and not pandas_counts_nan else [0, 2]
+    assert _get_column_missing(df, "x") == expected
+
+
+@pytest.mark.skipif(older_than("pyarrow", "26.0.0"), reason="pyarrow < 26 keeps the NaN")
+def test_get_column_missing_pyarrow_dictionary_nan():
+    # (Narwhals doesn't count a NaN in a dictionary-encoded float column as missing)
+    df = pa.table({"x": pa.array([math.nan, 1.5, None]).dictionary_encode()})
+
+    assert _get_column_missing(df, "x") == [0, 2]
+
+
+@pytest.mark.skipif(not hasattr(pl, "Float16"), reason="needs pl.Float16")
+def test_get_column_missing_polars_float16_nan():
+    # (Narwhals before 2.24 doesn't count a NaN in a Float16 column as missing)
+    df = pl.DataFrame({"x": pl.Series([math.nan, 1.5, None], dtype=pl.Float16)})
+
+    assert _get_column_missing(df, "x") == [0, 2]
 
 
 @with_narwhals_constructors
@@ -1065,6 +1128,7 @@ def test_validate_frame_passthrough(df: DataFrameLike):
     assert validate_frame(df) is df
 
 
+@with_narwhals_series_constructors
 def test_is_series(ser: SeriesLike):
     assert is_series(ser)
 
@@ -1083,31 +1147,34 @@ def test_to_list_dtype_matrix(series_constructor: SeriesConstructor, snapshot: S
     assert snapshot == result
 
 
-@pytest.mark.parametrize("column", list(DTYPE_MATRIX))
-def test_to_frame_dtype_matrix(
-    series_constructor: SeriesConstructor,
-    paired_frame_constructor: DataFrameConstructor,
-    column: str,
-):
-    # A series makes the same frame as its values would
-    values = DTYPE_MATRIX[column]
-    expected = paired_frame_constructor({column: values})
-
-    assert_frame_equal(to_frame(series_constructor(values), name=column), expected)
+@pytest.mark.parametrize("series_constructor", narwhals_series_constructors)
+def test_to_list_narwhals_series(series_constructor: SeriesConstructor):
+    # A Narwhals series gives the values of the series it wraps
+    for values in DTYPE_MATRIX.values():
+        ser = series_constructor(values)
+        assert isinstance(ser, nw.Series)
+        expected = [_describe(value) for value in _native_values(ser.to_native())]
+        assert [_describe(value) for value in to_list(ser)] == expected
 
 
 @pytest.mark.parametrize("indexes, expected", [([2, 0], [3.5, 1.5]), ([], [])])
+@with_narwhals_series_constructors
 def test_get_rows(series_constructor: SeriesConstructor, indexes: list[int], expected: list[float]):
     ser = series_constructor([1.5, 2.5, 3.5])
-    assert to_list(get_rows(ser, indexes)) == expected
+    rows = get_rows(ser, indexes)
+
+    assert type(rows) is type(ser)
+    assert to_list(rows) == expected
 
 
 @pytest.mark.skipif(not hasattr(pa, "string_view"), reason="requires pyarrow>=16")
 def test_get_rows_pyarrow_string_view():
     # (PyArrow has no `take` for a string_view)
+    chunked = pa.chunked_array([["a", None], ["c"]], pa.string_view())
     for ser in [
         pa.array(["a", None, "c"], pa.string_view()),
-        pa.chunked_array([["a", None], ["c"]], pa.string_view()),
+        chunked,
+        nw.from_native(chunked, series_only=True),
     ]:
         assert to_list(get_rows(ser, [2, 1])) == ["c", None]
     tbl = pa.table({"x": pa.array(["a", "b", "a"], pa.string_view())})
@@ -1537,6 +1604,10 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
         create_empty_frame,
         pytest.param(lambda data: replace_null_frame(data, data), id="replace_null_frame"),
+        pytest.param(lambda data: _get_column_values(data, "x"), id="_get_column_values"),
+        pytest.param(lambda data: _get_column_missing(data, "x"), id="_get_column_missing"),
+        to_list,
+        pytest.param(lambda data: get_rows(data, [0]), id="get_rows"),
     ],
 )
 def test_singledispatch_fallback_unsupported_type_raises(generic: Callable[[Any], Any]):
@@ -1574,122 +1645,6 @@ def test_pyarrow_validate_frame_duplicate_columns_raises():
     dup_tbl = pa.table([pa.array([1, 2]), pa.array([3, 4])], names=["x", "x"])
     with pytest.raises(ValueError, match="Column names must be unique"):
         validate_frame(dup_tbl)
-
-
-def test_to_frame_list_without_name_raises():
-    # ValueError when converting list to frame without specifying name
-    with pytest.raises(ValueError, match="name must be specified"):
-        to_frame([1, 2, 3], name=None)
-
-
-_UTC_M5 = timezone(timedelta(hours=-5))
-_NEW_YORK = ZoneInfo("America/New_York")
-_TOKYO = ZoneInfo("Asia/Tokyo")
-
-
-@pytest.mark.parametrize(
-    "vals, dtype",
-    [
-        ([1, 2], pl.Int64),
-        pytest.param(
-            [1, 2.5],
-            pl.Float64,
-            marks=pytest.mark.skipif(
-                older_than("polars", "1.0.0"), reason="polars < 1 infers Object for ints and floats"
-            ),
-        ),
-        ([1.0, float("nan")], pl.Float64),
-        ([1.5, None], pl.Float64),
-        pytest.param(
-            [2**64],
-            getattr(pl, "Int128", None),
-            marks=pytest.mark.skipif(older_than("polars", "1.18.0"), reason="needs pl.Int128"),
-        ),
-        (["a", None], pl.String),
-        ([date(2000, 2, 29)], pl.Date),
-        ([datetime(2000, 2, 29, 23, 30)], pl.Datetime("us")),
-        ([datetime(2000, 2, 29, 23, 30, tzinfo=timezone.utc)], pl.Datetime("us", "UTC")),
-        pytest.param(
-            [datetime(2000, 2, 29, 23, 30, tzinfo=_NEW_YORK)],
-            pl.Datetime("us", "America/New_York"),
-            marks=pytest.mark.skipif(
-                older_than("polars", "1.22.0"),
-                reason="polars < 1.22 infers Object for datetimes in a named time zone",
-            ),
-        ),
-        ([time(14, 35)], pl.Time),
-    ],
-)
-def test_to_frame_list_keeps_inferred_dtype(vals, dtype):
-    df = to_frame(vals, name="x")
-
-    assert df.schema["x"] == dtype
-
-
-@pytest.mark.parametrize(
-    "vals",
-    [
-        # too big for any integer type (polars makes them null)
-        pytest.param([10**40], id="big-int"),
-        pytest.param([1, 10**40], id="int-and-big-int"),
-        # a fixed UTC offset (polars converts it to UTC)
-        pytest.param([datetime(2000, 2, 29, 23, 30, tzinfo=_UTC_M5)], id="fixed-offset"),
-        # datetimes in different time zones, or naive and aware ones (polars raises)
-        pytest.param(
-            [datetime(2000, 2, 29, 23, 30, tzinfo=_NEW_YORK), datetime(2000, 2, 29, tzinfo=_TOKYO)],
-            id="two-zones",
-        ),
-        pytest.param(
-            [datetime(2000, 2, 29), datetime(2000, 2, 29, tzinfo=timezone.utc)],
-            id="naive-and-aware",
-        ),
-        # an aware time (polars drops the zone)
-        pytest.param([time(14, 35, tzinfo=_UTC_M5)], id="aware-time"),
-        # numbers that are changed by the type they're given
-        pytest.param([True, 2], id="bool-and-int"),
-        pytest.param([np.int64(3), np.float64(1.5)], id="numpy-int-and-float"),
-        pytest.param([0.25, Decimal("0.1")], id="float-and-decimal"),
-        pytest.param([1.5, "a"], id="float-and-str"),
-    ],
-)
-def test_to_frame_list_keeps_values_polars(vals):
-    df = to_frame(vals, name="x")
-
-    assert isinstance(df, pl.DataFrame)
-    assert df.schema["x"] == pl.Object
-    assert df["x"].to_list() == vals
-
-
-@pytest.mark.parametrize(
-    "vals, dtype",
-    [
-        ([1, 2], "int64"),
-        ([1.5, None], "float64"),
-        ([datetime(2000, 2, 29), None], "datetime64[us]"),
-        ([datetime(2000, 2, 29, 23, 30, tzinfo=_UTC_M5)], "datetime64[us, UTC-05:00]"),
-        ([10**40], "object"),
-        ([True, 2], "object"),
-        ([datetime(2000, 2, 29), datetime(2000, 2, 29, tzinfo=timezone.utc)], "object"),
-        # float64 can't hold 2**53 + 1 exactly
-        ([2**53 + 1, 0.5], "object"),
-    ],
-)
-@pytest.mark.usefixtures("no_polars_import")
-def test_to_frame_list_keeps_values_pandas(vals, dtype):
-    df = to_frame(vals, name="x")
-
-    assert isinstance(df, pd.DataFrame)
-    # pandas 3 stores datetimes in microseconds, and pandas 2 (the last for Python 3.10) in
-    # nanoseconds
-    assert str(df["x"].dtype).replace("[ns", "[us") == dtype
-
-    if dtype == "object":
-        assert df["x"].tolist() == vals
-
-
-def test_is_same_value_numpy_arrays():
-    # NumPy arrays compare element-wise, so they always count as changed
-    assert _is_same_value(np.array([1, 2]), np.array([1, 2])) is False
 
 
 def test_cast_frame_to_string_is_consistent_across_backends(

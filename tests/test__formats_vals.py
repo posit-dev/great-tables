@@ -2,12 +2,12 @@ import builtins
 import datetime as dt
 import math
 
+import narwhals.stable.v2 as nw
 import pandas as pd
 import polars as pl
 import pytest
 from great_tables import GT, vals
 from great_tables._formats_vals import _VALS_CONTEXT, _frameless
-from great_tables._tbl_data import to_frame
 from great_tables.gt import _get_column_of_values
 
 
@@ -57,7 +57,7 @@ def _is_typed(values):
 
 
 def _as_list(values):
-    return list(values), to_frame(list(values), name="x")
+    return list(values), _as_polars(values)[1]
 
 
 def _as_polars(values):
@@ -72,9 +72,20 @@ def _as_pandas(values):
     return ser, ser.to_frame("x")
 
 
+def _as_narwhals(container):
+    def as_narwhals(values):
+        ser, frame = container(values)
+        return nw.from_native(ser, series_only=True), frame
+
+    return as_narwhals
+
+
 @pytest.mark.filterwarnings("ignore:fmt_image\\(\\) is not currently implemented")
 @pytest.mark.parametrize("context", ["html", "latex"])
-@pytest.mark.parametrize("container", [_as_list, _as_polars, _as_pandas])
+@pytest.mark.parametrize(
+    "container",
+    [_as_list, _as_polars, _as_pandas, _as_narwhals(_as_polars), _as_narwhals(_as_pandas)],
+)
 @pytest.mark.parametrize("name, kwargs, values", CASES)
 def test_vals_match_table_cells(name, kwargs, values, container, context):
     # A `vals.fmt_*()` function gives the values as the `GT.fmt_*()` method of its name formats

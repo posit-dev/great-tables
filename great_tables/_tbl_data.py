@@ -1,13 +1,10 @@
 from __future__ import annotations
 
 import math
-import numbers
 import re
 import warnings
 from collections.abc import Callable
 from contextlib import suppress
-from datetime import datetime, time
-from decimal import Decimal
 from functools import singledispatch
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, TypeAlias, TypeGuard, cast
@@ -145,6 +142,16 @@ def _to_nw(data: Any) -> NwDataFrame:
     # Only TypeError means "unsupported": an error from a broken Narwhals plugin must surface
     except TypeError:
         _raise_not_implemented(data)
+
+
+def _to_nw_series(ser: Any) -> NwSeries:
+    import narwhals.stable.v2 as nw
+
+    try:
+        return nw.from_native(ser, series_only=True)
+    # Only TypeError means "unsupported": an error from a broken Narwhals plugin must surface
+    except TypeError:
+        _raise_not_implemented(ser)
 
 
 def _re_version(raw_version: str) -> tuple[int, int, int]:
@@ -691,22 +698,17 @@ def _(data: PyArrowTable, column: str) -> list[int | None] | None:
 @singledispatch
 def _get_column_values(data: DataFrameLike, column: str) -> list[Any]:
     """Get a column's values, as a list (missing values as the backend has them)."""
-    _raise_not_implemented(data)  # pragma: no cover
+    return _get_column_values(_to_nw(data), column)
 
 
-@_get_column_values.register
-def _(data: PdDataFrame, column: str) -> list[Any]:
-    return data[column].to_list()
-
-
-@_get_column_values.register
-def _(data: PlDataFrame, column: str) -> list[Any]:
-    return data[column].to_list()
-
-
-@_get_column_values.register
-def _(data: PyArrowTable, column: str) -> list[Any]:
-    return data.column(column).to_pylist()
+# pandas, polars, pyarrow: through `to_list()`, as wrapping the whole frame for each column made
+# `fmt_auto()` on 1000 columns up to 40% slower
+@_get_column_values.register(PdDataFrame)
+@_get_column_values.register(PlDataFrame)
+@_get_column_values.register(PyArrowTable)
+@_get_column_values.register(NwDataFrame)
+def _(data: DataFrameLike, column: str) -> list[Any]:
+    return to_list(data[column])
 
 
 # _get_column_missing ----
@@ -716,23 +718,36 @@ def _(data: PyArrowTable, column: str) -> list[Any]:
 def _get_column_missing(data: DataFrameLike, column: str) -> list[int]:
     """Get the rows whose value in a column is missing: null, or NaN in a column of floats (as
     pandas has NaN already)."""
-    _raise_not_implemented(data)  # pragma: no cover
+    return _get_column_missing(_to_nw(data), column)
 
 
-@_get_column_missing.register
+@_get_column_missing.register(NwDataFrame)
+def _(data: NwDataFrame, column: str) -> list[int]:
+    # shortcut: counts some NaN as missing that the native registrations below don't; send
+    # pandas, polars and pyarrow-backed frames to those once GT takes Narwhals frames
+    ser = data.get_column(column)
+    missing = ser.is_null() | ser.is_nan() if ser.dtype.is_float() else ser.is_null()
+    return missing.arg_true().to_list()
+
+
+# pandas: `isna()` leaves out a NaN in a pyarrow-backed float column (and, on pandas 2, in a
+# nullable one), which Narwhals counts as missing
+@_get_column_missing.register(PdDataFrame)
 def _(data: PdDataFrame, column: str) -> list[int]:
     missing = data[column].isna().to_list()
     return [i for i, is_missing in enumerate(missing) if is_missing]
 
 
-@_get_column_missing.register
+# polars: Narwhals before 2.24 reads Float16 as Unknown and leaves out its NaN
+@_get_column_missing.register(PlDataFrame)
 def _(data: PlDataFrame, column: str) -> list[int]:
     ser = data[column]
     missing = ser.is_null() | ser.is_nan() if ser.dtype.is_float() else ser.is_null()
     return [i for i, is_missing in enumerate(missing.to_list()) if is_missing]
 
 
-@_get_column_missing.register
+# pyarrow: Narwhals leaves out a NaN in a dictionary-encoded float column
+@_get_column_missing.register(PyArrowTable)
 def _(data: PyArrowTable, column: str) -> list[int]:
     import pyarrow.compute as pc
 
@@ -1193,26 +1208,24 @@ def _(df: PdDataFrame, replacement: PdDataFrame) -> PdDataFrame:
 
 @singledispatch
 def to_list(ser: SeriesLike) -> list[Any]:
-    raise NotImplementedError(f"Unsupported type: {type(ser)}")  # pragma: no cover
+    return to_list(_to_nw_series(ser))
 
 
-@to_list.register
+@to_list.register(NwSeries)
+def _(ser: NwSeries) -> list[Any]:
+    return ser.to_list()
+
+
+# pandas: native, as `fmt_nanoplot()` calls this per cell on a column of Series
+@to_list.register(PdSeries)
 def _(ser: PdSeries) -> list[Any]:
     return ser.tolist()
 
 
-@to_list.register
-def _(ser: PlSeries) -> list[Any]:
-    return ser.to_list()
-
-
-@to_list.register
-def _(ser: PyArrowArray) -> list[Any]:
-    return ser.to_pylist()
-
-
-@to_list.register
-def _(ser: PyArrowChunkedArray) -> list[Any]:
+# pyarrow: Narwhals rejects a pa.Array (a pa.ChunkedArray shares the one-liner)
+@to_list.register(PyArrowArray)
+@to_list.register(PyArrowChunkedArray)
+def _(ser: PyArrowArray | PyArrowChunkedArray) -> list[Any]:
     return ser.to_pylist()
 
 
@@ -1220,27 +1233,18 @@ def _(ser: PyArrowChunkedArray) -> list[Any]:
 
 
 @singledispatch
-def is_series(ser: Any) -> bool:
+def is_series(ser: Any) -> TypeGuard[SeriesLike]:
     return False
 
 
-@is_series.register
-def _(ser: PdSeries) -> bool:
-    return True
-
-
-@is_series.register
-def _(ser: PlSeries) -> bool:
-    return True
-
-
-@is_series.register
-def _(ser: PyArrowArray) -> bool:
-    return True
-
-
-@is_series.register
-def _(ser: PyArrowChunkedArray) -> bool:
+# pandas, polars, pyarrow: native, as Narwhals' `is_into_series()` loads its plugins to check any
+# other object
+@is_series.register(PdSeries)
+@is_series.register(PlSeries)
+@is_series.register(PyArrowArray)
+@is_series.register(PyArrowChunkedArray)
+@is_series.register(NwSeries)
+def _(ser: SeriesLike) -> TypeGuard[SeriesLike]:
     return True
 
 
@@ -1426,58 +1430,7 @@ def _(df: PyArrowTable) -> PyArrowTable:
     return df
 
 
-# to_frame ----
-
-
-def _is_same_value(given: Any, stored: Any) -> bool:
-    """Whether `stored`, read back from a column, is the value `given` that was put into it."""
-
-    if given is None and stored is not None:
-        # pandas stores a missing value as NaN, NaT or NA
-        return type(stored).__name__ == "NAType" or bool(stored != stored)
-
-    if given is None or stored is None:
-        return given is stored
-
-    # A number may be stored as another number type (e.g., an int in a float column) if its value
-    # is unchanged, but not as a bool or the other way around (`True` is shown as text by
-    # formatters like `fmt_markdown()`)
-    number_types = (numbers.Real, Decimal)
-
-    if isinstance(given, number_types) and isinstance(stored, number_types):
-        if isinstance(given, bool) != isinstance(stored, bool):
-            return False
-
-        # NaN isn't equal to itself
-        if given != given:
-            return stored != stored
-
-        return given == stored
-
-    # Any other value may only be stored as a subclass or a base class of its type (e.g., a pandas
-    # `Timestamp` for a `datetime`)
-    if not (isinstance(stored, type(given)) or isinstance(given, type(stored))):
-        return False
-
-    try:
-        if not bool(given == stored):
-            return False
-
-        # Aware datetimes are equal when they're the same instant, so their UTC offsets are
-        # compared too (e.g., a datetime at -05:00 that was converted to UTC)
-        if isinstance(given, (datetime, time)):
-            return given.utcoffset() == stored.utcoffset()
-
-        return True
-    except (TypeError, ValueError):
-        # e.g., NumPy arrays, which compare element-wise
-        return False
-
-
-def _is_same_values(given: list[Any], stored: list[Any]) -> bool:
-    """Whether a column kept every value of the list it was made from."""
-
-    return len(given) == len(stored) and all(map(_is_same_value, given, stored))
+# frame_from_dict, frame_from_file ----
 
 
 def frame_from_dict(data: dict[str, list[Any]]) -> DataFrameLike:
@@ -1526,75 +1479,6 @@ def frame_from_file(path: str) -> DataFrameLike:
         return pd.read_json(path, lines=suffix != ".json")
 
     raise ImportError("Reading a file requires polars or pandas to be installed.")
-
-
-@singledispatch
-def to_frame(ser: list[Any] | SeriesLike, name: str | None = None) -> DataFrameLike:
-    if not isinstance(ser, list):
-        raise NotImplementedError(f"Unsupported type: {type(ser)}")  # pragma: no cover
-
-    if not name:
-        raise ValueError("name must be specified, when converting a list to a DataFrame.")
-
-    # Try available DataFrame libraries: prefer polars, then pandas. The column type they infer can
-    # change values (e.g., polars converts fixed UTC offsets to UTC, and makes integers too big for
-    # any integer type null), so when it does, the values are kept as they are in an object column
-    try:
-        import polars as pl
-
-        try:
-            df = pl.DataFrame({name: ser}, strict=False)
-        except (pl.exceptions.PolarsError, TypeError, ValueError, OverflowError):
-            # e.g., datetimes in different time zones
-            df = None
-
-        if df is None or not _is_same_values(ser, df[name].to_list()):
-            df = pl.DataFrame({name: pl.Series(ser, dtype=pl.Object)})
-
-        return df
-    except ImportError:  # pragma: no cover
-        pass
-
-    try:
-        import pandas as pd
-
-        df = pd.DataFrame({name: ser})
-
-        if not _is_same_values(ser, df[name].tolist()):
-            df = pd.DataFrame({name: pd.Series(ser, dtype=object)})
-
-        return df
-    except ImportError:  # pragma: no cover
-        pass
-
-    raise ImportError(  # pragma: no cover
-        "Passing a plain list of values requires either polars or pandas to be installed. "
-        "You can also pass a polars Series or pandas Series directly."
-    )
-
-
-@to_frame.register
-def _(ser: PdSeries, name: str | None = None) -> PdDataFrame:
-    return ser.to_frame(name)
-
-
-@to_frame.register
-def _(ser: PlSeries, name: str | None = None) -> PlDataFrame:
-    return ser.to_frame(name)
-
-
-@to_frame.register
-def _(ser: PyArrowArray, name: str | None = None) -> PyArrowTable:
-    import pyarrow as pa
-
-    return pa.table({name: ser})
-
-
-@to_frame.register
-def _(ser: PyArrowChunkedArray, name: str | None = None) -> PyArrowTable:
-    import pyarrow as pa
-
-    return pa.table({name: ser})
 
 
 # eval_aggregate ----
@@ -1663,20 +1547,19 @@ def _(df: PyArrowTable, expr: Callable[[PyArrowTable], PyArrowTable]) -> dict[st
 
 @singledispatch
 def get_rows(ser: SeriesLike, indexes: list[int]) -> SeriesLike:
-    """Returns values of the series at `indexes` position.`"""
-    raise NotImplementedError(f"Unsupported type: {type(ser)}")  # pragma: no cover
+    """Return the values of the series at the `indexes` positions."""
+    return cast("NwSeries", get_rows(_to_nw_series(ser), indexes)).to_native()
 
 
-@get_rows.register
-def _(ser: PdSeries, indexes: list[int]) -> PdSeries:
-    return ser.iloc[indexes]
-
-
-@get_rows.register
-def _(ser: PlSeries, indexes: list[int]) -> PlSeries:
+@get_rows.register(NwSeries)
+def _(ser: NwSeries, indexes: list[int]) -> NwSeries:
+    if ser.implementation.is_pyarrow():
+        # (for a string_view, see the pyarrow registration)
+        return _to_nw_series(get_rows(ser.to_native(), indexes))
     return ser[indexes]
 
 
+# pyarrow: Narwhals rejects a pa.Array, and has no `take` for a string_view
 @get_rows.register(PyArrowArray)
 @get_rows.register(PyArrowChunkedArray)
 def _(ser: Any, indexes: list[int]) -> PyArrowArray | PyArrowChunkedArray:

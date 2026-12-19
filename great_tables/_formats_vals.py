@@ -34,7 +34,7 @@ from ._formats import (
     _is_time,
 )
 from ._gt_data import FormatterSkipElement, FramelessData
-from ._tbl_data import PdDataFrame, PdSeries, PlExpr, SeriesLike, is_na, to_list
+from ._tbl_data import NwSeries, PdDataFrame, PdSeries, PlExpr, SeriesLike, is_na, to_list
 from ._text import _process_text
 
 if TYPE_CHECKING:
@@ -98,6 +98,8 @@ def _frameless(x: X) -> tuple[FramelessData, list[Any]]:
     the formatters take. A Pandas Series has missing values of its own (like `pd.NaT`), so its
     stand-in has an (empty) Pandas DataFrame for telling them.
     """
+    if isinstance(x, NwSeries):
+        x = x.to_native()
     if isinstance(x, PdSeries):
         return FramelessData(x.iloc[:0].to_frame()), to_list(x)
     if isinstance(x, SeriesLike):
