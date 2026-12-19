@@ -8,6 +8,7 @@ import warnings
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -708,6 +709,24 @@ def test_object_kinds():
 
     assert _get_column_kind(pd.DataFrame({"x": dates}), "x") == "date"
     assert _get_column_kind(pl.DataFrame({"x": pl.Series(dates, dtype=pl.Object)}), "x") == "other"
+
+
+@pytest.mark.parametrize(
+    "values, kind",
+    [
+        pytest.param([np.True_, None, np.False_], "boolean", id="numpy-bools"),
+        pytest.param(
+            [np.timedelta64(2, "D"), np.timedelta64(1, "D")], "duration", id="numpy-durations"
+        ),
+        pytest.param([1 + 1j, 2 + 0j], "other", id="complex"),
+        # (Of all their values, not only the first 100)
+        pytest.param([None] * 101 + [3, 1], "number", id="leading-nulls"),
+        pytest.param(["a"] * 100 + [3], "other", id="strings-then-a-number"),
+        pytest.param([None, None], "other", id="all-null"),
+    ],
+)
+def test_pandas_object_kinds(values: list, kind: str):
+    assert _get_column_kind(pd.DataFrame({"x": pd.Series(values, dtype=object)}), "x") == kind
 
 
 def test_ranks_unsortable():

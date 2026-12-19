@@ -1,8 +1,6 @@
 from __future__ import annotations
 
-import datetime
 import math
-import numbers
 import re
 import warnings
 from collections.abc import Callable
@@ -489,36 +487,36 @@ _DTYPE_KINDS: dict[str, ColumnKind] = {
     "Enum": "category",
 }
 
-# (`bool` before numbers, and `datetime` before `date`: each is a subclass of the next)
-_VALUE_KINDS: tuple[tuple[type, ColumnKind], ...] = (
-    (bool, "boolean"),
-    (numbers.Number, "number"),
-    (str, "string"),
-    (datetime.datetime, "datetime"),
-    (datetime.date, "date"),
-    (datetime.time, "time"),
-    (datetime.timedelta, "duration"),
-)
+# (pandas' inferred type of an object column's values, if they're all of one kind)
+_INFERRED_KINDS: dict[str, ColumnKind] = {
+    "string": "string",
+    "boolean": "boolean",
+    "integer": "number",
+    "floating": "number",
+    "mixed-integer-float": "number",
+    "decimal": "number",
+    "date": "date",
+    "datetime": "datetime",
+    "time": "time",
+    "timedelta": "duration",
+}
 
 
-def _value_kind(value: Any) -> ColumnKind:
-    for type_, kind in _VALUE_KINDS:
-        if isinstance(value, type_):
-            return kind
-    return "other"
+def _is_object_column(ser: NwSeries) -> bool:
+    # (Narwhals reads a pandas object column by its first 100 values, and as text if all missing)
+    return ser.implementation.is_pandas() and ser.to_native().dtype == object
 
 
 def _series_kind(ser: NwSeries) -> ColumnKind:
+    if _is_object_column(ser):
+        from pandas.api.types import infer_dtype
+
+        return _INFERRED_KINDS.get(infer_dtype(ser.to_native(), skipna=True), "other")
+    # (Polars' object columns are "other": Polars panics sorting them)
     dtype = ser.dtype
     if dtype.is_numeric():
         return "number"
-    name = dtype.base_type().__name__
-    # (Polars panics sorting objects, so its object columns stay "other")
-    if name == "Object" and not ser.implementation.is_polars():
-        # An object column's kind is that of its values, if they're all of one kind
-        kinds: set[ColumnKind] = {_value_kind(value) for value in ser.drop_nulls().to_list()}
-        return kinds.pop() if len(kinds) == 1 else "other"
-    return _DTYPE_KINDS.get(name, "other")
+    return _DTYPE_KINDS.get(dtype.base_type().__name__, "other")
 
 
 def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
@@ -538,15 +536,13 @@ def _get_column_ranks(data: DataFrameLike, column: str) -> list[int | None] | No
     Returns `None` for a column that can't be sorted: one of the `"other"` kind (see
     `_get_column_kind()`), or one of values that can't be compared (e.g. numbers and text).
     """
-    import narwhals.stable.v2 as nw
-
     ser = _to_nw_series(data[column])
     kind = _series_kind(ser)
     if kind == "other":
         return None
     is_null = ser.is_null().to_list()
 
-    if kind in ("string", "category", "boolean") or ser.dtype == nw.Object:
+    if kind in ("string", "category", "boolean") or _is_object_column(ser):
         # Ranked in Python, by their distinct values in order: PyArrow can't sort dictionaries
         # nor string_view, pandas warns ranking PyArrow-backed text (and pandas 2 ranks a
         # nullable boolean NA like False), and objects mightn't compare
@@ -674,8 +670,11 @@ _POLARS_DTYPES = {
 def _get_column_dtype_name(data: DataFrameLike, column: str) -> str:
     """Get the short name of a column's dtype, as Polars prints it (`"f64"`, `"str"`, `"date"`,
     `"datetime"`...), for any backend, by the dtype Narwhals reads (so a dtype Narwhals doesn't
-    know is `"unknown"`)."""
-    name = _to_nw_series(data[column]).dtype.base_type().__name__
+    know is `"unknown"`), and a pandas object column is `"object"` unless of strings."""
+    ser = _to_nw_series(data[column])
+    if _is_object_column(ser):
+        return "str" if _series_kind(ser) == "string" else "object"
+    name = ser.dtype.base_type().__name__
     return _POLARS_DTYPES.get(name, name.lower())
 
 

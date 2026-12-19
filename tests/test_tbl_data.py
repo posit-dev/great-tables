@@ -313,6 +313,8 @@ def test_get_column_dtype_name_pandas():
             "period": pd.period_range("2024-01", periods=1, freq="M"),
         }
     )
+    # (Narwhals reads an object column by its first 100 values only)
+    nulls_first = pd.DataFrame({"x": pd.Series([None] * 101 + [1], dtype=object)})
     assert {col: _get_column_dtype_name(df, col) for col in df.columns} == {
         "i": "i16",
         "u": "u8",
@@ -324,6 +326,7 @@ def test_get_column_dtype_name_pandas():
         "dates": "object",
         "period": "unknown",
     }
+    assert _get_column_dtype_name(nulls_first, "x") == "object"
 
 
 def test_is_numeric_dtype_dtype_matrix(matrix_df: DataFrameLike, snapshot: SnapshotAssertion):
