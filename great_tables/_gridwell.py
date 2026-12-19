@@ -36,6 +36,7 @@ from ._gt_data import Options
 from ._scss import font_color
 from ._spanners import spanners_print_matrix
 from ._tbl_data import (
+    ColumnKind,
     DataFrameLike,
     _get_cell,
     _get_column_kind,
@@ -644,6 +645,12 @@ def _build_tbody(
     else:
         listed = [(None, list(range(n_rows(tbl_data))))]
     spans = _stub_spans(tbl_data, stub, listed)
+    # (Once per column, not per cell)
+    kinds = {
+        col.var: _get_column_kind(built._tbl_data, col.var)
+        for col in all_cols
+        if col.var != _SUMMARY_STUB
+    }
 
     groups = []
     shown = 0
@@ -657,7 +664,9 @@ def _build_tbody(
             if group_cell is not None:
                 lead = group_cell if k == 0 else _body_placeholder(is_stub=True)
             rows.append(
-                _build_row(tbl_data, idx, shown, all_cols, built, stub, decor, spans[shown], lead)
+                _build_row(
+                    tbl_data, idx, shown, all_cols, built, stub, decor, spans[shown], kinds, lead
+                )
             )
             shown += 1
         if grp is None:
@@ -931,11 +940,12 @@ def _build_row(
     stub: _Stub,
     decor: _Decor,
     spans: list[tuple[int, list[int]]],
+    kinds: dict[str, ColumnKind],
     lead: dict | None = None,
 ) -> dict:
     """Build a single row: data row `row_idx`, the `shown`-th shown (from 0),
-    its stub columns' `spans` (`_stub_spans`), and `lead`, its cell in the row
-    group column (if any).
+    its stub columns' `spans` (`_stub_spans`), the `kinds` of the columns
+    (`_get_column_kind()`), and `lead`, its cell in the row group column (if any).
 
     Styles and footnotes are found by the row's index in the data, as Great
     Tables finds them. A stub cell spanning rows has the stub's (`loc.stub()`)
@@ -1012,7 +1022,7 @@ def _build_row(
         # The value's type, from the original data
         orig_val = _get_cell(built._tbl_data, row_idx, col.var)
         orig_missing = is_na(built._tbl_data, orig_val)
-        data_type = _infer_data_type(orig_val, _get_column_kind(built._tbl_data, col.var))
+        data_type = _infer_data_type(orig_val, kinds[col.var])
 
         cell: dict[str, Any] = {
             "content": decor.with_marks(label, notes),
