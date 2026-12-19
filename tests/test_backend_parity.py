@@ -112,6 +112,7 @@ def test_fmt(
     [
         pytest.param([1, 2, None], Divergent(pandas_constructor=INT_UPCAST), id="int"),
         pytest.param([1.5, -0.25, None], {}, id="float"),
+        pytest.param([1.5, -0.0, None], {}, id="float_negative_zero"),
         pytest.param(
             [1.5, float("nan"), None],
             Divergent(

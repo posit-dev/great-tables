@@ -1075,6 +1075,21 @@
   </tbody>
   '''
 # ---
+# name: test_unformatted[float_negative_zero][all]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.5</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">-0.0</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_unformatted[int][all]
   '''
   <tbody class="gt_table_body">
