@@ -48,6 +48,33 @@ gt_tbl = (
 gt_tbl.gtsave("table.png")
 ```
 
+## Where the table goes
+
+Give the table in the form the place it's going can show:
+
+| Venue | Call |
+|---|---|
+| A chat reply, a Markdown file, a GitHub issue | `gt_tbl.as_markdown()` |
+| A terminal, a log, a script's output | `print(gt_tbl)`, or `gt_tbl.as_text()` as a string |
+| A notebook | the table as the cell's last value; `gt_tbl.show()` for several in a cell |
+| A file to share | `gt_tbl.gtsave("table.png")`; also `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.rtf` |
+| An image in memory (for a vision model, a web app) | `gt_tbl.as_image(max_size=1568)` |
+| A web page | `gt_tbl.as_raw_html()`, or `gt_tbl.write_raw_html("table.html")` |
+| An email | `gt_tbl.write_raw_html("table.html", inline_css=True)`, or `as_raw_html(inline_css=True)` for a string: Gmail and Outlook drop a `<style>` block |
+
+- `references/output.md` has the options of these calls (email, sandboxed HTML, images for a
+  vision model, the file formats, interactive tables) and how to check a table before you hand
+  it over. For a table written in Markdown by hand, or a Markdown table to read into GT, see the
+  great-tables-markdown skill.
+- Markdown and text keep the values, labels, spanners, stub, row groups and notes, and drop
+  colors, borders and fonts. In these, don't let a color or a highlight carry the meaning alone.
+- An image needs alternative text: `as_image()` gives it as `.alt_text` (from
+  `gt_tbl.describe()`). Its `.data` are the bytes and `.save("table.png")` writes them.
+- To look at the render yourself: save a PNG and look at it, if you can read images. Otherwise
+  `print(gt_tbl)` shows the layout as text, but not widths, colors or fonts.
+- A long table in a reply: `as_markdown(max_rows=20)` writes the first rows and says how many
+  were left out.
+
 ## Design
 
 ### Structure communicates meaning
@@ -132,33 +159,6 @@ Raw numbers make a table look unfinished. Format every numeric and date column:
   across rows. Use a light sequential palette for one direction (`["white", "#2E7D32"]`) and a
   diverging one centered on a meaningful midpoint (zero, a target) for signed values. Color one
   or two columns, not the whole table.
-
-## Where the table goes
-
-Give the table in the form the place it's going can show:
-
-| Venue | Call |
-|---|---|
-| A chat reply, a Markdown file, a GitHub issue | `gt_tbl.as_markdown()` |
-| A terminal, a log, a script's output | `print(gt_tbl)`, or `gt_tbl.as_text()` as a string |
-| A notebook | the table as the cell's last value; `gt_tbl.show()` for several in a cell |
-| A file to share | `gt_tbl.gtsave("table.png")`; also `.pdf`, `.docx`, `.xlsx`, `.pptx`, `.rtf` |
-| An image in memory (for a vision model, a web app) | `gt_tbl.as_image(max_size=1568)` |
-| A web page | `gt_tbl.as_raw_html()`, or `gt_tbl.write_raw_html("table.html")` |
-| An email | `gt_tbl.write_raw_html("table.html", inline_css=True)`, or `as_raw_html(inline_css=True)` for a string: Gmail and Outlook drop a `<style>` block |
-
-- Markdown and text keep the values, labels, spanners, stub, row groups and notes, and drop
-  colors, borders and fonts. In these, don't let a color or a highlight carry the meaning alone.
-- An image needs alternative text: `as_image()` gives it as `.alt_text` (from
-  `gt_tbl.describe()`). Its `.data` are the bytes and `.save("table.png")` writes them.
-- To look at the render yourself: save a PNG and look at it, if you can read images. Otherwise
-  `print(gt_tbl)` shows the layout as text, but not widths, colors or fonts.
-- A long table in a reply: `as_markdown(max_rows=20)` writes the first rows and says how many
-  were left out.
-- `references/output.md` has the options of these calls (email, sandboxed HTML, images for a
-  vision model, the file formats, interactive tables) and how to check a table before you hand
-  it over. For a table written in Markdown by hand, or a Markdown table to read into GT, see the
-  great-tables-markdown skill.
 
 ## API rules for this version
 

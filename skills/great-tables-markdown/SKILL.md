@@ -5,16 +5,15 @@ description: Write tables in Markdown that read like finished display tables (a 
 
 # Tables in Markdown
 
-A Markdown table is a display table too: people read it, so it gets the same care as any other
-(a title, human labels, units, formatted numbers, notes). This skill is about writing one well,
-and about turning one into a Great Tables (GT) table. Do what the request asks first; the
-conventions below fill the gaps it leaves.
+A Markdown table is a display table too, and gets the same care as any other. This skill is
+about writing one well, and turning one into a Great Tables (GT) table. Do what the request asks
+first; the conventions below fill the gaps it leaves.
 
 ## Writing a table
 
 Prepare the numbers before you write: compute, sort and round them, and check every total and
-count the table claims. Then write the table in this form, which is the one GT's
-`as_markdown()` writes, so that GT can read it back:
+count the table claims. Then write it in the form GT's `as_markdown()` writes, so GT can read
+it back:
 
 ```markdown
 **The largest cities and towns**
@@ -53,8 +52,7 @@ Source: Statistics Canada, census of population.
 - **Missing values**: an em dash (`—`), or the field's convention (`n/a`, `<dl`). Say what it
   means in a note if that isn't obvious.
 - **Notes**: a footnote mark (`¹`, `²`) on the value or label it's about, with the note in a
-  line after the table; then the source notes, starting with `Source:`. GFM footnotes
-  (`[^1]`) also work where the Markdown is rendered with them, as on GitHub.
+  line after the table; then the source notes, starting with `Source:`.
 - **Order the rows** by what the table is for: a ranking by its measure, a time series by date,
   a lookup table alphabetically.
 - **Keep it in view**: a long table shows its first rows and says how many were left out (a
@@ -67,9 +65,8 @@ Source: Statistics Canada, census of population.
 
 When a GT-aware app (or code calling `GT.from_markdown()`) will read the reply, put a
 `<!-- gt: ... -->` comment right before the table. It isn't shown when the Markdown is
-rendered, and it says what the Markdown alone can't: which column is the stub, which rows are
-groups, and the GT methods that give the table its title, spanners, labels and notes. Leave it
-out when nothing will read it.
+rendered, and it says what the Markdown alone can't (the stub, the groups, the GT calls). Leave
+it out when nothing will read it.
 
 ```markdown
 **Plans**
@@ -96,17 +93,15 @@ Source: Prices as of December 2026
 
 - The comment holds one JSON object: `"spec"` is `"great_tables/1"`, and the rest is optional.
 - `"columns"` gives an id for each column, in order, and the calls name columns by these ids.
-  Without it, the ids are the header labels (`"Price"`). With it, give the labels with
-  `cols_label` (or the labels become the ids).
+  Without it, the ids are the header labels (`"Price"`); with it, give the labels with
+  `cols_label`.
 - `"gt"` holds the arguments for `GT()`: `"rowname_col"` for the stub, `"groupname_col"`.
 - `"groups"`: `"bold-rows"` makes each row with only a bold first cell a group heading (or a
   list of the rows, by position from 0, that start groups).
 - `"calls"` are GT methods in order, each `[method, {argument: value}]`, with Python's
   argument names: `tab_header`, `tab_stubhead`, `cols_label`, `tab_spanner`, `tab_footnote`
   (with `"locations": {"body": {"columns": ["price"], "rows": [1]}}`), `tab_source_note`.
-- The visible title and notes aren't read: the directive's calls give them to the GT table.
-- Write the cells as they should read. GT keeps their text, so the directive needs no
-  formatting calls.
+- Write the cells as they should read: the directive needs no formatting calls.
 - No HTML or CSS: Markdown text is `{"md": "*text*"}`.
 
 ## Reading a Markdown table into GT
@@ -129,15 +124,14 @@ gt_tbl = GT.from_markdown(reply, rowname_col="Plan").tab_stubhead(label="Plan")
   with `tab_header()`, `tab_footnote()` and `tab_source_note()`.
 - Raw HTML in the cells, and links that run scripts, are left out. Pass `unsafe=True` only for
   Markdown you trust.
-- `multimark.extract_tables(text)` finds every table in a text, also in lists and block quotes,
-  with `partial=True` for a reply that's still arriving (each table says if it's `complete`).
-  Each one has `.to_polars()`, `.to_pandas()`, `.to_csv()`, `.to_gt()` and its `.directive`.
+- `multimark.extract_tables(text)` finds every table in a text, with `partial=True` for a reply
+  that's still arriving. Each one has `.to_polars()`, `.to_pandas()`, `.to_csv()`, `.to_gt()`
+  and its `.directive`.
 - `gt_tbl.as_markdown(directives=True)` writes a GT table in the form above, with a directive
   that reads back as the same table, so a table can pass through a chat or a file and come back.
 
 Then give the table in the form its venue shows (the great-tables skill has the table of
-venues): `as_markdown()` for a reply, `gtsave("table.png")` for an image, and so on. With the
-Great Tables MCP server, the `markdown_to_table` tool does the reading.
+venues). With the Great Tables MCP server, the `markdown_to_table` tool does the reading.
 
 ## Before you reply
 
