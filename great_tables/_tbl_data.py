@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import datetime
 import math
+import numbers
 import re
 import warnings
 from collections.abc import Callable
@@ -424,6 +426,14 @@ def _is_numeric_dtype(data: DataFrameLike, column: str) -> bool:
     return _NUMERIC_DTYPE_PREFIX.match(str(dtype).lower()) is not None
 
 
+def _is_arrow_string_view(dtype: pa.DataType) -> bool:
+    import pyarrow as pa
+
+    # PyArrow 16 added `is_string_view()` along with the type
+    is_string_view = getattr(pa.types, "is_string_view", None)
+    return is_string_view is not None and is_string_view(dtype)
+
+
 # _get_column_levels ----
 
 
@@ -467,13 +477,56 @@ ColumnKind: TypeAlias = Literal[
     "number", "string", "boolean", "date", "datetime", "time", "duration", "category", "other"
 ]
 
+# (By the Narwhals dtype's name, as its classes are imported lazily; numbers are `is_numeric()`)
+_DTYPE_KINDS: dict[str, ColumnKind] = {
+    "Boolean": "boolean",
+    "String": "string",
+    "Date": "date",
+    "Datetime": "datetime",
+    "Time": "time",
+    "Duration": "duration",
+    "Categorical": "category",
+    "Enum": "category",
+}
 
-def _is_arrow_string_view(dtype: pa.DataType) -> bool:
-    import pyarrow as pa
+# (`bool` before numbers, and `datetime` before `date`: each is a subclass of the next)
+_VALUE_KINDS: tuple[tuple[type, ColumnKind], ...] = (
+    (bool, "boolean"),
+    (numbers.Number, "number"),
+    (str, "string"),
+    (datetime.datetime, "datetime"),
+    (datetime.date, "date"),
+    (datetime.time, "time"),
+    (datetime.timedelta, "duration"),
+)
 
-    # PyArrow 16 added `is_string_view()` along with the type
-    is_string_view = getattr(pa.types, "is_string_view", None)
-    return is_string_view is not None and is_string_view(dtype)
+
+def _value_kind(value: Any) -> ColumnKind:
+    for type_, kind in _VALUE_KINDS:
+        if isinstance(value, type_):
+            return kind
+    return "other"
+
+
+def _series_kind(ser: NwSeries) -> ColumnKind:
+    dtype = ser.dtype
+    if dtype.is_numeric():
+        return "number"
+    name = dtype.base_type().__name__
+    # (Polars panics sorting objects, so its object columns stay "other")
+    if name == "Object" and not ser.implementation.is_polars():
+        # An object column's kind is that of its values, if they're all of one kind
+        kinds: set[ColumnKind] = {_value_kind(value) for value in ser.drop_nulls().to_list()}
+        return kinds.pop() if len(kinds) == 1 else "other"
+    return _DTYPE_KINDS.get(name, "other")
+
+
+def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
+    """Get the backend-independent kind of a column (see `ColumnKind`)"""
+    return _series_kind(_to_nw_series(data[column]))
+
+
+# _get_column_ranks ----
 
 
 def _decode_arrow_dictionary(col: pa.ChunkedArray[Any]) -> pa.ChunkedArray[Any]:
@@ -485,110 +538,6 @@ def _decode_arrow_dictionary(col: pa.ChunkedArray[Any]) -> pa.ChunkedArray[Any]:
         value_type = pa.large_string()
         col = col.cast(pa.dictionary(col.type.index_type, value_type))
     return col.cast(value_type)
-
-
-def _arrow_type_kind(dtype: Any) -> ColumnKind:
-    import pyarrow as pa
-
-    if pa.types.is_boolean(dtype):
-        return "boolean"
-    if pa.types.is_integer(dtype) or pa.types.is_floating(dtype) or pa.types.is_decimal(dtype):
-        return "number"
-    if pa.types.is_date(dtype):
-        return "date"
-    if pa.types.is_timestamp(dtype):
-        return "datetime"
-    if pa.types.is_time(dtype):
-        return "time"
-    if pa.types.is_duration(dtype):
-        return "duration"
-    if pa.types.is_string(dtype) or pa.types.is_large_string(dtype):
-        return "string"
-    if _is_arrow_string_view(dtype):
-        return "string"
-    if pa.types.is_dictionary(dtype):
-        return "category"
-    return "other"
-
-
-@singledispatch
-def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
-    """Get the backend-independent kind of a column (see `ColumnKind`)"""
-    _raise_not_implemented(data)  # pragma: no cover
-
-
-@_get_column_kind.register
-def _(data: PdDataFrame, column: str) -> ColumnKind:
-    import pandas as pd
-    from pandas.api import types
-
-    ser = data[column]
-    dtype = ser.dtype
-
-    if isinstance(dtype, pd.CategoricalDtype):
-        return "category"
-    if isinstance(dtype, pd.ArrowDtype):
-        return _arrow_type_kind(dtype.pyarrow_dtype)
-    if types.is_bool_dtype(dtype):
-        return "boolean"
-    if types.is_numeric_dtype(dtype):
-        return "number"
-    if types.is_datetime64_any_dtype(dtype):
-        return "datetime"
-    if types.is_timedelta64_dtype(dtype):
-        return "duration"
-    if isinstance(dtype, pd.StringDtype):
-        return "string"
-    if types.is_object_dtype(dtype):
-        # An object column's kind is that of its values, if they're all of one kind
-        inferred = types.infer_dtype(ser, skipna=True)
-        return {
-            "string": "string",
-            "boolean": "boolean",
-            "integer": "number",
-            "floating": "number",
-            "mixed-integer-float": "number",
-            "decimal": "number",
-            "date": "date",
-            "datetime": "datetime",
-            "time": "time",
-            "timedelta": "duration",
-        }.get(inferred, "other")
-    return "other"
-
-
-@_get_column_kind.register
-def _(data: PlDataFrame, column: str) -> ColumnKind:
-    import polars as pl
-
-    dtype = data[column].dtype
-    base = dtype.base_type()
-
-    if base == pl.Boolean:
-        return "boolean"
-    if dtype.is_numeric():
-        return "number"
-    if base == pl.Date:
-        return "date"
-    if base == pl.Datetime:
-        return "datetime"
-    if base == pl.Time:
-        return "time"
-    if base == pl.Duration:
-        return "duration"
-    if base == pl.String:
-        return "string"
-    if base in (pl.Categorical, pl.Enum):
-        return "category"
-    return "other"
-
-
-@_get_column_kind.register
-def _(data: PyArrowTable, column: str) -> ColumnKind:
-    return _arrow_type_kind(data.column(column).type)
-
-
-# _get_column_ranks ----
 
 
 def _same_sort_value(a: Any, b: Any) -> bool:

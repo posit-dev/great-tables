@@ -27,6 +27,7 @@ from great_tables._gti._render import (
 )
 from great_tables._render_checks import RenderWarning
 from great_tables._tbl_data import _get_column_kind, _get_column_ranks
+from tests.conftest import with_narwhals_constructors
 from tests.utils import cast_to_categorical, older_than
 
 
@@ -695,6 +696,14 @@ def test_ranks_ignore_the_pandas_index():
     assert _get_column_ranks(df, "x") == [2, 0, 1]
 
 
+def test_object_kinds():
+    # An object column's kind is that of its values, but Polars panics sorting objects
+    dates = [dt.date(2024, 1, 2), None, dt.date(2024, 1, 1)]
+
+    assert _get_column_kind(pd.DataFrame({"x": dates}), "x") == "date"
+    assert _get_column_kind(pl.DataFrame({"x": pl.Series(dates, dtype=pl.Object)}), "x") == "other"
+
+
 def test_ranks_unsortable():
     assert _get_column_ranks(pd.DataFrame({"x": [1, "a", 2.0]}), "x") is None
     assert _get_column_ranks(pl.DataFrame({"x": [object(), object()]}), "x") is None
@@ -703,6 +712,7 @@ def test_ranks_unsortable():
     assert _get_column_ranks(pd.DataFrame({"x": naive_and_aware}), "x") is None
 
 
+@with_narwhals_constructors
 def test_column_kinds(frame_constructor):
     df = frame_constructor(
         {
@@ -731,6 +741,7 @@ def test_column_kinds(frame_constructor):
     assert {column: _get_column_kind(df, column) for column in expected} == expected
 
 
+@with_narwhals_constructors
 def test_column_kind_categorical(frame_constructor):
     df = cast_to_categorical(frame_constructor({"x": ["a", "b"]}), "x", ordered=False)
 
