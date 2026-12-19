@@ -4,7 +4,7 @@ Format values as integers.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L317-L444)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L319-L446)
 
 ```python
 vals.fmt_integer(
