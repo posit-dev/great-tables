@@ -30,11 +30,10 @@ from .._locations import LocBody, LocStub
 from .._tbl_data import (
     _get_cell,
     _get_column_values,
-    cast_frame_to_string,
     get_column_names,
     n_rows,
+    null_to_none,
     reorder,
-    replace_null_frame,
 )
 from .._utils_render_html import create_body_component_h, create_body_rows_h
 from ._pattern import pattern_search
@@ -234,10 +233,7 @@ class KernelEngine:
     def _body_cells(self) -> Any:
         # The cells' HTML, as `create_body_component_h()` has them (without footnote marks)
         if self._cells is None:
-            built = self._built
-            self._cells = replace_null_frame(
-                built._body.body, cast_frame_to_string(built._tbl_data)
-            )
+            self._cells = null_to_none(self._built._body.body)
         return self._cells
 
     def _folded_column(self, column: str) -> str:

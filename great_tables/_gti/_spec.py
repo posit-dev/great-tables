@@ -145,11 +145,10 @@ from .._tbl_data import (
     _get_column_missing,
     _get_column_ranks,
     _get_column_values,
-    cast_frame_to_string,
     get_rows,
     is_na,
     n_rows,
-    replace_null_frame,
+    null_to_none,
     to_list,
 )
 from .._text import _process_text
@@ -614,7 +613,7 @@ def build_spec(
     if query_infos:
         types = {f["column"]: f["type"] for f in filters}
         # (The cells' HTML, as the body has it)
-        body = replace_null_frame(data._body.body, cast_frame_to_string(tbl_data))
+        body = null_to_none(data._body.body)
         for info in query_infos:
             texts = None
             if types.get(info.var) in ("text", "facet", "bool"):

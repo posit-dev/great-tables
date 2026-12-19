@@ -23,7 +23,7 @@ from ._gt_data import (
 from ._html import HTML, Tag, TagList, css
 from ._spanners import spanners_print_matrix
 from ._styles import CellStyleBorders, CellStyleFill, CellStyleText, _FillWithoutContrastText
-from ._tbl_data import TblData, _get_cell, cast_frame_to_string, replace_null_frame
+from ._tbl_data import TblData, _get_cell, null_to_none
 from ._text import BaseText, _process_text
 from ._theme import CSS_COLOR_KEYWORDS, dark_blend, foreground_option
 from ._utils import heading_has_subtitle, heading_has_title, seq_groups
@@ -1028,10 +1028,7 @@ def create_body_rows_h(
     # row's place among the data rows shown, from 0, then by column, as a GTI table's kernel mode
     # tints missing values)
 
-    # for now, just coerce everything in the original data to a string
-    # so we can fill in the body data with it
-    _str_orig_data = cast_frame_to_string(data._tbl_data)
-    tbl_data = replace_null_frame(data._body.body, _str_orig_data)
+    tbl_data = null_to_none(data._body.body)
 
     # Filter list of StyleInfo to only those that apply to the stub
     styles_row_group_label = [x for x in data._styles if _is_loc(x.locname, loc.LocRowGroups)]

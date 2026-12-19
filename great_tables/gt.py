@@ -126,7 +126,7 @@ from ._tab_stub_indent import tab_stub_indent
 from ._tbl_data import _get_cell, _set_cell, _set_cells, n_rows
 from ._terminal import as_text
 from ._theme import color_scheme_style_attr, opt_theme, render_mode, resolve_options, uses_variables
-from ._utils import _migrate_unformatted_to_output
+from ._utils import _fill_null_cells, _migrate_unformatted_to_output
 from ._utils_render_html import (
     _get_table_aria_attrs,
     _get_table_defs,
@@ -662,6 +662,11 @@ class GT(
         final_body = _apply_text_transforms(built, final_body, context=context)
         final_stub, final_body = _apply_text_transforms_stub(built, final_stub, final_body)
         final_boxhead = _apply_text_transforms_boxhead(built)
+
+        # A cell left null by a formatter, a text transform or a NaN value shows its unformatted text
+        final_body.body = _fill_null_cells(
+            final_body.body, built._tbl_data, context, condense_floats=condense_floats
+        )
 
         # ...
 

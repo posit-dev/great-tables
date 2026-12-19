@@ -12,7 +12,7 @@ import polars as pl
 import pytest
 import sys
 from babel.dates import format_datetime
-from great_tables import GT, _locale, vals
+from great_tables import GT, _locale, loc, vals
 from great_tables._data_color.utils import _html_color
 from great_tables._formats import (
     FmtImage,
@@ -45,9 +45,16 @@ from great_tables._formats import (
     _value_to_scientific_notation,
     fmt,
 )
+from great_tables._tbl_data import _get_cell
 from great_tables.data import exibble
 from great_tables.gt import _get_column_of_values
-from tests.utils import DataFrameConstructor, assert_rendered_body, body_cells, by_backend
+from tests.utils import (
+    DataFrameConstructor,
+    assert_rendered_body,
+    body_cells,
+    body_html,
+    by_backend,
+)
 
 
 def assert_repr_html(snapshot, gt):
@@ -1088,6 +1095,53 @@ def test_large_integers_keep_all_digits(frame_constructor: DataFrameConstructor)
     gt = GT(df).fmt_currency(columns="x", decimals=0)
     x = _get_column_of_values(gt, column_name="x", context="html")
     assert x == ["$1,234,567,890,123,456,789", "−$9,007,199,254,740,993"]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        pytest.param([True, False, None], id="bool"),
+        pytest.param([-0.0, 1.5, None], id="negative_zero"),
+        pytest.param([1.5, math.nan, None], id="nan"),
+        pytest.param([datetime(2024, 1, 1, 12, 30), None], id="datetime"),
+        pytest.param([timedelta(hours=1), None], id="duration"),
+        pytest.param([[1, 2], None], id="list"),
+        pytest.param(["<b>a_b & 50%</b>", None], id="special_characters"),
+    ],
+)
+@pytest.mark.parametrize(
+    "give_none",
+    [
+        pytest.param(lambda gt: gt.fmt(fns=lambda x: None), id="fmt"),
+        pytest.param(
+            lambda gt: gt.text_transform(locations=loc.body(), fn=lambda x: None),
+            id="text_transform",
+        ),
+    ],
+)
+def test_cell_given_none_renders_as_unformatted(
+    frame_constructor: DataFrameConstructor, values: list[Any], give_none: Any
+):
+    # A cell a formatter or a text transform returns None for renders as if unformatted
+    gt = GT(frame_constructor({"x": values}))
+
+    assert body_cells(give_none(gt)) == body_cells(gt)
+    assert give_none(gt).as_latex() == gt.as_latex()
+
+
+def test_stub_cell_given_none_renders_as_unformatted(frame_constructor: DataFrameConstructor):
+    gt = GT(frame_constructor({"row": [1.0, -0.0], "x": [1, 2]}), rowname_col="row")
+
+    assert body_html(gt.fmt(fns=lambda x: None, columns="row")) == body_html(gt)
+
+
+def test_cell_given_none_condenses_its_float(frame_constructor: DataFrameConstructor):
+    # An interactive table condenses floats, so a cell given None shows its float condensed too
+    gt = GT(frame_constructor({"x": [0.1 + 0.2, 1.5]})).fmt(fns=lambda x: None)
+
+    body = gt._build_data("html", condense_floats=True)._body.body
+
+    assert [_get_cell(body, row, "x") for row in range(2)] == ["0.3", "1.5"]
 
 
 @pytest.mark.parametrize("scale_by", [1000, np.int64(1000)])

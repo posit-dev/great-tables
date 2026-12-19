@@ -1074,119 +1074,25 @@ def _(df: PdDataFrame) -> PdDataFrame:
     return pd.DataFrame(pd.NA, index=df.index, columns=df.columns, dtype="string")
 
 
-# cast_frame_to_string ----
+# null_to_none ----
 
 
 @singledispatch
-def cast_frame_to_string(df: DataFrameLike) -> DataFrameLike:
-    """Return a copy of the input DataFrame with all columns cast to string"""
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+def null_to_none(df: DataFrameLike) -> DataFrameLike:
+    """Return `df` with its null cells as None, which the renderers print as `None`."""
+    # A polars or pyarrow null cell already reads back as None. `_to_nw()` only rejects an
+    # unsupported type.
+    # shortcut: pandas-backed Narwhals frames keep pd.NA; send them to the pandas registration
+    # once GT takes Narwhals frames
+    _to_nw(df)
+    return df
 
 
-@cast_frame_to_string.register
-def _(df: PdDataFrame):
-    numeric = df.select_dtypes(include="number").columns
-
-    if len(numeric):
-        # -0.0 is a floating point detail, not something a table should show
-        df = df.copy()
-        # nullable dtypes give pd.NA for missing values here, which mask() would treat
-        # as True and turn into 0
-        df[numeric] = df[numeric].mask((df[numeric] == 0).fillna(False), 0)
-
-    # pandas leaves pd.NA here, which renders as "<NA>"; None is what the other
-    # backends produce and what Python spells a missing value. The object dtype is
-    # needed because the "string" dtype coerces None back to pd.NA.
-    return df.astype("string").astype(object).where(df.notna(), None)
-
-
-@cast_frame_to_string.register
-def _(df: PlDataFrame):
-    import polars as pl
-    import polars.selectors as cs
-
-    list_cols = [
-        name
-        for name, dtype in df.schema.items()
-        if issubclass(dtype.base_type(), (pl.List, pl.Array))
-    ]
-
-    # durations and structs are spelled as Python spells them (polars spells a struct `{1,"x"}`,
-    # and can't cast one with a null field to a string)
-    python_cols = [
-        name
-        for name, dtype in df.schema.items()
-        if issubclass(dtype.base_type(), (pl.Duration, pl.Struct))
-    ]
-
-    return df.with_columns(
-        # polars spells booleans "true"/"false" and keeps the sign on -0.0
-        cs.boolean().cast(pl.Utf8).str.to_titlecase(),
-        pl.when(cs.float() == 0).then(pl.lit(0.0)).otherwise(cs.float()).name.keep(),
-    ).with_columns(
-        cs.by_name(list_cols).map_elements(lambda x: str(x.to_list()), return_dtype=pl.String),
-        cs.by_name(python_cols).map_elements(str, return_dtype=pl.String),
-        cs.all().exclude(list_cols + python_cols).cast(pl.Utf8),
-    )
-
-
-@cast_frame_to_string.register
-def _(df: PyArrowTable):
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    def _to_string(column: pa.ChunkedArray) -> pa.Array:
-        # decode first, so a dictionary of floats or booleans is spelled like a plain column
-        if pa.types.is_dictionary(column.type):
-            column = _decode_arrow_dictionary(column)
-
-        if pa.types.is_boolean(column.type):
-            # pyarrow spells booleans "true"/"false"
-            return pa.array(pc.if_else(column, pa.scalar("True"), pa.scalar("False")))
-
-        if pa.types.is_floating(column.type):
-            # adding zero turns -0.0 into 0.0 and leaves every other value alone
-            column = pc.add(column, pa.scalar(0.0, type=column.type))
-            # pyarrow spells NaN "nan"; polars and `_set_cells` spell it "NaN"
-            return pa.array(
-                pc.if_else(pc.is_nan(column), pa.scalar("NaN"), column.cast(pa.string()))
-            )
-
-        if pa.types.is_nested(column.type):
-            # pyarrow can't cast nested values to strings; spell them as Python does
-            return pa.array(
-                [None if v is None else str(v) for v in column.to_pylist()], pa.string()
-            )
-
-        return pa.array(column.cast(pa.string()))
-
-    return pa.table({col: _to_string(df.column(col)) for col in df.column_names})
-
-
-# replace_null_frame ----
-
-
-@singledispatch
-def replace_null_frame(df: DataFrameLike, replacement: DataFrameLike) -> DataFrameLike:
-    """Return a copy of `df` whose null cells take the value of the same cell in `replacement`."""
-    return cast("NwDataFrame", replace_null_frame(_to_nw(df), _to_nw(replacement))).to_native()
-
-
-@replace_null_frame.register(NwDataFrame)
-def _(df: NwDataFrame, replacement: NwDataFrame) -> NwDataFrame:
-    # Not `fill_null()`: pyarrow raises when the dtypes differ, as for a body column left all null.
-    # shortcut: pandas-backed frames keep pd.NA where the replacement has None; send them to the
-    # pandas registration once GT takes Narwhals frames
-    return df.with_columns(
-        df[col].zip_with(~df[col].is_null(), replacement[col]) for col in df.columns
-    )
-
-
-# pandas: under the "string" dtype a None from the replacement turns back into pd.NA, which
-# renders as "<NA>" instead of the "None" the other backends give
-@replace_null_frame.register(PdDataFrame)
-def _(df: PdDataFrame, replacement: PdDataFrame) -> PdDataFrame:
-    return df.astype(object).fillna(replacement)
+# pandas: a pd.NA cell would render as "<NA>". The object dtype keeps None, which the "string"
+# dtype would turn back into pd.NA
+@null_to_none.register(PdDataFrame)
+def _(df: PdDataFrame) -> PdDataFrame:
+    return df.astype(object).where(df.notna(), None)
 
 
 @singledispatch

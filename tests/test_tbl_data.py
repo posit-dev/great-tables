@@ -30,7 +30,6 @@ from great_tables._tbl_data import (
     _set_cells,
     _set_cells_one_by_one,
     _validate_selector_list,
-    cast_frame_to_string,
     copy_data,
     create_empty_frame,
     eval_aggregate,
@@ -42,8 +41,8 @@ from great_tables._tbl_data import (
     is_na,
     is_series,
     n_rows,
+    null_to_none,
     reorder,
-    replace_null_frame,
     to_list,
     validate_frame,
 )
@@ -62,6 +61,7 @@ from tests.utils import (
     DataLike,
     SeriesConstructor,
     assert_frame_equal,
+    body_cells,
     by_backend,
     cast_to_categorical,
     native_backend,
@@ -1058,7 +1058,7 @@ def test_create_empty_frame_offset_index(offset_index_df: pd.DataFrame):
 
 
 @with_narwhals_constructors
-def test_replace_null_frame(
+def test_null_to_none(
     matrix_df: DataFrameLike,
     frame_constructor: DataFrameConstructor,
     request: pytest.FixtureRequest,
@@ -1067,29 +1067,26 @@ def test_replace_null_frame(
         request.applymarker(
             pytest.mark.xfail(strict=True, reason="pandas-backed Narwhals frames keep pd.NA")
         )
-    # GT fills the body cells that no formatter set with the original data cast to strings
+    # A body cell left null reads back as None (pandas included, where it holds pd.NA)
     native_df = nw.to_native(matrix_df, pass_through=True)
-    str_data = cast_frame_to_string(native_df)
     body = _set_cells(create_empty_frame(native_df), "str", {0: "x", 2: "z"})
-    expected = {col: to_list(str_data[col]) for col in MATRIX_COLUMNS}
-    expected["str"] = ["x", "b", "z"]
+    expected: dict[str, list[Any]] = {col: [None] * 3 for col in MATRIX_COLUMNS}
+    expected["str"] = ["x", None, "z"]
     if matrix_df is not native_df:
-        body, str_data = nw.from_native(body), nw.from_native(str_data)
+        body = nw.from_native(body)
 
-    res = replace_null_frame(body, str_data)
+    res = null_to_none(body)
 
     assert type(res) is type(body)
-    res = nw.to_native(res, pass_through=True)
-    assert {col: to_list(res[col]) for col in MATRIX_COLUMNS} == expected
+    assert {col: _column_cells(res, col) for col in MATRIX_COLUMNS} == expected
 
 
-def test_replace_null_frame_offset_index(offset_index_df: pd.DataFrame):
-    # pandas fills by index label, which works because GT builds both frames from the same data
+def test_null_to_none_offset_index(offset_index_df: pd.DataFrame):
     body = _set_cells(create_empty_frame(offset_index_df), "col2", {0: "x"})
 
-    res = replace_null_frame(body, cast_frame_to_string(offset_index_df))
+    res = null_to_none(body)
 
-    assert _column_cells(res, "col2") == ["x", "b", "c"]
+    assert _column_cells(res, "col2") == ["x", None, None]
     assert list(res.index) == [3, 7, 9]
 
 
@@ -1193,64 +1190,6 @@ def test_get_rows_pyarrow_string_view():
 def test_get_rows_offset_index(offset_index_df: pd.DataFrame):
     # Rows are positions, not index labels
     assert to_list(get_rows(offset_index_df["col2"], [2, 0])) == ["c", "a"]
-
-
-def test_cast_frame_to_string_polars_list_col():
-    df = pl.DataFrame({"x": [[1, 2], [3]], "y": [1, None], "z": [{"a": 1}, {"a": 2}]})
-    new_df = cast_frame_to_string(df)
-
-    assert new_df["x"].dtype.is_(pl.String)
-    assert new_df["y"].dtype.is_(pl.String)
-    assert new_df["z"].dtype.is_(pl.String)
-
-
-def test_cast_frame_to_string_list_col(frame_constructor: DataFrameConstructor):
-    """List cells are spelled as Python spells them, whichever backend built the table."""
-    df = frame_constructor({"x": [[1, 2], [3], None]})
-
-    assert to_list(cast_frame_to_string(df)["x"]) == ["[1, 2]", "[3]", None]
-
-
-def test_cast_frame_to_string_dtype_matrix(matrix_df: DataFrameLike, snapshot: SnapshotAssertion):
-    # Only body cells still missing at render time get these strings; unformatted cells already
-    # hold `str()` of their value
-    if native_backend(matrix_df) == "polars" and older_than("polars", "1.14.0"):
-        pytest.skip("polars < 1.14 casts time-zone-aware datetimes to strings without the offset")
-
-    res = cast_frame_to_string(matrix_df)
-
-    assert snapshot == {col: to_list(res[col]) for col in get_column_names(res)}
-
-
-def test_cast_frame_to_string_nan(
-    frame_constructor: DataFrameConstructor, snapshot: SnapshotAssertion
-):
-    # polars and pyarrow keep NaN apart from null, so GT renders the string NaN gets here
-    df = frame_constructor({"x": [1.5, math.nan, None]})
-
-    assert snapshot == to_list(cast_frame_to_string(df)["x"])
-
-
-def test_cast_frame_to_string_pyarrow_dictionary_col():
-    # a decoded dictionary gets the same spelling as a plain column of its value type
-    df = pa.table(
-        {
-            "f": pa.array([1.5, math.nan, -0.0, None]).dictionary_encode(),
-            "b": pa.array([True, False, None, True]).dictionary_encode(),
-        }
-    )
-
-    assert cast_frame_to_string(df).to_pydict() == {
-        "f": ["1.5", "NaN", "0", None],
-        "b": ["True", "False", None, "True"],
-    }
-
-
-def test_cast_frame_to_string_pyarrow_struct_col():
-    # pyarrow can't cast nested types to strings. polars spells structs "{1}" instead
-    df = pa.table({"x": [{"a": 1}, {"a": 2}, None]})
-
-    assert cast_frame_to_string(df)["x"].to_pylist() == ["{'a': 1}", "{'a': 2}", None]
 
 
 @pytest.mark.parametrize("column", MATRIX_COLUMNS)
@@ -1582,13 +1521,10 @@ def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
     assert [is_na(res, cell) for cell in _column_cells(res, "col2")] == [True] * 3
 
 
-def test_replace_null_frame_singledispatch_fallback(df: DataFrameLike):
-    body = _set_cells(create_empty_frame(df), "col2", {0: "x"})
+def test_null_to_none_singledispatch_fallback(df: DataFrameLike):
+    res = null_to_none.dispatch(object)(df)
 
-    res = replace_null_frame.dispatch(object)(body, cast_frame_to_string(df))
-
-    assert type(res) is type(df)
-    assert _column_cells(res, "col2") == ["x", "b", "c"]
+    assert res is df
 
 
 def test_set_cell_singledispatch_fallback(df: DataFrameLike):
@@ -1611,7 +1547,7 @@ def test_set_cell_singledispatch_fallback(df: DataFrameLike):
         pytest.param(lambda data: reorder(data, [0], ["x"]), id="reorder"),
         pytest.param(lambda data: group_splits(data, "x"), id="group_splits"),
         create_empty_frame,
-        pytest.param(lambda data: replace_null_frame(data, data), id="replace_null_frame"),
+        null_to_none,
         pytest.param(lambda data: _get_column_values(data, "x"), id="_get_column_values"),
         pytest.param(lambda data: _get_column_missing(data, "x"), id="_get_column_missing"),
         to_list,
@@ -1655,37 +1591,6 @@ def test_pyarrow_validate_frame_duplicate_columns_raises():
         validate_frame(dup_tbl)
 
 
-def test_cast_frame_to_string_is_consistent_across_backends(
-    frame_constructor: DataFrameConstructor,
-):
-    """A cell must read the same no matter which dataframe library built the table.
-
-    pandas spelled missing values `<NA>` while polars and pyarrow spelled them `None`,
-    and polars and pyarrow spelled booleans `true`/`false` while pandas spelled them
-    `True`/`False`. See #875.
-    """
-    df = frame_constructor({"flag": [True, False, None], "txt": ["true", "false", None]})
-
-    res = cast_frame_to_string(df)
-
-    assert to_list(res["flag"]) == ["True", "False", None]
-    # a string column that happens to spell "true" is left alone
-    assert to_list(res["txt"]) == ["true", "false", None]
-
-
-def test_cast_frame_to_string_drops_the_sign_on_zero(frame_constructor: DataFrameConstructor):
-    """-0.0 is a floating point detail that should not reach a rendered table."""
-    df = frame_constructor({"x": [-0.0, 0.0, -1.5]})
-
-    res = cast_frame_to_string(df)
-    col = to_list(res["x"])
-
-    assert not col[0].startswith("-")
-    assert col[0] == col[1]
-    # a genuinely negative value keeps its sign
-    assert col[2].startswith("-")
-
-
 def test_render_body_is_consistent_across_backends(frame_constructor: DataFrameConstructor):
     """The rendered cells for booleans and missing values do not depend on the backend."""
     gt = GT(frame_constructor({"flag": [True, False, None]}))
@@ -1711,15 +1616,54 @@ def test_render_body_list_column(frame_constructor: DataFrameConstructor):
 
 @pytest.mark.parametrize(
     "dtype, expected",
-    [("Int64", ["1", None, "0"]), ("Float64", ["1.0", None, "0.0"])],
+    [("Int64", ["1", "None", "0"]), ("Float64", ["1.0", "None", "0.0"])],
 )
-def test_cast_frame_to_string_pandas_nullable_missing(dtype: str, expected: list):
+def test_render_body_pandas_nullable_missing(dtype: str, expected: list[str]):
     """Missing values in nullable pandas columns must not be rendered as zero."""
-    df = pd.DataFrame({"x": pd.array([1, None, 0], dtype=dtype)})
+    gt = GT(pd.DataFrame({"x": pd.array([1, None, 0], dtype=dtype)}))
 
-    res = cast_frame_to_string(df)
+    assert body_cells(gt) == expected
 
-    assert to_list(res["x"]) == expected
+
+@pytest.mark.parametrize("dtype", ["Float64", "Float32"])
+def test_render_body_pandas_nullable_nan(dtype: str):
+    # A NaN a nullable float column holds as a value (from 0 / 0) renders as polars spells it.
+    # pandas 3 makes it missing.
+    x = pd.array([0.0, 1.0, None], dtype=dtype)
+
+    cells = body_cells(GT(pd.DataFrame({"x": x / x})))
+
+    assert cells == ["None" if pandas_ge_v3 else "NaN", "1.0", "None"]
+
+
+def test_render_body_pandas_arrow_nan():
+    # A NaN a pyarrow-backed pandas column holds as a value renders as polars spells it
+    df = pa.table({"x": [1.5, math.nan, None]}).to_pandas(types_mapper=pd.ArrowDtype)
+
+    assert body_cells(GT(df)) == ["1.5", "NaN", "None"]
+
+
+def test_render_body_missing_cells(matrix_df: DataFrameLike):
+    # Each dtype's missing cell renders as None, and a formatter returning None changes no cell
+    gt = GT(matrix_df)
+
+    assert body_cells(gt)[-len(MATRIX_COLUMNS) :] == ["None"] * len(MATRIX_COLUMNS)
+    assert body_cells(gt.fmt(fns=lambda x: None)) == body_cells(gt)
+
+
+def test_render_body_pyarrow_dictionary_col():
+    # A dictionary-encoded column renders as a plain column of its value type
+    df = pa.table(
+        {
+            "f": pa.array([1.5, math.nan, -0.0, None]).dictionary_encode(),
+            "b": pa.array([True, False, None, True]).dictionary_encode(),
+        }
+    )
+
+    cells = body_cells(GT(df))
+
+    assert cells[0::2] == ["1.5", "NaN", "-0.0", "None"]
+    assert cells[1::2] == ["True", "False", "None", "True"]
 
 
 @pytest.mark.parametrize(

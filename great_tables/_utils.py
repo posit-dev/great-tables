@@ -5,9 +5,10 @@ import itertools
 import re
 from collections.abc import Generator, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from numbers import Real
 from typing import TYPE_CHECKING, Any
 
-from ._tbl_data import _get_cell, _set_cells, get_column_names, is_na, n_rows
+from ._tbl_data import _get_cell, _set_cells, _to_nw, get_column_names, is_na, n_rows
 from ._text import BaseText, _process_text
 
 if TYPE_CHECKING:
@@ -258,20 +259,57 @@ def _migrate_unformatted_to_output(
     for col, row in all_unformatted_cells:
         cell_value = _get_cell(data_tbl, row, col)
 
-        # Leave null/NaN cells for replace_null_frame to handle
+        # Missing cells stay null. `_fill_null_cells()` fills the NaNs that polars and pyarrow hold
+        # as values
         if cell_value is None or is_na(data_tbl, cell_value):
             continue
 
-        if condense_floats and isinstance(cell_value, float):
-            cell_value_str = _condensed_float(cell_value)
-        else:
-            cell_value_str = str(cell_value)
-        new_values.setdefault(col, {})[row] = _process_text(cell_value_str, context=context)
+        new_values.setdefault(col, {})[row] = _unformatted_text(
+            cell_value, context, condense_floats
+        )
 
     for col, values in new_values.items():
         data._body.body = _set_cells(data._body.body, col, values)
 
     return data
+
+
+def _unformatted_text(value: Any, context: str, condense_floats: bool) -> str:
+    """The text of an unformatted cell, escaped for the output context."""
+    if isinstance(value, Real) and value != value:
+        # Any float type's NaN, spelled as polars spells it (Python and NumPy spell it `nan`)
+        text = "NaN"
+    elif condense_floats and isinstance(value, float):
+        text = _condensed_float(value)
+    else:
+        text = str(value)
+    return _process_text(text, context=context)
+
+
+def _fill_null_cells(
+    body: TblData, data_tbl: TblData, context: str, condense_floats: bool = False
+) -> TblData:
+    """
+    Give each null body cell whose value isn't missing the text of an unformatted cell.
+
+    These are the cells a formatter or a text transform returned `None` for, and the NaN cells of
+    polars and pyarrow, which hold NaN as a value. A missing cell stays null.
+    """
+    nw_body, nw_data = _to_nw(body), _to_nw(data_tbl)
+
+    for col in nw_body.columns:
+        body_col = nw_body.get_column(col)
+        if not body_col.null_count():
+            continue
+        to_fill = body_col.is_null() & ~nw_data.get_column(col).is_null()
+        values = {
+            row: _unformatted_text(_get_cell(data_tbl, row, col), context, condense_floats)
+            for row in to_fill.arg_true().to_list()
+        }
+        if values:
+            body = _set_cells(body, col, values)
+
+    return body
 
 
 # (Longer than this, a float's shortest text is condensed)
