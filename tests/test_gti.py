@@ -646,6 +646,15 @@ def test_ranks(frame_constructor, values, expected):
     assert ranks_of(frame_constructor, values) == expected
 
 
+def test_ranks_nan_in_pandas_nullable_floats():
+    # Pandas 2 keeps 0 / 0 as `NaN` (not missing), which sorts after all numbers
+    x = pd.array([0.0, 1.0, 2.0, None, -1.0], dtype="Float64")
+    df = pd.DataFrame({"x": x / pd.array([0.0, 1.0, 1.0, 1.0, 1.0], dtype="Float64")})
+
+    nan_rank = None if df["x"].isna()[0] else 3
+    assert _get_column_ranks(df, "x") == [nan_rank, 1, 2, None, 0]
+
+
 def test_ranks_empty():
     assert _get_column_ranks(pd.DataFrame({"x": pd.Series([], dtype="int64")}), "x") == []
     assert _get_column_ranks(pl.DataFrame({"x": pl.Series([], dtype=pl.Int64)}), "x") == []

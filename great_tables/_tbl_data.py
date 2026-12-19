@@ -532,7 +532,9 @@ def _get_column_ranks(data: DataFrameLike, column: str) -> list[int | None] | No
 
     The ranks follow the backend's own sort (pandas sorts a categorical by its categories, even an
     unordered one, and counts `NaN` as missing; Polars and PyArrow sort `NaN` after all numbers),
-    except where it can't sort: a PyArrow dictionary ranks by its levels if ordered, else by value.
+    except where it can't sort: a PyArrow table's dictionary ranks by its levels if ordered, else by
+    value (a pandas column of a PyArrow dictionary always ranks by value, as Narwhals loses its
+    levels). Pandas 2 can hold `NaN` in a nullable float column, which ranks after all numbers.
     Returns `None` for a column that can't be sorted: one of the `"other"` kind (see
     `_get_column_kind()`), or one of values that can't be compared (e.g. numbers and text).
     """
@@ -564,8 +566,15 @@ def _get_column_ranks(data: DataFrameLike, column: str) -> list[int | None] | No
     with warnings.catch_warnings():
         # pandas ranks a PyArrow-backed column with an option that PyArrow 25 deprecates
         warnings.filterwarnings("ignore", "Specifying null_placement", FutureWarning)
-        ranks = ser.rank(method="dense").to_list()
-    return [None if null else int(rank) - 1 for rank, null in zip(ranks, is_null)]
+        ranks = [
+            None if null else rank
+            for rank, null in zip(ser.rank(method="dense").to_list(), is_null)
+        ]
+    # (`NaN` isn't missing in a pandas 2 nullable float column, but it's ranked `NaN`: it sorts last)
+    nan_rank = max((rank for rank in ranks if rank is not None and not math.isnan(rank)), default=0)
+    return [
+        None if rank is None else int(nan_rank if math.isnan(rank) else rank - 1) for rank in ranks
+    ]
 
 
 # _get_column_values ----
