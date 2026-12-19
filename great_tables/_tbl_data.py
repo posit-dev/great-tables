@@ -475,16 +475,32 @@ ColumnKind: TypeAlias = Literal[
     "number", "string", "boolean", "date", "datetime", "time", "duration", "category", "other"
 ]
 
-# (By the Narwhals dtype's name, as its classes are imported lazily; numbers are `is_numeric()`)
-_DTYPE_KINDS: dict[str, ColumnKind] = {
-    "boolean": "boolean",
-    "string": "string",
-    "date": "date",
-    "datetime": "datetime",
-    "time": "time",
-    "duration": "duration",
-    "categorical": "category",
-    "enum": "category",
+# Narwhals' dtypes (by name, as its classes are imported lazily), with their short names as Polars
+# prints them and their kinds: the same for every backend, so that a column of 64-bit floats is
+# "f64" of the "number" kind in each. Another dtype has its own name, and is of the "other" kind
+_DTYPES: dict[str, tuple[str, ColumnKind]] = {
+    "int8": ("i8", "number"),
+    "int16": ("i16", "number"),
+    "int32": ("i32", "number"),
+    "int64": ("i64", "number"),
+    "int128": ("i128", "number"),
+    "uint8": ("u8", "number"),
+    "uint16": ("u16", "number"),
+    "uint32": ("u32", "number"),
+    "uint64": ("u64", "number"),
+    "uint128": ("u128", "number"),
+    "float16": ("f16", "number"),
+    "float32": ("f32", "number"),
+    "float64": ("f64", "number"),
+    "decimal": ("decimal", "number"),
+    "boolean": ("bool", "boolean"),
+    "string": ("str", "string"),
+    "categorical": ("cat", "category"),
+    "enum": ("enum", "category"),
+    "date": ("date", "date"),
+    "datetime": ("datetime", "datetime"),
+    "time": ("time", "time"),
+    "duration": ("duration", "duration"),
 }
 
 # (pandas' inferred type of an object column's values, if they're all of one kind)
@@ -518,10 +534,7 @@ def _series_kind(ser: NwSeries) -> ColumnKind:
 
         return _INFERRED_KINDS.get(infer_dtype(ser.to_native(), skipna=True), "other")
     # (Polars' object columns are "other": Polars panics sorting them)
-    dtype = ser.dtype
-    if dtype.is_numeric():
-        return "number"
-    return _DTYPE_KINDS.get(_dtype_name(dtype), "other")
+    return _DTYPES.get(_dtype_name(ser.dtype), ("", "other"))[1]
 
 
 def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
@@ -648,27 +661,6 @@ def _(data: PyArrowTable, column: str) -> list[int]:
 
 # _get_column_dtype_name ----
 
-# The short names of dtypes, as Polars prints them (without their parameters): the same for every
-# backend, so that a column of 64-bit floats is "f64" in each (and others, as Narwhals names them)
-_POLARS_DTYPES = {
-    "int8": "i8",
-    "int16": "i16",
-    "int32": "i32",
-    "int64": "i64",
-    "int128": "i128",
-    "uint8": "u8",
-    "uint16": "u16",
-    "uint32": "u32",
-    "uint64": "u64",
-    "uint128": "u128",
-    "float16": "f16",
-    "float32": "f32",
-    "float64": "f64",
-    "boolean": "bool",
-    "string": "str",
-    "categorical": "cat",
-}
-
 
 def _get_column_dtype_name(data: DataFrameLike, column: str) -> str:
     """Get the short name of a column's dtype, as Polars prints it (`"f64"`, `"str"`, `"date"`,
@@ -678,7 +670,7 @@ def _get_column_dtype_name(data: DataFrameLike, column: str) -> str:
     if _is_object_column(ser):
         return "str" if _series_kind(ser) == "string" else "object"
     name = _dtype_name(ser.dtype)
-    return _POLARS_DTYPES.get(name, name)
+    return _DTYPES.get(name, (name, "other"))[0]
 
 
 # reorder ----
