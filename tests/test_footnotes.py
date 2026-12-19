@@ -73,7 +73,7 @@ def test_tab_footnote_basic():
         footnote="Test footnote", locations=loc.body(columns="col1", rows=[0])
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that footnote appears in footer
     assert "Test footnote" in html
@@ -89,7 +89,7 @@ def test_tab_footnote_numeric_marks():
         .tab_footnote(footnote="Third note", locations=loc.body(columns="col3", rows=[2]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that marks appear in the correct order (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>1</span> 10", html)  # First cell
@@ -105,7 +105,7 @@ def test_tab_footnote_mark_coalescing():
         .tab_footnote(footnote="Third note", locations=loc.body(columns="col2", rows=[1]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # First cell should have coalesced marks "1,2" (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>1,2</span> 10", html)
@@ -121,7 +121,7 @@ def test_tab_footnote_ordering():
         .tab_footnote(footnote="Later body note", locations=loc.body(columns="col2", rows=[1]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Header should get mark 1 (comes before body); text gets right placement
     assert re.search(r">col1<span[^>]*>1</span>", html)
@@ -143,7 +143,7 @@ def test_tab_footnote_all_locations():
         .tab_footnote(footnote="Row group note", locations=loc.row_groups(rows=[0]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # All footnotes should appear in footer
     for note in [
@@ -172,7 +172,7 @@ def test_tab_footnote_symbol_marks_standard():
         .opt_footnote_marks("standard")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check standard symbols appear in visual reading order (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>\*</span> 10", html)
@@ -193,7 +193,7 @@ def test_tab_footnote_symbol_marks_extended():
         .opt_footnote_marks("extended")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check extended symbols appear in reading order (left-to-right, top-to-bottom)
     # Numbers get left placement with auto
@@ -214,7 +214,7 @@ def test_tab_footnote_symbol_marks_letters():
         .opt_footnote_marks("letters")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that the letter marks appear (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>a</span> 10", html)
@@ -231,7 +231,7 @@ def test_tab_footnote_symbol_marks_uppercase_letters():
         .opt_footnote_marks("LETTERS")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that the uppercase letter marks appear (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>A</span> 10", html)
@@ -249,7 +249,7 @@ def test_tab_footnote_custom_symbol_marks():
         .opt_footnote_marks(custom_marks)
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that the custom marks appear (in the right order, left placement for numbers with auto)
     assert re.search(r"<span[^>]*>❶</span> 10", html)
@@ -272,7 +272,7 @@ def test_tab_footnote_symbol_cycling():
         .opt_footnote_marks("standard")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check the cycling behavior (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>\*</span> 10", html)
@@ -291,7 +291,7 @@ def test_tab_footnote_symbol_coalescing():
         .opt_footnote_marks("standard")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # The first cell should have a coalesced symbol marks (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>\*,†</span> 10", html)
@@ -305,7 +305,7 @@ def test_tab_footnote_multiple_rows():
         footnote="Multiple rows note", locations=loc.body(columns="col1", rows=[0, 1, 2])
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # All three cells should have the same footnote mark (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>1</span> 10", html)
@@ -318,7 +318,7 @@ def test_tab_footnote_multiple_columns():
         footnote="Multiple columns note", locations=loc.body(columns=["col1", "col2"], rows=[0])
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Both cells in the first row should have the same footnote mark (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>1</span> 10", html)
@@ -333,7 +333,7 @@ def test_tab_footnote_footer_rendering():
         .opt_footnote_marks("standard")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check footnotes appear in footer with correct marks
     footer_match = re.search(r"<tfoot[^>]*>.*?</tfoot>", html, re.DOTALL)
@@ -354,7 +354,7 @@ def test_tab_footnote_spanner_id_differs_from_label():
         .tab_footnote(footnote="Spanner note", locations=loc.spanner_labels(ids=["internal_id"]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # The footnote mark should appear directly after the displayed spanner label
     assert re.search(r"Displayed Group<span[^>]*gt_footnote_marks", html)
@@ -371,7 +371,7 @@ def test_tab_footnote_multilevel_spanner_id_differs_from_label():
         .tab_footnote(footnote="Outer note", locations=loc.spanner_labels(ids=["outer_id"]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     assert re.search(r"Outer<span[^>]*gt_footnote_marks", html)
     assert "Outer note" in html
@@ -424,7 +424,7 @@ def test_tab_footnote_with_text_object():
         footnote=Text("Bold text"), locations=loc.body(columns="col1", rows=[0])
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that the footnote mark appears (left placement for numbers with auto)
     assert re.search(r"<span[^>]*>1</span> 10", html)
@@ -454,7 +454,7 @@ def test_tab_footnote_hidden_columns():
         .cols_hide(columns=["col2", "col4"])
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Extract footnote marks from visible column headers
     col1_match = re.search(r'id="col1"[^>]*>([^<]*(?:<[^>]*>[^<]*)*)</th>', html)
@@ -509,7 +509,7 @@ def test_tab_footnote_mixed_locations_hidden():
         .cols_hide(columns="hidden_col")
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Footnote should appear because it targets at least one visible location
     assert "Mixed location note" in html
@@ -695,7 +695,7 @@ def test_tab_footnote_md_with_unit_notation():
         locations=loc.body(columns="area", rows=[0]),
     )
 
-    html_output = gt_table._render_as_html()
+    html_output = gt_table.render("html")
 
     assert (
         '<strong>Area</strong> is measured in km<span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>'
@@ -712,7 +712,7 @@ def test_tab_footnote_html_with_unit_notation():
         locations=loc.body(columns="area", rows=[0]),
     )
 
-    html_output = gt_table._render_as_html()
+    html_output = gt_table.render("html")
 
     assert (
         '<strong>Area</strong> is measured in km<span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>'
@@ -736,7 +736,7 @@ def test_footer_structure_combined():
         )
     )
 
-    html_output = gt_table._render_as_html()
+    html_output = gt_table.render("html")
 
     # Check that there is only a single <tfoot> container
     assert html_output.count("<tfoot") == 1
@@ -823,7 +823,7 @@ def test_tab_footnote_complex_spanner_ordering():
         )
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that all footnotes appear in footer
     expected_footnotes = [
@@ -900,7 +900,7 @@ def test_tab_footnote_spanner_specific_functionality():
         .tab_footnote(footnote="Group B note", locations=loc.spanner_labels(ids=["Group B"]))
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that all spanner footnotes appear
     assert "First spanner note" in html
@@ -1123,7 +1123,7 @@ def test_source_notes_single_line_with_footnotes():
         .tab_options(source_notes_multiline=False)
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that source notes are in single line (joined by separator)
     # The default separator should be used to join the notes
@@ -1154,7 +1154,7 @@ def test_source_notes_multiline_with_footnotes():
         .tab_options(source_notes_multiline=True)
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Check that source notes are present
     assert "First source note" in html
@@ -1182,7 +1182,7 @@ def test_footnotes_come_before_source_notes(multiline: bool):
         .tab_options(source_notes_multiline=multiline)
     )
 
-    footer = re.search(r"<tfoot>(.*?)</tfoot>", gt_table._render_as_html(), re.DOTALL)
+    footer = re.search(r"<tfoot>(.*?)</tfoot>", gt_table.render("html"), re.DOTALL)
     assert footer
 
     row_classes = re.findall(r'<tr class="(gt_footnotes|gt_sourcenotes)">', footer.group(1))
@@ -1201,7 +1201,7 @@ def test_source_note_styles_kept_in_both_modes(multiline: bool, location):
         .tab_options(source_notes_multiline=multiline)
     )
 
-    source_note_cells = re.findall(r'<td class="gt_sourcenote"[^>]*>', gt_table._render_as_html())
+    source_note_cells = re.findall(r'<td class="gt_sourcenote"[^>]*>', gt_table.render("html"))
     assert len(source_note_cells) == (2 if multiline else 1)
     assert all('style="color: red; ' in cell for cell in source_note_cells)
 
@@ -1220,7 +1220,7 @@ def test_footnote_and_source_note_integration():
         .tab_options(source_notes_multiline=False)
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     # Numbers should get left placement, text should get right placement
     assert re.search(r"<span[^>]*>1</span> 100", html), "Number footnote should be left-placed"
@@ -1472,7 +1472,7 @@ def test_tab_footnote_markless():
     df = pl.DataFrame({"col1": [1, 2], "col2": [3, 4]})
     gt_table = GT(df).tab_footnote(footnote="Markless note", locations=None)
 
-    html_str = gt_table._render_as_html()
+    html_str = gt_table.render("html")
 
     # The footnote text must appear in the rendered HTML
     assert "Markless note" in html_str
@@ -1995,7 +1995,7 @@ def test_tab_footnote_none_in_locations_list():
         locations=[None, loc.column_labels(columns="col1")],
     )
 
-    html = gt_table._render_as_html()
+    html = gt_table.render("html")
 
     assert "General note" in html
 

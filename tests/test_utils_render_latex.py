@@ -332,7 +332,7 @@ def test_create_columns_component_l_cmidrule_follows_the_spanned_columns():
 
 
 def test_create_body_component_l_simple(gt_tbl: GT):
-    assert create_body_component_l(data=gt_tbl) == "1 & 4 \\\\\n2 & 5 \\\\"
+    assert create_body_component_l(data=gt_tbl._build_data("latex")) == "1 & 4 \\\\\n2 & 5 \\\\"
 
 
 def test_create_footer_component_one_note(gt_tbl: GT):
