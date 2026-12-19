@@ -271,7 +271,10 @@ def test_get_column_dtype_name_dtype_matrix(matrix_df: DataFrameLike, snapshot: 
         (pa.binary(), "binary"),
         # (Types Narwhals doesn't know)
         (pa.null(), "unknown"),
-        (pa.map_(pa.string(), pa.int64()), "unknown"),
+        (
+            pa.map_(pa.string(), pa.int64()),
+            "unknown" if older_than("narwhals", "2.29.0") else "map",
+        ),
     ],
 )
 def test_get_column_dtype_name_arrow(dtype: pa.DataType, name: str):
