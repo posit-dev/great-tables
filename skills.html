@@ -192,6 +192,33 @@ read.
 <span class="hl-variable">gt_tbl</span>.<span class="hl-property">gtsave</span>(<span class="hl-string">&quot;table.png&quot;</span>)
 <span class="hl-punctuation-delimiter">```</span>
 
+<span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Where the table goes
+</span>
+Give the table in the form the place it&#39;s going can show:
+
+| Venue | Call |
+|---|---|
+| A chat reply, a Markdown file, a GitHub issue |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_markdown()</span><span class="hl-punctuation-special">`</span> |
+| A terminal, a log, a script&#39;s output |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">print(gt_tbl)</span><span class="hl-punctuation-special">`</span>, or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_text()</span><span class="hl-punctuation-special">`</span> as a string |
+| A notebook | the table as the cell&#39;s last value;<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.show()</span><span class="hl-punctuation-special">`</span> for several in a cell |
+| A file to share |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.gtsave(&quot;table.png&quot;)</span><span class="hl-punctuation-special">`</span>; also<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.pdf</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.docx</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.xlsx</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.pptx</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.rtf</span><span class="hl-punctuation-special">`</span> |
+| An image in memory (for a vision model, a web app) |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_image(max_size=1568)</span><span class="hl-punctuation-special">`</span> |
+| A web page |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_raw_html()</span><span class="hl-punctuation-special">`</span>, or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.write_raw_html(&quot;table.html&quot;)</span><span class="hl-punctuation-special">`</span> |
+| An email |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.write_raw_html(&quot;table.html&quot;, inline_css=True)</span><span class="hl-punctuation-special">`</span>, or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_raw_html(inline_css=True)</span><span class="hl-punctuation-special">`</span> for a string: Gmail and Outlook drop a<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&lt;style&gt;</span><span class="hl-punctuation-special">`</span> block |
+
+<span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">references/output.md</span><span class="hl-punctuation-special">`</span> has the options of these calls (email, sandboxed HTML, images for a
+  vision model, the file formats, interactive tables) and how to check a table before you hand
+  it over. For a table written in Markdown by hand, or a Markdown table to read into GT, see the
+  great-tables-markdown skill.
+<span class="hl-punctuation-special">- </span>Markdown and text keep the values, labels, spanners, stub, row groups and notes, and drop
+  colors, borders and fonts. In these, don&#39;t let a color or a highlight carry the meaning alone.
+<span class="hl-punctuation-special">- </span>An image needs alternative text:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_image()</span><span class="hl-punctuation-special">`</span> gives it as<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.alt_text</span><span class="hl-punctuation-special">`</span> (from
+  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">gt_tbl.describe()</span><span class="hl-punctuation-special">`</span>). Its<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.data</span><span class="hl-punctuation-special">`</span> are the bytes and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.save(&quot;table.png&quot;)</span><span class="hl-punctuation-special">`</span> writes them.
+<span class="hl-punctuation-special">- </span>To look at the render yourself: save a PNG and look at it, if you can read images. Otherwise
+  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">print(gt_tbl)</span><span class="hl-punctuation-special">`</span> shows the layout as text, but not widths, colors or fonts.
+<span class="hl-punctuation-special">- </span>A long table in a reply:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_markdown(max_rows=20)</span><span class="hl-punctuation-special">`</span> writes the first rows and says how many
+  were left out.
+
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Design
 </span>
 <span class="hl-punctuation-special">###</span><span class="hl-markup-heading"> Structure communicates meaning
@@ -276,33 +303,6 @@ Raw numbers make a table look unfinished. Format every numeric and date column:
   across rows. Use a light sequential palette for one direction (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">[&quot;white&quot;, &quot;#2E7D32&quot;]</span><span class="hl-punctuation-special">`</span>) and a
   diverging one centered on a meaningful midpoint (zero, a target) for signed values. Color one
   or two columns, not the whole table.
-
-<span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Where the table goes
-</span>
-Give the table in the form the place it&#39;s going can show:
-
-| Venue | Call |
-|---|---|
-| A chat reply, a Markdown file, a GitHub issue |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_markdown()</span><span class="hl-punctuation-special">`</span> |
-| A terminal, a log, a script&#39;s output |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">print(gt_tbl)</span><span class="hl-punctuation-special">`</span>, or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_text()</span><span class="hl-punctuation-special">`</span> as a string |
-| A notebook | the table as the cell&#39;s last value;<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.show()</span><span class="hl-punctuation-special">`</span> for several in a cell |
-| A file to share |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.gtsave(&quot;table.png&quot;)</span><span class="hl-punctuation-special">`</span>; also<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.pdf</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.docx</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.xlsx</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.pptx</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.rtf</span><span class="hl-punctuation-special">`</span> |
-| An image in memory (for a vision model, a web app) |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_image(max_size=1568)</span><span class="hl-punctuation-special">`</span> |
-| A web page |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.as_raw_html()</span><span class="hl-punctuation-special">`</span>, or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.write_raw_html(&quot;table.html&quot;)</span><span class="hl-punctuation-special">`</span> |
-| An email |<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gt_tbl.write_raw_html(&quot;table.html&quot;, inline_css=True)</span><span class="hl-punctuation-special">`</span>, or<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_raw_html(inline_css=True)</span><span class="hl-punctuation-special">`</span> for a string: Gmail and Outlook drop a<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&lt;style&gt;</span><span class="hl-punctuation-special">`</span> block |
-
-<span class="hl-punctuation-special">- </span>Markdown and text keep the values, labels, spanners, stub, row groups and notes, and drop
-  colors, borders and fonts. In these, don&#39;t let a color or a highlight carry the meaning alone.
-<span class="hl-punctuation-special">- </span>An image needs alternative text:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_image()</span><span class="hl-punctuation-special">`</span> gives it as<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.alt_text</span><span class="hl-punctuation-special">`</span> (from
-  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">gt_tbl.describe()</span><span class="hl-punctuation-special">`</span>). Its<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.data</span><span class="hl-punctuation-special">`</span> are the bytes and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.save(&quot;table.png&quot;)</span><span class="hl-punctuation-special">`</span> writes them.
-<span class="hl-punctuation-special">- </span>To look at the render yourself: save a PNG and look at it, if you can read images. Otherwise
-  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">print(gt_tbl)</span><span class="hl-punctuation-special">`</span> shows the layout as text, but not widths, colors or fonts.
-<span class="hl-punctuation-special">- </span>A long table in a reply:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_markdown(max_rows=20)</span><span class="hl-punctuation-special">`</span> writes the first rows and says how many
-  were left out.
-<span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">references/output.md</span><span class="hl-punctuation-special">`</span> has the options of these calls (email, sandboxed HTML, images for a
-  vision model, the file formats, interactive tables) and how to check a table before you hand
-  it over. For a table written in Markdown by hand, or a Markdown table to read into GT, see the
-  great-tables-markdown skill.
 
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> API rules for this version
 </span>
@@ -1044,16 +1044,15 @@ Look at the table as its reader will see it before you say it&#39;s done:
 
 <span class="hl-punctuation-special">#</span><span class="hl-markup-heading"> Tables in Markdown
 </span>
-A Markdown table is a display table too: people read it, so it gets the same care as any other
-(a title, human labels, units, formatted numbers, notes). This skill is about writing one well,
-and about turning one into a Great Tables (GT) table. Do what the request asks first; the
-conventions below fill the gaps it leaves.
+A Markdown table is a display table too, and gets the same care as any other. This skill is
+about writing one well, and turning one into a Great Tables (GT) table. Do what the request asks
+first; the conventions below fill the gaps it leaves.
 
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Writing a table
 </span>
 Prepare the numbers before you write: compute, sort and round them, and check every total and
-count the table claims. Then write the table in this form, which is the one GT&#39;s
-<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">as_markdown()</span><span class="hl-punctuation-special">`</span> writes, so that GT can read it back:
+count the table claims. Then write it in the form GT&#39;s<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_markdown()</span><span class="hl-punctuation-special">`</span> writes, so GT can read
+it back:
 
 <span class="hl-punctuation-delimiter">```</span><span class="hl-label">markdown</span>
 <span class="hl-punctuation-special">**</span><span class="hl-markup-bold">The largest cities and towns</span><span class="hl-punctuation-special">**</span>
@@ -1092,8 +1091,7 @@ Source: Statistics Canada, census of population.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Missing values</span><span class="hl-punctuation-special">**</span>: an em dash (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">—</span><span class="hl-punctuation-special">`</span>), or the field&#39;s convention (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">n/a</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&lt;dl</span><span class="hl-punctuation-special">`</span>). Say what it
   means in a note if that isn&#39;t obvious.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Notes</span><span class="hl-punctuation-special">**</span>: a footnote mark (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">¹</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">²</span><span class="hl-punctuation-special">`</span>) on the value or label it&#39;s about, with the note in a
-  line after the table; then the source notes, starting with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">Source:</span><span class="hl-punctuation-special">`</span>. GFM footnotes
-  (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">[^1]</span><span class="hl-punctuation-special">`</span>) also work where the Markdown is rendered with them, as on GitHub.
+  line after the table; then the source notes, starting with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">Source:</span><span class="hl-punctuation-special">`</span>.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Order the rows</span><span class="hl-punctuation-special">**</span> by what the table is for: a ranking by its measure, a time series by date,
   a lookup table alphabetically.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Keep it in view</span><span class="hl-punctuation-special">**</span>: a long table shows its first rows and says how many were left out (a
@@ -1106,9 +1104,8 @@ Source: Statistics Canada, census of population.
 </span>
 When a GT-aware app (or code calling<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">GT.from_markdown()</span><span class="hl-punctuation-special">`</span>) will read the reply, put a
 <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&lt;!-- gt: ... --&gt;</span><span class="hl-punctuation-special">`</span> comment right before the table. It isn&#39;t shown when the Markdown is
-rendered, and it says what the Markdown alone can&#39;t: which column is the stub, which rows are
-groups, and the GT methods that give the table its title, spanners, labels and notes. Leave it
-out when nothing will read it.
+rendered, and it says what the Markdown alone can&#39;t (the stub, the groups, the GT calls). Leave
+it out when nothing will read it.
 
 <span class="hl-punctuation-delimiter">```</span><span class="hl-label">markdown</span>
 <span class="hl-punctuation-special">**</span><span class="hl-markup-bold">Plans</span><span class="hl-punctuation-special">**</span>
@@ -1135,17 +1132,15 @@ Source: Prices as of December 2026
 
 <span class="hl-punctuation-special">- </span>The comment holds one JSON object:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;spec&quot;</span><span class="hl-punctuation-special">`</span> is<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;great_tables/1&quot;</span><span class="hl-punctuation-special">`</span>, and the rest is optional.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;columns&quot;</span><span class="hl-punctuation-special">`</span> gives an id for each column, in order, and the calls name columns by these ids.
-  Without it, the ids are the header labels (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;Price&quot;</span><span class="hl-punctuation-special">`</span>). With it, give the labels with
-  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">cols_label</span><span class="hl-punctuation-special">`</span> (or the labels become the ids).
+  Without it, the ids are the header labels (<span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;Price&quot;</span><span class="hl-punctuation-special">`</span>); with it, give the labels with
+  <span class="hl-punctuation-special">`</span><span class="hl-markup-raw">cols_label</span><span class="hl-punctuation-special">`</span>.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;gt&quot;</span><span class="hl-punctuation-special">`</span> holds the arguments for<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">GT()</span><span class="hl-punctuation-special">`</span>:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;rowname_col&quot;</span><span class="hl-punctuation-special">`</span> for the stub,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;groupname_col&quot;</span><span class="hl-punctuation-special">`</span>.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;groups&quot;</span><span class="hl-punctuation-special">`</span>:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;bold-rows&quot;</span><span class="hl-punctuation-special">`</span> makes each row with only a bold first cell a group heading (or a
   list of the rows, by position from 0, that start groups).
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">&quot;calls&quot;</span><span class="hl-punctuation-special">`</span> are GT methods in order, each<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">[method, {argument: value}]</span><span class="hl-punctuation-special">`</span>, with Python&#39;s
   argument names:<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_header</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_stubhead</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">cols_label</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_spanner</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_footnote</span><span class="hl-punctuation-special">`</span>
   (with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">&quot;locations&quot;: {&quot;body&quot;: {&quot;columns&quot;: [&quot;price&quot;], &quot;rows&quot;: [1]}}</span><span class="hl-punctuation-special">`</span>),<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_source_note</span><span class="hl-punctuation-special">`</span>.
-<span class="hl-punctuation-special">- </span>The visible title and notes aren&#39;t read: the directive&#39;s calls give them to the GT table.
-<span class="hl-punctuation-special">- </span>Write the cells as they should read. GT keeps their text, so the directive needs no
-  formatting calls.
+<span class="hl-punctuation-special">- </span>Write the cells as they should read: the directive needs no formatting calls.
 <span class="hl-punctuation-special">- </span>No HTML or CSS: Markdown text is<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">{&quot;md&quot;: &quot;*text*&quot;}</span><span class="hl-punctuation-special">`</span>.
 
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Reading a Markdown table into GT
@@ -1168,15 +1163,14 @@ Source: Prices as of December 2026
   with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_header()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_footnote()</span><span class="hl-punctuation-special">`</span> and<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">tab_source_note()</span><span class="hl-punctuation-special">`</span>.
 <span class="hl-punctuation-special">- </span>Raw HTML in the cells, and links that run scripts, are left out. Pass<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">unsafe=True</span><span class="hl-punctuation-special">`</span> only for
   Markdown you trust.
-<span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">multimark.extract_tables(text)</span><span class="hl-punctuation-special">`</span> finds every table in a text, also in lists and block quotes,
-  with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">partial=True</span><span class="hl-punctuation-special">`</span> for a reply that&#39;s still arriving (each table says if it&#39;s<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">complete</span><span class="hl-punctuation-special">`</span>).
-  Each one has<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_polars()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_pandas()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_csv()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_gt()</span><span class="hl-punctuation-special">`</span> and its<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.directive</span><span class="hl-punctuation-special">`</span>.
+<span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">multimark.extract_tables(text)</span><span class="hl-punctuation-special">`</span> finds every table in a text, with<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">partial=True</span><span class="hl-punctuation-special">`</span> for a reply
+  that&#39;s still arriving. Each one has<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_polars()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_pandas()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_csv()</span><span class="hl-punctuation-special">`</span>,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.to_gt()</span><span class="hl-punctuation-special">`</span>
+  and its<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">.directive</span><span class="hl-punctuation-special">`</span>.
 <span class="hl-punctuation-special">- </span><span class="hl-punctuation-special">`</span><span class="hl-markup-raw">gt_tbl.as_markdown(directives=True)</span><span class="hl-punctuation-special">`</span> writes a GT table in the form above, with a directive
   that reads back as the same table, so a table can pass through a chat or a file and come back.
 
 Then give the table in the form its venue shows (the great-tables skill has the table of
-venues):<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">as_markdown()</span><span class="hl-punctuation-special">`</span> for a reply,<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">gtsave(&quot;table.png&quot;)</span><span class="hl-punctuation-special">`</span> for an image, and so on. With the
-Great Tables MCP server, the<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">markdown_to_table</span><span class="hl-punctuation-special">`</span> tool does the reading.
+venues). With the Great Tables MCP server, the<span class="hl-punctuation-special"> `</span><span class="hl-markup-raw">markdown_to_table</span><span class="hl-punctuation-special">`</span> tool does the reading.
 
 <span class="hl-punctuation-special">##</span><span class="hl-markup-heading"> Before you reply
 </span>

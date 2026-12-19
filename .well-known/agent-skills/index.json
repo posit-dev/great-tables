@@ -6,7 +6,7 @@
       "type": "archive",
       "description": "Build display tables in Python with Great Tables (GT), the presentation layer for Polars and Pandas DataFrames. Use when asked to make, format, style, show or save a table for people to read (a report, a summary, a ranking, a publication table, a table in a chat reply).",
       "url": "great-tables.tar.gz",
-      "digest": "sha256:f8125dd1d7bfe632085eb3f340541f3114c7970e19e9a8623c722686cca038eb",
+      "digest": "sha256:679019ebaa85516a497d636ed4b07f75df11b46cac7753502c0756c4f7046908",
       "files": [
         "SKILL.md",
         "references/api.md",
@@ -19,7 +19,7 @@
       "type": "skill-md",
       "description": "Write tables in Markdown that read like finished display tables (a title, human labels, units, aligned and formatted numbers, notes), and turn Markdown tables into Great Tables tables. Use when a chat reply, a Markdown file or a GitHub issue needs a table, or when a table in Markdown (a model's reply, a README) should become a GT table, an image or a file.",
       "url": "great-tables-markdown/SKILL.md",
-      "digest": "sha256:fada0b1168b51f95c059365f912292310840c7031900319a0e749e78bbf585f3",
+      "digest": "sha256:57b4ac0be76de279af0fb940cae54c1564ba4455e4ca18e0a47e92ca7194ee3f",
       "files": [
         "SKILL.md"
       ]
