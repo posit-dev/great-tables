@@ -166,9 +166,6 @@ ColMerges = list[ColMergeInfo]
 
 # -- Pattern processing utilities -------------------------------------------------------
 
-# Token used to represent missing values during pattern processing
-_MISSING_VAL_TOKEN = "::NA::"
-
 
 def _process_col_merge_pattern(
     pattern: str,
@@ -177,31 +174,25 @@ def _process_col_merge_pattern(
 ) -> str:
     """Process a column merge pattern by substituting values and handling missing data."""
 
-    # Replace values with tokens if they are truly missing
-    processed_values = {}
-    for key, value in col_values.items():
-        if col_is_missing.get(key, False):
-            processed_values[key] = _MISSING_VAL_TOKEN
-        else:
-            processed_values[key] = value
+    # Process conditional sections (`<<...>>`) before the values are put in, so that any `<<`,
+    # `>>` or `{n}` within a value is kept as text
+    if "<<" in pattern and ">>" in pattern:
+        pattern = _resolve_conditional_sections(pattern, col_is_missing)
 
-    # Substitute `{n}` placeholders with values
-    result = pattern
-    for key, value in processed_values.items():
-        result = result.replace(f"{{{key}}}", value)
+    # Substitute `{n}` placeholders with values (or "NA" if they are truly missing) in one pass
+    def _substitute(match: re.Match[str]) -> str:
+        key = match.group(1)
+        if key not in col_values:
+            return match.group(0)
+        return "NA" if col_is_missing.get(key, False) else col_values[key]
 
-    # Process conditional sections (`<<...>>`)
-    if "<<" in result and ">>" in result:
-        result = _resolve_conditional_sections(result)
-
-    # Clean up any remaining missing value tokens
-    result = result.replace(_MISSING_VAL_TOKEN, "NA")
-
-    return result
+    return re.sub(r"\{(\d+)\}", _substitute, pattern)
 
 
-def _resolve_conditional_sections(text: str) -> str:
-    """Resolve conditional sections marked with <<...>> in text."""
+def _resolve_conditional_sections(text: str, col_is_missing: dict[str, bool]) -> str:
+    """Resolve conditional sections marked with <<...>> in a pattern."""
+    missing_refs = [f"{{{key}}}" for key, is_missing in col_is_missing.items() if is_missing]
+
     max_iterations = 100
     iteration = 0
 
@@ -221,8 +212,9 @@ def _resolve_conditional_sections(text: str) -> str:
         # Extract the content between << and >>
         section_content = text[last_open + 2 : first_close]
 
-        # Check if the section contains a missing value token
-        replacement = "" if _MISSING_VAL_TOKEN in section_content else section_content
+        # Check if the section references a missing value
+        is_dropped = any(ref in section_content for ref in missing_refs)
+        replacement = "" if is_dropped else section_content
 
         text = text[:last_open] + replacement + text[first_close + 2 :]
 

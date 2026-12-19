@@ -105,6 +105,13 @@ class TestMergePattern:
         result = merge_pattern("{0} {1} {2}", "A", "B", "C")
         assert result == "A B C"
 
+    def test_values_are_kept_as_text(self):
+        """Test that `<<`, `>>` and `{n}` within a value aren't read as part of the pattern."""
+        assert merge_pattern("{0} {1}", "a<<b>>c", "d") == "a<<b>>c d"
+        assert merge_pattern("{0}<< ({1})>>", "a<<b", None) == "a<<b"
+        assert merge_pattern("{0}<< ({1})>>", "a", "b>>c") == "a (b>>c)"
+        assert merge_pattern("{0} {1}", "{1}", "d") == "{1} d"
+
 
 class TestColMergeInfoUnit:
     """Unit tests for ColMergeInfo that don't require full table rendering."""
@@ -435,6 +442,25 @@ class TestColsMergeIntegration:
         )
 
         assert body_cells(gt) == ["1 (10)", "100", "2", "200", "NA (30)", "300"]
+
+    def test_values_with_pattern_syntax(self):
+        """Test that `<<`, `>>` and `{n}` within the merged values are kept as text."""
+        from great_tables.gt import _get_column_of_values
+
+        df = pl.DataFrame({"a": ["a<<b>>c", "{1}", "x", "y<<z"], "b": ["1", "2", "p>>q", None]})
+
+        gt = (
+            GT(df)
+            .fmt(lambda x: x, columns=["a", "b"])
+            .cols_merge(columns=["a", "b"], pattern="{0}<< ({1})>>")
+        )
+
+        assert _get_column_of_values(gt, "a", "html") == [
+            "a<<b>>c (1)",
+            "{1} (2)",
+            "x (p>>q)",
+            "y<<z",
+        ]
 
     def test_pattern_latex(self):
         """Test that special characters in the pattern are escaped in LaTeX output."""
