@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="500" viewBox="0 0 920 500" role="img" aria-label="The parts of a table: a header with a title and subtitle; a stubhead, column labels, and spanner labels; a stub of row labels, row group labels, and summary labels beside the body cells; and a footer of footnotes and source notes. Each part is shown with the Great Tables method that adds it.">
+  <title>The Parts of a Table</title>
+  <style>
+  @keyframes p0 { 0%, 2.67% { opacity: 0; transform: translate(0px, 18px); } 6.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p0 { animation: p0 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f0 { 0%, 4.33% { opacity: 0; } 6.33% { opacity: 1; } 12.00%, 100% { opacity: 0; } }
+  .f0 { animation: f0 15.0s ease-out infinite; }
+  @keyframes p1 { 0%, 10.00% { opacity: 0; transform: translate(0px, -18px); } 13.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p1 { animation: p1 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f1 { 0%, 11.67% { opacity: 0; } 13.67% { opacity: 1; } 19.33%, 100% { opacity: 0; } }
+  .f1 { animation: f1 15.0s ease-out infinite; }
+  @keyframes p2 { 0%, 16.67% { opacity: 0; transform: translate(0px, -14px); } 20.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p2 { animation: p2 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f2 { 0%, 18.33% { opacity: 0; } 20.33% { opacity: 1; } 26.00%, 100% { opacity: 0; } }
+  .f2 { animation: f2 15.0s ease-out infinite; }
+  @keyframes p3 { 0%, 23.33% { opacity: 0; transform: translate(-18px, 0px); } 27.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p3 { animation: p3 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f3 { 0%, 25.00% { opacity: 0; } 27.00% { opacity: 1; } 32.67%, 100% { opacity: 0; } }
+  .f3 { animation: f3 15.0s ease-out infinite; }
+  @keyframes p4 { 0%, 29.33% { opacity: 0; transform: translate(-18px, 0px); } 33.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p4 { animation: p4 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f4 { 0%, 31.00% { opacity: 0; } 33.00% { opacity: 1; } 38.67%, 100% { opacity: 0; } }
+  .f4 { animation: f4 15.0s ease-out infinite; }
+  @keyframes p5 { 0%, 35.33% { opacity: 0; transform: translate(-18px, 0px); } 39.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p5 { animation: p5 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f5 { 0%, 37.00% { opacity: 0; } 39.00% { opacity: 1; } 44.67%, 100% { opacity: 0; } }
+  .f5 { animation: f5 15.0s ease-out infinite; }
+  @keyframes p6 { 0%, 41.33% { opacity: 0; transform: translate(-14px, -14px); } 45.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p6 { animation: p6 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f6 { 0%, 43.00% { opacity: 0; } 45.00% { opacity: 1; } 50.67%, 100% { opacity: 0; } }
+  .f6 { animation: f6 15.0s ease-out infinite; }
+  @keyframes p7 { 0%, 48.00% { opacity: 0; transform: translate(0px, -18px); } 51.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p7 { animation: p7 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f7 { 0%, 49.67% { opacity: 0; } 51.67% { opacity: 1; } 57.33%, 100% { opacity: 0; } }
+  .f7 { animation: f7 15.0s ease-out infinite; }
+  @keyframes p8 { 0%, 52.67% { opacity: 0; transform: translate(0px, -12px); } 56.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p8 { animation: p8 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f8 { 0%, 54.33% { opacity: 0; } 56.33% { opacity: 1; } 62.00%, 100% { opacity: 0; } }
+  .f8 { animation: f8 15.0s ease-out infinite; }
+  @keyframes p9 { 0%, 59.33% { opacity: 0; transform: translate(0px, 18px); } 63.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p9 { animation: p9 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f9 { 0%, 61.00% { opacity: 0; } 63.00% { opacity: 1; } 68.67%, 100% { opacity: 0; } }
+  .f9 { animation: f9 15.0s ease-out infinite; }
+  @keyframes p10 { 0%, 64.00% { opacity: 0; transform: translate(0px, 12px); } 67.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; transform: none; } }
+  .p10 { animation: p10 15.0s cubic-bezier(.2,.8,.3,1) infinite; }
+  @keyframes f10 { 0%, 65.67% { opacity: 0; } 67.67% { opacity: 1; } 73.33%, 100% { opacity: 0; } }
+  .f10 { animation: f10 15.0s ease-out infinite; }
+  @keyframes s11 { 0%, 48.00% { opacity: 0; transform: translateY(4px); } 51.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .s11 { animation: s11 15.0s ease-out infinite; }
+  @keyframes m0_0 { 0%, 49.33% { opacity: 0; transform: translateY(4px); } 52.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m0_0 { animation: m0_0 15.0s ease-out infinite; }
+  @keyframes s12 { 0%, 41.33% { opacity: 0; transform: translateY(4px); } 44.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .s12 { animation: s12 15.0s ease-out infinite; }
+  @keyframes m1_0 { 0%, 42.67% { opacity: 0; transform: translateY(4px); } 46.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m1_0 { animation: m1_0 15.0s ease-out infinite; }
+  @keyframes s13 { 0%, 23.33% { opacity: 0; transform: translateY(4px); } 26.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .s13 { animation: s13 15.0s ease-out infinite; }
+  @keyframes m2_0 { 0%, 24.67% { opacity: 0; transform: translateY(4px); } 28.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m2_0 { animation: m2_0 15.0s ease-out infinite; }
+  @keyframes m2_1 { 0%, 30.67% { opacity: 0; transform: translateY(4px); } 34.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m2_1 { animation: m2_1 15.0s ease-out infinite; }
+  @keyframes m2_2 { 0%, 36.67% { opacity: 0; transform: translateY(4px); } 40.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m2_2 { animation: m2_2 15.0s ease-out infinite; }
+  @keyframes s14 { 0%, 10.00% { opacity: 0; transform: translateY(4px); } 13.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .s14 { animation: s14 15.0s ease-out infinite; }
+  @keyframes m3_0 { 0%, 11.33% { opacity: 0; transform: translateY(4px); } 14.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m3_0 { animation: m3_0 15.0s ease-out infinite; }
+  @keyframes m3_1 { 0%, 18.00% { opacity: 0; transform: translateY(4px); } 21.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m3_1 { animation: m3_1 15.0s ease-out infinite; }
+  @keyframes s15 { 0%, 2.67% { opacity: 0; transform: translateY(4px); } 6.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .s15 { animation: s15 15.0s ease-out infinite; }
+  @keyframes m4_0 { 0%, 4.00% { opacity: 0; transform: translateY(4px); } 7.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m4_0 { animation: m4_0 15.0s ease-out infinite; }
+  @keyframes m4_1 { 0%, 4.00% { opacity: 0; transform: translateY(4px); } 7.33%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m4_1 { animation: m4_1 15.0s ease-out infinite; }
+  @keyframes s16 { 0%, 59.33% { opacity: 0; transform: translateY(4px); } 62.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .s16 { animation: s16 15.0s ease-out infinite; }
+  @keyframes m5_0 { 0%, 60.67% { opacity: 0; transform: translateY(4px); } 64.00%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m5_0 { animation: m5_0 15.0s ease-out infinite; }
+  @keyframes m5_1 { 0%, 65.33% { opacity: 0; transform: translateY(4px); } 68.67%, 89.33% { opacity: 1; transform: none; } 94.00%, 100% { opacity: 0; } }
+  .m5_1 { animation: m5_1 15.0s ease-out infinite; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; }
+  }
+  </style>
+  <defs>
+    <clipPath id="table">
+      <rect x="190" y="12" width="540" height="476" rx="10"/>
+    </clipPath>
+    <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="7" height="7" fill="#E4F2FC"/>
+      <line x1="0" y1="0" x2="0" y2="7" stroke="#8FB8D6" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <g clip-path="url(#table)"><g class="p0"><rect x="390" y="238" width="340" height="148" fill="#C8E5FA"/><rect x="402" y="282" width="105" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="454.5" y="298.0" dominant-baseline="central" text-anchor="middle" font-size="12" font-weight="500" fill="#33363B" letter-spacing=".4">Cell</text><rect x="507" y="282" width="105" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="559.5" y="298.0" dominant-baseline="central" text-anchor="middle" font-size="12" font-weight="500" fill="#33363B" letter-spacing=".4">Cell</text><rect x="612" y="282" width="106" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="665.0" y="298.0" dominant-baseline="central" text-anchor="middle" font-size="12" font-weight="500" fill="#33363B" letter-spacing=".4">Cell</text><rect x="402" y="314" width="105" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="454.5" y="330.0" dominant-baseline="central" text-anchor="middle" font-size="12" font-weight="500" fill="#33363B" letter-spacing=".4">Cell</text><rect x="507" y="314" width="105" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="559.5" y="330.0" dominant-baseline="central" text-anchor="middle" font-size="12" font-weight="500" fill="#33363B" letter-spacing=".4">Cell</text><rect x="612" y="314" width="106" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="665.0" y="330.0" dominant-baseline="central" text-anchor="middle" font-size="12" font-weight="500" fill="#33363B" letter-spacing=".4">Cell</text><rect x="402" y="346" width="105" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="454.5" y="362.0" dominant-baseline="central" text-anchor="middle" font-size="11.5" font-weight="500" fill="#33363B" letter-spacing=".4">Summary Cell</text><rect x="507" y="346" width="105" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="559.5" y="362.0" dominant-baseline="central" text-anchor="middle" font-size="11.5" font-weight="500" fill="#33363B" letter-spacing=".4">Summary Cell</text><rect x="612" y="346" width="106" height="32" rx="0" fill="#E4F2FC" stroke="#00000022"/><text x="665.0" y="362.0" dominant-baseline="central" text-anchor="middle" font-size="11.5" font-weight="500" fill="#33363B" letter-spacing=".4">Summary Cell</text><rect x="402" y="250" width="316" height="32" fill="url(#hatch)" stroke="#00000022"/></g></g>
+  <rect class="f0" x="388.0" y="236.0" width="344.0" height="152.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p1"><rect x="390" y="118" width="340" height="120" fill="#FDD9C4"/><rect x="402" y="176" width="105" height="50" rx="0" fill="#8FE6D7" stroke="#00000022"/><text x="454.5" y="193.2" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">COLUMN</text><text x="454.5" y="208.8" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">LABEL</text><rect x="507" y="176" width="105" height="50" rx="0" fill="#8FE6D7" stroke="#00000022"/><text x="559.5" y="193.2" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">COLUMN</text><text x="559.5" y="208.8" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">LABEL</text><rect x="612" y="130" width="106" height="96" rx="0" fill="#8FE6D7" stroke="#00000022"/><text x="665.0" y="170.2" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">COLUMN</text><text x="665.0" y="185.8" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">LABEL</text></g></g>
+  <rect class="f1" x="388.0" y="116.0" width="344.0" height="124.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p2"><rect x="402" y="130" width="210" height="46" rx="0" fill="#8FE6D7" stroke="#00000022"/><text x="507.0" y="153.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">SPANNER LABEL</text></g></g>
+  <rect class="f2" x="400.0" y="128.0" width="214.0" height="50.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p3"><rect x="190" y="238" width="200" height="148" fill="#DDF0A6"/><rect x="202" y="282" width="176" height="32" rx="0" fill="#FFFFCE" stroke="#00000022"/><text x="290.0" y="298.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">ROW LABEL</text><rect x="202" y="314" width="176" height="32" rx="0" fill="#FFFFCE" stroke="#00000022"/><text x="290.0" y="330.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">ROW LABEL</text></g></g>
+  <rect class="f3" x="188.0" y="236.0" width="204.0" height="152.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p4"><rect x="202" y="250" width="176" height="32" rx="0" fill="#FFFFCE" stroke="#00000022"/><text x="290.0" y="266.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">ROW GROUP LABEL</text></g></g>
+  <rect class="f4" x="200.0" y="248.0" width="180.0" height="36.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p5"><rect x="202" y="346" width="176" height="32" rx="0" fill="#FFFFCE" stroke="#00000022"/><text x="290.0" y="362.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">SUMMARY LABEL</text></g></g>
+  <rect class="f5" x="200.0" y="344.0" width="180.0" height="36.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p6"><rect x="190" y="118" width="200" height="120" fill="#B8DC2E"/><rect x="202" y="160" width="176" height="36" rx="3" fill="#F7E93C" stroke="#00000022"/><text x="290.0" y="178.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">STUBHEAD LABEL</text></g></g>
+  <rect class="f6" x="188.0" y="116.0" width="204.0" height="124.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p7"><rect x="190" y="12" width="540" height="106" fill="#EFCB5A"/><rect x="202" y="24" width="516" height="36" rx="3" fill="#E3B6EC" stroke="#00000022"/><text x="460.0" y="42.0" dominant-baseline="central" text-anchor="middle" font-size="14" font-weight="600" fill="#33363B" letter-spacing=".4">TITLE</text></g></g>
+  <rect class="f7" x="188.0" y="10.0" width="544.0" height="110.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p8"><rect x="202" y="70" width="516" height="36" rx="3" fill="#B1B7EE" stroke="#00000022"/><text x="460.0" y="88.0" dominant-baseline="central" text-anchor="middle" font-size="14" font-weight="600" fill="#33363B" letter-spacing=".4">SUBTITLE</text></g></g>
+  <rect class="f8" x="200.0" y="68.0" width="520.0" height="40.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p9"><rect x="190" y="386" width="540" height="102" fill="#E6E6E6"/><rect x="202" y="398" width="516" height="34" rx="3" fill="#DCEBCC" stroke="#00000022"/><text x="460.0" y="415.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">FOOTNOTES</text></g></g>
+  <rect class="f9" x="188.0" y="384.0" width="544.0" height="106.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <g clip-path="url(#table)"><g class="p10"><rect x="202" y="442" width="516" height="34" rx="3" fill="#F5E3A9" stroke="#00000022"/><text x="460.0" y="459.0" dominant-baseline="central" text-anchor="middle" font-size="13" font-weight="600" fill="#33363B" letter-spacing=".4">SOURCE NOTES</text></g></g>
+  <rect class="f10" x="200.0" y="440.0" width="520.0" height="38.0" rx="4" fill="none" stroke="#F900C3" stroke-width="2.5" opacity="0"/>
+  <text class="s11" x="94" y="45" text-anchor="middle" font-size="16" font-weight="700" letter-spacing=".6" fill="#D1D7E0"><tspan x="94" dy="0">TABLE</tspan><tspan x="94" dy="19">HEADER</tspan></text>
+  <g class="m0_0"><rect x="42.2" y="78" width="103.6" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="94" y="88.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">tab_header()</text></g>
+  <text class="s12" x="94" y="158" text-anchor="middle" font-size="16" font-weight="700" letter-spacing=".6" fill="#D1D7E0"><tspan x="94" dy="0">STUB</tspan><tspan x="94" dy="19">HEAD</tspan></text>
+  <g class="m1_0"><rect x="34.9" y="191" width="118.2" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="94" y="201.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">tab_stubhead()</text></g>
+  <text class="s13" x="94" y="279" text-anchor="middle" font-size="16" font-weight="700" letter-spacing=".6" fill="#D1D7E0"><tspan x="94" dy="0">STUB</tspan></text>
+  <g class="m2_0"><rect x="42.2" y="293" width="103.6" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="94" y="303.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">rowname_col=</text></g>
+  <g class="m2_1"><rect x="34.9" y="318" width="118.2" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="94" y="328.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">groupname_col=</text></g>
+  <g class="m2_2"><rect x="34.9" y="343" width="118.2" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="94" y="353.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">summary_rows()</text></g>
+  <text class="s14" x="826" y="147" text-anchor="middle" font-size="16" font-weight="700" letter-spacing=".6" fill="#D1D7E0"><tspan x="826" dy="0">COLUMN</tspan><tspan x="826" dy="19">LABELS</tspan></text>
+  <g class="m3_0"><rect x="774.2" y="180" width="103.6" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="826" y="190.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">cols_label()</text></g>
+  <g class="m3_1"><rect x="770.5" y="205" width="110.9" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="826" y="215.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">tab_spanner()</text></g>
+  <text class="s15" x="826" y="281" text-anchor="middle" font-size="16" font-weight="700" letter-spacing=".6" fill="#D1D7E0"><tspan x="826" dy="0">TABLE</tspan><tspan x="826" dy="19">BODY</tspan></text>
+  <g class="m4_0"><rect x="788.8" y="314" width="74.4" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="826" y="324.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">GT(data)</text></g>
+  <g class="m4_1"><rect x="792.5" y="339" width="67.1" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="826" y="349.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">fmt_*()</text></g>
+  <text class="s16" x="826" y="406" text-anchor="middle" font-size="16" font-weight="700" letter-spacing=".6" fill="#D1D7E0"><tspan x="826" dy="0">TABLE</tspan><tspan x="826" dy="19">FOOTER</tspan></text>
+  <g class="m5_0"><rect x="766.9" y="439" width="118.2" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="826" y="449.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">tab_footnote()</text></g>
+  <g class="m5_1"><rect x="756.0" y="464" width="140.1" height="20" rx="5" fill="#2A1326" stroke="#7A2B68"/><text x="826" y="474.5" dominant-baseline="central" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#FF8AE2">tab_source_note()</text></g>
+  </g>
+</svg>
