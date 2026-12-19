@@ -477,14 +477,14 @@ ColumnKind: TypeAlias = Literal[
 
 # (By the Narwhals dtype's name, as its classes are imported lazily; numbers are `is_numeric()`)
 _DTYPE_KINDS: dict[str, ColumnKind] = {
-    "Boolean": "boolean",
-    "String": "string",
-    "Date": "date",
-    "Datetime": "datetime",
-    "Time": "time",
-    "Duration": "duration",
-    "Categorical": "category",
-    "Enum": "category",
+    "boolean": "boolean",
+    "string": "string",
+    "date": "date",
+    "datetime": "datetime",
+    "time": "time",
+    "duration": "duration",
+    "categorical": "category",
+    "enum": "category",
 }
 
 # (pandas' inferred type of an object column's values, if they're all of one kind)
@@ -502,6 +502,11 @@ _INFERRED_KINDS: dict[str, ColumnKind] = {
 }
 
 
+def _dtype_name(dtype: nw.dtypes.DType) -> str:
+    # (A Narwhals dtype's name, without its parameters: "datetime", "list"...)
+    return str(dtype.base_type()).lower()
+
+
 def _is_object_column(ser: NwSeries) -> bool:
     # (Narwhals reads a pandas object column by its first 100 values, and as text if all missing)
     return ser.implementation.is_pandas() and ser.to_native().dtype == object
@@ -516,7 +521,7 @@ def _series_kind(ser: NwSeries) -> ColumnKind:
     dtype = ser.dtype
     if dtype.is_numeric():
         return "number"
-    return _DTYPE_KINDS.get(dtype.base_type().__name__, "other")
+    return _DTYPE_KINDS.get(_dtype_name(dtype), "other")
 
 
 def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
@@ -644,35 +649,24 @@ def _(data: PyArrowTable, column: str) -> list[int]:
 # _get_column_dtype_name ----
 
 # The short names of dtypes, as Polars prints them (without their parameters): the same for every
-# backend, so that a column of 64-bit floats is "f64" in each
+# backend, so that a column of 64-bit floats is "f64" in each (and others, as Narwhals names them)
 _POLARS_DTYPES = {
-    "Int8": "i8",
-    "Int16": "i16",
-    "Int32": "i32",
-    "Int64": "i64",
-    "Int128": "i128",
-    "UInt8": "u8",
-    "UInt16": "u16",
-    "UInt32": "u32",
-    "UInt64": "u64",
-    "UInt128": "u128",
-    "Float16": "f16",
-    "Float32": "f32",
-    "Float64": "f64",
-    "Decimal": "decimal",
-    "Boolean": "bool",
-    "String": "str",
-    "Categorical": "cat",
-    "Enum": "enum",
-    "Date": "date",
-    "Time": "time",
-    "Datetime": "datetime",
-    "Duration": "duration",
-    "List": "list",
-    "Array": "array",
-    "Struct": "struct",
-    "Binary": "binary",
-    "Object": "object",
+    "int8": "i8",
+    "int16": "i16",
+    "int32": "i32",
+    "int64": "i64",
+    "int128": "i128",
+    "uint8": "u8",
+    "uint16": "u16",
+    "uint32": "u32",
+    "uint64": "u64",
+    "uint128": "u128",
+    "float16": "f16",
+    "float32": "f32",
+    "float64": "f64",
+    "boolean": "bool",
+    "string": "str",
+    "categorical": "cat",
 }
 
 
@@ -683,8 +677,8 @@ def _get_column_dtype_name(data: DataFrameLike, column: str) -> str:
     ser = _to_nw_series(data[column])
     if _is_object_column(ser):
         return "str" if _series_kind(ser) == "string" else "object"
-    name = ser.dtype.base_type().__name__
-    return _POLARS_DTYPES.get(name, name.lower())
+    name = _dtype_name(ser.dtype)
+    return _POLARS_DTYPES.get(name, name)
 
 
 # reorder ----
