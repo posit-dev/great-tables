@@ -5,6 +5,7 @@ import json
 import math
 import re
 import warnings
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
@@ -637,6 +638,20 @@ def is_pandas(frame_constructor) -> bool:
             [1, 0, 2],
             id="datetimes",
         ),
+        pytest.param(
+            [
+                dt.datetime(2024, 1, 1, 12, tzinfo=dt.timezone.utc),
+                None,
+                dt.datetime(2024, 1, 1, 9, tzinfo=dt.timezone.utc),
+            ],
+            [1, None, 0],
+            id="datetimes-tz",
+        ),
+        pytest.param([dt.time(12, 30), None, dt.time(9)], [1, None, 0], id="times"),
+        pytest.param(
+            [dt.timedelta(days=2), dt.timedelta(hours=1), None], [1, 0, None], id="durations"
+        ),
+        pytest.param([Decimal("2.5"), None, Decimal("-1")], [1, None, 0], id="decimals"),
         pytest.param([None, 2.0, None], [None, 0, None], id="mostly-null"),
         pytest.param([[2], None, [1]], None, id="lists"),
     ],
@@ -653,6 +668,14 @@ def test_ranks_nan_in_pandas_nullable_floats():
 
     nan_rank = None if df["x"].isna()[0] else 3
     assert _get_column_ranks(df, "x") == [nan_rank, 1, 2, None, 0]
+
+
+def test_ranks_of_pyarrow_backed_pandas_dont_warn():
+    df = pd.DataFrame({"x": [3, 1, 3, None]}).convert_dtypes(dtype_backend="pyarrow")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert _get_column_ranks(df, "x") == [1, 0, 1, None]
 
 
 def test_ranks_empty():
