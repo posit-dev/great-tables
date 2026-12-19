@@ -529,116 +529,47 @@ def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
 # _get_column_ranks ----
 
 
-def _decode_arrow_dictionary(col: pa.ChunkedArray[Any]) -> pa.ChunkedArray[Any]:
-    import pyarrow as pa
-
-    value_type = col.type.value_type
-    if _is_arrow_string_view(value_type):
-        # PyArrow can't decode a dictionary of string_view
-        value_type = pa.large_string()
-        col = col.cast(pa.dictionary(col.type.index_type, value_type))
-    return col.cast(value_type)
-
-
-def _same_sort_value(a: Any, b: Any) -> bool:
-    # NaN isn't equal to itself, but NaNs sort together
-    if isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b):
-        return True
-    return bool(a == b)
-
-
-def _dense_ranks(order: list[int], values: list[Any], is_null: list[bool]) -> list[int | None]:
-    """Number the distinct values in sort order `order` (0, 1, ...); missing values get `None`."""
-    ranks: list[int | None] = [None] * len(values)
-    rank = -1
-    prev: Any = None
-    for i in order:
-        if is_null[i]:
-            continue
-        value = values[i]
-        if rank < 0 or not _same_sort_value(value, prev):
-            rank += 1
-        ranks[i] = rank
-        prev = value
-    return ranks
-
-
-@singledispatch
 def _get_column_ranks(data: DataFrameLike, column: str) -> list[int | None] | None:
-    """Get the dense sort rank of each row's value in a column, in the backend's own ordering.
+    """Get the dense sort rank of each row's value in a column: 0, 1, ... and `None` if missing.
 
-    Sorting the rows by rank (ascending, with ties in either order) gives the same order as sorting
-    the frame by the column with the backend; missing values get `None` (pandas counts `NaN` as
-    missing, Polars and PyArrow sort it after all numbers). Returns `None` for a column that can't
-    be sorted: one of the `"other"` kind (see `_get_column_kind()`), or one the backend can't sort
-    (e.g. an object column of mixed types).
+    The ranks follow the backend's own sort (pandas sorts a categorical by its categories, even an
+    unordered one, and counts `NaN` as missing; Polars and PyArrow sort `NaN` after all numbers),
+    except where it can't sort: a PyArrow dictionary ranks by its levels if ordered, else by value.
+    Returns `None` for a column that can't be sorted: one of the `"other"` kind (see
+    `_get_column_kind()`), or one of values that can't be compared (e.g. numbers and text).
     """
-    _raise_not_implemented(data)  # pragma: no cover
+    import narwhals.stable.v2 as nw
 
-
-@_get_column_ranks.register
-def _(data: PdDataFrame, column: str) -> list[int | None] | None:
-    import pandas as pd
-
-    if _get_column_kind(data, column) == "other":
+    ser = _to_nw_series(data[column])
+    kind = _series_kind(ser)
+    if kind == "other":
         return None
+    is_null = ser.is_null().to_list()
 
-    ser = data[column].reset_index(drop=True)
-    if isinstance(ser.dtype, pd.ArrowDtype):
-        import pyarrow as pa
+    if kind in ("string", "category", "boolean") or ser.dtype == nw.Object:
+        # Ranked in Python, by their distinct values in order: PyArrow can't sort dictionaries
+        # nor string_view, pandas warns ranking PyArrow-backed text (and pandas 2 ranks a
+        # nullable boolean NA like False), and objects mightn't compare
+        values = ser.to_list()
+        present = {value for value, null in zip(values, is_null) if not null}
+        levels = _get_column_levels(data, column) if kind == "category" else None
+        if kind == "category" and levels is None:
+            # The backend's own order (pandas': the categories'), but PyArrow can't sort
+            # dictionaries (`ArrowNotImplementedError`), which rank by value
+            with suppress(NotImplementedError):
+                levels = ser.drop_nulls().unique().sort().to_list()
+        try:
+            order = sorted(present) if levels is None else [v for v in levels if v in present]
+        except TypeError:
+            return None
+        position = {value: rank for rank, value in enumerate(order)}
+        return [None if null else position[value] for value, null in zip(values, is_null)]
 
-        if pa.types.is_dictionary(ser.dtype.pyarrow_dtype):
-            # pandas sorts with PyArrow, which can't sort dictionaries; rank as the PyArrow table does
-            return _get_column_ranks(pa.table({column: ser.array}), column)
-    try:
-        order = ser.sort_values(kind="stable", na_position="last").index.to_list()
-    except TypeError:
-        return None
-    return _dense_ranks(order, ser.to_list(), ser.isna().to_list())
-
-
-@_get_column_ranks.register
-def _(data: PlDataFrame, column: str) -> list[int | None] | None:
-    # Checked first: Polars panics (rather than raises) when sorting some dtypes, e.g. objects
-    if _get_column_kind(data, column) == "other":
-        return None
-
-    ser = data[column]
-    order = ser.arg_sort(nulls_last=True).to_list()
-    return _dense_ranks(order, ser.to_list(), ser.is_null().to_list())
-
-
-@_get_column_ranks.register
-def _(data: PyArrowTable, column: str) -> list[int | None] | None:
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    if _get_column_kind(data, column) == "other":
-        return None
-
-    col = data.column(column)
-    is_null = pc.is_null(col).to_pylist()
-
-    if pa.types.is_dictionary(col.type):
-        # PyArrow can't sort dictionary columns, so rank the levels of an ordered one in order,
-        # and the values of an unordered one as text (as Polars sorts a categorical column)
-        levels = _get_column_levels(data, column)
-        if levels is not None:
-            values = col.to_pylist()
-            position = {level: i for i, level in enumerate(levels)}
-            order = sorted(
-                (i for i, v in enumerate(values) if not is_null[i]),
-                key=lambda i: position[values[i]],
-            )
-            return _dense_ranks(order, [position.get(v) for v in values], is_null)
-        col = _decode_arrow_dictionary(col)
-    if _is_arrow_string_view(col.type):
-        # PyArrow can't sort string_view
-        col = col.cast(pa.large_string())
-
-    # (nulls sort last by default; `null_placement=` is deprecated as of PyArrow 25)
-    order = pc.sort_indices(col).to_pylist()
-    return _dense_ranks(order, col.to_pylist(), is_null)
+    with warnings.catch_warnings():
+        # pandas ranks a PyArrow-backed column with an option that PyArrow 25 deprecates
+        warnings.filterwarnings("ignore", "Specifying null_placement", FutureWarning)
+        ranks = ser.rank(method="dense").to_list()
+    return [None if null else int(rank) - 1 for rank, null in zip(ranks, is_null)]
 
 
 # _get_column_values ----
