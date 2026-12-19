@@ -6,7 +6,7 @@ from itertools import chain
 from typing import TYPE_CHECKING
 
 from ._spanners import spanners_print_matrix
-from ._tbl_data import _get_cell, cast_frame_to_string, replace_null_frame
+from ._tbl_data import _get_cell, null_to_none
 from ._text import _latex_escape, _process_text
 from ._utils import heading_has_subtitle, heading_has_title, seq_groups
 from ._utils_render_html import (
@@ -530,8 +530,7 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
         The LaTeX code for the body component of the table.
     """
 
-    _str_orig_data = cast_frame_to_string(data._tbl_data)
-    tbl_data = replace_null_frame(data._body.body, _str_orig_data)
+    tbl_data = null_to_none(data._body.body)
 
     # Get the default column vars
     column_vars = data._boxhead._get_default_columns()

@@ -36,8 +36,7 @@ from .._locations import LocBody, LocStub
 from .._tbl_data import (
     _get_cell,
     _get_column_missing,
-    cast_frame_to_string,
-    replace_null_frame,
+    null_to_none,
 )
 from .._tbl_data_align import ALIGNMENT_MAP, number_like_expr
 from ._kernel import _TERM_SPLIT, KernelEngine, _js_string, _warn_dropped
@@ -632,7 +631,7 @@ class LazyEngine(KernelEngine):
         cells = None
         if rows:
             built = self._make(rows)[0]
-            cells = replace_null_frame(built._body.body, cast_frame_to_string(built._tbl_data))
+            cells = null_to_none(built._body.body)
         places = {row: i for i, row in enumerate(rows)}
         labels = []
         for k in range(count):

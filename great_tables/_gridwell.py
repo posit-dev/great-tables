@@ -39,10 +39,9 @@ from ._tbl_data import (
     DataFrameLike,
     _get_cell,
     _get_column_kind,
-    cast_frame_to_string,
     is_na,
     n_rows,
-    replace_null_frame,
+    null_to_none,
 )
 from ._text import _process_text
 from ._utils_render_html import (
@@ -123,9 +122,7 @@ def build_ir(gt_obj: GT) -> dict[str, Any]:
     # text transformed
     built = gt_obj._build_data("html")
 
-    # Resolve cell text: formatted values override raw data
-    str_orig = cast_frame_to_string(built._tbl_data)
-    tbl_data = replace_null_frame(built._body.body, str_orig)
+    tbl_data = null_to_none(built._body.body)
 
     # Row grouping
     group_rows = built._stub.group_rows

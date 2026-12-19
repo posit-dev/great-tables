@@ -103,7 +103,7 @@ class TestAsRawHtml:
 
     def test_has_the_static_table(self, gt_mini: GT):
         gt = gt_mini.opt_interactive()
-        assert gt._render_as_html() in table_in(gt.as_raw_html())
+        assert gt.render("html") in table_in(gt.as_raw_html())
 
     def test_needs_no_network(self, gt_mini: GT):
         html = gt_mini.opt_interactive().as_raw_html()
