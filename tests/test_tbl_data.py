@@ -730,12 +730,14 @@ def test_reorder_offset_index(offset_index_df: pd.DataFrame):
     assert list(res.index) == [9, 3]
 
 
+@with_narwhals_constructors
 @pytest.mark.parametrize("expr", [["col2", "col1"], [1, 0], ["col2", 0], [1, "col1"]])
 def test_eval_select_with_list(df: DataFrameLike, expr):
     sel = eval_select(df, expr)
     assert sel == [("col2", 1), ("col1", 0)]
 
 
+@with_narwhals_constructors
 def test_eval_select_with_callable(df: DataFrameLike):
     def expr(col):
         return col == "col2"
@@ -744,6 +746,7 @@ def test_eval_select_with_callable(df: DataFrameLike):
     assert sel == [("col2", 1)]
 
 
+@with_narwhals_constructors
 @pytest.mark.parametrize(
     ("expr", "expected"), [(-1, [("col3", 2)]), ([-1, 0], [("col3", 2), ("col1", 0)])]
 )
@@ -753,6 +756,7 @@ def test_eval_select_negative_int(
     assert eval_select(df, expr) == expected
 
 
+@with_narwhals_constructors
 @pytest.mark.parametrize(
     ("expr", "message"),
     [("x", "'x'"), (["col1", "x"], "'x'"), (["y", "col2", "x"], "'y', 'x'")],
@@ -804,18 +808,22 @@ def test_eval_select_with_list_pl_selector(expr):
     assert sel == [("col1", 0), ("col2", 1)]
 
 
+@with_narwhals_constructors
 @pytest.mark.parametrize("expr", [["col2", 1.2]])
-def test_eval_select_pandas_raises1(expr):
-    df = pd.DataFrame({"col1": [1, 2, 3], "col2": ["a", "b", "c"], "col3": [4.0, 5.0, 6.0]})
+def test_eval_select_list_entry_type_raises(df: DataFrameLike, expr):
+    if isinstance(df, pl.DataFrame):
+        pytest.skip("polars has its own registration, with its own errors")
     with pytest.raises(TypeError) as exc_info:
         eval_select(df, expr)
 
     assert "Only int and str are supported." in str(exc_info.value.args[0])
 
 
+@with_narwhals_constructors
 @pytest.mark.parametrize("expr", [3.45, {"col2"}, ("col2",)])
-def test_eval_select_pandas_raises2(expr):
-    df = pd.DataFrame({"col1": [1, 2, 3], "col2": ["a", "b", "c"], "col3": [4.0, 5.0, 6.0]})
+def test_eval_select_expr_type_raises(df: DataFrameLike, expr):
+    if isinstance(df, pl.DataFrame):
+        pytest.skip("polars has its own registration, with its own errors")
     with pytest.raises(NotImplementedError) as exc_info:
         eval_select(df, expr)
 
@@ -1631,7 +1639,7 @@ def test_gt_narwhals_frame_raises(frame_constructor: DataFrameConstructor):
 
 def test_eval_select_singledispatch_fallback_raises():
     fallback = eval_select.dispatch(object)
-    with pytest.raises(NotImplementedError, match="Unsupported type"):
+    with pytest.raises(NotImplementedError, match="Unsupported data type"):
         fallback("not_a_dataframe", ["col"])
 
 

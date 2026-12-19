@@ -937,31 +937,28 @@ _NamePos: TypeAlias = list[tuple[str, int]]
 
 @singledispatch
 def eval_select(data: DataFrameLike, expr: SelectExpr, strict: bool = True) -> _NamePos:
-    """Return a list of column names selected by expr."""
+    """Return the (name, position) pair of each column that expr selects."""
+    return eval_select(_to_nw(data), expr, strict=strict)
 
-    raise NotImplementedError(f"Unsupported type: {type(expr)}")
 
-
-@eval_select.register
+@eval_select.register(NwDataFrame)
 def _(
-    data: PdDataFrame,
-    expr: list[str | int] | Callable[[str], bool],
+    data: NwDataFrame,
+    expr: str | int | list[str | int] | Callable[[str], bool],
     strict: bool = True,
 ) -> _NamePos:
     if isinstance(expr, (str, int)):
         expr = [expr]
 
     if isinstance(expr, list):
-        return _eval_select_from_list(list(data.columns), expr)
+        return _eval_select_from_list(data.columns, expr)
     elif callable(expr):
-        # TODO: currently, we call on each string, but we could be calling on
-        # pd.DataFrame.columns instead (which would let us use pandas .str methods)
-        col_pos = {k: ii for ii, k in enumerate(list(data.columns))}
-        return [(col, col_pos[col]) for col in data.columns if expr(col)]
+        return [(col, ii) for ii, col in enumerate(data.columns) if expr(col)]
 
     raise NotImplementedError(f"Unsupported selection expr: {expr}")
 
 
+# polars keeps its own registration: it expands polars selectors and expressions
 @eval_select.register
 def _(
     data: PlDataFrame,
@@ -1007,20 +1004,6 @@ def _(
 
     # I don't think there's a way to get the columns w/o running the selection
     return [(col, col_pos[col]) for col in final_columns]
-
-
-@eval_select.register
-def _(data: PyArrowTable, expr: list[str] | PlSelectExpr, strict: bool = True) -> _NamePos:
-    if isinstance(expr, (str, int)):
-        expr = [expr]
-
-    if isinstance(expr, list):
-        return _eval_select_from_list(data.column_names, expr)
-    elif callable(expr):
-        col_pos = {k: ii for ii, k in enumerate(data.column_names)}
-        return [(col, col_pos[col]) for col in data.column_names if expr(col)]
-
-    raise NotImplementedError(f"Unsupported selection expr: {expr}")  # pragma: no cover
 
 
 def _validate_selector_list(selectors: list) -> None:
