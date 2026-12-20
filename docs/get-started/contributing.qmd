@@ -51,3 +51,9 @@ Building the documentation can be done with `make docs-build` from the root of t
 The tests are located in the `tests` folder and we use `pytest` for running them. To run all of the tests, use `make test`. If you want to run a specific test file, you can use `pytest tests/test_file.py`.
 
 If you create new tests involving snapshots, please ensure that the resulting snapshots are relatively small. After adding snapshots, use `make test-update` (this runs `pytest --snapshot-update`). A subsequent use of `make test` should pass without any issues.
+
+### Type Checking Locally
+
+We check the package with `pyright`, `mypy`, `pyrefly` and `ty`, configured in `pyproject.toml`.
+Install them, with the stubs they need, through the `typing` dependency group (`pip install -e ".[all]" --group dev --group typing`, Python 3.11 or later), then run `make typecheck`.
+If a checker reports an error that can't reasonably be fixed, silence only that error with that checker's own comment and an error code, such as `# type: ignore[arg-type]` for mypy, `# pyright: ignore[reportArgumentType]`, `# pyrefly: ignore[bad-argument-type]` or `# ty: ignore[invalid-argument-type]`: each checker ignores the other checkers' comments.
