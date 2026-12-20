@@ -253,7 +253,13 @@ def test_get_column_dtype_name_dtype_matrix(matrix_df: DataFrameLike, snapshot: 
     [
         (pa.int8(), "i8"),
         (pa.uint16(), "u16"),
-        (pa.float16(), "f16"),
+        pytest.param(
+            pa.float16(),
+            "f16",
+            marks=pytest.mark.skipif(
+                older_than("narwhals", "2.23.0"), reason="older Narwhals reads float16 as Unknown"
+            ),
+        ),
         (pa.float32(), "f32"),
         (pa.large_string(), "str"),
         (pa.dictionary(pa.int32(), pa.string()), "cat"),
@@ -263,8 +269,12 @@ def test_get_column_dtype_name_dtype_matrix(matrix_df: DataFrameLike, snapshot: 
         (pa.list_(pa.int64(), 2), "array"),
         (pa.struct([("a", pa.int64())]), "struct"),
         (pa.binary(), "binary"),
-        (pa.null(), "null"),
-        (pa.map_(pa.string(), pa.int64()), "map"),
+        # (Types Narwhals doesn't know)
+        (pa.null(), "unknown"),
+        (
+            pa.map_(pa.string(), pa.int64()),
+            "unknown" if older_than("narwhals", "2.29.0") else "map",
+        ),
     ],
 )
 def test_get_column_dtype_name_arrow(dtype: pa.DataType, name: str):
@@ -285,7 +295,7 @@ def test_get_column_dtype_name_arrow(dtype: pa.DataType, name: str):
         (pl.Array(pl.Int64, 2), "array"),
         (pl.Struct({"a": pl.Int64}), "struct"),
         (pl.Binary, "binary"),
-        (pl.Null, "null"),
+        (pl.Null, "unknown"),
         (pl.Object, "object"),
     ],
 )
@@ -306,6 +316,8 @@ def test_get_column_dtype_name_pandas():
             "period": pd.period_range("2024-01", periods=1, freq="M"),
         }
     )
+    # (Narwhals reads an object column by its first 100 values only)
+    nulls_first = pd.DataFrame({"x": pd.Series([None] * 101 + [1], dtype=object)})
     assert {col: _get_column_dtype_name(df, col) for col in df.columns} == {
         "i": "i16",
         "u": "u8",
@@ -315,8 +327,9 @@ def test_get_column_dtype_name_pandas():
         # (Other objects than strings, even dates, are objects)
         "objects": "object",
         "dates": "object",
-        "period": "period",
+        "period": "unknown",
     }
+    assert _get_column_dtype_name(nulls_first, "x") == "object"
 
 
 def test_is_numeric_dtype_dtype_matrix(matrix_df: DataFrameLike, snapshot: SnapshotAssertion):

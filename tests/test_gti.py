@@ -5,9 +5,11 @@ import json
 import math
 import re
 import warnings
+from decimal import Decimal
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -27,6 +29,7 @@ from great_tables._gti._render import (
 )
 from great_tables._render_checks import RenderWarning
 from great_tables._tbl_data import _get_column_kind, _get_column_ranks
+from tests.conftest import with_narwhals_constructors
 from tests.utils import cast_to_categorical, older_than
 
 
@@ -614,7 +617,7 @@ def ranks_of(frame_constructor, values, **cast) -> list[int | None] | None:
 
 
 def is_pandas(frame_constructor) -> bool:
-    return frame_constructor.__name__.startswith("pandas_")
+    return "pandas_" in frame_constructor.__name__
 
 
 @pytest.mark.parametrize(
@@ -624,6 +627,7 @@ def is_pandas(frame_constructor) -> bool:
         pytest.param([2.5, None, -1.0, 2.5, 0.0], [2, None, 0, 2, 1], id="floats-null"),
         pytest.param(["b", None, "a", "b", "C"], [2, None, 1, 2, 0], id="strings"),
         pytest.param([True, False, True], [1, 0, 1], id="booleans"),
+        pytest.param([True, None, True], [0, None, 0], id="booleans-null"),
         pytest.param(
             [dt.date(2024, 1, 2), dt.date(2023, 5, 1), None, dt.date(2024, 1, 2)],
             [1, 0, None, 1],
@@ -634,12 +638,44 @@ def is_pandas(frame_constructor) -> bool:
             [1, 0, 2],
             id="datetimes",
         ),
+        pytest.param(
+            [
+                dt.datetime(2024, 1, 1, 12, tzinfo=dt.timezone.utc),
+                None,
+                dt.datetime(2024, 1, 1, 9, tzinfo=dt.timezone.utc),
+            ],
+            [1, None, 0],
+            id="datetimes-tz",
+        ),
+        pytest.param([dt.time(12, 30), None, dt.time(9)], [1, None, 0], id="times"),
+        pytest.param(
+            [dt.timedelta(days=2), dt.timedelta(hours=1), None], [1, 0, None], id="durations"
+        ),
+        pytest.param([Decimal("2.5"), None, Decimal("-1")], [1, None, 0], id="decimals"),
         pytest.param([None, 2.0, None], [None, 0, None], id="mostly-null"),
         pytest.param([[2], None, [1]], None, id="lists"),
     ],
 )
+@with_narwhals_constructors
 def test_ranks(frame_constructor, values, expected):
     assert ranks_of(frame_constructor, values) == expected
+
+
+def test_ranks_nan_in_pandas_nullable_floats():
+    # Pandas 2 keeps 0 / 0 as `NaN` (not missing), which sorts after all numbers
+    x = pd.array([0.0, 1.0, 2.0, None, -1.0], dtype="Float64")
+    df = pd.DataFrame({"x": x / pd.array([0.0, 1.0, 1.0, 1.0, 1.0], dtype="Float64")})
+
+    nan_rank = None if df["x"].isna()[0] else 3
+    assert _get_column_ranks(df, "x") == [nan_rank, 1, 2, None, 0]
+
+
+def test_ranks_of_pyarrow_backed_pandas_dont_warn():
+    df = pd.DataFrame({"x": [3, 1, 3, None]}).convert_dtypes(dtype_backend="pyarrow")
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert _get_column_ranks(df, "x") == [1, 0, 1, None]
 
 
 def test_ranks_empty():
@@ -647,6 +683,7 @@ def test_ranks_empty():
     assert _get_column_ranks(pl.DataFrame({"x": pl.Series([], dtype=pl.Int64)}), "x") == []
 
 
+@with_narwhals_constructors
 def test_ranks_nan(frame_constructor):
     ranks = ranks_of(frame_constructor, [1.0, NAN, 0.0, NAN, None])
 
@@ -658,6 +695,7 @@ def test_ranks_nan(frame_constructor):
         assert ranks == [1, 2, 0, 2, None]
 
 
+@with_narwhals_constructors
 def test_ranks_ordered_categorical(frame_constructor):
     # Levels are in order of first appearance: lo, hi, mid
     ranks = ranks_of(frame_constructor, ["lo", "hi", None, "mid", "hi"], ordered=True)
@@ -665,8 +703,9 @@ def test_ranks_ordered_categorical(frame_constructor):
     assert ranks == [0, 1, None, 2, 1]
 
 
+@with_narwhals_constructors
 def test_ranks_unordered_categorical(frame_constructor):
-    if frame_constructor.__name__.startswith("polars_") and older_than("polars", "1.32.0"):
+    if "polars_" in frame_constructor.__name__ and older_than("polars", "1.32.0"):
         pytest.skip("polars < 1.32 sorts unordered categoricals by their physical order")
     ranks = ranks_of(frame_constructor, ["lo", "hi", None, "mid", "hi"], ordered=False)
 
@@ -677,6 +716,7 @@ def test_ranks_unordered_categorical(frame_constructor):
         assert ranks == [1, 0, None, 2, 0]
 
 
+@with_narwhals_constructors
 def test_ranks_follow_the_backend_sort(frame_constructor):
     values = [5.0, None, -2.0, 5.0, 3.25, None, -2.0, 0.0]
     ranks = ranks_of(frame_constructor, values)
@@ -695,6 +735,32 @@ def test_ranks_ignore_the_pandas_index():
     assert _get_column_ranks(df, "x") == [2, 0, 1]
 
 
+def test_object_kinds():
+    # An object column's kind is that of its values, but Polars panics sorting objects
+    dates = [dt.date(2024, 1, 2), None, dt.date(2024, 1, 1)]
+
+    assert _get_column_kind(pd.DataFrame({"x": dates}), "x") == "date"
+    assert _get_column_kind(pl.DataFrame({"x": pl.Series(dates, dtype=pl.Object)}), "x") == "other"
+
+
+@pytest.mark.parametrize(
+    "values, kind",
+    [
+        pytest.param([np.True_, None, np.False_], "boolean", id="numpy-bools"),
+        pytest.param(
+            [np.timedelta64(2, "D"), np.timedelta64(1, "D")], "duration", id="numpy-durations"
+        ),
+        pytest.param([1 + 1j, 2 + 0j], "other", id="complex"),
+        # (Of all their values, not only the first 100)
+        pytest.param([None] * 101 + [3, 1], "number", id="leading-nulls"),
+        pytest.param(["a"] * 100 + [3], "other", id="strings-then-a-number"),
+        pytest.param([None, None], "other", id="all-null"),
+    ],
+)
+def test_pandas_object_kinds(values: list, kind: str):
+    assert _get_column_kind(pd.DataFrame({"x": pd.Series(values, dtype=object)}), "x") == kind
+
+
 def test_ranks_unsortable():
     assert _get_column_ranks(pd.DataFrame({"x": [1, "a", 2.0]}), "x") is None
     assert _get_column_ranks(pl.DataFrame({"x": [object(), object()]}), "x") is None
@@ -703,6 +769,7 @@ def test_ranks_unsortable():
     assert _get_column_ranks(pd.DataFrame({"x": naive_and_aware}), "x") is None
 
 
+@with_narwhals_constructors
 def test_column_kinds(frame_constructor):
     df = frame_constructor(
         {
@@ -731,6 +798,7 @@ def test_column_kinds(frame_constructor):
     assert {column: _get_column_kind(df, column) for column in expected} == expected
 
 
+@with_narwhals_constructors
 def test_column_kind_categorical(frame_constructor):
     df = cast_to_categorical(frame_constructor({"x": ["a", "b"]}), "x", ordered=False)
 
@@ -788,10 +856,8 @@ def test_pandas_arrow_dictionary_ranks(value_type: str, ordered: bool):
     values = pa.DictionaryArray.from_arrays(values.indices, values.dictionary, ordered=ordered)
     df = pd.DataFrame({"x": pd.array(values, dtype=pd.ArrowDtype(values.type))})
 
-    ranks = _get_column_ranks(df, "x")
-
-    assert ranks == _get_column_ranks(pa.table({"x": values}), "x")
-    assert ranks == ([0, 1, None, 2, 1] if ordered else [1, 0, None, 2, 0])
+    # (By value even when ordered: Narwhals reads the column as unordered, and the levels are lost)
+    assert _get_column_ranks(df, "x") == [1, 0, None, 2, 0]
 
 
 def test_pandas_arrow_dictionary_renders():

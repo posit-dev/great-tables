@@ -424,6 +424,14 @@ def _is_numeric_dtype(data: DataFrameLike, column: str) -> bool:
     return _NUMERIC_DTYPE_PREFIX.match(str(dtype).lower()) is not None
 
 
+def _is_arrow_string_view(dtype: pa.DataType) -> bool:
+    import pyarrow as pa
+
+    # PyArrow 16 added `is_string_view()` along with the type
+    is_string_view = getattr(pa.types, "is_string_view", None)
+    return is_string_view is not None and is_string_view(dtype)
+
+
 # _get_column_levels ----
 
 
@@ -467,229 +475,124 @@ ColumnKind: TypeAlias = Literal[
     "number", "string", "boolean", "date", "datetime", "time", "duration", "category", "other"
 ]
 
+# Narwhals' dtypes (by name, as its classes are imported lazily), with their short names as Polars
+# prints them and their kinds: the same for every backend, so that a column of 64-bit floats is
+# "f64" of the "number" kind in each. Another dtype has its own name, and is of the "other" kind
+_DTYPES: dict[str, tuple[str, ColumnKind]] = {
+    "int8": ("i8", "number"),
+    "int16": ("i16", "number"),
+    "int32": ("i32", "number"),
+    "int64": ("i64", "number"),
+    "int128": ("i128", "number"),
+    "uint8": ("u8", "number"),
+    "uint16": ("u16", "number"),
+    "uint32": ("u32", "number"),
+    "uint64": ("u64", "number"),
+    "uint128": ("u128", "number"),
+    "float16": ("f16", "number"),
+    "float32": ("f32", "number"),
+    "float64": ("f64", "number"),
+    "decimal": ("decimal", "number"),
+    "boolean": ("bool", "boolean"),
+    "string": ("str", "string"),
+    "categorical": ("cat", "category"),
+    "enum": ("enum", "category"),
+    "date": ("date", "date"),
+    "datetime": ("datetime", "datetime"),
+    "time": ("time", "time"),
+    "duration": ("duration", "duration"),
+}
 
-def _is_arrow_string_view(dtype: pa.DataType) -> bool:
-    import pyarrow as pa
-
-    # PyArrow 16 added `is_string_view()` along with the type
-    is_string_view = getattr(pa.types, "is_string_view", None)
-    return is_string_view is not None and is_string_view(dtype)
-
-
-def _decode_arrow_dictionary(col: pa.ChunkedArray[Any]) -> pa.ChunkedArray[Any]:
-    import pyarrow as pa
-
-    value_type = col.type.value_type
-    if _is_arrow_string_view(value_type):
-        # PyArrow can't decode a dictionary of string_view
-        value_type = pa.large_string()
-        col = col.cast(pa.dictionary(col.type.index_type, value_type))
-    return col.cast(value_type)
+# (pandas' inferred type of an object column's values, if they're all of one kind)
+_INFERRED_KINDS: dict[str, ColumnKind] = {
+    "string": "string",
+    "boolean": "boolean",
+    "integer": "number",
+    "floating": "number",
+    "mixed-integer-float": "number",
+    "decimal": "number",
+    "date": "date",
+    "datetime": "datetime",
+    "time": "time",
+    "timedelta": "duration",
+}
 
 
-def _arrow_type_kind(dtype: Any) -> ColumnKind:
-    import pyarrow as pa
-
-    if pa.types.is_boolean(dtype):
-        return "boolean"
-    if pa.types.is_integer(dtype) or pa.types.is_floating(dtype) or pa.types.is_decimal(dtype):
-        return "number"
-    if pa.types.is_date(dtype):
-        return "date"
-    if pa.types.is_timestamp(dtype):
-        return "datetime"
-    if pa.types.is_time(dtype):
-        return "time"
-    if pa.types.is_duration(dtype):
-        return "duration"
-    if pa.types.is_string(dtype) or pa.types.is_large_string(dtype):
-        return "string"
-    if _is_arrow_string_view(dtype):
-        return "string"
-    if pa.types.is_dictionary(dtype):
-        return "category"
-    return "other"
+def _dtype_name(dtype: nw.dtypes.DType) -> str:
+    # (A Narwhals dtype's name, without its parameters: "datetime", "list"...)
+    return str(dtype.base_type()).lower()
 
 
-@singledispatch
+def _is_object_column(ser: NwSeries) -> bool:
+    # (Narwhals reads a pandas object column by its first 100 values, and as text if all missing)
+    return ser.implementation.is_pandas() and ser.to_native().dtype == object
+
+
+def _series_kind(ser: NwSeries) -> ColumnKind:
+    if _is_object_column(ser):
+        from pandas.api.types import infer_dtype
+
+        return _INFERRED_KINDS.get(infer_dtype(ser.to_native(), skipna=True), "other")
+    # (Polars' object columns are "other": Polars panics sorting them)
+    return _DTYPES.get(_dtype_name(ser.dtype), ("", "other"))[1]
+
+
 def _get_column_kind(data: DataFrameLike, column: str) -> ColumnKind:
     """Get the backend-independent kind of a column (see `ColumnKind`)"""
-    _raise_not_implemented(data)  # pragma: no cover
-
-
-@_get_column_kind.register
-def _(data: PdDataFrame, column: str) -> ColumnKind:
-    import pandas as pd
-    from pandas.api import types
-
-    ser = data[column]
-    dtype = ser.dtype
-
-    if isinstance(dtype, pd.CategoricalDtype):
-        return "category"
-    if isinstance(dtype, pd.ArrowDtype):
-        return _arrow_type_kind(dtype.pyarrow_dtype)
-    if types.is_bool_dtype(dtype):
-        return "boolean"
-    if types.is_numeric_dtype(dtype):
-        return "number"
-    if types.is_datetime64_any_dtype(dtype):
-        return "datetime"
-    if types.is_timedelta64_dtype(dtype):
-        return "duration"
-    if isinstance(dtype, pd.StringDtype):
-        return "string"
-    if types.is_object_dtype(dtype):
-        # An object column's kind is that of its values, if they're all of one kind
-        inferred = types.infer_dtype(ser, skipna=True)
-        return {
-            "string": "string",
-            "boolean": "boolean",
-            "integer": "number",
-            "floating": "number",
-            "mixed-integer-float": "number",
-            "decimal": "number",
-            "date": "date",
-            "datetime": "datetime",
-            "time": "time",
-            "timedelta": "duration",
-        }.get(inferred, "other")
-    return "other"
-
-
-@_get_column_kind.register
-def _(data: PlDataFrame, column: str) -> ColumnKind:
-    import polars as pl
-
-    dtype = data[column].dtype
-    base = dtype.base_type()
-
-    if base == pl.Boolean:
-        return "boolean"
-    if dtype.is_numeric():
-        return "number"
-    if base == pl.Date:
-        return "date"
-    if base == pl.Datetime:
-        return "datetime"
-    if base == pl.Time:
-        return "time"
-    if base == pl.Duration:
-        return "duration"
-    if base == pl.String:
-        return "string"
-    if base in (pl.Categorical, pl.Enum):
-        return "category"
-    return "other"
-
-
-@_get_column_kind.register
-def _(data: PyArrowTable, column: str) -> ColumnKind:
-    return _arrow_type_kind(data.column(column).type)
+    return _series_kind(_to_nw_series(data[column]))
 
 
 # _get_column_ranks ----
 
 
-def _same_sort_value(a: Any, b: Any) -> bool:
-    # NaN isn't equal to itself, but NaNs sort together
-    if isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b):
-        return True
-    return bool(a == b)
-
-
-def _dense_ranks(order: list[int], values: list[Any], is_null: list[bool]) -> list[int | None]:
-    """Number the distinct values in sort order `order` (0, 1, ...); missing values get `None`."""
-    ranks: list[int | None] = [None] * len(values)
-    rank = -1
-    prev: Any = None
-    for i in order:
-        if is_null[i]:
-            continue
-        value = values[i]
-        if rank < 0 or not _same_sort_value(value, prev):
-            rank += 1
-        ranks[i] = rank
-        prev = value
-    return ranks
-
-
-@singledispatch
 def _get_column_ranks(data: DataFrameLike, column: str) -> list[int | None] | None:
-    """Get the dense sort rank of each row's value in a column, in the backend's own ordering.
+    """Get the dense sort rank of each row's value in a column: 0, 1, ... and `None` if missing.
 
-    Sorting the rows by rank (ascending, with ties in either order) gives the same order as sorting
-    the frame by the column with the backend; missing values get `None` (pandas counts `NaN` as
-    missing, Polars and PyArrow sort it after all numbers). Returns `None` for a column that can't
-    be sorted: one of the `"other"` kind (see `_get_column_kind()`), or one the backend can't sort
-    (e.g. an object column of mixed types).
+    The ranks follow the backend's own sort (pandas sorts a categorical by its categories, even an
+    unordered one, and counts `NaN` as missing; Polars and PyArrow sort `NaN` after all numbers),
+    except where it can't sort: a PyArrow table's dictionary ranks by its levels if ordered, else by
+    value (a pandas column of a PyArrow dictionary always ranks by value, as Narwhals loses its
+    levels). Pandas 2 can hold `NaN` in a nullable float column, which ranks after all numbers.
+    Returns `None` for a column that can't be sorted: one of the `"other"` kind (see
+    `_get_column_kind()`), or one of values that can't be compared (e.g. numbers and text).
     """
-    _raise_not_implemented(data)  # pragma: no cover
-
-
-@_get_column_ranks.register
-def _(data: PdDataFrame, column: str) -> list[int | None] | None:
-    import pandas as pd
-
-    if _get_column_kind(data, column) == "other":
+    ser = _to_nw_series(data[column])
+    kind = _series_kind(ser)
+    if kind == "other":
         return None
+    is_null = ser.is_null().to_list()
 
-    ser = data[column].reset_index(drop=True)
-    if isinstance(ser.dtype, pd.ArrowDtype):
-        import pyarrow as pa
+    if kind in ("string", "category", "boolean") or _is_object_column(ser):
+        # Ranked in Python, by their distinct values in order: PyArrow can't sort dictionaries
+        # nor string_view, pandas warns ranking PyArrow-backed text (and pandas 2 ranks a
+        # nullable boolean NA like False), and objects mightn't compare
+        values = ser.to_list()
+        present = {value for value, null in zip(values, is_null) if not null}
+        levels = _get_column_levels(data, column) if kind == "category" else None
+        if kind == "category" and levels is None:
+            # The backend's own order (pandas': the categories'), but PyArrow can't sort
+            # dictionaries (`ArrowNotImplementedError`), which rank by value
+            with suppress(NotImplementedError):
+                levels = ser.drop_nulls().unique().sort().to_list()
+        try:
+            order = sorted(present) if levels is None else [v for v in levels if v in present]
+        except TypeError:
+            return None
+        position = {value: rank for rank, value in enumerate(order)}
+        return [None if null else position[value] for value, null in zip(values, is_null)]
 
-        if pa.types.is_dictionary(ser.dtype.pyarrow_dtype):
-            # pandas sorts with PyArrow, which can't sort dictionaries; rank as the PyArrow table does
-            return _get_column_ranks(pa.table({column: ser.array}), column)
-    try:
-        order = ser.sort_values(kind="stable", na_position="last").index.to_list()
-    except TypeError:
-        return None
-    return _dense_ranks(order, ser.to_list(), ser.isna().to_list())
-
-
-@_get_column_ranks.register
-def _(data: PlDataFrame, column: str) -> list[int | None] | None:
-    # Checked first: Polars panics (rather than raises) when sorting some dtypes, e.g. objects
-    if _get_column_kind(data, column) == "other":
-        return None
-
-    ser = data[column]
-    order = ser.arg_sort(nulls_last=True).to_list()
-    return _dense_ranks(order, ser.to_list(), ser.is_null().to_list())
-
-
-@_get_column_ranks.register
-def _(data: PyArrowTable, column: str) -> list[int | None] | None:
-    import pyarrow as pa
-    import pyarrow.compute as pc
-
-    if _get_column_kind(data, column) == "other":
-        return None
-
-    col = data.column(column)
-    is_null = pc.is_null(col).to_pylist()
-
-    if pa.types.is_dictionary(col.type):
-        # PyArrow can't sort dictionary columns, so rank the levels of an ordered one in order,
-        # and the values of an unordered one as text (as Polars sorts a categorical column)
-        levels = _get_column_levels(data, column)
-        if levels is not None:
-            values = col.to_pylist()
-            position = {level: i for i, level in enumerate(levels)}
-            order = sorted(
-                (i for i, v in enumerate(values) if not is_null[i]),
-                key=lambda i: position[values[i]],
-            )
-            return _dense_ranks(order, [position.get(v) for v in values], is_null)
-        col = _decode_arrow_dictionary(col)
-    if _is_arrow_string_view(col.type):
-        # PyArrow can't sort string_view
-        col = col.cast(pa.large_string())
-
-    # (nulls sort last by default; `null_placement=` is deprecated as of PyArrow 25)
-    order = pc.sort_indices(col).to_pylist()
-    return _dense_ranks(order, col.to_pylist(), is_null)
+    with warnings.catch_warnings():
+        # pandas ranks a PyArrow-backed column with an option that PyArrow 25 deprecates
+        warnings.filterwarnings("ignore", "Specifying null_placement", FutureWarning)
+        ranks = [
+            None if null else rank
+            for rank, null in zip(ser.rank(method="dense").to_list(), is_null)
+        ]
+    # (`NaN` isn't missing in a pandas 2 nullable float column, but it's ranked `NaN`: it sorts last)
+    nan_rank = max((rank for rank in ranks if rank is not None and not math.isnan(rank)), default=0)
+    return [
+        None if rank is None else int(nan_rank if math.isnan(rank) else rank - 1) for rank in ranks
+    ]
 
 
 # _get_column_values ----
@@ -758,118 +661,16 @@ def _(data: PyArrowTable, column: str) -> list[int]:
 
 # _get_column_dtype_name ----
 
-# The short names of dtypes, as Polars prints them (without their parameters): the same for every
-# backend, so that a column of 64-bit floats is "f64" in each
-_POLARS_DTYPES = {
-    "Int8": "i8",
-    "Int16": "i16",
-    "Int32": "i32",
-    "Int64": "i64",
-    "Int128": "i128",
-    "UInt8": "u8",
-    "UInt16": "u16",
-    "UInt32": "u32",
-    "UInt64": "u64",
-    "UInt128": "u128",
-    "Float16": "f16",
-    "Float32": "f32",
-    "Float64": "f64",
-    "Decimal": "decimal",
-    "Boolean": "bool",
-    "String": "str",
-    "Utf8": "str",
-    "Categorical": "cat",
-    "Enum": "enum",
-    "Date": "date",
-    "Time": "time",
-    "Datetime": "datetime",
-    "Duration": "duration",
-    "List": "list",
-    "Array": "array",
-    "Struct": "struct",
-    "Binary": "binary",
-    "Null": "null",
-    "Object": "object",
-}
 
-
-def _arrow_dtype(dtype: Any) -> str:
-    import pyarrow as pa
-
-    if pa.types.is_integer(dtype):
-        return f"{'i' if pa.types.is_signed_integer(dtype) else 'u'}{dtype.bit_width}"
-    if pa.types.is_floating(dtype):
-        return f"f{dtype.bit_width}"
-    if pa.types.is_fixed_size_list(dtype):
-        return "array"
-    if pa.types.is_large_list(dtype) or pa.types.is_list(dtype):
-        return "list"
-    checks = [
-        (pa.types.is_decimal, "decimal"),
-        (pa.types.is_boolean, "bool"),
-        (pa.types.is_string, "str"),
-        (pa.types.is_large_string, "str"),
-        (_is_arrow_string_view, "str"),
-        (pa.types.is_dictionary, "cat"),
-        (pa.types.is_date, "date"),
-        (pa.types.is_time, "time"),
-        (pa.types.is_timestamp, "datetime"),
-        (pa.types.is_duration, "duration"),
-        (pa.types.is_struct, "struct"),
-        (pa.types.is_binary, "binary"),
-        (pa.types.is_large_binary, "binary"),
-        (pa.types.is_null, "null"),
-    ]
-    for check, name in checks:
-        if check(dtype):
-            return name
-    # (Another, by its name without its parameters, as in "map")
-    return str(dtype).split("<")[0].split("[")[0].split("(")[0]
-
-
-@singledispatch
 def _get_column_dtype_name(data: DataFrameLike, column: str) -> str:
     """Get the short name of a column's dtype, as Polars prints it (`"f64"`, `"str"`, `"date"`,
-    `"datetime"`...), for any backend: an object column of strings is `"str"`, and a column of
-    another dtype has its name, without its parameters."""
-    _raise_not_implemented(data)  # pragma: no cover
-
-
-@_get_column_dtype_name.register
-def _(data: PdDataFrame, column: str) -> str:
-    import pandas as pd
-
-    dtype = data[column].dtype
-    if isinstance(dtype, pd.ArrowDtype):
-        return _arrow_dtype(dtype.pyarrow_dtype)
-    if isinstance(dtype, pd.CategoricalDtype):
-        return "cat"
-    if isinstance(dtype, pd.StringDtype):
-        return "str"
-    # (NumPy's dtypes and pandas' nullable ones, by their kind and size)
-    kind = getattr(dtype, "kind", None)
-    if kind in ("i", "u", "f"):
-        return f"{kind}{dtype.itemsize * 8}"
-    if kind == "b":
-        return "bool"
-    if kind == "M":
-        return "datetime"
-    if kind == "m":
-        return "duration"
-    if kind == "O" and dtype.name == "object":
-        return "str" if _get_column_kind(data, column) == "string" else "object"
-    return str(dtype).split("[")[0]
-
-
-@_get_column_dtype_name.register
-def _(data: PlDataFrame, column: str) -> str:
-    base = data[column].dtype.base_type()
-    return _POLARS_DTYPES.get(base.__name__, base.__name__.lower())
-
-
-@_get_column_dtype_name.register
-def _(data: PyArrowTable, column: str) -> str:
-    return _arrow_dtype(data.column(column).type)
+    `"datetime"`...), for any backend, by the dtype Narwhals reads (so a dtype Narwhals doesn't
+    know is `"unknown"`), and a pandas object column is `"object"` unless of strings."""
+    ser = _to_nw_series(data[column])
+    if _is_object_column(ser):
+        return "str" if _series_kind(ser) == "string" else "object"
+    name = _dtype_name(ser.dtype)
+    return _DTYPES.get(name, (name, "other"))[0]
 
 
 # reorder ----
