@@ -8,7 +8,7 @@ import polars.selectors as cs
 import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
-from great_tables import GT, stub
+from great_tables import GT, loc, stub, style
 from great_tables._gt_data import Spanners
 from great_tables._locations import (
     CellPos,
@@ -204,6 +204,24 @@ def test_resolve_rows_i_callable_mask_raises(
 def test_resolve_rows_i_callable_polars_expr_needs_polars_frame(df):
     with pytest.raises(ValueError, match="If you select rows using a callable"):
         resolve_rows_i(GT(df), lambda D: pl.col("x") > 1)
+
+
+@pytest.mark.parametrize(
+    "df",
+    [
+        pd.DataFrame({"x": [1, 2, 3]}),
+        pa.table({"x": [1, 2, 3]}),
+        nw.from_native(pl.DataFrame({"x": [1, 2, 3]})),
+    ],
+)
+def test_polars_expr_needs_polars_frame(df):
+    gt = GT(df)
+    error = "A Polars expression selects from a Polars DataFrame"
+
+    with pytest.raises(ValueError, match=error):
+        resolve_rows_i(gt, pl.col("x") > 1)
+    with pytest.raises(ValueError, match=error):
+        gt.tab_style(style.fill("red"), loc.body(mask=pl.col("x") > 1))
 
 
 @pytest.mark.parametrize(
