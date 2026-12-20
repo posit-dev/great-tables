@@ -383,6 +383,27 @@ def test_fmt_nanoplot_pandas_numpy_columns(dtype: str):
     assert gt_pandas.as_raw_html() == gt_polars.as_raw_html()
 
 
+@pytest.mark.parametrize("frame", ["polars", "pandas"])
+def test_fmt_nanoplot_decimal_list_column(frame: str):
+    from decimal import Decimal
+
+    pd = pytest.importorskip("pandas")
+    vals = [[1.0, 2.5, None], [4.0]]
+    decimals = [[None if v is None else Decimal(str(v)) for v in row] for row in vals]
+    if frame == "polars":
+        tbl = pl.DataFrame({"v": pl.Series(decimals, dtype=pl.List(pl.Decimal(5, 2)))})
+    else:
+        tbl = pd.DataFrame({"v": decimals})
+
+    def draw(tbl) -> str:
+        # the alignment is fixed: it is inferred from the dtype, which is not under test here
+        gt = GT(tbl, id="t").fmt_nanoplot("v").cols_align("right", columns="v")
+        return gt.as_raw_html()
+
+    # Lists of Decimal values give the same nanoplots as lists of floats
+    assert draw(tbl) == draw(pl.DataFrame({"v": vals}))
+
+
 def _numeric_column(kind: str):
     import pyarrow as pa
     from decimal import Decimal
