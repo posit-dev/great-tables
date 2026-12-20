@@ -53,6 +53,10 @@ authors:
     email: rich@posit.co
     github: rich-iannone
     orcid: 0000-0003-3925-190X
+  - name: Francesco Bruzzesi
+    role: Maintainer
+    email: francesco.bruzzesi.93@gmail.com
+    github: FBruzzesi
 
 # Funding / Copyright Holder
 funding:

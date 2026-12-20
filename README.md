@@ -473,7 +473,7 @@ If you use **Great Tables** in your research/project/product, we would appreciat
 
 ```bibtex
 @software{Iannone_great_tables,
-author = {Iannone, Richard},
+author = {Iannone, Richard and Bruzzesi, Francesco},
 license = {MIT},
 title = {{great-tables: Make awesome display tables using Python.}},
 url = {https://github.com/posit-dev/great-tables},
@@ -483,5 +483,6 @@ doi = {10.5281/zenodo.14618357}
 
 ## 🏛️ Governance
 
-This project is primarily maintained by [Rich Iannone](https://twitter.com/riannone). Other authors
-may occasionally assist with some of these duties.
+This project is maintained by [Rich Iannone](https://github.com/rich-iannone) and
+[Francesco Bruzzesi](https://github.com/FBruzzesi). Other authors may occasionally assist with
+some of these duties.
