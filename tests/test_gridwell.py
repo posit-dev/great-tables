@@ -1139,7 +1139,7 @@ def test_typed_values_are_the_same_from_every_backend(
     snapshot: SnapshotAssertion, all_frame_constructors: list[DataFrameConstructor], build: Any
 ):
     # (Column `n`: pandas makes integers with a missing value floats, so they're numbers)
-    divergent = {"pandas_constructor": INT_UPCAST}
+    divergent = {"pandas_constructor": INT_UPCAST, "narwhals_pandas_constructor": INT_UPCAST}
     assert_parity(snapshot, all_frame_constructors, _typed_cells(build), divergent)
 
 

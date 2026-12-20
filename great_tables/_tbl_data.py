@@ -7,7 +7,17 @@ from collections.abc import Callable
 from contextlib import suppress
 from functools import singledispatch
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, NoReturn, TypeAlias, TypeGuard, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Literal,
+    NoReturn,
+    TypeAlias,
+    TypeGuard,
+    TypeVar,
+    cast,
+)
 
 from ._databackend import AbstractBackend
 
@@ -16,6 +26,8 @@ from ._databackend import AbstractBackend
 # or imported directly during type checking.
 
 if TYPE_CHECKING:
+    from functools import _SingleDispatchCallable
+
     import narwhals.stable.v2 as nw
     import numpy as np
     import pandas as pd
@@ -30,6 +42,7 @@ if TYPE_CHECKING:
     PlDataFrame = pl.DataFrame
     PyArrowTable = pa.Table
     NwDataFrame = nw.DataFrame[Any]
+    NwLazyFrame = nw.LazyFrame[Any]
 
     PlSelectExpr = Selector
     PlExpr = pl.Expr
@@ -68,6 +81,9 @@ else:
 
     class NwDataFrame(AbstractBackend):
         _backends: ClassVar = [("narwhals", "DataFrame")]
+
+    class NwLazyFrame(AbstractBackend):
+        _backends: ClassVar = [("narwhals", "LazyFrame")]
 
     class PlSelectExpr(AbstractBackend):
         _backends: ClassVar = [
@@ -154,6 +170,24 @@ def _to_nw_series(ser: Any) -> NwSeries:
         _raise_not_implemented(ser)
 
 
+R = TypeVar("R")
+
+
+def _native_registration(
+    generic: _SingleDispatchCallable[R], data: NwDataFrame | NwSeries
+) -> Callable[..., R] | None:
+    """The generic's registration for the type of the native frame (or series) that `data` wraps,
+    if it has one: Narwhals input then gives the same output as the native data."""
+    impl = generic.dispatch(type(data.to_native()))
+    return None if impl is generic.registry[object] else impl
+
+
+def _wrap_native_result(data: NwDataFrame, result: DataFrameLike | None) -> NwDataFrame:
+    """`data` if a native registration changed its frame in place (returning `None` or that frame),
+    else the frame it returned, wrapped: wrapping is a pass over the columns."""
+    return data if result is None or result is data.to_native() else _to_nw(result)
+
+
 def _re_version(raw_version: str) -> tuple[int, int, int]:
     """Return a semver-like version string as a 3-tuple of integers.
 
@@ -225,6 +259,10 @@ def _get_cell(data: DataFrameLike, row: int, column: str) -> Any:
 
 @_get_cell.register(NwDataFrame)
 def _(data: NwDataFrame, row: int, column: str) -> Any:
+    impl = _native_registration(_get_cell, data)
+    if impl is not None:
+        return impl(data.to_native(), row, column)
+
     import narwhals.stable.v2 as nw
 
     value = data.item(row, column)
@@ -276,7 +314,12 @@ def _set_cell(data: DataFrameLike, row: int, column: str, value: Any) -> DataFra
 
 @_set_cell.register(NwDataFrame)
 def _(data: NwDataFrame, row: int, column: str, value: Any) -> NwDataFrame:
-    return data.with_columns(data.get_column(column).scatter(row, value))
+    impl = _native_registration(_set_cell, data)
+    if impl is not None:
+        return _wrap_native_result(data, impl(data.to_native(), row, column, value))
+    # (Body columns are text, and Narwhals' scatter there takes only text: a NaN raises)
+    text = None if is_na(data, value) else str(value)
+    return cast("NwDataFrame", _set_cells(data, column, {row: text}))
 
 
 # pandas: newer Narwhals' scatter raises for a NaN in a "string" column; this sets it missing
@@ -316,12 +359,6 @@ def _set_cells(data: DataFrameLike, column: str, values: dict[int, Any]) -> Data
     Set the cells of one column (a dict of row index to value) and return the table. pandas sets
     them in place, and so does polars for values that aren't strings.
     """
-    if not values:
-        return data
-
-    if not _are_strings(values):
-        return _set_cells_one_by_one(data, column, values)
-
     return cast("NwDataFrame", _set_cells(_to_nw(data), column, values)).to_native()
 
 
@@ -329,8 +366,15 @@ def _set_cells(data: DataFrameLike, column: str, values: dict[int, Any]) -> Data
 def _(data: NwDataFrame, column: str, values: dict[int, Any]) -> NwDataFrame:
     import narwhals.stable.v2 as nw
 
-    # shortcut: assumes strings (the base sends other values to `_set_cell()`), so Narwhals input
-    # with other values raises on polars and pyarrow; route them here once GT takes Narwhals frames
+    impl = _native_registration(_set_cells, data)
+    if impl is not None:
+        return _wrap_native_result(data, impl(data.to_native(), column, values))
+
+    if not values:
+        return data
+
+    if not _are_strings(values):
+        return cast("NwDataFrame", _set_cells_one_by_one(data, column, values))
 
     # (Polars before 1.37 raises for indices that aren't sorted, as they aren't when a later
     # formatter covers earlier rows)
@@ -445,14 +489,15 @@ def _get_column_levels(data: DataFrameLike, column: str) -> list[Any] | None:
 def _(data: NwDataFrame, column: str) -> list[Any] | None:
     import narwhals.stable.v2 as nw
 
-    # pyarrow: narwhals reads an ordered dictionary as Categorical, so the levels are in the native type
-    if data.implementation.is_pyarrow():
-        return _get_column_levels(data.to_native(), column)
+    impl = _native_registration(_get_column_levels, data)
+    if impl is not None:
+        return impl(data.to_native(), column)
     # Narwhals reads an ordered pandas categorical as an Enum
     dtype = data.get_column(column).dtype
     return list(dtype.categories) if isinstance(dtype, nw.Enum) else None
 
 
+# pyarrow: Narwhals reads an ordered dictionary as Categorical, without its levels
 @_get_column_levels.register(PyArrowTable)
 def _(data: PyArrowTable, column: str) -> list[Any] | None:
     import pyarrow as pa
@@ -626,8 +671,9 @@ def _get_column_missing(data: DataFrameLike, column: str) -> list[int]:
 
 @_get_column_missing.register(NwDataFrame)
 def _(data: NwDataFrame, column: str) -> list[int]:
-    # shortcut: counts some NaN as missing that the native registrations below don't; send
-    # pandas, polars and pyarrow-backed frames to those once GT takes Narwhals frames
+    impl = _native_registration(_get_column_missing, data)
+    if impl is not None:
+        return impl(data.to_native(), column)
     ser = data.get_column(column)
     missing = ser.is_null() | ser.is_nan() if ser.dtype.is_float() else ser.is_null()
     return missing.arg_true().to_list()
@@ -858,10 +904,12 @@ def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
 def _(df: NwDataFrame) -> NwDataFrame:
     import narwhals.stable.v2 as nw
 
+    impl = _native_registration(create_empty_frame, df)
+    if impl is not None:
+        return _to_nw(impl(df.to_native()))
+
     # Replaces columns, as old polars can't cast Object or Struct to strings. Not
     # `nw.lit(None, nw.String)`: on Narwhals 2.11 it fills pandas with the string "None".
-    # shortcut: pandas-backed frames get NaN (pandas 3) or object (pandas 2) instead of pd.NA;
-    # send them to the pandas registration once GT takes Narwhals frames
     nulls = nw.new_series("", [None] * len(df), nw.String, backend=df.implementation)
     return df.with_columns(nulls.alias(col) for col in df.columns)
 
@@ -883,10 +931,13 @@ def null_to_none(df: DataFrameLike) -> DataFrameLike:
     """Return `df` with its null cells as None, which the renderers print as `None`."""
     # A polars or pyarrow null cell already reads back as None. `_to_nw()` only rejects an
     # unsupported type.
-    # shortcut: pandas-backed Narwhals frames keep pd.NA; send them to the pandas registration
-    # once GT takes Narwhals frames
     _to_nw(df)
     return df
+
+
+@null_to_none.register(NwDataFrame)
+def _(df: NwDataFrame) -> NwDataFrame:
+    return _wrap_native_result(df, null_to_none(df.to_native()))
 
 
 # pandas: a pd.NA cell would render as "<NA>". The object dtype keeps None, which the "string"
@@ -1008,6 +1059,21 @@ def _(
     return res.to_pylist()
 
 
+@eval_transform.register
+def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwSeries]) -> list[Any]:
+    res = expr(df)
+
+    if not isinstance(res, NwSeries):
+        raise ValueError(f"Result must be a Narwhals Series. Received {type(res)}")
+    elif not len(res) == len(df):
+        raise ValueError(
+            f"Result must be same length as input data. Observed different lengths."
+            f"\n\nInput data: {len(df)}.\nResult: {len(res)}."
+        )
+
+    return res.to_list()
+
+
 @singledispatch
 def is_na(df: DataFrameLike, x: Any) -> bool:
     from math import isnan
@@ -1046,6 +1112,12 @@ def _(df: PyArrowTable, x: Any) -> bool:
     return x is None or (isinstance(x, float) and isnan(x))
 
 
+@is_na.register
+def _(df: NwDataFrame, x: Any) -> bool:
+    # (Its cells hold the native frame's missing values, e.g. pd.NA)
+    return is_na(df.to_native(), x)
+
+
 @singledispatch
 def validate_frame(df: DataFrameLike) -> DataFrameLike:
     """Raises an error if a DataFrame is not supported by Great Tables.
@@ -1065,10 +1137,17 @@ def validate_frame(df: DataFrameLike) -> DataFrameLike:
 
 
 @validate_frame.register
-def _(df: NwDataFrame) -> NoReturn:
-    # shortcut: GT can't render Narwhals frames yet, remove once every generic has a Narwhals
-    # registration
-    raise NotImplementedError(f"Unsupported type: {type(df)}")
+def _(df: NwDataFrame) -> NwDataFrame:
+    # GT's checks of the native frame (pandas' non-string column names become strings), then a
+    # stable.v2 frame, whichever Narwhals namespace wrapped it
+    return _to_nw(validate_frame(df.to_native()))
+
+
+@validate_frame.register
+def _(df: NwLazyFrame) -> NoReturn:
+    raise TypeError(
+        "A Narwhals LazyFrame isn't supported: call `.collect()` on it, and pass the DataFrame."
+    )
 
 
 @validate_frame.register
@@ -1235,6 +1314,21 @@ def _(df: PyArrowTable, expr: Callable[[PyArrowTable], PyArrowTable]) -> dict[st
     return {col: res.column(col)[0].as_py() for col in res.column_names}
 
 
+@eval_aggregate.register
+def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwDataFrame]) -> dict[str, Any]:
+    res = expr(df)
+
+    if not isinstance(res, NwDataFrame):
+        raise ValueError(f"Result must be a Narwhals DataFrame. Received {type(res)}")
+
+    if len(res) != 1:
+        raise ValueError(
+            f"Expression must produce exactly 1 row (aggregation). Got {len(res)} rows."
+        )
+
+    return res.rows(named=True)[0]
+
+
 @singledispatch
 def get_rows(ser: SeriesLike, indexes: list[int]) -> SeriesLike:
     """Return the values of the series at the `indexes` positions."""
@@ -1243,9 +1337,9 @@ def get_rows(ser: SeriesLike, indexes: list[int]) -> SeriesLike:
 
 @get_rows.register(NwSeries)
 def _(ser: NwSeries, indexes: list[int]) -> NwSeries:
-    if ser.implementation.is_pyarrow():
-        # (for a string_view, see the pyarrow registration)
-        return _to_nw_series(get_rows(ser.to_native(), indexes))
+    impl = _native_registration(get_rows, ser)
+    if impl is not None:
+        return _to_nw_series(impl(ser.to_native(), indexes))
     return ser[indexes]
 
 

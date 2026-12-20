@@ -1549,8 +1549,10 @@ def _whole(value: float) -> int | float:
 
 def _nullable(data: Any, name: str) -> bool:
     """Whether a column of pandas data has a nullable dtype (which compares to `pd.NA`)."""
+    import narwhals.stable.v2 as nw
+
     try:
-        dtype = data.dtypes[name]
+        dtype = nw.to_native(data, pass_through=True).dtypes[name]
     except (AttributeError, KeyError, TypeError):
         return False
     return type(dtype).__module__.startswith("pandas") and not hasattr(dtype, "categories")

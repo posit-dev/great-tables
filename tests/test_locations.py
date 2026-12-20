@@ -1,5 +1,6 @@
 import sys
 
+import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -245,6 +246,7 @@ def test_resolve_rows_i_func_expr(frame_constructor: DataFrameConstructor):
         pandas=lambda D: D["x"].isin(["a", "b"]),
         polars=lambda D: D["x"].is_in(["a", "b"]),
         pyarrow=lambda D: pc.is_in(D["x"], value_set=pa.array(["a", "b"])),
+        narwhals=lambda D: D["x"].is_in(["a", "b"]),
     )
     assert resolve_rows_i(GT(df, rowname_col="x"), rows) == [("a", 0), ("b", 1)]
 
@@ -266,7 +268,7 @@ def test_tab_style_rows_native_selector(frame_constructor: DataFrameConstructor)
 
     df = frame_constructor({"x": [1.5, 2.5, 3.5]})
 
-    if isinstance(df, pd.DataFrame):
+    if isinstance(df, (pd.DataFrame, nw.DataFrame)):
 
         def rows(df):
             return df["x"] > 2

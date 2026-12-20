@@ -43,6 +43,7 @@ def test_cell_value_from_function(frame_constructor: DataFrameConstructor):
         pandas=lambda D: D["color"].str.upper(),
         polars=lambda D: D["color"].str.to_uppercase(),
         pyarrow=lambda D: pc.utf8_upper(D["color"]),
+        narwhals=lambda D: D["color"].str.to_uppercase(),
     )
 
     style = CellStyleText(color=uppercase_color)

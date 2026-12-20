@@ -1,3 +1,4 @@
+import importlib
 import math
 import re
 from datetime import date, datetime, timedelta, timezone
@@ -13,7 +14,7 @@ import pyarrow.compute as pc
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from great_tables import GT, from_column, loc, style
+from great_tables import GT, GTI, _tbl_data, from_column, loc, style
 from great_tables._tbl_data import (
     Agnostic,
     DataFrameLike,
@@ -52,8 +53,7 @@ from tests.conftest import (
     frame_constructors,
     narwhals_frame_constructors,
     narwhals_series_constructors,
-    with_narwhals_constructors,
-    with_narwhals_series_constructors,
+    native_frame_constructors,
 )
 from tests.utils import (
     Backend,
@@ -156,7 +156,10 @@ def _describe_column(
 
     # A missing value in a plain pandas text column is None on pandas 2 (object dtype) and nan on
     # pandas 3 (str dtype), so it's checked here and the snapshot holds on both majors
-    plain_pandas = constructor.__name__ in ("pandas_constructor", "pandas_series_constructor")
+    plain_pandas = constructor.__name__.removeprefix("narwhals_") in (
+        "pandas_constructor",
+        "pandas_series_constructor",
+    )
     if column == "str" and plain_pandas:
         assert described[-1] == ("float: nan" if pandas_ge_v3 else "NoneType: None")
         described[-1] = "None (pandas 2) or nan (pandas 3)"
@@ -221,19 +224,16 @@ def ser(series_constructor: SeriesConstructor) -> SeriesLike:
     return series_constructor([1.0, 2.0, None])
 
 
-@with_narwhals_constructors
 def test_get_column_names(df: DataFrameLike):
     expected = ["col1", "col2", "col3"]
     assert get_column_names(df) == expected
 
 
-@with_narwhals_constructors
 def test_get_column_names_empty_frame(frame_constructor: DataFrameConstructor):
     assert get_column_names(frame_constructor({"x": []})) == ["x"]
 
 
 @pytest.mark.parametrize("data, expected", [({"x": [1, 2, 3]}, 3), ({"x": []}, 0)])
-@with_narwhals_constructors
 def test_n_rows(frame_constructor: DataFrameConstructor, data: DataLike, expected: int):
     assert n_rows(frame_constructor(data)) == expected
 
@@ -460,7 +460,6 @@ def test_is_numeric_dtype_missing_column(df: DataFrameLike):
     assert _is_numeric_dtype(df, "missing") is False
 
 
-@with_narwhals_constructors
 def test_get_column_levels(frame_constructor: DataFrameConstructor):
     # `data_color()` colors an ordered categorical column by its declared levels, not sorted ones
     text = ["b", "a", None]
@@ -544,7 +543,6 @@ def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
     assert _get_cell(df, 0, "x") is cell
 
 
-@with_narwhals_constructors
 def test_get_column_values(matrix_df: DataFrameLike):
     native_df = nw.to_native(matrix_df, pass_through=True)
     for col in MATRIX_COLUMNS:
@@ -552,7 +550,6 @@ def test_get_column_values(matrix_df: DataFrameLike):
         assert [_describe(value) for value in _get_column_values(matrix_df, col)] == expected
 
 
-@with_narwhals_constructors
 def test_get_column_missing(matrix_df: DataFrameLike):
     # Each column's last value is missing
     assert {col: _get_column_missing(matrix_df, col) for col in MATRIX_COLUMNS} == {
@@ -560,7 +557,6 @@ def test_get_column_missing(matrix_df: DataFrameLike):
     }
 
 
-@with_narwhals_constructors
 def test_get_column_missing_float_nan(frame_constructor: DataFrameConstructor):
     # A NaN is missing too, whether the backend has it as null (pandas) or as a value
     df = frame_constructor({"x": [math.nan, 1.5, None]})
@@ -572,7 +568,7 @@ def test_get_column_missing_float_nan(frame_constructor: DataFrameConstructor):
 @pytest.mark.parametrize("nullable", [False, True], ids=["pyarrow-backed", "nullable"])
 def test_get_column_missing_pandas_nan(wrap: Callable[[Any], Any], nullable: bool):
     # pandas doesn't count a NaN in a pyarrow-backed float column as missing (nor, on pandas 2, in a
-    # nullable one), Narwhals does
+    # nullable one), and neither does a Narwhals frame of it (where Narwhals alone would)
     if nullable:
         # (0 / 0 makes a NaN; the constructor would make it pd.NA)
         x = pd.Series([0.0, 1.5, None], dtype="Float64")
@@ -582,7 +578,7 @@ def test_get_column_missing_pandas_nan(wrap: Callable[[Any], Any], nullable: boo
     df = wrap(pd.DataFrame({"x": x}))
 
     pandas_counts_nan = nullable and pandas_ge_v3
-    expected = [2] if isinstance(df, pd.DataFrame) and not pandas_counts_nan else [0, 2]
+    expected = [0, 2] if pandas_counts_nan else [2]
     assert _get_column_missing(df, "x") == expected
 
 
@@ -602,7 +598,6 @@ def test_get_column_missing_polars_float16_nan():
     assert _get_column_missing(df, "x") == [0, 2]
 
 
-@with_narwhals_constructors
 def test_set_cell(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     expected_data = {"col1": [1, 2, 3], "col2": ["a", "x", "c"], "col3": [4.0, 5.0, 6.0]}
     expected = frame_constructor(expected_data)
@@ -657,9 +652,9 @@ def test_set_cells(df: DataFrameLike, values: dict[int, str | None]):
     "frame_constructor",
     [
         constructor
-        for constructor in [*frame_constructors, *narwhals_frame_constructors]
+        for constructor in frame_constructors
         # (pandas sets strings in place)
-        if not constructor.__name__.startswith("pandas_")
+        if "pandas_" not in constructor.__name__
     ],
 )
 def test_set_cells_returns_a_new_frame(df: DataFrameLike):
@@ -713,7 +708,6 @@ def test_set_cells_one_by_one(df: DataFrameLike, frame_constructor: DataFrameCon
     assert_frame_equal(res, frame_constructor(expected_data))
 
 
-@with_narwhals_constructors
 def test_reorder(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     res = reorder(df, [2, 0], ["col3", "col1"])
 
@@ -726,7 +720,6 @@ def test_reorder(df: DataFrameLike, frame_constructor: DataFrameConstructor):
     assert_frame_equal(res, dst)
 
 
-@with_narwhals_constructors
 def test_reorder_no_rows(df: DataFrameLike):
     res = reorder(df, [], ["col2"])
 
@@ -743,14 +736,12 @@ def test_reorder_offset_index(offset_index_df: pd.DataFrame):
     assert list(res.index) == [9, 3]
 
 
-@with_narwhals_constructors
 @pytest.mark.parametrize("expr", [["col2", "col1"], [1, 0], ["col2", 0], [1, "col1"]])
 def test_eval_select_with_list(df: DataFrameLike, expr):
     sel = eval_select(df, expr)
     assert sel == [("col2", 1), ("col1", 0)]
 
 
-@with_narwhals_constructors
 def test_eval_select_with_callable(df: DataFrameLike):
     def expr(col):
         return col == "col2"
@@ -759,7 +750,6 @@ def test_eval_select_with_callable(df: DataFrameLike):
     assert sel == [("col2", 1)]
 
 
-@with_narwhals_constructors
 @pytest.mark.parametrize(
     ("expr", "expected"), [(-1, [("col3", 2)]), ([-1, 0], [("col3", 2), ("col1", 0)])]
 )
@@ -769,7 +759,6 @@ def test_eval_select_negative_int(
     assert eval_select(df, expr) == expected
 
 
-@with_narwhals_constructors
 @pytest.mark.parametrize(
     ("expr", "message"),
     [("x", "'x'"), (["col1", "x"], "'x'"), (["y", "col2", "x"], "'y', 'x'")],
@@ -821,7 +810,6 @@ def test_eval_select_with_list_pl_selector(expr):
     assert sel == [("col1", 0), ("col2", 1)]
 
 
-@with_narwhals_constructors
 @pytest.mark.parametrize("expr", [["col2", 1.2]])
 def test_eval_select_list_entry_type_raises(df: DataFrameLike, expr):
     if isinstance(df, pl.DataFrame):
@@ -832,7 +820,6 @@ def test_eval_select_list_entry_type_raises(df: DataFrameLike, expr):
     assert "Only int and str are supported." in str(exc_info.value.args[0])
 
 
-@with_narwhals_constructors
 @pytest.mark.parametrize("expr", [3.45, {"col2"}, ("col2",)])
 def test_eval_select_expr_type_raises(df: DataFrameLike, expr):
     if isinstance(df, pl.DataFrame):
@@ -869,7 +856,6 @@ def test_eval_selector_polars_list_raises():
         ([True, False, True], {False: [1], True: [0, 2]}),
     ],
 )
-@with_narwhals_constructors
 def test_group_splits(
     frame_constructor: DataFrameConstructor, keys: list[Any], expected: dict[Any, list[int]]
 ):
@@ -882,7 +868,6 @@ def test_group_splits(
     assert [type(row) for rows in splits.values() for row in rows] == [int] * len(keys)
 
 
-@with_narwhals_constructors
 def test_group_splits_nan_keys(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"g": [1.5, math.nan, None, math.nan]})
 
@@ -934,6 +919,7 @@ def test_render_nan_group_key(make_frame: Callable[[dict[str, list[Any]]], Any])
         pandas={"Sum": lambda group: group[["x"]].sum()},
         polars={"Sum": pl.col("x").sum()},
         pyarrow={"Sum": lambda tbl: pa.table({"x": [pc.sum(tbl["x"]).as_py()]})},
+        narwhals={"Sum": lambda group: group.select(nw.col("x").sum())},
     )
     assert gt.summary_rows(fns=fns, groups=["NaN"]).as_raw_html().count(">Sum<") == 1
 
@@ -946,7 +932,6 @@ def test_render_nan_group_key(make_frame: Callable[[dict[str, list[Any]]], Any])
     ],
 )
 @pytest.mark.parametrize("categorical", [False, True])
-@with_narwhals_constructors
 def test_group_splits_null_keys(
     frame_constructor: DataFrameConstructor,
     keys: list[Any],
@@ -1047,7 +1032,6 @@ def test_validate_selector_list_accepts_exprs_and_rejects_other_entries():
 
 
 @pytest.mark.parametrize("row_count", [3, 0])
-@with_narwhals_constructors
 def test_create_empty_frame(df: DataFrameLike, row_count: int):
     res = create_empty_frame(df[:row_count])
 
@@ -1061,7 +1045,7 @@ def test_create_empty_frame_native_dtypes(df: DataFrameLike):
     # pandas gets the "string" dtype (pd.NA as missing value) on both pandas 2 and 3
     expected = by_backend(df, pandas=pd.StringDtype(), polars=pl.String, pyarrow=pa.string())
 
-    res = create_empty_frame(df)
+    res = nw.to_native(create_empty_frame(df), pass_through=True)
 
     assert [_get_column_dtype(res, col) for col in get_column_names(res)] == [expected] * 3
 
@@ -1070,16 +1054,10 @@ def test_create_empty_frame_offset_index(offset_index_df: pd.DataFrame):
     assert list(create_empty_frame(offset_index_df).index) == [3, 7, 9]
 
 
-@with_narwhals_constructors
 def test_null_to_none(
     matrix_df: DataFrameLike,
     frame_constructor: DataFrameConstructor,
-    request: pytest.FixtureRequest,
 ):
-    if frame_constructor.__name__ == "narwhals_pandas_constructor":
-        request.applymarker(
-            pytest.mark.xfail(strict=True, reason="pandas-backed Narwhals frames keep pd.NA")
-        )
     # A body cell left null reads back as None (pandas included, where it holds pd.NA)
     native_df = nw.to_native(matrix_df, pass_through=True)
     body = _set_cells(create_empty_frame(native_df), "str", {0: "x", 2: "z"})
@@ -1112,13 +1090,14 @@ def test_validate_frame_dupe_cols():
     assert "Column names must be unique" in str(exc_info.value.args[0])
 
 
-def test_validate_frame_multi_index():
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+def test_validate_frame_multi_index(wrap: Callable[[Any], Any]):
     df = pd.DataFrame(
         [[1, 2, 3]], columns=pd.MultiIndex.from_tuples([("a", "x"), ("a", "y"), ("b", "x")])
     )
 
     with pytest.raises(ValueError) as exc_info:
-        validate_frame(df)
+        validate_frame(wrap(df))
 
     assert "MultiIndex columns are not supported" in str(exc_info.value.args[0])
 
@@ -1133,20 +1112,22 @@ def test_validate_frame_non_str_cols_warning(snapshot):
     assert snapshot == record[0].message.args[0]
 
 
-def test_validate_frame_non_str_cols_result():
+@pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
+def test_validate_frame_non_str_cols_result(wrap: Callable[[Any], Any]):
     df = pd.DataFrame({"x": [1], 55: [2], "y": [3], 99: [4]})
 
-    with pytest.warns(UserWarning):
-        res = validate_frame(df)
+    with pytest.warns(UserWarning, match="contains non-string column names"):
+        res = validate_frame(wrap(df))
 
+    assert type(res) is type(wrap(df))
     assert list(res.columns) == ["x", "55", "y", "99"]
 
 
 def test_validate_frame_passthrough(df: DataFrameLike):
-    assert validate_frame(df) is df
+    native = nw.to_native(df, pass_through=True)
+    assert nw.to_native(validate_frame(df), pass_through=True) is native
 
 
-@with_narwhals_series_constructors
 def test_is_series(ser: SeriesLike):
     assert is_series(ser)
 
@@ -1176,7 +1157,6 @@ def test_to_list_narwhals_series(series_constructor: SeriesConstructor):
 
 
 @pytest.mark.parametrize("indexes, expected", [([2, 0], [3.5, 1.5]), ([], [])])
-@with_narwhals_series_constructors
 def test_get_rows(series_constructor: SeriesConstructor, indexes: list[int], expected: list[float]):
     ser = series_constructor([1.5, 2.5, 3.5])
     rows = get_rows(ser, indexes)
@@ -1293,7 +1273,6 @@ def test_frame_rendering(df: DataFrameLike, snapshot):
     assert create_body_component_h(gt._build_data("html")) == snapshot
 
 
-@with_narwhals_constructors
 def test_copy_keeps_dtypes(matrix_df: DataFrameLike):
     res = copy_data(matrix_df)
 
@@ -1347,7 +1326,12 @@ def test_eval_aggregate_pandas(df: DataFrameLike):
     def expr(df):
         return pd.Series({"col1_sum": sum(df["col1"]), "col3_max": max(df["col3"])})
 
-    # Only pandas supports callable aggregation expressions
+    # Only pandas supports callable aggregation expressions that return a pandas Series
+    if isinstance(df, nw.DataFrame):
+        with pytest.raises(ValueError, match="Result must be a Narwhals DataFrame"):
+            eval_aggregate(df, expr)
+        return
+
     if isinstance(df, pl.DataFrame):
         with pytest.raises(TypeError) as exc_info:
             eval_aggregate(df, expr)
@@ -1386,8 +1370,36 @@ def test_eval_aggregate_polars(df: DataFrameLike, expr, expected):
     assert result == expected
 
 
+@pytest.mark.parametrize("frame_constructor", narwhals_frame_constructors)
+def test_eval_aggregate_narwhals(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"a": [1, 2, 3], "b": ["x", "y", "z"]})
+
+    result = eval_aggregate(df, lambda df: df.select(nw.col("a").sum(), nw.col("b").max()))
+
+    assert result == {"a": 6, "b": "z"}
+
+
+@pytest.mark.parametrize(
+    "expr, message",
+    [
+        (lambda df: df["a"].sum(), "Result must be a Narwhals DataFrame"),
+        (lambda df: df.select("a"), "Expression must produce exactly 1 row"),
+    ],
+)
+def test_eval_aggregate_narwhals_raises(expr: Callable[[Any], Any], message: str):
+    df = nw.from_native(pl.DataFrame({"a": [1, 2, 3]}))
+
+    with pytest.raises(ValueError, match=message):
+        eval_aggregate(df, expr)
+
+
 def test_eval_aggregate_with_nulls(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"a": [1, None, 3]})
+
+    if isinstance(df, nw.DataFrame):
+
+        def expr(df):
+            return df.select(nw.col("a").sum())
 
     if isinstance(df, pd.DataFrame):
 
@@ -1451,7 +1463,7 @@ def test_eval_aggregate_pyarrow_raises2():
 
 
 def test_eval_transform(df: DataFrameLike):
-    if isinstance(df, pd.DataFrame):
+    if isinstance(df, (pd.DataFrame, nw.DataFrame)):
 
         def expr(df):
             return df["col1"] > 1
@@ -1485,6 +1497,8 @@ def test_eval_transform_wrong_type_raises(df: DataFrameLike):
         "pyarrow": (ValueError, "Result must be an Arrow Array or ChunkedArray"),
     }
     error_type, pattern = expected_error[native_backend(df)]
+    if isinstance(df, nw.DataFrame):
+        error_type, pattern = ValueError, "Result must be a Narwhals Series"
 
     with pytest.raises(error_type, match=pattern):
         eval_transform(df, lambda _: [False, True, True])
@@ -1526,6 +1540,7 @@ def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
 
 
+@pytest.mark.parametrize("frame_constructor", native_frame_constructors)
 def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
     res = create_empty_frame.dispatch(object)(df)
 
@@ -1534,18 +1549,43 @@ def test_create_empty_frame_singledispatch_fallback(df: DataFrameLike):
     assert [is_na(res, cell) for cell in _column_cells(res, "col2")] == [True] * 3
 
 
+@pytest.mark.parametrize("frame_constructor", native_frame_constructors)
 def test_null_to_none_singledispatch_fallback(df: DataFrameLike):
     res = null_to_none.dispatch(object)(df)
 
     assert res is df
 
 
+@pytest.fixture
+def without_native_registrations(monkeypatch: pytest.MonkeyPatch) -> None:
+    # As for a backend GT has no registrations for (e.g. modin): only Narwhals' implementations run
+    monkeypatch.setattr(_tbl_data, "_native_registration", lambda generic, data: None)
+
+
+@pytest.mark.parametrize("frame_constructor", native_frame_constructors)
+@pytest.mark.usefixtures("without_native_registrations")
 def test_set_cell_singledispatch_fallback(df: DataFrameLike):
     res = _set_cell.dispatch(object)(df, 1, "col2", "x")
 
     assert type(res) is type(df)
     assert _column_cells(res, "col2") == ["a", "x", "c"]
     assert _column_cells(df, "col2") == ["a", "b", "c"]
+
+
+@pytest.mark.parametrize("frame_constructor", narwhals_frame_constructors)
+def test_narwhals_implementations_render_as_native(
+    frame_constructor: DataFrameConstructor, monkeypatch: pytest.MonkeyPatch
+):
+    # (A formatter passes NaN through, which Narwhals' scatter can't put in a column of text)
+    df = frame_constructor({"x": [1.5, math.nan, None], "s": ["a", None, "c"]})
+
+    def render(data: DataFrameLike) -> list[str]:
+        return body_cells(GT(data).fmt_number(columns="x", decimals=1).fmt(lambda x: x, "s"))
+
+    expected = render(nw.to_native(df))
+    monkeypatch.setattr(_tbl_data, "_native_registration", lambda generic, data: None)
+
+    assert render(df) == expected
 
 
 @pytest.mark.parametrize(
@@ -1579,11 +1619,42 @@ def test_gt_unsupported_type_raises():
         GT(object())  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("namespace", ["narwhals", "narwhals.stable.v1", "narwhals.stable.v2"])
+def test_gt_narwhals_frame_is_stable_v2(namespace: str):
+    nw_any = importlib.import_module(namespace)
+    gt = GT(nw_any.from_native(pl.DataFrame({"x": [1]}), eager_only=True))
+
+    assert type(gt._tbl_data) is nw.DataFrame
+    assert ">1<" in gt.as_raw_html()
+
+
+@pytest.mark.parametrize("namespace", ["narwhals", "narwhals.stable.v1", "narwhals.stable.v2"])
+@pytest.mark.parametrize(
+    "table",
+    [GT, GTI, pytest.param(lambda data: GTI(data, order_by="x"), id="GTI-order_by")],
+)
+def test_gt_narwhals_lazy_frame_raises(namespace: str, table: Callable[[Any], GT]):
+    nw_any = importlib.import_module(namespace)
+
+    with pytest.raises(TypeError, match=r"\.collect\(\)"):
+        table(nw_any.from_native(pl.LazyFrame({"x": [1]})))
+
+
 @pytest.mark.parametrize("frame_constructor", narwhals_frame_constructors)
-def test_gt_narwhals_frame_raises(frame_constructor: DataFrameConstructor):
-    # Rendering a Narwhals frame isn't supported yet, so GT() must refuse it upfront
-    with pytest.raises(NotImplementedError, match="Unsupported type"):
-        GT(frame_constructor({"x": [1]}))
+def test_gt_narwhals_rows_callable_gets_the_narwhals_frame(
+    frame_constructor: DataFrameConstructor,
+):
+    received = []
+
+    def rows(df):
+        received.append(df)
+        return df["x"] > 1
+
+    df = frame_constructor({"x": [1, 2]})
+    GT(df).tab_style(style.fill("red"), loc.body(rows=rows)).as_raw_html()
+
+    assert received
+    assert all(type(frame) is nw.DataFrame for frame in received)
 
 
 def test_eval_select_singledispatch_fallback_raises():

@@ -137,6 +137,7 @@ from .._locations import LocBody
 from .._styles import CellStyleFill, CellStyleText
 from .._tbl_data import (
     ColumnKind,
+    NwDataFrame,
     PlDataFrame,
     _get_cell,
     _get_column_dtype_name,
@@ -879,6 +880,8 @@ def _profile_plot(chosen: ProfilePlot, kind: ColumnKind) -> Literal["histogram",
 
 def _has_time_zone(data: Any, column: str) -> bool:
     """Whether a column of dates and times has any with a time zone."""
+    if isinstance(data, NwDataFrame):
+        data = data.to_native()
     if isinstance(data, PlDataFrame):
         # (As its dtype has it: so too without rows)
         return getattr(data.schema[column], "time_zone", None) is not None
