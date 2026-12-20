@@ -29,3 +29,34 @@ jobs:
           python-version: "3.10"
       - run: |
           python .github/scripts/no_pandas.py great_tables _tbl_data.py data/__init__.py
+
+  typing:
+    name: "Type check"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.13"
+          activate-environment: true
+      - name: Install dependencies
+        run: uv pip install -e '.[all]' --group dev --group typing
+      # (Reporting only for now: the steps don't fail the job until the errors are fixed)
+      - name: ty
+        run: ty check
+        continue-on-error: true
+      - name: pyrefly
+        if: ${{ !cancelled() }}
+        run: pyrefly check
+        continue-on-error: true
+      - name: pyright
+        if: ${{ !cancelled() }}
+        run: pyright
+        continue-on-error: true
+      - name: mypy
+        if: ${{ !cancelled() }}
+        run: mypy
+        continue-on-error: true
