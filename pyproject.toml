@@ -20,6 +20,10 @@ authors = [
     { name = "Richard Iannone", email = "rich@posit.co" },
     { name = "Francesco Bruzzesi", email = "francesco.bruzzesi.93@gmail.com" },
 ]
+maintainers = [
+    { name = "Richard Iannone", email = "rich@posit.co" },
+    { name = "Francesco Bruzzesi", email = "francesco.bruzzesi.93@gmail.com" },
+]
 dynamic = ["version"]
 classifiers = [
     "Intended Audience :: End Users/Desktop",
