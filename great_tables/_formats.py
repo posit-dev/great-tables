@@ -6183,7 +6183,7 @@ def fmt_duration_context(
     if isinstance(x, timedelta):
         # Convert timedelta to total seconds
         x_seconds = x.total_seconds()
-    elif isinstance(x, numbers.Real):
+    elif isinstance(x, (numbers.Real, Decimal)):
         if input_units is None:
             raise ValueError(
                 "`input_units` must be supplied when formatting numeric columns as durations. "
