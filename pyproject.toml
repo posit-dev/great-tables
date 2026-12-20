@@ -157,12 +157,24 @@ dev-no-pandas = [
     "polars>=0.20.31",
     "pre-commit>=3.2.0",
     "pyarrow>=14.0.0",
-    "pyright>=1.1.244",
     "pytest>=3",
     "pytest-cov",
     "shiny",
     "svg.py",
     "syrupy"
+]
+
+# The type checkers, at the versions CI runs, and the stubs they need: install with
+# `pip install -e ".[all]" --group dev --group typing`, then run `make typecheck`
+typing = [
+    "mypy==2.5.0",
+    "pyright[nodejs]==1.1.414",
+    "pyrefly==1.5.3",
+    "ty==1.5.0",
+    "typing_extensions",
+    # (Both need Python 3.11 or later; the checkers still check against Python 3.10)
+    "pandas-stubs; python_version >= '3.11'",
+    "pyarrow-stubs; python_version >= '3.11'",
 ]
 
 [tool.pytest.ini_options]
