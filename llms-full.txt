@@ -18408,12 +18408,12 @@ as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype
 its column's label, as a short name (as Polars prints it, for any DataFrame library):
 `"i64"`, `"f64"`, `"str"`, `"bool"`, `"cat"`, `"date"`, `"datetime"`, and so on. The
 dimensions are in the status line above the table: what the data is (a Polars DataFrame or
-LazyFrame, a Pandas DataFrame, a PyArrow Table, a DuckDB relation or an Ibis table), its
-number of rows and columns (those shown, of the stub and the data), and how many of them are
-left as readers search, filter and hide columns ("Polars DataFrame · 12 of 47 rows × 6
-columns"). A missing value (`None`, or NaN in a column of floats) has its cell tinted,
-whatever the cell shows (as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None
-of these are searched or exported, and they're all off by default (but in
+LazyFrame, a Pandas DataFrame, a PyArrow Table, a Narwhals DataFrame, a DuckDB relation or
+an Ibis table), its number of rows and columns (those shown, of the stub and the data), and
+how many of them are left as readers search, filter and hide columns ("Polars DataFrame · 12
+of 47 rows × 6 columns"). A missing value (`None`, or NaN in a column of floats) has its
+cell tinted, whatever the cell shows (as [`sub_missing()`](`great_tables.GT.sub_missing`)
+makes it). None of these are searched or exported, and they're all off by default (but in
 `GTI(preset="explorer")`).
 
 Like the other `i_` methods (but for the `i_cols_` ones), a call sets all of these: those
@@ -25909,6 +25909,33 @@ from great_tables import GTI
 
 GTI.from_gt(countries_mini.style.fmt_integer(columns="population"))
 ```
+
+### **Narwhals** DataFrames
+
+`GT` and `GTI` also accept a DataFrame wrapped with [Narwhals](https://narwhals-dev.github.io/narwhals/),
+so a library that works with Narwhals can hand its frames to **Great Tables** as they are. The table is
+the same as the one made from the DataFrame it wraps:
+
+```{python}
+import narwhals as nw
+from great_tables import loc, style
+
+GT(nw.from_native(countries_mini)).tab_style(
+    style=style.fill(color="lightyellow"),
+    locations=loc.body(rows=lambda df: df["population"] > 300_000_000),
+)
+```
+
+With a Narwhals DataFrame:
+
+- functions you pass (to select rows, to compute a style, or to make summary rows) get the Narwhals
+  DataFrame, so write them with the Narwhals API;
+- **Polars** expressions and selectors (`pl.col(...)`, `cs.numeric()`) need a **Polars** DataFrame,
+  and Narwhals expressions aren't supported yet;
+- a Narwhals LazyFrame isn't supported: call `.collect()` on it first.
+
+**Great Tables** is tested with Narwhals DataFrames of **Pandas**, **Polars**, and **PyArrow**. Other
+DataFrame libraries that Narwhals supports should work too, but aren't tested.
 
 ## Some Beautiful Examples
 

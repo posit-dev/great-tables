@@ -4,7 +4,7 @@ Let readers filter the table by its columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L964-L1109)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L965-L1110)
 
 ```python
 GTI.i_cols_filter(

@@ -4,7 +4,7 @@ Let readers show more about each row, under it.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2006-L2119)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2007-L2120)
 
 ```python
 GTI.i_row_details(content)

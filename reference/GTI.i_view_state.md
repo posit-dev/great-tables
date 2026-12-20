@@ -4,7 +4,7 @@ Keep the reader's view of the table, for when the page is opened again, and let 
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1825-L1901)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1826-L1902)
 
 ```python
 GTI.i_view_state(

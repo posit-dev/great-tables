@@ -4,7 +4,7 @@ Set how the table fits a narrow container.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L682-L773)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L683-L774)
 
 ```python
 GTI.i_responsive(

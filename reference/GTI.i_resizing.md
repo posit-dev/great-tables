@@ -4,7 +4,7 @@ Let readers resize the table's columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L463-L502)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L464-L503)
 
 ```python
 GTI.i_resizing(enabled=True)

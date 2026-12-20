@@ -4,7 +4,7 @@ Make an interactive table from a [GT](GT.md#great_tables.GT) table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L274-L363)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L275-L364)
 
 ```python
 GTI.from_gt(

@@ -4,7 +4,7 @@ Show readers what's in the data: its rows\' numbers, its columns\' dtypes, its s
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L876-L962)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L877-L963)
 
 ```python
 GTI.i_inspect(
@@ -31,12 +31,12 @@ as a database's `ROW_NUMBER()` does; `row_start=` sets where they start. A dtype
 its column's label, as a short name (as Polars prints it, for any DataFrame library):
 `"i64"`, `"f64"`, `"str"`, `"bool"`, `"cat"`, `"date"`, `"datetime"`, and so on. The
 dimensions are in the status line above the table: what the data is (a Polars DataFrame or
-LazyFrame, a Pandas DataFrame, a PyArrow Table, a DuckDB relation or an Ibis table), its
-number of rows and columns (those shown, of the stub and the data), and how many of them are
-left as readers search, filter and hide columns ("Polars DataFrame · 12 of 47 rows × 6
-columns"). A missing value (`None`, or NaN in a column of floats) has its cell tinted,
-whatever the cell shows (as [`sub_missing()`](GT.sub_missing.md#great_tables.GT.sub_missing) makes it). None
-of these are searched or exported, and they're all off by default (but in
+LazyFrame, a Pandas DataFrame, a PyArrow Table, a Narwhals DataFrame, a DuckDB relation or
+an Ibis table), its number of rows and columns (those shown, of the stub and the data), and
+how many of them are left as readers search, filter and hide columns ("Polars DataFrame · 12
+of 47 rows × 6 columns"). A missing value (`None`, or NaN in a column of floats) has its
+cell tinted, whatever the cell shows (as [`sub_missing()`](GT.sub_missing.md#great_tables.GT.sub_missing)
+makes it). None of these are searched or exported, and they're all off by default (but in
 `GTI(preset="explorer")`).
 
 Like the other `i_` methods (but for the `i_cols_` ones), a call sets all of these: those

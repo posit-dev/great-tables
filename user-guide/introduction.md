@@ -137,6 +137,35 @@ GTI.from_gt(countries_mini.style.fmt_integer(columns="population"))
 
 *\[Rich HTML output --- view on the documentation site\]*
 
+## **Narwhals** DataFrames
+
+[GT](../reference/GT.md#great_tables.GT) and [GTI](../reference/GTI.md#great_tables.GTI) also accept a DataFrame wrapped with [Narwhals](https://narwhals-dev.github.io/narwhals/),
+so a library that works with Narwhals can hand its frames to **Great Tables** as they are. The table is
+the same as the one made from the DataFrame it wraps:
+
+```{.python .cell-code}
+import narwhals as nw
+from great_tables import loc, style
+
+GT(nw.from_native(countries_mini)).tab_style(
+    style=style.fill(color="lightyellow"),
+    locations=loc.body(rows=lambda df: df["population"] > 300_000_000),
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+With a Narwhals DataFrame:
+
+* functions you pass (to select rows, to compute a style, or to make summary rows) get the Narwhals
+  DataFrame, so write them with the Narwhals API;
+* **Polars** expressions and selectors (`pl.col(...)`, `cs.numeric()`) need a **Polars** DataFrame,
+  and Narwhals expressions aren't supported yet;
+* a Narwhals LazyFrame isn't supported: call `.collect()` on it first.
+
+**Great Tables** is tested with Narwhals DataFrames of **Pandas**, **Polars**, and **PyArrow**. Other
+DataFrame libraries that Narwhals supports should work too, but aren't tested.
+
 # Some Beautiful Examples
 
 In the following pages we'll use **Great Tables** to turn DataFrames into beautiful tables, like the

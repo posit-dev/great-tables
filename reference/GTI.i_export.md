@@ -4,7 +4,7 @@ Let readers export the table's rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1903-L2004)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L1904-L2005)
 
 ```python
 GTI.i_export(

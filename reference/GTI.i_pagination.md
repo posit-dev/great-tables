@@ -4,7 +4,7 @@ Split the table's rows into pages.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L504-L577)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L505-L578)
 
 ```python
 GTI.i_pagination(

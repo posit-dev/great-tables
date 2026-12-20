@@ -4,7 +4,7 @@ Make the table's body scroll, within a height.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L627-L680)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L628-L681)
 
 ```python
 GTI.i_scroll(height)

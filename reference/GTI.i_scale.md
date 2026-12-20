@@ -4,7 +4,7 @@ Set where the rows of the table are searched, filtered and sorted (shown as a wi
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2211-L2301)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L2212-L2302)
 
 ```python
 GTI.i_scale(

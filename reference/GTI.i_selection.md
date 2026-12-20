@@ -4,7 +4,7 @@ Let readers select the table's rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L579-L625)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gti.py#L580-L626)
 
 ```python
 GTI.i_selection(mode="multiple")
