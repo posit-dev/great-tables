@@ -1,5 +1,6 @@
 import sys
 
+import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -7,7 +8,7 @@ import polars.selectors as cs
 import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
-from great_tables import GT, stub
+from great_tables import GT, loc, stub, style
 from great_tables._gt_data import Spanners
 from great_tables._locations import (
     CellPos,
@@ -206,6 +207,24 @@ def test_resolve_rows_i_callable_polars_expr_needs_polars_frame(df):
 
 
 @pytest.mark.parametrize(
+    "df",
+    [
+        pd.DataFrame({"x": [1, 2, 3]}),
+        pa.table({"x": [1, 2, 3]}),
+        nw.from_native(pl.DataFrame({"x": [1, 2, 3]})),
+    ],
+)
+def test_polars_expr_needs_polars_frame(df):
+    gt = GT(df)
+    error = "A Polars expression selects from a Polars DataFrame"
+
+    with pytest.raises(ValueError, match=error):
+        resolve_rows_i(gt, pl.col("x") > 1)
+    with pytest.raises(ValueError, match=error):
+        gt.tab_style(style.fill("red"), loc.body(mask=pl.col("x") > 1))
+
+
+@pytest.mark.parametrize(
     "mask",
     [
         pytest.param(lambda D: [True, None, False], id="list"),
@@ -245,6 +264,7 @@ def test_resolve_rows_i_func_expr(frame_constructor: DataFrameConstructor):
         pandas=lambda D: D["x"].isin(["a", "b"]),
         polars=lambda D: D["x"].is_in(["a", "b"]),
         pyarrow=lambda D: pc.is_in(D["x"], value_set=pa.array(["a", "b"])),
+        narwhals=lambda D: D["x"].is_in(["a", "b"]),
     )
     assert resolve_rows_i(GT(df, rowname_col="x"), rows) == [("a", 0), ("b", 1)]
 
@@ -266,7 +286,7 @@ def test_tab_style_rows_native_selector(frame_constructor: DataFrameConstructor)
 
     df = frame_constructor({"x": [1.5, 2.5, 3.5]})
 
-    if isinstance(df, pd.DataFrame):
+    if isinstance(df, (pd.DataFrame, nw.DataFrame)):
 
         def rows(df):
             return df["x"] > 2

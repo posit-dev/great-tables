@@ -53,6 +53,9 @@ class Divergent(TypedDict, total=False):
     pandas_pyarrow_constructor: str
     polars_constructor: str
     pyarrow_table_constructor: str
+    narwhals_pandas_constructor: str
+    narwhals_polars_constructor: str
+    narwhals_pyarrow_constructor: str
 
 
 # `Divergent` reasons shared by several test modules
@@ -69,8 +72,18 @@ def native_backend(obj: Any) -> Backend:
     raise NotImplementedError(f"Unsupported data type: {type(obj)}")
 
 
-def by_backend(df: DataFrameLike, *, pandas: T, polars: T, pyarrow: T) -> T:
-    """Return the argument written for `df`'s backend, e.g. a row callable or summary functions."""
+def by_backend(
+    df: DataFrameLike, *, pandas: T, polars: T, pyarrow: T, narwhals: T | None = None
+) -> T:
+    """Return the argument written for `df`'s backend, e.g. a row callable or summary functions.
+
+    A Narwhals frame gets `narwhals` if given (functions are called with the Narwhals frame), else
+    the argument for the backend it wraps.
+    """
+    import narwhals.stable.v2 as nw
+
+    if narwhals is not None and isinstance(df, nw.DataFrame):
+        return narwhals
     return {"pandas": pandas, "polars": polars, "pyarrow": pyarrow}[native_backend(df)]
 
 

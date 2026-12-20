@@ -1476,7 +1476,7 @@ def resolve_rows_i(
 
     elif isinstance(expr, PlExpr):
         # TODO: decide later on the name supplied to `name`
-        frame: PlDataFrame = data._tbl_data
+        frame = _polars_frame(data)
         result = frame.with_row_index(name="__row_number__").filter(expr)
         return [(row_names[ii], ii) for ii in result["__row_number__"]]
 
@@ -1516,6 +1516,16 @@ def resolve_rows_i(
     )
 
 
+def _polars_frame(data: GTData) -> PlDataFrame:
+    """The table's data, for a Polars expression, which only selects from a Polars DataFrame."""
+    if not isinstance(data._tbl_data, PlDataFrame):
+        raise ValueError(
+            "A Polars expression selects from a Polars DataFrame, and this table's data is a "
+            f"{type(data._tbl_data).__name__}: pass a function of the DataFrame instead."
+        )
+    return data._tbl_data
+
+
 def resolve_mask(
     data: GTData | list[str],
     expr: PlExpr,
@@ -1528,7 +1538,7 @@ def resolve_mask(
     if not isinstance(expr, PlExpr):
         raise ValueError("Only Polars expressions can be passed to the `mask` argument.")
 
-    frame: PlDataFrame = data._tbl_data
+    frame = _polars_frame(data)
     frame_cols = frame.columns
 
     stub_var = data._boxhead.vars_from_type(ColInfoTypeEnum.stub)

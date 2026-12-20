@@ -244,11 +244,12 @@ class GTI(GT):
             from ._gti._lazy import lazy_table
 
             data, lazy = lazy_table(data, init, order_by)
-        elif order_by is not None:
+        # (Data GT can't take, e.g. a Narwhals LazyFrame, says so before `order_by=` is checked)
+        super().__init__(data, **init)
+        if lazy is None and order_by is not None:
             raise ValueError(
                 "`order_by=` orders a lazy frame's rows, and this data isn't one: sort it first."
             )
-        super().__init__(data, **init)
         if lazy is not None:
             object.__setattr__(self, "_boxhead", lazy.boxhead)
         object.__setattr__(self, "_lazy", lazy)
@@ -900,12 +901,12 @@ class GTI(GT):
         its column's label, as a short name (as Polars prints it, for any DataFrame library):
         `"i64"`, `"f64"`, `"str"`, `"bool"`, `"cat"`, `"date"`, `"datetime"`, and so on. The
         dimensions are in the status line above the table: what the data is (a Polars DataFrame or
-        LazyFrame, a Pandas DataFrame, a PyArrow Table, a DuckDB relation or an Ibis table), its
-        number of rows and columns (those shown, of the stub and the data), and how many of them are
-        left as readers search, filter and hide columns ("Polars DataFrame · 12 of 47 rows × 6
-        columns"). A missing value (`None`, or NaN in a column of floats) has its cell tinted,
-        whatever the cell shows (as [`sub_missing()`](`great_tables.GT.sub_missing`) makes it). None
-        of these are searched or exported, and they're all off by default (but in
+        LazyFrame, a Pandas DataFrame, a PyArrow Table, a Narwhals DataFrame, a DuckDB relation or
+        an Ibis table), its number of rows and columns (those shown, of the stub and the data), and
+        how many of them are left as readers search, filter and hide columns ("Polars DataFrame · 12
+        of 47 rows × 6 columns"). A missing value (`None`, or NaN in a column of floats) has its
+        cell tinted, whatever the cell shows (as [`sub_missing()`](`great_tables.GT.sub_missing`)
+        makes it). None of these are searched or exported, and they're all off by default (but in
         `GTI(preset="explorer")`).
 
         Like the other `i_` methods (but for the `i_cols_` ones), a call sets all of these: those
@@ -2592,6 +2593,7 @@ _DATA_KINDS = [
     ("polars", "LazyFrame", "Polars LazyFrame"),
     ("pandas", "DataFrame", "Pandas DataFrame"),
     ("pyarrow", "Table", "PyArrow Table"),
+    ("narwhals", "DataFrame", "Narwhals DataFrame"),
     ("duckdb", "DuckDBPyRelation", "DuckDB relation"),
     ("ibis.expr.types", "Table", "Ibis table"),
 ]

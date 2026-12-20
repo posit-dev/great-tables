@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Any, Callable, cast
 from unittest.mock import ANY
 
+import narwhals.stable.v2 as nw
 import polars as pl
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -110,7 +111,11 @@ def test_fmt(
 @pytest.mark.parametrize(
     "values, divergent",
     [
-        pytest.param([1, 2, None], Divergent(pandas_constructor=INT_UPCAST), id="int"),
+        pytest.param(
+            [1, 2, None],
+            Divergent(pandas_constructor=INT_UPCAST, narwhals_pandas_constructor=INT_UPCAST),
+            id="int",
+        ),
         pytest.param([1.5, -0.25, None], {}, id="float"),
         pytest.param([1.5, -0.0, None], {}, id="float_negative_zero"),
         pytest.param(
@@ -119,6 +124,7 @@ def test_fmt(
                 pandas_constructor=NAN_AS_MISSING,
                 pandas_nullable_constructor=NAN_AS_MISSING,
                 pandas_pyarrow_constructor=NAN_AS_MISSING,
+                narwhals_pandas_constructor=NAN_AS_MISSING,
             ),
             id="float_nan",
         ),
@@ -143,6 +149,7 @@ def test_fmt(
                 pandas_constructor=DURATION_SPELLING,
                 pandas_nullable_constructor=DURATION_SPELLING,
                 pandas_pyarrow_constructor=DURATION_SPELLING,
+                narwhals_pandas_constructor=DURATION_SPELLING,
             ),
             id="duration",
         ),
@@ -392,6 +399,7 @@ def test_rows_by_mask(
             pandas=lambda df: df["x"] > 2,
             polars=polars_rows,
             pyarrow=lambda tbl: pc.greater(tbl["x"], 2),
+            narwhals=lambda df: df["x"] > 2,
         )
         return body_html(GT(df, id="parity").pipe(_highlight_rows(rows)))
 
@@ -409,6 +417,10 @@ def _sum_and_max_fns(df: DataFrameLike) -> dict[str, Any]:
         pyarrow={
             "Sum": lambda tbl: pa.table({"x": [pc.sum(tbl["x"]).as_py()]}),
             "Max": lambda tbl: pa.table({"x": [pc.max(tbl["x"]).as_py()]}),
+        },
+        narwhals={
+            "Sum": lambda df: df.select(nw.col("x").sum()),
+            "Max": lambda df: df.select(nw.col("x").max()),
         },
     )
 

@@ -2,6 +2,7 @@ import re
 from datetime import date
 from typing import Callable
 
+import narwhals.stable.v2 as nw
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -208,6 +209,10 @@ def test_grand_summary_rows_snap(snapshot, all_frame_constructors: list[DataFram
                 "Average": pyarrow_summary(pc.mean, ["a", "b"]),
                 "Maximum": pyarrow_summary(pc.max, ["a", "b"]),
             },
+            narwhals={
+                "Average": lambda df: df.select(nw.all().mean()),
+                "Maximum": lambda df: df.select(nw.all().max()),
+            },
         )
         return render_only_body(GT(df).grand_summary_rows(fns=fns))
 
@@ -304,7 +309,11 @@ def test_grand_summary_rows_overwritten_row_maintains_location():
 def test_grand_summary_rows_with_fmt(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"a": [1, 3], "row": ["x", "y"]})
     average = by_backend(
-        df, pandas=mean_expr, polars=pl.col("a").mean(), pyarrow=pyarrow_summary(pc.mean, ["a"])
+        df,
+        pandas=mean_expr,
+        polars=pl.col("a").mean(),
+        pyarrow=pyarrow_summary(pc.mean, ["a"]),
+        narwhals=lambda df: df.select(nw.col("a").mean()),
     )
 
     res = GT(df).grand_summary_rows(fns={"Average": average}, fmt=vals.fmt_integer)
@@ -340,6 +349,10 @@ def test_summary_rows_snap(snapshot, all_frame_constructors: list[DataFrameConst
                 "Sum": pyarrow_summary(pc.sum, ["x", "y"]),
                 "Average": pyarrow_summary(pc.mean, ["x", "y"]),
             },
+            narwhals={
+                "Sum": lambda df: df.select(nw.col("x", "y").sum()),
+                "Average": lambda df: df.select(nw.col("x", "y").mean()),
+            },
         )
         return render_only_body(GT(df, groupname_col="group").summary_rows(fns=fns))
 
@@ -367,6 +380,7 @@ def test_summary_rows_every_group_key_snap(
             pandas={"Total": lambda df: pd.Series({"x": df["x"].sum()})},
             polars={"Total": pl.col("x").sum()},
             pyarrow={"Total": pyarrow_summary(pc.sum, ["x"])},
+            narwhals={"Total": lambda df: df.select(nw.col("x").sum())},
         )
         html = render_only_body(GT(df, groupname_col="g").summary_rows(fns=fns))
         assert html.count(">Total<") == 2
@@ -423,7 +437,11 @@ def test_summary_rows_side_top():
 def test_summary_rows_with_fmt(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"group": ["A", "A"], "x": [1, 3]})
     average = by_backend(
-        df, pandas=mean_expr, polars=pl.col("x").mean(), pyarrow=pyarrow_summary(pc.mean, ["x"])
+        df,
+        pandas=mean_expr,
+        polars=pl.col("x").mean(),
+        pyarrow=pyarrow_summary(pc.mean, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").mean()),
     )
 
     res = GT(df, groupname_col="group").summary_rows(
@@ -555,6 +573,7 @@ def test_summary_styles_reach_only_their_groups(frame_constructor: DataFrameCons
         pandas=lambda df: df[["x"]].sum(),
         polars=pl.col("x").sum(),
         pyarrow=pyarrow_summary(pc.sum, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").sum()),
     )
     res = (
         GT(df, rowname_col="row", groupname_col="group")

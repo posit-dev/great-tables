@@ -955,6 +955,21 @@
   </tbody>
   '''
 # ---
+# name: test_unformatted[duration][narwhals_pandas_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">0 days 01:00:00</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">2 days 00:05:00</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_unformatted[duration][pandas_constructor]
   '''
   <tbody class="gt_table_body">
@@ -1030,6 +1045,21 @@
   </tbody>
   '''
 # ---
+# name: test_unformatted[float_nan][narwhals_pandas_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.5</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_unformatted[float_nan][pandas_constructor]
   '''
   <tbody class="gt_table_body">
@@ -1098,6 +1128,21 @@
     </tr>
     <tr>
       <td headers="parity-x" class="gt_row gt_right">2</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_unformatted[int][narwhals_pandas_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1.0</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">2.0</td>
     </tr>
     <tr>
       <td headers="parity-x" class="gt_row gt_right">None</td>

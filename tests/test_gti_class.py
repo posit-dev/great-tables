@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
+import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -491,6 +492,7 @@ def test_i_display_parts():
         ),
         (lambda: pd.DataFrame({"x": [1]}), "Pandas DataFrame"),
         (lambda: pa.table({"x": [1]}), "PyArrow Table"),
+        (lambda: nw.from_native(pl.DataFrame({"x": [1]})), "Narwhals DataFrame"),
     ],
 )
 def test_data_kind_names_the_data(make, kind: str):
@@ -845,6 +847,11 @@ def test_i_cols_filter_date_needs_dates_without_a_time_zone():
         GTI(DATE_DF).i_cols_filter(columns="tz", type="date")
     gti = GTI(DATE_DF).i_cols_filter(columns=["d", "t"], type="date")
     assert [f["type"] for f in filters_of(gti)] == ["date", "date"]
+    # (A Polars column without values has its time zone in its dtype, also wrapped in Narwhals)
+    empty_tz = pl.DataFrame({"tz": []}, schema={"tz": pl.Datetime(time_zone="UTC")})
+    for data in [empty_tz, nw.from_native(empty_tz)]:
+        with pytest.raises(ValueError, match="Column 'tz' can't be filtered by a date range: its"):
+            GTI(data).i_cols_filter(columns="tz", type="date")
 
 
 def test_i_view_takes_date_bounds():
@@ -1681,6 +1688,9 @@ def test_i_export_code_has_python_values():
     gti = gti.i_cols_filter(columns=["d", "t", "s", "b", "td"], type="facet").i_export("code")
     columns = spec_of(gti)["export"]["code"]["columns"]
     assert columns["n"] == {"dtype": "integer", "nullable": True, "literals": None}
+    # (The same for the frame wrapped in Narwhals)
+    wrapped = GTI(nw.from_native(frame)).i_cols_filter(columns="n", type="range").i_export("code")
+    assert spec_of(wrapped)["export"]["code"]["columns"]["n"] == columns["n"]
     assert columns["d"]["literals"] == ["datetime.date(2020, 1, 2)"]
     assert columns["t"]["literals"] == [
         "datetime.datetime(2020, 1, 2, 3, 4)",
