@@ -4,7 +4,7 @@ Output a GT object as gridwell IR.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_gridwell.py#L58-L116)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_gridwell.py#L59-L117)
 
 ```python
 GT.as_gridwell()
