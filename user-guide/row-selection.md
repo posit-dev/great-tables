@@ -23,13 +23,15 @@ Rows may be specified using any of the following:
 * a list of integers.
 * a list (or NumPy array) of booleans, one for each row, as a mask (`None` leaves its row
   unselected).
-* a **Polars** expression for filtering.
+* a **Narwhals** expression for filtering, with any DataFrame.
+* a **Polars** expression for filtering, with a Polars DataFrame.
 * a function that takes a DataFrame and returns a boolean Series (or a list or NumPy array of
   booleans).
 
 The following sections will use a subset of the [exibble](../reference/data.exibble.md#great_tables.data.exibble) data to demonstrate these options.
 
 ```{.python .cell-code}
+import narwhals as nw
 import polars as pl
 from great_tables import GT, data, loc, style
 
@@ -61,10 +63,42 @@ gt_ex.fmt_currency("currency", rows=[0, -1], decimals=1)
 The first and last rows now show currency formatting, while the middle row remains unchanged.
 Negative indices count backward from the end, just as with Python lists.
 
+# Using Narwhals Expressions
+
+The `rows=` argument accepts [Narwhals](https://narwhals-dev.github.io/narwhals/) expressions. A
+Narwhals expression gives a boolean value for each row, and it works with any DataFrame: Polars,
+Pandas, PyArrow, or a Narwhals DataFrame. The examples below use the Pandas version of the same
+data.
+
+For example, the code below formats the `num` column, but only when `currency` is less than 40.
+
+```{.python .cell-code}
+gt_ex_pd = GT(data.pd.exibble[["num", "char", "currency"]].head(3))
+
+gt_ex_pd.fmt_integer("num", rows=nw.col("currency") < 40)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The next example highlights the row with the highest `currency` value. When `columns=` isn't given,
+[loc.body()](../reference/loc.body.md#great_tables.loc.body) targets every column.
+
+```{.python .cell-code}
+gt_ex_pd.tab_style(
+    style.fill("yellow"),
+    loc.body(rows=nw.col("currency") == nw.col("currency").max())
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+If the expression gives a missing value for a row, that row isn't selected, as with a function. The
+same expressions also work on `gt_ex`, the Polars table.
+
 # Using Polars Expressions
 
-The `rows=` argument accepts Polars expressions, which return a boolean Series indicating which rows
-to operate on.
+With a Polars DataFrame, the `rows=` argument also accepts Polars expressions. A Polars expression
+gives a boolean Series that selects the rows.
 
 For example, the code below formats the `num` column, but only when `currency` is less than 40.
 
@@ -100,24 +134,21 @@ based on category membership (all without any imperative filtering logic).
 
 # Using a Function
 
-Since libraries like Pandas don't have lazy expressions, the `rows=` argument also accepts a
-function for selecting rows. The function should take a DataFrame and return a boolean Series. A
-missing value in that Series leaves its row unselected, as it does with a Polars expression. The
-function can also return a list or NumPy array with a `True` or `False` for each row, where a
-missing value likewise leaves its row unselected.
+The `rows=` argument also accepts a function. Use a function when an expression can't express the
+logic. The function takes a DataFrame and returns a boolean Series. A missing value in that Series
+leaves its row unselected, as with an expression. The function can also return a list or NumPy array
+with `True` or `False` for each row. A missing value there also leaves its row unselected.
 
-Here's the same example as the previous Polars section, but with Pandas data and a lambda for
-selecting rows.
+The example below is the same as in the previous sections, with the Pandas data and a lambda to
+select rows.
 
 ```{.python .cell-code}
-gt_ex_pd = GT(data.pd.exibble[["num", "char", "currency"]].head(3))
-
 gt_ex_pd.fmt_integer("num", rows=lambda D: D["currency"] < 40)
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Here's the styling example from the previous Polars section.
+Here's the styling example from the previous sections.
 
 ```{.python .cell-code}
 gt_ex_pd.tab_style(
@@ -131,8 +162,8 @@ gt_ex_pd.tab_style(
 
 *\[Rich HTML output --- view on the documentation site\]*
 
-Whether you prefer integer indexing for quick positional access, Polars expressions for declarative
-filtering, or functions for compatibility with Pandas, the `rows=` argument adapts to your data
+Whether you prefer integer indexing for quick positional access, Narwhals or Polars expressions for
+declarative filtering, or functions for custom logic, the `rows=` argument adapts to your data
 workflow. Combined with column selection, these tools give you fine-grained control over exactly
 which cells your formatting and styling operations affect. The next page,
 [Location Selection](location-selection.md), uses both to target the parts of a table with

@@ -4,7 +4,7 @@ Merge two columns to a value range column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1814-L1968)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1816-L1971)
 
 ```python
 GT.cols_merge_range(
@@ -50,7 +50,8 @@ its uncertainty or a count with a percentage, see
 * `rows: RowSelectExpr = None`
   - In conjunction with `col_begin`, we can specify which rows should participate in the merging
     process. The default is all rows. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `sep: str | None = None`
   - The separator text that indicates the values are ranged. If not provided, an en dash
     (`"-"`) will be used. You can use `"--"` for an en dash or `"---"` for an em dash.

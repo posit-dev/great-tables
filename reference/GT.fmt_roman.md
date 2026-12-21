@@ -4,7 +4,7 @@ Format values as Roman numerals.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3295-L3389)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3304-L3399)
 
 ```python
 GT.fmt_roman(
@@ -46,8 +46,9 @@ of the **User Guide** has more examples.
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `case: str = "upper"`
   - Should Roman numerals should be rendered as uppercase (`"upper"`) or lowercase (`"lower"`)
     letters? By default, this is set to `"upper"`.

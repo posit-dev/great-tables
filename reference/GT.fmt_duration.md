@@ -4,7 +4,7 @@ Format numeric or duration values as styled time duration strings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5709-L6018)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5725-L6035)
 
 ```python
 GT.fmt_duration(
@@ -66,8 +66,9 @@ The [*Durations*](../user-guide/formatting-dates-and-times.md#durations) section
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `input_units: str | None = None`
   - If one or more selected columns contains numeric values (not `timedelta` values, which
     contain the duration units), a keyword must be provided for `input_units` for the values to

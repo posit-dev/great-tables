@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2914-L3129)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2922-L3138)
 
 ```python
 GT.fmt_currency(
@@ -69,8 +69,9 @@ The number formatting options are shared with
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `currency: str | None = None`
   - The currency to use for the numeric value. This input can be supplied as a 3-letter currency
     code (e.g., `"USD"` for U.S. Dollars, `"EUR"` for the Euro currency). In LaTeX output,

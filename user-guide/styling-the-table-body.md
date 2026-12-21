@@ -19,6 +19,7 @@ For the examples on this page, we'll use the included [gibraltar](../reference/d
 DataFrame) to set up a [GT](../reference/GT.md#great_tables.GT) object.
 
 ```{.python .cell-code}
+import narwhals as nw
 import polars as pl
 from great_tables import GT, data, from_column, loc, style, system_fonts
 
@@ -139,7 +140,7 @@ Notice that in the code above, we used values from the `background` column to sp
 for each styled row.
 
 In the next few sections, we'll first show how this combines nicely with the [cols\_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide)
-method, then we'll demonstrate how to use **Polars** expressions to do everything much more simply.
+method. Then we'll show how **Narwhals** and **Polars** expressions make all of this simpler.
 
 ## Combining Styling with `cols_hide()`
 
@@ -186,10 +187,41 @@ Note the two methods used above:
   column.
 * [cols\_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide): prevents the `background` column from being displayed in the output.
 
+## Using **Narwhals** Expressions
+
+You can also set styles with **Narwhals** expressions, which work with any DataFrame. The code below
+uses the `temp` column of the Pandas version of the weather data to set the color to `"lightyellow"`
+or `"lightblue"`.
+
+```{.python .cell-code}
+weather_head_pd = data.pd.gibraltar.head()[
+    ["date", "time", "temp", "humidity", "wind_speed", "pressure"]
+]
+
+gt_weather_pd = GT(weather_head_pd)
+
+# A Narwhals expression defines color based on `temp`
+temp_color_nw = (
+    nw.when(nw.col("temp") > 18.5)
+    .then(nw.lit("lightyellow"))
+    .otherwise(nw.lit("lightblue"))
+)
+
+gt_weather_pd.tab_style(
+    style=style.fill(color=temp_color_nw),
+    locations=loc.body("temp")
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+The expression gives a color string for each row. The same expression also works on `gt_weather`,
+the Polars table.
+
 ## Using **Polars** Expressions
 
-Styles can also be specified using **Polars** expressions. For example, the code below uses the
-`temp` column to set color to `"lightyellow"` or `"lightblue"`.
+With a **Polars** DataFrame, you can also set styles with **Polars** expressions. The code below
+uses the `temp` column to set the color to `"lightyellow"` or `"lightblue"`.
 
 ```{.python .cell-code}
 # A Polars expression defines color based on `temp`
@@ -213,16 +245,9 @@ avoids creating and hiding an extra column, keeping the code concise.
 ## Using Functions
 
 You can also use a function that takes the DataFrame and returns a Series with a style value for
-each row. This is shown below on a **Pandas** DataFrame, the Pandas version of the same weather
-data.
+each row. The example below uses the **Pandas** version of the weather data.
 
 ```{.python .cell-code}
-weather_head_pd = data.pd.gibraltar.head()[
-    ["date", "time", "temp", "humidity", "wind_speed", "pressure"]
-]
-
-gt_weather_pd = GT(weather_head_pd)
-
 def map_color(df):
     return (df["temp"] > 18.5).map(
         {True: "lightyellow", False: "lightblue"}
@@ -237,16 +262,32 @@ gt_weather_pd.tab_style(
 *\[Rich HTML output --- view on the documentation site\]*
 
 The function receives the full DataFrame and returns a Series of color values aligned with the rows.
-This pattern works well with Pandas when you want to derive styles from data logic without Polars
-expressions.
 
-Each of the three approaches ([from\_column()](../reference/from_column.md#great_tables.from_column) with [cols\_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide), Polars expressions, and functions)
-has its strengths. Polars expressions are the most concise for Polars DataFrames and keep the
-styling logic self-contained. The [from\_column()](../reference/from_column.md#great_tables.from_column) approach works with both Pandas and Polars
-backends but requires an extra column. Functions are the most flexible option for Pandas workflows.
-Choose whichever matches your data library and preference.
+Of the three approaches ([from\_column()](../reference/from_column.md#great_tables.from_column) with [cols\_hide()](../reference/GT.cols_hide.md#great_tables.GT.cols_hide), expressions, and functions),
+expressions are the shortest, and they keep the styling logic in one place. Use Narwhals expressions
+with any DataFrame, and Polars expressions with a Polars DataFrame. The [from\_column()](../reference/from_column.md#great_tables.from_column) approach
+works with any DataFrame, but it needs an extra column. Use a function when an expression can't
+express the logic.
 
 # Specifying Columns and Rows
+
+## Using Narwhals Selectors
+
+With any DataFrame, you can use **Narwhals** selectors and expressions to select columns and rows:
+
+```{.python .cell-code}
+import narwhals.selectors as ncs
+
+gt_weather_pd.tab_style(
+    style=style.fill(color="yellow"),
+    locations=loc.body(
+        columns=ncs.matches("^te"),
+        rows=nw.col("temp") > 18.5
+    )
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
 
 ## Using Polars Selectors
 
@@ -271,9 +312,9 @@ See [Column Selection](column-selection.md) for details on selecting columns.
 
 ## Using a Function
 
-For tools like **Pandas**, you can use a function (or lambda) to select rows. The function should
-take a DataFrame, and output a boolean Series. Columns can be selected with a function too, which
-receives each column name and returns `True` for the columns to keep.
+You can also use a function (or lambda) to select rows. The function takes a DataFrame and returns a
+boolean Series. You can also select columns with a function. It receives each column name and
+returns `True` for the columns to keep.
 
 ```{.python .cell-code}
 gt_weather_pd.tab_style(
@@ -348,6 +389,19 @@ gt_weather.tab_style(
 The `mask=` argument applies row/column logic jointly, highlighting only the cells where a column's
 value equals its own maximum (here, among the numeric columns). This is a powerful way to perform
 per-column conditional formatting in a single statement.
+
+With any DataFrame, `mask=` accepts a **Narwhals** expression. Narwhals can't compare one
+multi-column expression with another. To get the same cells, rank the values of each column and keep
+rank 1:
+
+```{.python .cell-code}
+gt_weather_pd.tab_style(
+    style=style.fill(color="yellow"),
+    locations=loc.body(mask=ncs.numeric().rank(method="min", descending=True) == 1),
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
 
 # Value-Driven Styling with `tab_style_body()`
 

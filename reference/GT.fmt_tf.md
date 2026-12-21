@@ -4,7 +4,7 @@ Format True and False values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7435-L7596)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7455-L7617)
 
 ```python
 GT.fmt_tf(
@@ -53,8 +53,9 @@ styling them through [`tab_style()`](GT.tab_style.md#great_tables.GT.tab_style).
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `tf_style: str = "true-false"`
   - The `True`/`False` mapping style to use. By default this is the short name `"true-false"`
     which corresponds to the words `"true"` and `"false"`. Two other `tf_style=` values produce

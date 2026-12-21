@@ -4,7 +4,7 @@ Format values with SI (metric) prefixes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1686-L1971)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1691-L1977)
 
 ```python
 GT.fmt_number_si(
@@ -62,8 +62,9 @@ same scaling in a numeric form.
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `unit: str | None = None`
   - A character string specifying the unit to append after the SI prefix (e.g., `"g"` for
     grams, `"W"` for watts, `"Hz"` for hertz, `"m"` for meters). If `None`, only the prefix

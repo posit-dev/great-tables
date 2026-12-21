@@ -4,7 +4,7 @@ Format chemical formulas.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3851-L4072)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3862-L4084)
 
 ```python
 GT.fmt_chem(
@@ -51,8 +51,9 @@ The [*Chemical Formulas*](../user-guide/more-formatting.md#chemical-formulas) se
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 
 :::
 

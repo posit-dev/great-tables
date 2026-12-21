@@ -4,7 +4,7 @@ Substitute targeted values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L517-L657)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L521-L662)
 
 ```python
 GT.sub_values(
@@ -55,7 +55,8 @@ been formatted (rather than replace values), use
   - In conjunction with `columns=`, we can specify which of their rows should be targeted for
     substitution. The default is all rows, resulting in all rows in all targeted columns being
     considered for this substitution. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `values: list[Any] | Any | None = None`
   - The specific value or values that should be replaced with a `replacement` value. If
     `pattern` is also supplied then `values` will be ignored. Missing values (e.g., `None`,

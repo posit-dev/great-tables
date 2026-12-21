@@ -159,8 +159,10 @@ With a Narwhals DataFrame:
 
 * functions you pass (to select rows, to compute a style, or to make summary rows) get the Narwhals
   DataFrame, so write them with the Narwhals API;
-* **Polars** expressions and selectors (`pl.col(...)`, `cs.numeric()`) need a **Polars** DataFrame,
-  and Narwhals expressions aren't supported yet;
+* **Narwhals** expressions and selectors (`nw.col(...)`, `ncs.numeric()`) work, as with any other
+  DataFrame (see [Column Selection](column-selection.md) and
+  [Row Selection](row-selection.md));
+* **Polars** expressions and selectors (`pl.col(...)`, `cs.numeric()`) need a **Polars** DataFrame;
 * a Narwhals LazyFrame isn't supported: call `.collect()` on it first.
 
 **Great Tables** is tested with Narwhals DataFrames of **Pandas**, **Polars**, and **PyArrow**. Other

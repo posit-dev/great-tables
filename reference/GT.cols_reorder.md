@@ -4,7 +4,7 @@ Reorder all columns in a specified order.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L2122-L2253)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L2126-L2257)
 
 ```python
 GT.cols_reorder(columns)
@@ -36,8 +36,8 @@ Columns](../user-guide/column-labels.md#moving-and-relabeling-columns).
 
 * `columns: SelectExpr`
   - A list of all column names in the desired display order. This can be a list of column name
-    strings or a column selection expression (e.g., Polars selectors). All columns in the table,
-    apart from any stub and row group columns, must be included exactly once.
+    strings or a column selection expression (e.g., Narwhals or Polars selectors). All columns
+    in the table, apart from any stub and row group columns, must be included exactly once.
 
 :::
 

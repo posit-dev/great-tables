@@ -18,9 +18,9 @@ column's units or how its values were measured).
 
 By default, every column label is targeted, and `columns=` picks some of them, in the same
 ways as in the `columns=` arguments of the formatting methods: by name, by position, or with a
-Polars selector (like `cs.starts_with("n")`). A name that isn't a column of the table raises a
-`ValueError`. The stub and row group columns have no column label, so they're skipped; the
-label above the stub is the stubhead, targeted with
+Narwhals or Polars selector (like `ncs.matches("^n")` or `cs.starts_with("n")`). A name that
+isn't a column of the table raises a `ValueError`. The stub and row group columns have no column
+label, so they're skipped; the label above the stub is the stubhead, targeted with
 [`loc.stubhead()`](loc.stubhead.md#great_tables.loc.stubhead). The spanner labels above the column labels
 are targeted with [`loc.spanner_labels()`](loc.spanner_labels.md#great_tables.loc.spanner_labels), and both
 together with [`loc.column_header()`](loc.column_header.md#great_tables.loc.column_header). The User Guide has
@@ -32,8 +32,8 @@ more on this in [Location Selection](../user-guide/location-selection.md#column-
 
 * `columns: SelectExpr = None`
   - The columns to target. Can either be a single column name or a series of column names
-    provided in a list, as well as column positions or a Polars selector. If no columns are
-    specified, all columns are targeted.
+    provided in a list, as well as column positions or a Narwhals or Polars selector. If no
+    columns are specified, all columns are targeted.
 
 :::
 

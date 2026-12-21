@@ -4,7 +4,7 @@ Format values as index characters.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4336-L4491)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4348-L4504)
 
 ```python
 GT.fmt_index(
@@ -51,8 +51,9 @@ To show the values as Roman numerals instead, use
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `case: str = "upper"`
   - The case of the resulting index characters. Use `"upper"` (the default) for uppercase
     letters or `"lower"` for lowercase.

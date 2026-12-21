@@ -4,7 +4,7 @@ Format values to scientific notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L959-L1136)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L962-L1140)
 
 ```python
 GT.fmt_scientific(
@@ -63,8 +63,9 @@ use [`fmt_engineering()`](GT.fmt_engineering.md#great_tables.GT.fmt_engineering)
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `decimals: int = 2`
   - The `decimals` values corresponds to the exact number of decimal places to use. A value such
     as `2.34` can, for example, be formatted with `0` decimal places and it would result in

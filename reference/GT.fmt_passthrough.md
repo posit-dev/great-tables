@@ -4,7 +4,7 @@ Format values by passing them through, optionally escaping and decorating.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11512-L11627)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11539-L11655)
 
 ```python
 GT.fmt_passthrough(
@@ -51,8 +51,9 @@ the **User Guide**. For text with Markdown formatting, there is
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `escape: bool = True`
   - Should the cell values be escaped for the output context? When `True` (the default),
     HTML special characters like `<`, `>`, and `&` are escaped in HTML output, and LaTeX special

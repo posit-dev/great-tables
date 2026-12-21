@@ -4,7 +4,7 @@ Substitute small values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L268-L391)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L270-L394)
 
 ```python
 GT.sub_small_vals(
@@ -49,7 +49,8 @@ section of the **User Guide** has more examples. For values at the other end of 
   - In conjunction with `columns=`, we can specify which of their rows should be scanned for
     small values. The default is all rows, resulting in all rows in all targeted columns being
     considered for this substitution. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `threshold: float = 0.01`
   - The threshold value with which values should be considered small enough for replacement.
     Values strictly between zero and the threshold (or, with `sign="-"`, between the negative

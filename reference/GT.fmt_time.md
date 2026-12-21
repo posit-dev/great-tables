@@ -4,7 +4,7 @@ Format values as times.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6763-L6951)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6781-L6970)
 
 ```python
 GT.fmt_time(
@@ -54,8 +54,9 @@ together with [`fmt_datetime()`](GT.fmt_datetime.md#great_tables.GT.fmt_datetime
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `time_style: TimeStyle = "iso"`
   - The time style to use. By default this is the short name `"iso"` which corresponds to how
     times are formatted within ISO 8601 datetime values. There are 25 time styles in total, and

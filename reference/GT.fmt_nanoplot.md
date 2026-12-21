@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10842-L11338)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10868-L11365)
 
 ```python
 GT.fmt_nanoplot(
@@ -69,8 +69,9 @@ Warning
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `plot_type: PlotType = "line"`
   - Nanoplots can either take the form of a line plot (using `"line"`), a bar plot (with
     `"bar"`), or a box plot (with `"boxplot"`). A line plot, by default, contains layers for a
@@ -169,8 +170,8 @@ state a trend that the default description doesn't capture). The column needs to
 A missing value in the column gives that row's nanoplot its default description. The column with
 the alternative text can be hidden from the final display with
 [`cols_hide()`](GT.cols_hide.md#great_tables.GT.cols_hide). The other arguments of this method don't support
-[`from_column()`](from_column.md#great_tables.from_column), and Polars expressions (like `pl.col("name")`)
-can't be used in place of it.
+[`from_column()`](from_column.md#great_tables.from_column), and Narwhals or Polars expressions (like
+`pl.col("name")`) can't be used in place of it.
 
 ## Details
 

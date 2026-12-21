@@ -4,7 +4,7 @@ Set a column format with a formatter function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L187-L313)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L187-L314)
 
 ```python
 GT.fmt(
@@ -56,8 +56,9 @@ of the other `sub_*()` methods.
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in `columns` being formatted.
-    Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames)
-    a Polars expression such as `pl.col("x") > 0`.
+    Alternatively, we can supply a row index, a list of row indices, a Narwhals expression such
+    as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `is_substitution: bool = False`
   - Whether the formatter is a substitution. Substitutions are run last, after other formatters,
     which is how the `sub_*()` methods replace the output of any formatter applied to the same

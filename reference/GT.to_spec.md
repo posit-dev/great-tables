@@ -17,10 +17,10 @@ be kept (as text, with `json.dumps()`), given to a model as the table to change,
 as Python code with [`spec_to_python()`](spec_to_python.md#great_tables.spec_to_python).
 
 A spec can't hold functions, so a table made with one (like the `fns=` of [fmt()](GT.fmt.md#great_tables.GT.fmt)) can't be
-written as a spec, and neither can one made with Polars expressions or selectors (like
-`rows=pl.col("x") > 0`). For these, [to\_spec()](GT.to_spec.md#great_tables.GT.to_spec) raises an error that names the call. Methods
-called by other code (like those of an add-on, or of a function given to [pipe()](GT.pipe.md#great_tables.GT.pipe)) are in the
-spec as well.
+written as a spec, and neither can one made with Narwhals or Polars expressions or selectors
+(like `rows=pl.col("x") > 0`). For these, [to\_spec()](GT.to_spec.md#great_tables.GT.to_spec) raises an error that names the call.
+Methods called by other code (like those of an add-on, or of a function given to [pipe()](GT.pipe.md#great_tables.GT.pipe)) are
+in the spec as well.
 
 ## Parameters
 

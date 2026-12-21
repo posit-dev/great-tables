@@ -4,7 +4,7 @@ Substitute zero values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L130-L213)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L131-L215)
 
 ```python
 GT.sub_zero(
@@ -45,7 +45,8 @@ section of the **User Guide** has more examples, and missing values can be repla
   - In conjunction with `columns=`, we can specify which of their rows should be scanned for
     zeros. The default is all rows, resulting in all rows in all targeted columns being
     considered for this substitution. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `zero_text: str = "nil"`
   - The text to be used in place of zero values in the rendered table. We can optionally use the
     [`md()`](md.md#great_tables.md) or [`html()`](html.md#great_tables.md) functions to style the text

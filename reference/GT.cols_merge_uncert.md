@@ -4,7 +4,7 @@ Merge columns to a value-with-uncertainty column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1654-L1811)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1655-L1813)
 
 ```python
 GT.cols_merge_uncert(
@@ -56,7 +56,8 @@ Uncertainty](../user-guide/merging-columns.md#merging-value-and-uncertainty).
 * `rows: RowSelectExpr = None`
   - In conjunction with `col_val`, we can specify which rows should participate in the merging
     process. The default is all rows. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `sep: str = " +/- "`
   - The separator text that contains the uncertainty mark for a single uncertainty value. The
     default value of `" +/- "` indicates that an appropriate plus/minus mark will be used

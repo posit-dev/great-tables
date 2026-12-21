@@ -4,7 +4,7 @@ Merge two columns to combine counts and percentages.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1971-L2119)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1974-L2123)
 
 ```python
 GT.cols_merge_n_pct(
@@ -50,7 +50,8 @@ Percentage](../user-guide/merging-columns.md#merging-count-and-percentage).
 * `rows: RowSelectExpr = None`
   - In conjunction with `col_n`, we can specify which rows should participate in the merging
     process. The default is all rows. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `autohide: bool = True`
   - An option to automatically hide the column specified as `col_pct`. Any columns with their
     state changed to hidden will behave the same as before, they just won't be displayed in

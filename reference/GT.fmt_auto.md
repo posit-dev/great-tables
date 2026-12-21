@@ -4,7 +4,7 @@ Format the values of columns automatically.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11652-L11837)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11680-L11865)
 
 ```python
 GT.fmt_auto(
@@ -51,9 +51,9 @@ stub and the row group labels.
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`. Only the values of these rows
-    decide how a column is formatted.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`. Only the values of these rows decide how a column is formatted.
 * `scope: Literal["numbers", "currency"] | list[Literal["numbers", "currency"]] | None = None`
   - The kinds of values to format: `"numbers"`, `"currency"`, or both in a list. By default
     (with `None`), both are formatted. With `scope="numbers"`, a column like `price_usd` is

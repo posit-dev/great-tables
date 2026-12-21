@@ -4,7 +4,7 @@ Substitute large values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L394-L514)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L397-L518)
 
 ```python
 GT.sub_large_vals(
@@ -47,7 +47,8 @@ section of the **User Guide** has more examples. For values at the other end of 
   - In conjunction with `columns=`, we can specify which of their rows should be scanned for
     large values. The default is all rows, resulting in all rows in all targeted columns being
     considered for this substitution. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `threshold: float = 1000000000000.0`
   - The threshold value with which values should be considered large enough for replacement.
     Values at or above the threshold (or, with `sign="-"`, at or below the negative threshold)

@@ -4,7 +4,7 @@ Target data cells in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L816-L905)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L817-L911)
 
 ```python
 loc.body(
@@ -21,14 +21,14 @@ condition, or particular cells) or of [`tab_footnote()`](GT.tab_footnote.md#grea
 explain a particular value).
 
 By default, every body cell is targeted. The `columns=` argument picks columns by name, by
-position, or with a Polars selector, and a name that isn't a column raises a `ValueError`. The
-`rows=` argument picks rows by index (from `0`, in the order of the data, with `-1` for the
-last row), by stub label, with a Narwhals expression (like `nw.col("n") > 3`, on any table),
-with a Polars expression (on a Polars table), or with a function that takes the DataFrame and
-returns a boolean Series; a label that doesn't match matches nothing. The cells targeted are
-those in both the chosen columns and the chosen rows. The `mask=` argument targets cells by a
-condition on each cell instead (like `mask=nw.col("a", "b") > 25`, for every cell of `a` and
-`b` over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a
+position, or with a Narwhals or Polars selector, and a name that isn't a column raises a
+`ValueError`. The `rows=` argument picks rows by index (from `0`, in the order of the data, with
+`-1` for the last row), by stub label, with a Narwhals expression (like `nw.col("n") > 3`, on
+any table), with a Polars expression (on a Polars table), or with a function that takes the
+DataFrame and returns a boolean Series; a label that doesn't match matches nothing. The cells
+targeted are those in both the chosen columns and the chosen rows. The `mask=` argument targets
+cells by a condition on each cell instead (like `mask=nw.col("a", "b") > 25`, for every cell of
+`a` and `b` over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a
 `ValueError`).
 
 Styles on hidden columns aren't shown, and to style cells by their values without writing the
@@ -60,11 +60,16 @@ Warning
     DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
     where the expression's value is missing isn't targeted. If no rows are specified, all rows
     are targeted.
+    On a [GTI](GTI.md#great_tables.GTI) table of a lazy frame, the expression applies to each page of rows separately. A
+    row-by-row condition gives the correct rows. An aggregation (like a comparison with the mean
+    or the maximum) uses only the rows of that page.
 * `mask: PlExpr | NwExpr | None = None`
   - The cells to target, as a Narwhals expression (or, on a Polars DataFrame, a Polars
     expression) that gives a boolean column for each column whose cells it targets. A cell
     whose value is missing isn't targeted. This argument must be used exclusively and cannot
     be combined with the `columns=` or `rows=` arguments.
+    On a [GTI](GTI.md#great_tables.GTI) table of a lazy frame, the expression applies to each page of rows separately, as
+    with `rows=`.
 
 :::
 

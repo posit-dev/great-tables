@@ -4,7 +4,7 @@ Format values as a percentage.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2211-L2395)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2217-L2402)
 
 ```python
 GT.fmt_percent(
@@ -59,8 +59,9 @@ For quantities that are better expressed per thousand, per million, and so on, t
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `decimals: int = 2`
   - The `decimals` values corresponds to the exact number of decimal places to use. A value such
     as `2.34` can, for example, be formatted with `0` decimal places and it would result in

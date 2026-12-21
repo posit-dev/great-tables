@@ -4,7 +4,7 @@ Format values to engineering notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1294-L1521)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1298-L1526)
 
 ```python
 GT.fmt_engineering(
@@ -62,8 +62,9 @@ to multiples of three, use [`fmt_scientific()`](GT.fmt_scientific.md#great_table
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `decimals: int = 2`
   - The `decimals` values corresponds to the exact number of decimal places to use. A value such
     as `2.34` can, for example, be formatted with `0` decimal places and it would result in

@@ -4,7 +4,7 @@ Generate flag icons for countries from their country codes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10590-L10738)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10615-L10764)
 
 ```python
 GT.fmt_flag(
@@ -53,8 +53,9 @@ section covers the accessibility of the flags. Other graphics can be placed in c
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `height: str | float | None = "1em"`
   - The height of the flag icons. The default value is `"1em"`. If given as a number, it is
     assumed to be in pixels.

@@ -509,6 +509,11 @@ The search doesn't match them, and exports leave them out. A table of a lazy fra
 LazyFrame, a DuckDB relation or an Ibis table), whose rows are collected as they're shown, can have
 footnotes on its title, column labels and the rest, but not on its body or stub.
 
+A table of a lazy frame is also made again for each page of rows that it shows. Thus a `rows=` or
+`mask=` expression (or function) applies to each page separately. A row-by-row condition (like
+`pl.col("hp") > 700`) gives the correct rows. An aggregation (like a comparison with the mean or the
+maximum) uses only the rows of that page.
+
 # Row Details
 
 With [i\_row\_details()](../reference/GTI.i_row_details.md#great_tables.GTI.i_row_details), each row can have more to show under it, when the reader asks for it.

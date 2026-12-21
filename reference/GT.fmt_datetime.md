@@ -4,7 +4,7 @@ Format values as datetimes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7028-L7325)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7047-L7345)
 
 ```python
 GT.fmt_datetime(
@@ -58,8 +58,9 @@ of the **User Guide** show datetimes being formatted with both styles and patter
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `date_style: DateStyle = "iso"`
   - The date style to use. By default this is the short name `"iso"` which corresponds to
     ISO 8601 date formatting. There are 41 date styles in total, and they are listed in the

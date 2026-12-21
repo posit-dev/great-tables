@@ -16,6 +16,7 @@ For these examples, we will use a sales dataset with row groups representing dif
 categories.
 
 ```{.python .cell-code}
+import narwhals as nw
 import polars as pl
 from great_tables import GT
 
@@ -46,7 +47,26 @@ The [summary\_rows()](../reference/GT.summary_rows.md#great_tables.GT.summary_ro
 functions through the `fns=` argument as a dictionary, where keys become the summary row labels and
 values are the aggregation logic.
 
-When using a **Polars** DataFrame, the aggregation values should be Polars expressions.
+With any DataFrame, an aggregation can be a **Narwhals** expression that gives one row for each
+group. The example below uses a **Pandas** version of the sales data:
+
+```{.python .cell-code}
+(
+    GT(sales_df.to_pandas(), rowname_col="product", groupname_col="category")
+    .summary_rows(
+        fns={"Total": nw.col("units_sold", "revenue").sum()}
+    )
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Each row group now has a `"Total"` summary row at the bottom showing the sum of numeric columns
+within that group. The same `fns=` give the same summary rows with a Polars DataFrame or a PyArrow
+table.
+
+With a **Polars** DataFrame, the aggregation values can also be Polars expressions, as in the rest
+of this page.
 
 ```{.python .cell-code}
 (
@@ -58,9 +78,6 @@ When using a **Polars** DataFrame, the aggregation values should be Polars expre
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*
-
-Each row group now has a `"Total"` summary row at the bottom showing the sum of numeric columns
-within that group.
 
 ## Multiple Aggregation Functions
 

@@ -4,7 +4,7 @@ Format image paths to generate images in cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9913-L10101)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L9936-L10125)
 
 ```python
 GT.fmt_image(
@@ -61,8 +61,9 @@ section explains when alternative text is needed. For icons and country flags, t
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `height: str | int | None = None`
   - The height of the rendered images.
 * `width: str | int | None = None`
@@ -129,8 +130,8 @@ hold strings (or values that can be converted to strings), and the `fn=` argumen
 A missing value in the column gives an empty alternative text, which marks that row's images as
 decorative. The column with the alternative text can be hidden from the final display with
 [`cols_hide()`](GT.cols_hide.md#great_tables.GT.cols_hide). The other arguments of this method don't support
-[`from_column()`](from_column.md#great_tables.from_column), and Polars expressions (like `pl.col("name")`)
-can't be used in place of it.
+[`from_column()`](from_column.md#great_tables.from_column), and Narwhals or Polars expressions (like
+`pl.col("name")`) can't be used in place of it.
 
 ## Examples
 

@@ -4,7 +4,7 @@ Target the entire table footer.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1064-L1107)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1070-L1113)
 
 ```python
 loc.footer()

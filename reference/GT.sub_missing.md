@@ -4,7 +4,7 @@ Substitute missing values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L37-L127)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L37-L128)
 
 ```python
 GT.sub_missing(
@@ -49,7 +49,8 @@ Values*](../user-guide/substituting-values.md#substituting-missing-values) secti
   - In conjunction with `columns=`, we can specify which of their rows should be scanned for
     missing values. The default is all rows, resulting in all rows in all targeted columns being
     considered for this substitution. Alternatively, we can supply a row index, a list of row
-    indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+    Polars expression such as `pl.col("x") > 0`.
 * `missing_text: str | Text | None = None`
   - The text to be used in place of missing values in the rendered table. We can optionally use
     the [`md()`](md.md#great_tables.md) or [`html()`](html.md#great_tables.md) helper functions to style

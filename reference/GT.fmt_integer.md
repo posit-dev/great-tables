@@ -4,7 +4,7 @@ Format values as integers.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L676-L841)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L678-L844)
 
 ```python
 GT.fmt_integer(
@@ -58,8 +58,9 @@ examples are in the [*Integers*](../user-guide/formatting-values.md#integers) se
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `use_seps: bool = True`
   - The `use_seps` option allows for the use of digit group separators. The type of digit group
     separator is set by `sep_mark` and overridden if a locale ID is provided to `locale`. This

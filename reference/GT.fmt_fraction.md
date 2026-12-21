@@ -4,7 +4,7 @@ Format values as mixed fractions.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3462-L3689)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3472-L3700)
 
 ```python
 GT.fmt_fraction(
@@ -59,8 +59,9 @@ For decimal output, there is [`fmt_number()`](GT.fmt_number.md#great_tables.GT.f
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should undergo
     formatting. The default is all rows, resulting in all rows in targeted columns being
-    formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-    DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+    expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+    `pl.col("x") > 0`.
 * `accuracy: str | int = "low"`
   - The accuracy of the fraction. Use `"low"` for denominators up to 1 digit (e.g., halves,
     thirds, quarters, etc.), `"med"` for up to 2-digit denominators, and `"high"` for up to

@@ -4,7 +4,7 @@ Target row groups.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L604-L668)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L604-L669)
 
 ```python
 loc.row_groups(rows=None)
@@ -33,8 +33,9 @@ Name and Position](../user-guide/location-selection.md#groups-by-name-and-positi
 
 * `rows: RowSelectExpr = None`
   - The row groups to target. Can either be a single group name or a series of group names
-    provided in a list, as well as row indices or a Polars expression (the groups that the
-    selected rows belong to are targeted). If no groups are specified, all are targeted.
+    provided in a list, as well as row indices or a Narwhals or Polars expression (the groups
+    that the selected rows belong to are targeted). If no groups are specified, all are
+    targeted.
 
 :::
 

@@ -4,7 +4,7 @@ Merge data from two or more columns into a single column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1445-L1651)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1445-L1652)
 
 ```python
 GT.cols_merge(
@@ -68,7 +68,8 @@ Columns](../user-guide/merging-columns.md#merging-with-a-pattern).
 * `rows: RowSelectExpr = None`
   - In conjunction with `columns=`, we can specify which of their rows should participate in the
     merging process. The default is all rows. Alternatively, we can supply a row index, a list
-    of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+    of row indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames)
+    a Polars expression such as `pl.col("x") > 0`.
 * `pattern: str | None = None`
   - A formatting pattern that specifies the arrangement of the column values and any string
     literals. The pattern uses numbers (within `{}`) that correspond to the indices of columns

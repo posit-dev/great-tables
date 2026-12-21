@@ -20,11 +20,11 @@ its cells, for use in the `locations=` argument of
 [`tab_footnote()`](GT.tab_footnote.md#great_tables.GT.tab_footnote).
 
 By default, every row label is targeted, and `rows=` picks some of them: by label (like
-`"banana"`), by row index (from `0`, in the order of the data), with a Polars expression on the
-data's columns (like `pl.col("n") > 3`), or with a list that mixes labels and indices. A label
-that isn't in the stub matches nothing, and on a table without a stub, a style here has no
-effect. With a hierarchical stub (`rowname_col=` given a list of columns), `columns=` picks the
-stub columns to target.
+`"banana"`), by row index (from `0`, in the order of the data), with a Narwhals or Polars
+expression on the data's columns (like `nw.col("n") > 3` or `pl.col("n") > 3`), or with a list
+that mixes labels and indices. A label that isn't in the stub matches nothing, and on a table
+without a stub, a style here has no effect. With a hierarchical stub (`rowname_col=` given a
+list of columns), `columns=` picks the stub columns to target.
 
 The labels of the summary rows are targeted with
 [`loc.summary_stub()`](loc.summary_stub.md#great_tables.loc.summary_stub) and
