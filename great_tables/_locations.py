@@ -861,11 +861,16 @@ class LocBody(Loc):
         DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
         where the expression's value is missing isn't targeted. If no rows are specified, all rows
         are targeted.
+        On a `GTI` table of a lazy frame, the expression applies to each page of rows separately. A
+        row-by-row condition gives the correct rows. An aggregation (like a comparison with the mean
+        or the maximum) uses only the rows of that page.
     mask
         The cells to target, as a Narwhals expression (or, on a Polars DataFrame, a Polars
         expression) that gives a boolean column for each column whose cells it targets. A cell
         whose value is missing isn't targeted. This argument must be used exclusively and cannot
         be combined with the `columns=` or `rows=` arguments.
+        On a `GTI` table of a lazy frame, the expression applies to each page of rows separately, as
+        with `rows=`.
 
     Returns
     -------
