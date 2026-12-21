@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Any, Callable, cast
 from unittest.mock import ANY
 
+import narwhals.selectors as ncs
 import narwhals.stable.v2 as nw
 import polars as pl
 import pyarrow as pa
@@ -369,6 +370,43 @@ def test_cols_align_number_like_text(
 
 def _highlight_rows(rows: Any) -> Callable[[GT], GT]:
     return lambda gt: gt.tab_style(style.fill("red"), loc.body(columns="x", rows=rows))
+
+
+@pytest.mark.parametrize(
+    "build, selector, names",
+    [
+        pytest.param(
+            lambda gt, cols: gt.fmt_number(columns=cols, decimals=1),
+            ncs.numeric(),
+            ["x", "y"],
+            id="fmt_number",
+        ),
+        pytest.param(
+            lambda gt, cols: gt.cols_align("center", columns=cols),
+            ncs.string(),
+            ["s"],
+            id="cols_align",
+        ),
+        pytest.param(
+            lambda gt, cols: gt.tab_spanner("S", columns=cols),
+            ncs.numeric(),
+            ["x", "y"],
+            id="tab_spanner",
+        ),
+    ],
+)
+def test_narwhals_selector_selects_as_names(
+    frame_constructor: DataFrameConstructor,
+    build: Callable[[GT, Any], GT],
+    selector: Any,
+    names: list[str],
+):
+    df = frame_constructor({"x": [1.25, None], "s": ["a", None], "y": [3, 4]})
+
+    def render(cols: Any) -> str:
+        return build(GT(df, id="parity"), cols).as_raw_html()
+
+    assert render(selector) == render(names)
 
 
 def test_rows_by_index(

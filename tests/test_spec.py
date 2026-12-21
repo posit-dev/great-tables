@@ -6,6 +6,7 @@ import datetime
 import json
 
 import narwhals as nw
+import narwhals.selectors as ncs
 import pandas as pd
 import polars as pl
 import polars.selectors as cs
@@ -198,6 +199,7 @@ def test_a_spec_reads_back_as_it_was():
             r"`rows` of `fmt_number\(\)` \(call 0\) is a Polars expression",
         ),
         (lambda gt: gt.fmt_number(columns=cs.numeric()), "is a Polars selector"),
+        (lambda gt: gt.fmt_number(columns=ncs.numeric()), "is a Narwhals selector"),
         (
             lambda gt: gt.fmt_number(columns="num", rows=nw.col("num") > 1),
             r"`rows` of `fmt_number\(\)` \(call 0\) is a Narwhals expression",
@@ -216,7 +218,6 @@ def test_a_spec_cant_hold_functions(make, match):
 
 
 def test_narwhals_values_are_described_by_kind():
-    import narwhals.selectors as ncs
     import narwhals.stable.v2 as nw2
     import narwhals.stable.v2.selectors as ncs2
 
