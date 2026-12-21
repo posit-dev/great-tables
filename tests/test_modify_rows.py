@@ -389,6 +389,45 @@ def test_summary_rows_every_group_key_snap(
     assert_parity(snapshot, all_frame_constructors, render)
 
 
+def test_summary_rows_narwhals_expr_matches_polars(frame_constructor: DataFrameConstructor):
+    data = {"group": ["A", "A", "B", "B"], "x": [1, 2, 3, 4], "y": [10, 20, 30, 40]}
+
+    def render(df, fns: dict) -> str:
+        return render_only_body(GT(df, groupname_col="group").summary_rows(fns=fns))
+
+    expected = render(
+        pl.DataFrame(data), {"Sum": pl.col("x", "y").sum(), "Average": pl.col("x", "y").mean()}
+    )
+    fns = {"Sum": nw.col("x", "y").sum(), "Average": nw.col("x", "y").mean()}
+
+    assert render(frame_constructor(data), fns) == expected
+
+
+def test_grand_summary_rows_narwhals_expr_matches_polars(frame_constructor: DataFrameConstructor):
+    data = {"a": [1, 2, 3], "b": [4, 5, 6]}
+
+    def render(df, fns: dict) -> str:
+        return render_only_body(GT(df).grand_summary_rows(fns=fns))
+
+    expected = render(pl.DataFrame(data), {"Average": pl.all().mean(), "Maximum": pl.all().max()})
+    fns = {"Average": nw.all().mean(), "Maximum": nw.all().max()}
+
+    assert render(frame_constructor(data), fns) == expected
+
+
+def test_summary_rows_narwhals_expr_output_not_a_column(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"group": ["A", "B"], "x": [1, 2]})
+
+    res = (
+        GT(df, groupname_col="group")
+        .summary_rows(fns={"Total": nw.col("x").sum().alias("t")}, missing_text="N/A")
+        .grand_summary_rows(fns={"Total": nw.col("x").sum().alias("t")}, missing_text="N/A")
+    )
+    html = render_only_body(res)
+
+    assert re.findall(r'summary_row">([^<]*)</td>', html) == ["N/A"] * 3
+
+
 def test_summary_rows_with_rowname_snap(snapshot):
     df = pd.DataFrame(
         {"group": ["A", "A", "B", "B"], "row": ["a1", "a2", "b1", "b2"], "x": [1, 2, 3, 4]}
