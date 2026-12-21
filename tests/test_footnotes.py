@@ -1364,6 +1364,53 @@ def test_tab_footnote_row_group_multiple_groups():
     assert len(marks_in_headings) == 2
 
 
+@pytest.mark.parametrize(
+    "groups, order, notes",
+    [
+        # a row group's label is shown after the rows of the groups above it
+        (["A", "A", "B"], None, [("note B", loc.row_groups("B")), ("note 0", loc.body("x", [0]))]),
+        # groups shown in another order than in the data
+        (["A", "A", "B"], ["B", "A"], [("note 0", loc.body("x", [0])), ("note 2", loc.stub([2]))]),
+        # a group's rows that aren't together in the data
+        (["B", "A", "B"], None, [("note 1", loc.body("x", [1])), ("note 2", loc.body("x", [2]))]),
+    ],
+)
+def test_tab_footnote_marks_follow_the_rows_as_shown(groups, order, notes):
+    df = pl.DataFrame({"group": groups, "row": ["r0", "r1", "r2"], "x": [10, 20, 30]})
+    gt = GT(df, rowname_col="row", groupname_col="group")
+    if order is not None:
+        gt = gt.row_group_order(order)
+    for text, location in notes:
+        gt = gt.tab_footnote(text, locations=location)
+
+    # The second note's target is shown first, so it gets the first mark
+    assert _footer_notes(gt.as_raw_html()) == [("1", notes[1][0]), ("2", notes[0][0])]
+
+
+def test_tab_footnote_summary_marks_follow_the_groups_as_shown():
+    df = pl.DataFrame({"group": ["A", "A", "B"], "row": ["r0", "r1", "r2"], "x": [1, 2, 3]})
+
+    def notes(side: str, *targets: str) -> list[tuple[str, str]]:
+        gt = GT(df, rowname_col="row", groupname_col="group").summary_rows(
+            fns={"Sum": pl.col("x").sum()}, side=side
+        )
+        for target in targets:
+            group, part = target.split()
+            location = (
+                loc.row_groups(group) if part == "label" else loc.summary(columns="x", groups=group)
+            )
+            gt = gt.tab_footnote(target, locations=location)
+        return _footer_notes(gt.as_raw_html())
+
+    # Group A's summary rows are shown before group B's, and a group's label is above its own
+    assert notes("bottom", "B sum", "A sum") == [("1", "A sum"), ("2", "B sum")]
+    assert notes("top", "B sum", "B label", "A sum") == [
+        ("1", "A sum"),
+        ("2", "B label"),
+        ("3", "B sum"),
+    ]
+
+
 def test_tab_footnote_grand_summary_target_gets_mark():
     df = pl.DataFrame({"a": [1, 2], "b": [3, 4]})
     gt_table = (

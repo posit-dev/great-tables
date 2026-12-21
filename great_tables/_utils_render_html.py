@@ -1863,7 +1863,8 @@ def _process_footnotes_for_display(
     # Sort footnotes by visual order (same logic as in _get_footnote_mark_string);
     # this ensures footnotes appear in the footnotes section in the same order as their
     # marks in the table
-    footnote_positions: list[tuple[tuple[int | float, int, int], FootnoteInfo]] = []
+    footnote_positions: list[tuple[tuple[float, tuple[int, int], float], FootnoteInfo]] = []
+    row_places = _get_row_places(data)
 
     for fn_info in visible_footnotes:
         if fn_info.locname is None:
@@ -1884,11 +1885,7 @@ def _process_footnotes_for_display(
             colnum = _get_spanner_leftmost_column_index(data, fn_info.grpname)
         else:
             colnum = _get_column_index(data, fn_info.colname) if fn_info.colname else 0
-        rownum = (
-            0
-            if isinstance(fn_info.locname, loc.LocColumnLabels)
-            else (fn_info.rownum if fn_info.rownum is not None else 0)
-        )
+        rownum = _get_footnote_rownum(fn_info, row_places)
 
         sort_key = (locnum, rownum, colnum)
         footnote_positions.append((sort_key, fn_info))
@@ -2097,7 +2094,8 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
                 unique_footnotes.append(footnote_text)
     else:
         # Visual reading order (default): sort by (locnum, rownum, colnum)
-        footnote_positions: list[tuple[tuple[int | float, int, int], str]] = []
+        footnote_positions: list[tuple[tuple[float, tuple[int, int], float], str]] = []
+        row_places = _get_row_places(data)
 
         for fn_info in data._footnotes:
             if not fn_info.footnotes or fn_info.locname is None:
@@ -2121,10 +2119,7 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
             else:
                 colnum = _get_column_index(data, fn_info.colname) if fn_info.colname else 0
 
-            if isinstance(fn_info.locname, loc.LocColumnLabels):
-                rownum = 0
-            else:
-                rownum = fn_info.rownum if fn_info.rownum is not None else 0
+            rownum = _get_footnote_rownum(fn_info, row_places)
 
             sort_key = (locnum, rownum, colnum)
             footnote_positions.append((sort_key, footnote_text))
@@ -2149,6 +2144,38 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
 
     mark_type = _get_footnote_marks_option(data)  # pragma: no cover
     return _generate_footnote_mark(1, mark_type)  # pragma: no cover
+
+
+def _get_row_places(data: GTData) -> tuple[dict[int, int], dict[Any, int]]:
+    """Where each data row is shown in the body (from 0), and where each row group starts (at its
+    first row): groups can be reordered, and a group's rows needn't be together in the data."""
+    rows: dict[int, int] = {}
+    groups: dict[Any, int] = {}
+    for place, (row, group) in enumerate(data._stub.group_indices_map()):
+        rows[row] = place
+        if group is not None:
+            groups.setdefault(group.group_id, place)
+    return rows, groups
+
+
+def _get_footnote_rownum(
+    fn_info: FootnoteInfo, row_places: tuple[dict[int, int], dict[Any, int]]
+) -> tuple[int, int]:
+    """The row of a footnote's target, for putting marks in reading order: where it's shown in
+    the body (a body or stub cell's row, or the first row of a row group, for its label and its
+    summary rows), then its place among the summary rows (a column label is on row 0)."""
+    rows, groups = row_places
+    locname = fn_info.locname
+    rownum = fn_info.rownum if fn_info.rownum is not None else 0
+    if isinstance(locname, loc.LocColumnLabels):
+        return (0, 0)
+    if isinstance(locname, (loc.LocBody, loc.LocStub)):
+        return (rows.get(rownum, rownum), 0)
+    if isinstance(locname, loc.LocRowGroups):
+        return (groups.get(fn_info.grpname, 0), 0)
+    if isinstance(locname, (loc.LocSummary, loc.LocSummaryStub)):
+        return (groups.get(fn_info.grpname, 0), rownum)
+    return (rownum, 0)
 
 
 def _get_column_index(data: GTData, colname: str | None) -> int:
