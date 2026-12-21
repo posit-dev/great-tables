@@ -499,9 +499,10 @@ def test_grand_summary_rows_missing_value_shows_missing_text(
     maximum = by_backend(
         df,
         pandas=max_expr,
-        polars=pl.col("x", "y").max(),
+        # Older Polars can't take the max of an all-null (`Null` dtype) column
+        polars=pl.col("x", "y").cast(pl.Float64).max(),
         pyarrow=pyarrow_summary(pc.max, ["x", "y"]),
-        narwhals=lambda df: df.select(nw.col("x", "y").max()),
+        narwhals=lambda df: df.select(nw.col("x", "y").cast(nw.Float64).max()),
     )
 
     res = GT(df).grand_summary_rows(fns={"Max": maximum})
