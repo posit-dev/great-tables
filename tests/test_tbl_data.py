@@ -1460,6 +1460,57 @@ def test_eval_aggregate_with_nulls(frame_constructor: DataFrameConstructor):
     assert result == {"a": 4}
 
 
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        pytest.param(nw.col("a").sum(), {"a": 4}, id="one-column"),
+        pytest.param(nw.col("a", "b").max(), {"a": 3, "b": 2.5}, id="two-columns"),
+    ],
+)
+def test_eval_aggregate_narwhals_expr(
+    frame_constructor: DataFrameConstructor, expr: Any, expected: dict[str, Any]
+):
+    df = frame_constructor({"a": [1, None, 3], "b": [1.5, 2.5, None]})
+
+    result = eval_aggregate(df, expr)
+
+    assert result == expected
+    # (Python scalars, not NumPy ones, on pandas too)
+    assert all(type(value) in (int, float) for value in result.values())
+
+
+def test_eval_aggregate_narwhals_namespaces_agree(df: DataFrameLike):
+    assert eval_aggregate(df, nw_main.col("col1", "col3").sum()) == eval_aggregate(
+        df, nw.col("col1", "col3").sum()
+    )
+
+
+def test_eval_aggregate_narwhals_expr_raises(df: DataFrameLike):
+    with pytest.raises(ValueError, match=r"exactly 1 row \(aggregation\). Got 3 rows."):
+        eval_aggregate(df, nw.col("col1"))
+
+
+def test_eval_aggregate_narwhals_expr_all_missing(frame_constructor: DataFrameConstructor):
+    df = reorder(frame_constructor({"a": [1.0, None]}), [1], ["a"])
+
+    result = eval_aggregate(df, nw.col("a").mean())["a"]
+
+    # NaN on a plain pandas (NumPy-backed) frame, None elsewhere: both are missing to `is_na()`
+    if frame_constructor.__name__ in {"pandas_constructor", "narwhals_pandas_constructor"}:
+        assert math.isnan(result)
+    else:
+        assert result is None
+    assert is_na(df, result)
+
+
+def test_eval_aggregate_singledispatch_fallback(df: DataFrameLike):
+    # A frame type with no registration (e.g. modin) evaluates a Narwhals expression only
+    fallback = eval_aggregate.dispatch(object)
+    assert fallback(df, nw.col("col1").sum()) == {"col1": 6}
+    with pytest.raises(NotImplementedError, match="eval_aggregate not implemented"):
+        fallback(df, lambda d: d)
+
+
 def test_eval_aggregate_pandas_raises():
     df = pd.DataFrame({"a": [1, 2, 3]})
 

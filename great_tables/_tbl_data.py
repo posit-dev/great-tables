@@ -1347,31 +1347,19 @@ def frame_from_file(path: str) -> DataFrameLike:
 
 
 @singledispatch
-def eval_aggregate(df, expr) -> dict[str, Any]:
-    """Evaluate an expression against data and return a single row as a dictionary.
-
-    This is designed for aggregation operations that produce summary statistics.
-    The result should be a single row with values for each column.
-
-    Parameters
-    ----------
-    df
-        The input data (DataFrame)
-    expr
-        The expression to evaluate (Polars expression or callable)
-
-    Returns
-    -------
-    dict[str, Any]
-        A dictionary mapping column names to their aggregated values
-    """
-    raise NotImplementedError(
-        f"eval_aggregate not implemented for type: {type(df)}"
-    )  # pragma: no cover
+def eval_aggregate(df: DataFrameLike, expr: Any) -> dict[str, Any]:
+    """The one row that the aggregation `expr` (an expression or a function) gives, by column."""
+    # (A frame with no registration, like modin's)
+    if isinstance(expr, NwExpr):
+        return eval_aggregate(_to_nw(df), expr)
+    raise NotImplementedError(f"eval_aggregate not implemented for type: {type(df)}")
 
 
 @eval_aggregate.register
-def _(df: PdDataFrame, expr: Callable[[PdDataFrame], PdSeries]) -> dict[str, Any]:
+def _(df: PdDataFrame, expr: NwExpr | Callable[[PdDataFrame], PdSeries]) -> dict[str, Any]:
+    if isinstance(expr, NwExpr):
+        return eval_aggregate(_to_nw(df), expr)
+
     res = expr(df)
 
     if not isinstance(res, PdSeries):
@@ -1381,7 +1369,10 @@ def _(df: PdDataFrame, expr: Callable[[PdDataFrame], PdSeries]) -> dict[str, Any
 
 
 @eval_aggregate.register
-def _(df: PlDataFrame, expr: PlExpr) -> dict[str, Any]:
+def _(df: PlDataFrame, expr: PlExpr | NwExpr) -> dict[str, Any]:
+    if isinstance(expr, NwExpr):
+        return eval_aggregate(_to_nw(df), expr)
+
     res = df.select(expr)
 
     if len(res) != 1:
@@ -1393,7 +1384,10 @@ def _(df: PlDataFrame, expr: PlExpr) -> dict[str, Any]:
 
 
 @eval_aggregate.register
-def _(df: PyArrowTable, expr: Callable[[PyArrowTable], PyArrowTable]) -> dict[str, Any]:
+def _(df: PyArrowTable, expr: NwExpr | Callable[[PyArrowTable], PyArrowTable]) -> dict[str, Any]:
+    if isinstance(expr, NwExpr):
+        return eval_aggregate(_to_nw(df), expr)
+
     res = expr(df)
 
     if not isinstance(res, PyArrowTable):
@@ -1408,8 +1402,8 @@ def _(df: PyArrowTable, expr: Callable[[PyArrowTable], PyArrowTable]) -> dict[st
 
 
 @eval_aggregate.register
-def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwDataFrame]) -> dict[str, Any]:
-    res = expr(df)
+def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwDataFrame]) -> dict[str, Any]:
+    res = df.select(expr) if isinstance(expr, NwExpr) else expr(df)
 
     if not isinstance(res, NwDataFrame):
         raise ValueError(f"Result must be a Narwhals DataFrame. Received {type(res)}")
