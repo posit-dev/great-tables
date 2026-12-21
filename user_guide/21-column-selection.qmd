@@ -8,8 +8,8 @@ tags: [Selection, Data]
 
 Many **Great Tables** methods accept a `columns=` argument for targeting specific columns. Rather
 than limiting you to a simple list of column names, the package supports a flexible selection system
-that includes positional indexing, pattern-matching functions, and Polars selectors. This page
-demonstrates each of these approaches.
+that includes positional indexing, pattern-matching functions, and Narwhals and Polars selectors.
+This page demonstrates each of these approaches.
 
 ```{=html}
 <script src="../assets/tabblen.js" defer></script>
@@ -18,7 +18,7 @@ demonstrates each of these approaches.
 
 As your table-building code grows, hardcoding column names becomes fragile. If a column is renamed
 or added upstream, your table code breaks silently or raises an error. Pattern-based selection
-(whether through functions or Polars selectors) makes your code more resilient to upstream changes
+(whether through functions or selectors) makes your code more resilient to upstream changes
 and more expressive about intent. Instead of listing every column by name, you can declare
 *what kind* of columns you want (e.g., all numeric columns, all columns starting with a prefix), and
 the selection adapts automatically as the data evolves.
@@ -34,7 +34,8 @@ columns using any of the following:
 * a single string column name.
 * an integer for the column's position.
 * a list of strings or integers.
-* a **Polars** selector.
+* a **Narwhals** selector, with any DataFrame.
+* a **Polars** selector, with a Polars DataFrame.
 * a function that takes a string and returns `True` or `False`.
 
 ```{python}
@@ -64,6 +65,32 @@ Note the code above moved the following columns:
 
 Moreover, the order of the list defines the order of selected columns. In this case, `"date"` was
 the first entry, so it's the very first column in the new table.
+
+## Using **Narwhals** Selectors
+
+[**Narwhals** selectors](https://narwhals-dev.github.io/narwhals/api-reference/selectors/) work with
+any DataFrame: Polars, Pandas, PyArrow, or a Narwhals DataFrame. The example below uses
+`ncs.matches()` and a regular expression to move all columns whose names start with `"c"` or `"f"`
+to the start of the table.
+
+```{python}
+import narwhals.selectors as ncs
+
+gt_ex.cols_move_to_start(columns=ncs.matches("^[cf]"))
+```
+
+Selectors can also select columns by data type, and the same selector works with any DataFrame
+library. Here, `ncs.numeric()` selects the numeric columns of a Pandas DataFrame for formatting:
+
+```{python}
+exibble_pd = data.pd.exibble[["num", "char", "currency"]].head(4)
+
+GT(exibble_pd).fmt_number(columns=ncs.numeric(), decimals=1)
+```
+
+A data-type selector uses the data types of the DataFrame library. For example, a Pandas column of
+`Decimal` values has the `object` type, so `ncs.numeric()` doesn't select it. A Polars `Decimal`
+column is numeric, so `ncs.numeric()` selects it.
 
 ## Using **Polars** Selectors
 
@@ -102,13 +129,12 @@ for more information on this.
 
 ## Selecting Columns in a **Pandas** DataFrame
 
-Polars selectors work only with Polars DataFrames; giving one with a Pandas DataFrame raises an
-error. With Pandas, the other options all work, and Pandas itself can find the columns of a type:
-`select_dtypes()` returns them, and its `.columns` gives their names as a list.
+Polars selectors need a Polars DataFrame: with a Pandas DataFrame, a Polars selector raises an
+error. Use a Narwhals selector instead (see [Using Narwhals Selectors](#using-narwhals-selectors)),
+or any of the other options. Pandas itself can also find the columns of a type: `select_dtypes()`
+returns them, and its `.columns` gives their names as a list.
 
 ```{python}
-exibble_pd = data.exibble[["num", "char", "currency"]].head(4)
-
 GT(exibble_pd).fmt_number(columns=exibble_pd.select_dtypes("number").columns.tolist(), decimals=1)
 ```
 
@@ -122,12 +148,13 @@ gt_ex.cols_move_to_start(columns=lambda x: "c" in x)
 ```
 
 To summarize when to reach for each approach: use a plain list of names when you know exactly which
-columns you want and the list is short. Use Polars selectors when you want to match by dtype,
-prefix, suffix, or other structural properties of the columns. Use a function when you need custom
-logic that doesn't fit neatly into a selector (e.g., matching against an external list or applying a
-complex naming convention rule).
+columns you want and the list is short. Use selectors when you want to match by dtype, prefix,
+suffix, or other structural properties of the columns (Narwhals selectors with any DataFrame, Polars
+selectors with a Polars DataFrame). Use a function when you need custom logic that doesn't fit
+neatly into a selector (e.g., matching against an external list or applying a complex naming
+convention rule).
 
 These selection methods work consistently across all **Great Tables** methods that accept a
-`columns=` argument. Whether you prefer explicit column names, positional indexing, Polars
-selectors, or custom functions, you can choose the approach that best fits your workflow and data.
-The next page, [Row Selection](./22-row-selection.qmd), does the same for the `rows=` argument.
+`columns=` argument. Whether you prefer explicit column names, positional indexing, selectors, or
+custom functions, you can choose the approach that best fits your workflow and data. The next page,
+[Row Selection](./22-row-selection.qmd), does the same for the `rows=` argument.

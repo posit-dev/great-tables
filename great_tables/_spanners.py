@@ -1503,7 +1503,8 @@ def cols_merge(
     rows
         In conjunction with `columns=`, we can specify which of their rows should participate in the
         merging process. The default is all rows. Alternatively, we can supply a row index, a list
-        of row indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        of row indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames)
+        a Polars expression such as `pl.col("x") > 0`.
     pattern
         A formatting pattern that specifies the arrangement of the column values and any string
         literals. The pattern uses numbers (within `{}`) that correspond to the indices of columns
@@ -1699,7 +1700,8 @@ def cols_merge_uncert(
     rows
         In conjunction with `col_val`, we can specify which rows should participate in the merging
         process. The default is all rows. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     sep
         The separator text that contains the uncertainty mark for a single uncertainty value. The
         default value of `" +/- "` indicates that an appropriate plus/minus mark will be used
@@ -1853,7 +1855,8 @@ def cols_merge_range(
     rows
         In conjunction with `col_begin`, we can specify which rows should participate in the merging
         process. The default is all rows. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     sep
         The separator text that indicates the values are ranged. If not provided, an en dash
         (`"–"`) will be used. You can use `"--"` for an en dash or `"---"` for an em dash.
@@ -2010,7 +2013,8 @@ def cols_merge_n_pct(
     rows
         In conjunction with `col_n`, we can specify which rows should participate in the merging
         process. The default is all rows. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     autohide
         An option to automatically hide the column specified as `col_pct`. Any columns with their
         state changed to hidden will behave the same as before, they just won't be displayed in
@@ -2146,8 +2150,8 @@ def cols_reorder(self: GTSelf, columns: SelectExpr) -> GTSelf:
     ----------
     columns
         A list of all column names in the desired display order. This can be a list of column name
-        strings or a column selection expression (e.g., Polars selectors). All columns in the table,
-        apart from any stub and row group columns, must be included exactly once.
+        strings or a column selection expression (e.g., Narwhals or Polars selectors). All columns
+        in the table, apart from any stub and row group columns, must be included exactly once.
 
     Returns
     -------
