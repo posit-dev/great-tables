@@ -4,7 +4,7 @@ Target row groups.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L603-L667)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L604-L668)
 
 ```python
 loc.row_groups(rows=None)

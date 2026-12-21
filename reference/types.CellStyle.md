@@ -4,7 +4,7 @@ A style specification.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L114-L171)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L122-L179)
 
 ```python
 types.CellStyle()

@@ -4,7 +4,7 @@ Target data cells in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L815-L900)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L816-L905)
 
 ```python
 loc.body(
@@ -23,12 +23,13 @@ explain a particular value).
 By default, every body cell is targeted. The `columns=` argument picks columns by name, by
 position, or with a Polars selector, and a name that isn't a column raises a `ValueError`. The
 `rows=` argument picks rows by index (from `0`, in the order of the data, with `-1` for the
-last row), by stub label, with a Polars expression (like `pl.col("n") > 3`), or with a
-function that takes the Pandas DataFrame and returns a boolean Series; a label that doesn't
-match matches nothing. The cells targeted are those in both the chosen columns and the chosen
-rows. With a Polars table, `mask=` targets cells by a condition on each cell instead (like
-`mask=cs.numeric() > 25`, for every numeric cell over 25), and it can't be combined with
-`columns=` or `rows=` (doing so raises a `ValueError`).
+last row), by stub label, with a Narwhals expression (like `nw.col("n") > 3`, on any table),
+with a Polars expression (on a Polars table), or with a function that takes the DataFrame and
+returns a boolean Series; a label that doesn't match matches nothing. The cells targeted are
+those in both the chosen columns and the chosen rows. The `mask=` argument targets cells by a
+condition on each cell instead (like `mask=nw.col("a", "b") > 25`, for every cell of `a` and
+`b` over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a
+`ValueError`).
 
 Styles on hidden columns aren't shown, and to style cells by their values without writing the
 condition as a location, use [`tab_style_body()`](GT.tab_style_body.md#great_tables.GT.tab_style_body). The row
@@ -55,12 +56,15 @@ Warning
     them.
 * `rows: RowSelectExpr = None`
   - The rows to target. Can either be a single row name or a series of row names provided in a
-    list, as well as row indices, a Polars expression, or a function that takes the Pandas
-    DataFrame and returns a boolean Series. If no rows are specified, all rows are targeted.
-* `mask: PlExpr | None = None`
-  - The cells to target. If the underlying wrapped DataFrame is a Polars DataFrame,
-    you can pass a Polars expression for cell-based selection. This argument must be used
-    exclusively and cannot be combined with the `columns=` or `rows=` arguments.
+    list, as well as row indices, a Narwhals expression, a Polars expression (on a Polars
+    DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
+    where the expression's value is missing isn't targeted. If no rows are specified, all rows
+    are targeted.
+* `mask: PlExpr | NwExpr | None = None`
+  - The cells to target, as a Narwhals expression (or, on a Polars DataFrame, a Polars
+    expression) that gives a boolean column for each column whose cells it targets. A cell
+    whose value is missing isn't targeted. This argument must be used exclusively and cannot
+    be combined with the `columns=` or `rows=` arguments.
 
 :::
 

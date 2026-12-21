@@ -4,7 +4,7 @@ Target the table stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L511-L600)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L512-L601)
 
 ```python
 loc.stub(

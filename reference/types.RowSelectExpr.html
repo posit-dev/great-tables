@@ -123,12 +123,12 @@
 <p>A row selection, as the <code>rows=</code> arguments take.</p>
 </div>
 <div class="doc-signature doc-attribute">
-<p><code><span class="doc-parameter-name">types.RowSelectExpr</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">TypeAlias</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;RowLiteralSelectExpr | PlExpr | RowSelectCallable&quot;</span></span></code></p>
+<p><code><span class="doc-parameter-name">types.RowSelectExpr</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">TypeAlias</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;RowLiteralSelectExpr | PlExpr | NwExpr | RowSelectCallable&quot;</span></span></code></p>
 </div>
 <div class="doc-text">
 <p>It’s a row index or (with a stub) a row name, a list of them, a list of booleans (one for each
-row), a Polars expression, a function that takes the table’s data and returns one of those, or
-<code>None</code> for every row.</p>
+row), a Polars or Narwhals expression, a function that takes the table’s data and returns one of
+those, or <code>None</code> for every row.</p>
 </div>
 
 </main>

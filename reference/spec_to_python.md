@@ -4,7 +4,7 @@ Write a spec as the Python code that makes its table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L1205-L1279)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L1220-L1294)
 
 ```python
 spec_to_python(spec)

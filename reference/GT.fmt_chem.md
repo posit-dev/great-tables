@@ -4,7 +4,7 @@ Format chemical formulas.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3850-L4071)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3851-L4072)
 
 ```python
 GT.fmt_chem(

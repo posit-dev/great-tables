@@ -4,7 +4,7 @@ A style specification for the background fill of targeted cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L411-L493)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L419-L501)
 
 ```python
 style.fill(color)
@@ -17,8 +17,8 @@ background color, for use in the `style=` argument of
 
 The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or
 an `rgb()` value), or the colors in a column of the data, with
-[`from_column()`](from_column.md#great_tables.from_column) or a Polars expression, so that each cell gets
-the color in its row. Unless a text color is also set for the cells (with
+[`from_column()`](from_column.md#great_tables.from_column) or a Narwhals or Polars expression, so that each
+cell gets the color in its row. Unless a text color is also set for the cells (with
 [`style.text()`](style.text.md#great_tables.style.text)), the text is given a light or a dark color to
 stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
 

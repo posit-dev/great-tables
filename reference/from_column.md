@@ -4,7 +4,7 @@ Specify that a style value should be fetched from a column in the data.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L24-L104)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L24-L112)
 
 ```python
 from_column(
@@ -29,9 +29,9 @@ used, so the data can carry styling that isn't shown. The column's values are us
 unless `fn=` is given to turn each value into a style value (as with `fn=px` for sizes), which
 is how a missing value (given to `fn=` as `None`) can be given a style of its own.
 
-With a Polars DataFrame, a Polars expression (like `pl.col("color")`, or one that works out the
-values) can be given instead. The images of
-[`fmt_image()`](GT.fmt_image.md#great_tables.GT.fmt_image) and the plots of
+A Narwhals expression (like `nw.col("color")`, or one that works out the values) can be given
+instead, with any DataFrame, and so can a Polars expression with a Polars DataFrame. The images
+of [`fmt_image()`](GT.fmt_image.md#great_tables.GT.fmt_image) and the plots of
 [`fmt_nanoplot()`](GT.fmt_nanoplot.md#great_tables.GT.fmt_nanoplot) can also take their alternative text from a
 column with [from\_column()](from_column.md#great_tables.from_column), in `alt=`. The User Guide has more on this in [Column-Based
 Styles](../user-guide/styling-the-table-body.md#column-based-styles).
@@ -78,6 +78,16 @@ df_polars = pl.from_pandas(df)
         style=style.text(color=pl.col("color")), locations=loc.body(columns=["x"])
     )
 )
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+A Narwhals expression does the same with any DataFrame, here the pandas one:
+
+```{.python .cell-code}
+import narwhals as nw
+
+GT(df).tab_style(style=style.text(color=nw.col("color")), locations=loc.body(columns=["x"]))
 ```
 
 *\[Rich HTML output --- view on the documentation site\]*

@@ -4,7 +4,7 @@ Make a table from a spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L135-L286)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec.py#L136-L287)
 
 ```python
 GT.from_spec(

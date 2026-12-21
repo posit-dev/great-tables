@@ -4,7 +4,7 @@ Format values to engineering notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1293-L1520)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1294-L1521)
 
 ```python
 GT.fmt_engineering(
