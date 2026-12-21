@@ -123,12 +123,13 @@
 <p>A column selection, as the <code>columns=</code> arguments take.</p>
 </div>
 <div class="doc-signature doc-attribute">
-<p><code><span class="doc-parameter-name">types.SelectExpr</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">TypeAlias</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">(<br>    str<br>    | list[str]<br>    | int<br>    | list[int]<br>    | list[<span class="st">&quot;str | int&quot;</span>]<br>    | PlSelectExpr<br>    | list[PlSelectExpr]<br>    | Callable[[str], bool]<br>    | None<br>)</span></code></p>
+<p><code><span class="doc-parameter-name">types.SelectExpr</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">TypeAlias</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default">(<br>    str<br>    | list[str]<br>    | int<br>    | list[int]<br>    | list[<span class="st">&quot;str | int | NwExpr&quot;</span>]<br>    | NwExpr<br>    | PlSelectExpr<br>    | list[PlSelectExpr]<br>    | Callable[[str], bool]<br>    | None<br>)</span></code></p>
 </div>
 <div class="doc-text">
-<p>It’s a column name or position, a list of them, a Polars selector (or a list of them), a function
-that takes a column name and returns whether to select it, or <code>None</code> (every column, for the
-<code>fmt_*()</code> methods).</p>
+<p>It’s a column name or position, a Narwhals selector or expression (like <code>ncs.numeric()</code> or
+<code>nw.col(&quot;a&quot;, &quot;b&quot;)</code>, with any DataFrame), a list of these, a Polars selector (or a list of them, with
+a Polars DataFrame), a function that takes a column name and returns whether to select it, or <code>None</code>
+(every column, for the <code>fmt_*()</code> methods).</p>
 </div>
 
 </main>
