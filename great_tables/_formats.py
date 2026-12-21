@@ -11389,7 +11389,7 @@ def _generate_data_vals(
 
         # Check that the values within the list are numeric; missing values are allowed
         for val in data_vals:
-            if val is not None and not isinstance(val, numbers.Real):
+            if val is not None and not isinstance(val, (numbers.Real, Decimal)):
                 raise ValueError(f"The input data values must be numeric.\n\nValue received: {val}")
 
         return [_to_python_number(val) for val in data_vals]
