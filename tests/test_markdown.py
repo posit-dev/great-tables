@@ -154,6 +154,22 @@ def test_grand_summary_after_groups_as_headings():
     )
 
 
+def test_summary_rows_at_the_top_of_their_group():
+    tbl = GT(PLANS.select("tier", "plan", "users"), rowname_col="plan", groupname_col="tier")
+    tbl = tbl.summary_rows(fns={"Sum": pl.col("users").sum()}, side="top")
+    assert tbl.as_markdown() == (
+        "|         |  users |\n"
+        "| :------ | -----: |\n"
+        "| **A**   |        |\n"
+        "| **Sum** |  **6** |\n"
+        "| Free    |      1 |\n"
+        "| Pro     |      5 |\n"
+        "| **B**   |        |\n"
+        "| **Sum** | **20** |\n"
+        "| Team    |     20 |"
+    )
+
+
 def test_spanners():
     tbl = (
         GT(DF)
