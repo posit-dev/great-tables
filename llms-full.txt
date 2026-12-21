@@ -12241,7 +12241,7 @@ The [`summary_rows()`](`great_tables.GT.summary_rows`) function adds rows to sum
 
 
 
-summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, Callable[[TblData], Any]], fmt: FormatFn | None = None, columns: SelectExpr = None, groups: list[str] | None = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
+summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: FormatFn | None = None, columns: SelectExpr = None, groups: list[str] | None = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
 
 Add group-wise summary rows to the table.
 
@@ -12253,17 +12253,17 @@ method computes those values from each group's data and shows them as labeled ro
 group, set apart from the data rows by their styling.
 
 The `fns=` argument is a dictionary of row labels and aggregations: each entry gives every
-group one summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation
-is a Polars expression that reduces the group to a single row, like
-`pl.col("hp", "trq").max()`. For a Pandas DataFrame, it's a function that takes the group's
-DataFrame and returns a Series, like `lambda df: df.max(numeric_only=True)`, and for a PyArrow
-table, a function that returns a one-row table. Columns the aggregation doesn't produce, and
-missing results (like the mean of a group with no values), show `missing_text=` (`"---"` by
-default; use `""` to leave them blank). The values are computed from the table data, so
-formatting applied to the body doesn't carry over: `fmt=` takes a formatter like
-`vals.fmt_integer` or `vals.fmt_currency`, which formats every computed value in the rows of
-that call. A later call with new labels adds its rows after the ones already there, so each
-call can format its rows differently.
+group one summary row, in the order of the dictionary. On any DataFrame, an aggregation can be
+a Narwhals expression that reduces the group to a single row, like `nw.col("hp", "trq").max()`.
+A Polars DataFrame also takes a Polars expression, like `pl.col("hp", "trq").max()`. A Pandas
+DataFrame also takes a function of the group's DataFrame that returns a Series, like
+`lambda df: df.max(numeric_only=True)`, and a PyArrow table a function that returns a one-row
+table. Columns the aggregation doesn't produce, and missing results (like the mean of a group
+with no values), show `missing_text=` (`"---"` by default; use `""` to leave them blank). The
+values are computed from the table data, so formatting applied to the body doesn't carry over:
+`fmt=` takes a formatter like `vals.fmt_integer` or `vals.fmt_currency`, which formats every
+computed value in the rows of that call. A later call with new labels adds its rows after the
+ones already there, so each call can format its rows differently.
 
 Summary rows need row groups (set with `groupname_col=` in `GT()` or
 [`tab_stub()`](`great_tables.GT.tab_stub`)); without them, the method raises a `ValueError`.
@@ -12286,13 +12286,13 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[fns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [PlExpr](`great_tables._tbl_data.PlExpr`){.gd-type-link}\] | [dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Callable](`collections.abc.Callable`){.gd-type-link}\[\[[TblData](`great_tables._tbl_data.TblData`){.gd-type-link}\], [Any](`typing.Any`){.gd-type-link}\]\]]{.doc-parameter-annotation}`</code>`{=html}
+`<code>`{=html}[fns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [PlExpr](`great_tables._tbl_data.PlExpr`){.gd-type-link}\] | [dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [NwExpr](`great_tables._tbl_data.NwExpr`){.gd-type-link}\] | [dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Callable](`collections.abc.Callable`){.gd-type-link}\[\[[TblData](`great_tables._tbl_data.TblData`){.gd-type-link}\], [Any](`typing.Any`){.gd-type-link}\]\]]{.doc-parameter-annotation}`</code>`{=html}
 
-:   A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation
-    is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function
-    that takes the group's DataFrame and returns a Series, and for a PyArrow table, a function
-    that takes the group's table and returns a one-row table. Each key becomes the label of a
-    summary row within each group.
+:   A dictionary mapping row labels to aggregations. On any DataFrame, an aggregation can be a
+    Narwhals expression that produces a single row. A Polars DataFrame also takes a Polars
+    expression, a Pandas DataFrame a function that takes the group's DataFrame and returns a
+    Series, and a PyArrow table a function that takes the group's table and returns a one-row
+    table. Each key becomes the label of a summary row within each group.
 
 `<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -12370,6 +12370,28 @@ summary rows for the `"Ferrari"` group:
         },
         groups=["Ferrari"],
         fmt=vals.fmt_number,
+    )
+)
+```
+
+Narwhals expressions give the same summary rows on any DataFrame, here a pandas one:
+
+```{python}
+import narwhals as nw
+from great_tables import GT, data, vals
+
+(
+    GT(
+        data.gtcars[["mfr", "model", "hp", "trq"]].head(12),
+        rowname_col="model",
+        groupname_col="mfr",
+    )
+    .summary_rows(
+        fns={
+            "Min": nw.col("hp", "trq").min(),
+            "Max": nw.col("hp", "trq").max(),
+        },
+        fmt=vals.fmt_integer,
     )
 )
 ```
@@ -12482,7 +12504,7 @@ gtcars_mini = (
 )
 ```
 
-grand_summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, Callable[[TblData], Any]], fmt: FormatFn | None = None, columns: SelectExpr = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
+grand_summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: FormatFn | None = None, columns: SelectExpr = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
 
 Add grand summary rows to the table.
 
@@ -12494,15 +12516,16 @@ they're easiest to find at the very end (or the very start) of the table. The
 labeled rows, set apart from the data rows by their styling.
 
 The `fns=` argument is a dictionary of row labels and aggregations, and each entry gives one
-grand summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation is
-a Polars expression that reduces the table to a single row, like `pl.col("open").max()` or
-`cs.numeric().mean()`. For a Pandas DataFrame, it's a function that takes the DataFrame and
-returns a Series, like `lambda df: df.median(numeric_only=True)`, and for a PyArrow table, a
-function that returns a one-row table. Columns the aggregation doesn't produce, and missing
-results, show `missing_text=` (`"---"` by default). Formatting applied to the body doesn't
-carry over, so use `fmt=` with a formatter like `vals.fmt_currency`, which formats every
-computed value in the rows of that call. A later call with new labels adds more rows, with
-their own `fmt=` and `side=`.
+grand summary row, in the order of the dictionary. On any DataFrame, an aggregation can be a
+Narwhals expression that reduces the table to a single row, like `nw.col("open").max()`. A
+Polars DataFrame also takes a Polars expression, like `pl.col("open").max()` or
+`cs.numeric().mean()`. A Pandas DataFrame also takes a function of the DataFrame that returns a
+Series, like `lambda df: df.median(numeric_only=True)`, and a PyArrow table a function that
+returns a one-row table. Columns the aggregation doesn't produce, and missing results, show
+`missing_text=` (`"---"` by default). Formatting applied to the body doesn't carry over, so use
+`fmt=` with a formatter like `vals.fmt_currency`, which formats every computed value in the
+rows of that call. A later call with new labels adds more rows, with their own `fmt=` and
+`side=`.
 
 Unlike [`summary_rows()`](`great_tables.GT.summary_rows`), grand summary rows don't need row
 groups: the aggregations always use every row of the table, whatever group it's in. The rows
@@ -12523,13 +12546,13 @@ Rows](../user-guide/summary-rows.qmd#grand-summary-rows).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[fns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [PlExpr](`great_tables._tbl_data.PlExpr`){.gd-type-link}\] | [dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Callable](`collections.abc.Callable`){.gd-type-link}\[\[[TblData](`great_tables._tbl_data.TblData`){.gd-type-link}\], [Any](`typing.Any`){.gd-type-link}\]\]]{.doc-parameter-annotation}`</code>`{=html}
+`<code>`{=html}[fns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [PlExpr](`great_tables._tbl_data.PlExpr`){.gd-type-link}\] | [dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [NwExpr](`great_tables._tbl_data.NwExpr`){.gd-type-link}\] | [dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [Callable](`collections.abc.Callable`){.gd-type-link}\[\[[TblData](`great_tables._tbl_data.TblData`){.gd-type-link}\], [Any](`typing.Any`){.gd-type-link}\]\]]{.doc-parameter-annotation}`</code>`{=html}
 
-:   A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation
-    is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function
-    that takes the DataFrame and returns a Series, and for a PyArrow table, a function that
-    takes the table and returns a one-row table. Each key becomes the label of a grand summary
-    row.
+:   A dictionary mapping row labels to aggregations. On any DataFrame, an aggregation can be a
+    Narwhals expression that produces a single row. A Polars DataFrame also takes a Polars
+    expression, a Pandas DataFrame a function that takes the DataFrame and returns a Series,
+    and a PyArrow table a function that takes the table and returns a one-row table. Each key
+    becomes the label of a grand summary row.
 
 `<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -12597,6 +12620,24 @@ sp500_mini = (
             style.fill(color="lightgray"),
         ],
         locations=loc.grand_summary(),
+    )
+)
+```
+
+Narwhals expressions give the same rows on any DataFrame, here a pandas one:
+
+```{python}
+import narwhals as nw
+from great_tables import GT, data, vals
+
+(
+    GT(data.sp500.head(7).drop(columns=["volume", "adj_close"]), rowname_col="date")
+    .grand_summary_rows(
+        fns={
+            "Minimum": nw.col("open", "high", "low", "close").min(),
+            "Maximum": nw.col("open", "high", "low", "close").max(),
+        },
+        fmt=vals.fmt_currency,
     )
 )
 ```

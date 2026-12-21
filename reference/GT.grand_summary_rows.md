@@ -4,7 +4,7 @@ Add grand summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L666-L831)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L692-L876)
 
 ```python
 GT.grand_summary_rows(
@@ -23,15 +23,16 @@ they're easiest to find at the very end (or the very start) of the table. The
 labeled rows, set apart from the data rows by their styling.
 
 The `fns=` argument is a dictionary of row labels and aggregations, and each entry gives one
-grand summary row, in the order of the dictionary. For a Polars DataFrame, each aggregation is
-a Polars expression that reduces the table to a single row, like `pl.col("open").max()` or
-`cs.numeric().mean()`. For a Pandas DataFrame, it's a function that takes the DataFrame and
-returns a Series, like `lambda df: df.median(numeric_only=True)`, and for a PyArrow table, a
-function that returns a one-row table. Columns the aggregation doesn't produce, and missing
-results, show `missing_text=` (`"---"` by default). Formatting applied to the body doesn't
-carry over, so use `fmt=` with a formatter like [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every
-computed value in the rows of that call. A later call with new labels adds more rows, with
-their own `fmt=` and `side=`.
+grand summary row, in the order of the dictionary. On any DataFrame, an aggregation can be a
+Narwhals expression that reduces the table to a single row, like `nw.col("open").max()`. A
+Polars DataFrame also takes a Polars expression, like `pl.col("open").max()` or
+`cs.numeric().mean()`. A Pandas DataFrame also takes a function of the DataFrame that returns a
+Series, like `lambda df: df.median(numeric_only=True)`, and a PyArrow table a function that
+returns a one-row table. Columns the aggregation doesn't produce, and missing results, show
+`missing_text=` (`"---"` by default). Formatting applied to the body doesn't carry over, so use
+`fmt=` with a formatter like [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every computed value in the
+rows of that call. A later call with new labels adds more rows, with their own `fmt=` and
+`side=`.
 
 Unlike [`summary_rows()`](GT.summary_rows.md#great_tables.GT.summary_rows), grand summary rows don't need row
 groups: the aggregations always use every row of the table, whatever group it's in. The rows
@@ -52,12 +53,12 @@ Rows](../user-guide/summary-rows.md#grand-summary-rows).
 
 ::: {.definition-list}
 
-* `fns: dict[str, PlExpr] | dict[str, Callable[[TblData], Any]]`
-  - A dictionary mapping row labels to aggregations. For a Polars DataFrame, each aggregation
-    is a Polars expression that produces a single row. For a Pandas DataFrame, it's a function
-    that takes the DataFrame and returns a Series, and for a PyArrow table, a function that
-    takes the table and returns a one-row table. Each key becomes the label of a grand summary
-    row.
+* `fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]]`
+  - A dictionary mapping row labels to aggregations. On any DataFrame, an aggregation can be a
+    Narwhals expression that produces a single row. A Polars DataFrame also takes a Polars
+    expression, a Pandas DataFrame a function that takes the DataFrame and returns a Series,
+    and a PyArrow table a function that takes the table and returns a one-row table. Each key
+    becomes the label of a grand summary row.
 * `fmt: FormatFn | None = None`
   - A formatting function from the `vals.fmt_*` family (e.g., [vals.fmt\_number](vals.fmt_number.md#great_tables.vals.fmt_number),
     [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency)) to apply to the summary row values. If `None`, no formatting
@@ -119,6 +120,26 @@ sp500_mini = (
             style.fill(color="lightgray"),
         ],
         locations=loc.grand_summary(),
+    )
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Narwhals expressions give the same rows on any DataFrame, here a pandas one:
+
+```{.python .cell-code}
+import narwhals as nw
+from great_tables import GT, data, vals
+
+(
+    GT(data.sp500.head(7).drop(columns=["volume", "adj_close"]), rowname_col="date")
+    .grand_summary_rows(
+        fns={
+            "Minimum": nw.col("open", "high", "low", "close").min(),
+            "Maximum": nw.col("open", "high", "low", "close").max(),
+        },
+        fmt=vals.fmt_currency,
     )
 )
 ```
