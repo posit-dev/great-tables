@@ -11376,7 +11376,7 @@ def _generate_data_vals(
 
     if isinstance(data_vals, list):
         # If the list contains string values, determine whether they are date values
-        if all(isinstance(val, str) for val in data_vals):
+        if data_vals and all(isinstance(val, str) for val in data_vals):
             if not is_x_axis:
                 raise ValueError("Only the x-axis of a nanoplot allows strings.")
             if re.search(r"\d{1,4}-\d{2}-\d{2}", data_vals[0]):

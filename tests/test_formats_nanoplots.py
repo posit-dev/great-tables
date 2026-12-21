@@ -208,6 +208,20 @@ def test_fmt_nanoplot_autoscale_all_missing():
     assert "<svg" not in gt.as_raw_html()
 
 
+@pytest.mark.parametrize("frame", ["polars", "pandas"])
+def test_fmt_nanoplot_empty_list_cell(frame: str):
+    pd = pytest.importorskip("pandas")
+    make_df = pl.DataFrame if frame == "polars" else pd.DataFrame
+
+    def draw(vals: list[Any]) -> str:
+        # the alignment is fixed: it is inferred from the dtype, which is not under test here
+        gt = GT(make_df({"v": vals}), id="t").fmt_nanoplot("v").cols_align("right", columns="v")
+        return gt.as_raw_html()
+
+    # An empty list gets no plot, just like an empty value stream
+    assert draw([[1.0, 2.0], []]) == draw(["1 2", ""])
+
+
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
 def test_fmt_nanoplot_na_in_number_stream_with_ref_keywords(plot_type: str):
     gt = GT(pl.DataFrame({"v": ["1 NA 2 6", "NA 4 8"]})).fmt_nanoplot(
