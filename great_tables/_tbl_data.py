@@ -28,6 +28,7 @@ from ._databackend import AbstractBackend
 if TYPE_CHECKING:
     from functools import _SingleDispatchCallable
 
+    import narwhals
     import narwhals.stable.v2 as nw
     import numpy as np
     import pandas as pd
@@ -46,6 +47,8 @@ if TYPE_CHECKING:
 
     PlSelectExpr = Selector
     PlExpr = pl.Expr
+    # (The main namespace's class: `stable.v2` expressions subclass it)
+    NwExpr = narwhals.Expr
 
     PdSeries = pd.Series[Any]
     PlSeries = pl.Series
@@ -94,6 +97,9 @@ else:
 
     class PlExpr(AbstractBackend):
         _backends: ClassVar = [("polars", "Expr")]
+
+    class NwExpr(AbstractBackend):
+        _backends: ClassVar = [("narwhals", "Expr")]
 
     class PdSeries(AbstractBackend):
         _backends: ClassVar = [("pandas", "Series")]
@@ -994,11 +1000,17 @@ def _(ser: SeriesLike) -> TypeGuard[SeriesLike]:
 
 @singledispatch
 def eval_transform(df: DataFrameLike, expr: Any) -> list[Any]:
-    raise NotImplementedError(f"Unsupported type: {type(df)}")  # pragma: no cover
+    # (A frame with no registration, like modin's)
+    if isinstance(expr, NwExpr):
+        return eval_transform(_to_nw(df), expr)
+    raise NotImplementedError(f"Unsupported type: {type(df)}")
 
 
 @eval_transform.register
-def _(df: PdDataFrame, expr: Callable[[PdDataFrame], PdSeries]) -> list[Any]:
+def _(df: PdDataFrame, expr: NwExpr | Callable[[PdDataFrame], PdSeries]) -> list[Any]:
+    if isinstance(expr, NwExpr):
+        return eval_transform(_to_nw(df), expr)
+
     res = expr(df)
 
     if not isinstance(res, PdSeries):
@@ -1013,17 +1025,20 @@ def _(df: PdDataFrame, expr: Callable[[PdDataFrame], PdSeries]) -> list[Any]:
 
 
 @eval_transform.register
-def _(df: PlDataFrame, expr: PlExpr | Callable[[PlDataFrame], PlSeries | PlExpr]) -> list[Any]:
-    if not isinstance(expr, PlExpr):
-        # a callable takes the DataFrame and returns a Series (or an expression to evaluate)
-        expr = expr(df)
+def _(
+    df: PlDataFrame, expr: PlExpr | NwExpr | Callable[[PlDataFrame], PlSeries | PlExpr]
+) -> list[Any]:
+    if isinstance(expr, NwExpr):
+        return eval_transform(_to_nw(df), expr)
+    # (A callable takes the DataFrame and returns a Series, or an expression to evaluate)
+    result = expr if isinstance(expr, PlExpr) else expr(df)
 
-    if isinstance(expr, PlSeries):
-        res = expr
+    if isinstance(result, PlSeries):
+        res = result
     else:
-        df_res = df.select(expr)
+        df_res = df.select(result)
 
-        if len(df_res.columns) > 1:
+        if len(df_res.columns) != 1:
             raise ValueError(
                 f"Result must be a single column. Received {len(df_res.columns)} columns."
             )
@@ -1044,8 +1059,11 @@ def _(df: PlDataFrame, expr: PlExpr | Callable[[PlDataFrame], PlSeries | PlExpr]
 
 @eval_transform.register
 def _(
-    df: PyArrowTable, expr: Callable[[PyArrowTable], PyArrowArray | PyArrowChunkedArray]
+    df: PyArrowTable, expr: NwExpr | Callable[[PyArrowTable], PyArrowArray | PyArrowChunkedArray]
 ) -> list[Any]:
+    if isinstance(expr, NwExpr):
+        return eval_transform(_to_nw(df), expr)
+
     res = expr(df)
 
     if not isinstance(res, (PyArrowArray, PyArrowChunkedArray)):
@@ -1060,8 +1078,16 @@ def _(
 
 
 @eval_transform.register
-def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwSeries]) -> list[Any]:
-    res = expr(df)
+def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list[Any]:
+    if isinstance(expr, NwExpr):
+        df_res = df.select(expr)
+        if len(df_res.columns) != 1:
+            raise ValueError(
+                f"Result must be a single column. Received {len(df_res.columns)} columns."
+            )
+        res = df_res[df_res.columns[0]]
+    else:
+        res = expr(df)
 
     if not isinstance(res, NwSeries):
         raise ValueError(f"Result must be a Narwhals Series. Received {type(res)}")
@@ -1080,7 +1106,8 @@ def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwSeries]) -> list[Any]:
 def _raise_polars_expr_needs_polars(df: Any) -> NoReturn:
     raise ValueError(
         "A Polars expression selects from a Polars DataFrame, and this table's data is a "
-        f"{type(df).__name__}: pass a function of the DataFrame instead."
+        f"{type(df).__name__}: pass a Narwhals expression (like `nw.col(...)`) or a function of "
+        "the DataFrame instead."
     )
 
 
@@ -1098,12 +1125,23 @@ def _(df: PlDataFrame, expr: PlExpr) -> list[int]:
 @singledispatch
 def eval_mask(df: DataFrameLike, expr: Any) -> dict[str, list[Any]]:
     """The values of each column that `expr` outputs, by name, in output order."""
-    _raise_polars_expr_needs_polars(df)
+    return eval_mask(_to_nw(df), expr)
 
 
 @eval_mask.register
-def _(df: PlDataFrame, expr: PlExpr) -> dict[str, list[Any]]:
+def _(df: PlDataFrame, expr: PlExpr | NwExpr) -> dict[str, list[Any]]:
+    if isinstance(expr, NwExpr):
+        return eval_mask(_to_nw(df), expr)
     return df.select(expr).to_dict(as_series=False)
+
+
+@eval_mask.register
+def _(df: NwDataFrame, expr: PlExpr | NwExpr) -> dict[str, list[Any]]:
+    # (A Narwhals-wrapped Polars frame raises too: a Polars expression needs the native frame)
+    if isinstance(expr, PlExpr):
+        _raise_polars_expr_needs_polars(df.to_native())
+    res = df.select(expr)
+    return {name: res[name].to_list() for name in res.columns}
 
 
 @singledispatch

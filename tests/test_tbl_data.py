@@ -1518,6 +1518,37 @@ def test_eval_transform_polars_multiple_columns_raises():
         eval_transform(df, pl.col("a", "b") > 1)
 
 
+def test_eval_transform_narwhals_expr(df: DataFrameLike):
+    assert eval_transform(df, nw.col("col1") * 2) == [2, 4, 6]
+
+
+def test_eval_transform_narwhals_expr_of_either_namespace(df: DataFrameLike):
+    import narwhals
+
+    assert eval_transform(df, narwhals.col("col1") > 1) == eval_transform(df, nw.col("col1") > 1)
+
+
+@pytest.mark.parametrize(
+    ("expr", "error"),
+    [
+        (nw.col("col1", "col3") > 1, "Result must be a single column. Received 2 columns."),
+        (nw.exclude("col1", "col2", "col3"), "Result must be a single column. Received 0 columns."),
+        (nw.col("col1").sum(), "Result must be same length as input data"),
+    ],
+)
+def test_eval_transform_narwhals_expr_raises(df: DataFrameLike, expr: Any, error: str):
+    with pytest.raises(ValueError, match=error):
+        eval_transform(df, expr)
+
+
+def test_eval_mask_narwhals_expr_keeps_output_order(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"a": [1, 2, 3], "b": [6, 5, 4]})
+    assert list(eval_mask(df, nw.col("b", "a") >= 3).items()) == [
+        ("b", [True, True, True]),
+        ("a", [False, False, True]),
+    ]
+
+
 @pytest.mark.parametrize(
     ("expr", "expected"),
     [
@@ -1542,7 +1573,10 @@ def test_eval_mask_polars_keeps_output_order():
 @pytest.mark.parametrize("generic", [eval_filter, eval_mask])
 @pytest.mark.parametrize("df", [pd.DataFrame({"x": [1]}), pa.table({"x": [1]})])
 def test_eval_filter_and_mask_need_polars_frame(generic: Callable[..., Any], df: DataFrameLike):
-    error = f"selects from a Polars DataFrame, and this table's data is a {type(df).__name__}"
+    error = (
+        f"selects from a Polars DataFrame, and this table's data is a {type(df).__name__}: "
+        "pass a Narwhals expression"
+    )
     with pytest.raises(ValueError, match=error):
         generic(df, pl.col("x") > 0)
 
@@ -1553,6 +1587,14 @@ def test_is_na_singledispatch_fallback():
     values = [None, math.nan, np.float64("nan"), pd.NA, pd.NaT, 1, "", np.array([math.nan])]
 
     assert [fallback(object(), x) for x in values] == [True] * 5 + [False] * 3
+
+
+def test_eval_transform_singledispatch_fallback(df: DataFrameLike):
+    # A frame type with no registration (e.g. modin) evaluates a Narwhals expression only
+    fallback = eval_transform.dispatch(object)
+    assert fallback(df, nw.col("col1") * 2) == [2, 4, 6]
+    with pytest.raises(NotImplementedError, match="Unsupported type"):
+        fallback(df, lambda d: d)
 
 
 def test_validate_frame_singledispatch_fallback(df: DataFrameLike):
