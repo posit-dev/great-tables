@@ -484,15 +484,16 @@ def _align_to_char(values: list[str], align_at: str = ".", context: str = "html"
 
     to_align = [values[i] for i in idx]
 
+    # The decimal mark is the first `align_at` after a digit, so that one in a currency symbol
+    # or a pattern before the number (e.g., the "." of "SFr.1.50") isn't taken for it
+    marks = [re.search(r"(?<=[0-9])" + re.escape(align_at), value) for value in to_align]
+    has_mark = [mark is not None for mark in marks]
+
     lhs: list[str] = []
     rhs: list[str] = []
-    for value in to_align:
-        pieces = value.split(align_at)
-        # Drop the empty piece left by a trailing decimal mark (e.g. "41.")
-        if len(pieces) > 1 and pieces[-1] == "":
-            pieces = pieces[:-1]
-        lhs.append(pieces[0])
-        rhs.append(align_at.join(pieces[1:]))
+    for value, mark in zip(to_align, marks):
+        lhs.append(value[: mark.start()] if mark else value)
+        rhs.append(value[mark.end() :] if mark else "")
 
     max_lhs = max(len(x) for x in lhs)
     max_rhs = max(len(x) for x in rhs)
@@ -510,21 +511,17 @@ def _align_to_char(values: list[str], align_at: str = ".", context: str = "html"
                 re.escape(FIGURE_SPACE * len(extracted)) + "$", "", extracted + rhs_pieces[i]
             )
 
-    aligned = [left + align_at + right for left, right in zip(lhs_pieces, rhs_pieces)]
+    # Values without a decimal mark get a space in its place (if any value has one)
+    no_mark = " " if any(has_mark) else ""
+    aligned = [
+        left + (align_at if mark else no_mark) + right
+        for left, right, mark in zip(lhs_pieces, rhs_pieces, has_mark)
+    ]
     has_parens = [re.search(r"\(.+?\)", x) is not None for x in aligned]
-    no_dec_mark = [len(r) == 0 and align_at not in v for r, v in zip(rhs, to_align)]
 
-    if any(align_at in value for value in to_align):
-        # Values without a decimal mark get a space in its place
-        aligned = [
-            x.replace(align_at, " ", 1) if no_mark else x
-            for x, no_mark in zip(aligned, no_dec_mark)
-        ]
+    if any(has_mark):
         aligned = [x + NO_BREAK_SPACE if parens else x for x, parens in zip(aligned, has_parens)]
     else:
-        aligned = [
-            x.replace(align_at, "", 1) if no_mark else x for x, no_mark in zip(aligned, no_dec_mark)
-        ]
         aligned = [x if parens else x + NO_BREAK_SPACE for x, parens in zip(aligned, has_parens)]
 
     out = list(values)
