@@ -1,5 +1,6 @@
 import sys
 
+import narwhals.selectors as ncs
 import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
@@ -678,6 +679,22 @@ def test_resolve_loc_body_polars_selectors_and_expr():
 
     cells = resolve(LocBody(columns=cs.numeric(), rows=pl.col("a") > 1), gt)
     assert [(c.column, c.row, c.colname) for c in cells] == [(1, 1, "a"), (1, 2, "a")]
+
+
+def test_resolve_loc_body_narwhals_selector_skips_stub(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"r": [1, 2], "a": [3, 4], "s": ["x", "y"]})
+    gt = GT(df, rowname_col="r")
+
+    cells = resolve(LocBody(columns=ncs.all()), gt)
+    assert sorted({c.colname for c in cells}) == ["a", "s"]
+
+
+def test_resolve_cols_i_stub_and_narwhals_selector(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"s": ["x", "y"], "r": [1, 2], "a": [3, 4]})
+    built = GT(df, rowname_col="r")._build_data("html")
+
+    assert resolve_cols_i(built, [stub, ncs.numeric()]) == [("a", 2)]
+    assert resolve_cols_i(built, [stub, ncs.numeric()], excl_stub=False) == [("r", 1), ("a", 2)]
 
 
 def test_resolve_loc_body_mask():

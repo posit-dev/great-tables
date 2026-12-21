@@ -15,6 +15,7 @@ import re
 import warnings
 
 import narwhals as nw
+import narwhals.selectors as ncs
 import polars as pl
 import pytest
 
@@ -462,6 +463,13 @@ def test_browser_table_is_collected():
     assert unkind(lazy.as_raw_html()) == unkind(eager.as_raw_html())
     # (But it still says it's a LazyFrame)
     assert '"data_kind":"Polars LazyFrame"' in lazy.as_raw_html()
+
+
+def test_narwhals_selector_reads_the_schema():
+    # (The lazy table's template has no rows: a selector reads the column types only)
+    lazy = make_gti(FRAME.lazy()).fmt_number(columns=ncs.numeric(), decimals=1)
+    eager = make_gti(FRAME).fmt_number(columns=["num", "int"], decimals=1)
+    assert unkind(lazy.as_raw_html()) == unkind(eager.as_raw_html())
 
 
 @pytest.mark.parametrize("backend", ["duckdb", "ibis"])
