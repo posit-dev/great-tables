@@ -76,7 +76,8 @@ def sub_missing(
         In conjunction with `columns=`, we can specify which of their rows should be scanned for
         missing values. The default is all rows, resulting in all rows in all targeted columns being
         considered for this substitution. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     missing_text
         The text to be used in place of missing values in the rendered table. We can optionally use
         the [`md()`](`great_tables.md`) or [`html()`](`great_tables.html`) helper functions to style
@@ -165,7 +166,8 @@ def sub_zero(
         In conjunction with `columns=`, we can specify which of their rows should be scanned for
         zeros. The default is all rows, resulting in all rows in all targeted columns being
         considered for this substitution. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     zero_text
         The text to be used in place of zero values in the rendered table. We can optionally use the
         [`md()`](`great_tables.md`) or [`html()`](`great_tables.html`) functions to style the text
@@ -307,7 +309,8 @@ def sub_small_vals(
         In conjunction with `columns=`, we can specify which of their rows should be scanned for
         small values. The default is all rows, resulting in all rows in all targeted columns being
         considered for this substitution. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     threshold
         The threshold value with which values should be considered small enough for replacement.
         Values strictly between zero and the threshold (or, with `sign="-"`, between the negative
@@ -431,7 +434,8 @@ def sub_large_vals(
         In conjunction with `columns=`, we can specify which of their rows should be scanned for
         large values. The default is all rows, resulting in all rows in all targeted columns being
         considered for this substitution. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     threshold
         The threshold value with which values should be considered large enough for replacement.
         Values at or above the threshold (or, with `sign="-"`, at or below the negative threshold)
@@ -562,7 +566,8 @@ def sub_values(
         In conjunction with `columns=`, we can specify which of their rows should be targeted for
         substitution. The default is all rows, resulting in all rows in all targeted columns being
         considered for this substitution. Alternatively, we can supply a row index, a list of row
-        indices, or (for Polars DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
+        Polars expression such as `pl.col("x") > 0`.
     values
         The specific value or values that should be replaced with a `replacement` value. If
         `pattern` is also supplied then `values` will be ignored. Missing values (e.g., `None`,

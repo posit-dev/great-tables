@@ -394,9 +394,9 @@ class LocColumnLabels(Loc):
 
     By default, every column label is targeted, and `columns=` picks some of them, in the same
     ways as in the `columns=` arguments of the formatting methods: by name, by position, or with a
-    Polars selector (like `cs.starts_with("n")`). A name that isn't a column of the table raises a
-    `ValueError`. The stub and row group columns have no column label, so they're skipped; the
-    label above the stub is the stubhead, targeted with
+    Narwhals or Polars selector (like `ncs.matches("^n")` or `cs.starts_with("n")`). A name that
+    isn't a column of the table raises a `ValueError`. The stub and row group columns have no column
+    label, so they're skipped; the label above the stub is the stubhead, targeted with
     [`loc.stubhead()`](`great_tables.loc.stubhead`). The spanner labels above the column labels
     are targeted with [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`), and both
     together with [`loc.column_header()`](`great_tables.loc.column_header`). The User Guide has
@@ -406,8 +406,8 @@ class LocColumnLabels(Loc):
     ----------
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list, as well as column positions or a Polars selector. If no columns are
-        specified, all columns are targeted.
+        provided in a list, as well as column positions or a Narwhals or Polars selector. If no
+        columns are specified, all columns are targeted.
 
     Returns
     -------
@@ -520,11 +520,11 @@ class LocStub(Loc):
     [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
     By default, every row label is targeted, and `rows=` picks some of them: by label (like
-    `"banana"`), by row index (from `0`, in the order of the data), with a Polars expression on the
-    data's columns (like `pl.col("n") > 3`), or with a list that mixes labels and indices. A label
-    that isn't in the stub matches nothing, and on a table without a stub, a style here has no
-    effect. With a hierarchical stub (`rowname_col=` given a list of columns), `columns=` picks the
-    stub columns to target.
+    `"banana"`), by row index (from `0`, in the order of the data), with a Narwhals or Polars
+    expression on the data's columns (like `nw.col("n") > 3` or `pl.col("n") > 3`), or with a list
+    that mixes labels and indices. A label that isn't in the stub matches nothing, and on a table
+    without a stub, a style here has no effect. With a hierarchical stub (`rowname_col=` given a
+    list of columns), `columns=` picks the stub columns to target.
 
     The labels of the summary rows are targeted with
     [`loc.summary_stub()`](`great_tables.loc.summary_stub`) and
@@ -626,8 +626,9 @@ class LocRowGroups(Loc):
     ----------
     rows
         The row groups to target. Can either be a single group name or a series of group names
-        provided in a list, as well as row indices or a Polars expression (the groups that the
-        selected rows belong to are targeted). If no groups are specified, all are targeted.
+        provided in a list, as well as row indices or a Narwhals or Polars expression (the groups
+        that the selected rows belong to are targeted). If no groups are specified, all are
+        targeted.
 
     Returns
     -------
@@ -825,14 +826,14 @@ class LocBody(Loc):
     explain a particular value).
 
     By default, every body cell is targeted. The `columns=` argument picks columns by name, by
-    position, or with a Polars selector, and a name that isn't a column raises a `ValueError`. The
-    `rows=` argument picks rows by index (from `0`, in the order of the data, with `-1` for the
-    last row), by stub label, with a Narwhals expression (like `nw.col("n") > 3`, on any table),
-    with a Polars expression (on a Polars table), or with a function that takes the DataFrame and
-    returns a boolean Series; a label that doesn't match matches nothing. The cells targeted are
-    those in both the chosen columns and the chosen rows. The `mask=` argument targets cells by a
-    condition on each cell instead (like `mask=nw.col("a", "b") > 25`, for every cell of `a` and
-    `b` over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a
+    position, or with a Narwhals or Polars selector, and a name that isn't a column raises a
+    `ValueError`. The `rows=` argument picks rows by index (from `0`, in the order of the data, with
+    `-1` for the last row), by stub label, with a Narwhals expression (like `nw.col("n") > 3`, on
+    any table), with a Polars expression (on a Polars table), or with a function that takes the
+    DataFrame and returns a boolean Series; a label that doesn't match matches nothing. The cells
+    targeted are those in both the chosen columns and the chosen rows. The `mask=` argument targets
+    cells by a condition on each cell instead (like `mask=nw.col("a", "b") > 25`, for every cell of
+    `a` and `b` over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a
     `ValueError`).
 
     Styles on hidden columns aren't shown, and to style cells by their values without writing the

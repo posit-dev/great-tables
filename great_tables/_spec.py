@@ -1046,10 +1046,10 @@ def to_spec(self: GT, data: bool = False) -> dict[str, Any]:
     as Python code with [`spec_to_python()`](`great_tables.spec_to_python`).
 
     A spec can't hold functions, so a table made with one (like the `fns=` of `fmt()`) can't be
-    written as a spec, and neither can one made with Polars expressions or selectors (like
-    `rows=pl.col("x") > 0`). For these, `to_spec()` raises an error that names the call. Methods
-    called by other code (like those of an add-on, or of a function given to `pipe()`) are in the
-    spec as well.
+    written as a spec, and neither can one made with Narwhals or Polars expressions or selectors
+    (like `rows=pl.col("x") > 0`). For these, `to_spec()` raises an error that names the call.
+    Methods called by other code (like those of an add-on, or of a function given to `pipe()`) are
+    in the spec as well.
 
     Parameters
     ----------

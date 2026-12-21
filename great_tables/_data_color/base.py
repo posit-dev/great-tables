@@ -125,8 +125,8 @@ def data_color(
     rows
         In conjunction with `columns=`, we can specify which rows should be colored. By default,
         all rows in the targeted columns will be colored. Alternatively, we can supply a row index,
-        a list of row indices, or (for Polars DataFrames) a Polars expression such as
-        `pl.col("x") > 0`.
+        a list of row indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars
+        DataFrames) a Polars expression such as `pl.col("x") > 0`.
     palette
         The color palette to use. This should be a list of colors (e.g., `["#FF0000", "#00FF00",
         "#0000FF"]`). A ColorBrewer palette could also be used, just supply the name (reference

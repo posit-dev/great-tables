@@ -28,8 +28,9 @@ def tab_stub_indent(
     same rows indents them by two levels. Levels outside the range are clamped (`indent=9` gives
     level `5`). Each level is `5px` in HTML output, which the `stub_indent_length=` option of
     [`tab_options()`](`great_tables.GT.tab_options`) changes, and LaTeX output indents the labels
-    too. The rows can be chosen by index, by row label, or (for Polars DataFrames) with an
-    expression like `pl.col("name").str.starts_with("...")`, and `rows=True` targets every row.
+    too. The rows can be chosen by index, by row label, with a Narwhals expression like
+    `nw.col("name").str.starts_with("...")`, or (for Polars DataFrames) with a Polars expression
+    like `pl.col("name").str.starts_with("...")`, and `rows=True` targets every row.
 
     Only row labels can be indented, so the table needs a stub (set with `rowname_col=` in `GT()`);
     without one, the method has no effect. To group rows under labeled headings instead, use
@@ -42,8 +43,9 @@ def tab_stub_indent(
     rows
         The rows to target for the indentation change. We can supply a list of row indices, a
         single row index integer, `True` for all rows, a callable that takes the table data and
-        returns a boolean Series, or (for Polars DataFrames) an expression such as
-        `pl.col("x") > 0`. When targeting rows by name, provide a list of row label strings.
+        returns a boolean Series, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars
+        DataFrames) a Polars expression such as `pl.col("x") > 0`. When targeting rows by name,
+        provide a list of row label strings.
     indent
         An indentation directive or explicit integer level. The keyword `"increase"` (the default)
         increments the indentation level by `1`; `"decrease"` decrements it by `1`. The minimum

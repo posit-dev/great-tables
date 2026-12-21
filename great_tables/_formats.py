@@ -233,8 +233,9 @@ def fmt(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in `columns` being formatted.
-        Alternatively, we can supply a row index, a list of row indices, or (for Polars DataFrames)
-        a Polars expression such as `pl.col("x") > 0`.
+        Alternatively, we can supply a row index, a list of row indices, a Narwhals expression such
+        as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     is_substitution
         Whether the formatter is a substitution. Substitutions are run last, after other formatters,
         which is how the `sub_*()` methods replace the output of any formatter applied to the same
@@ -379,8 +380,9 @@ def fmt_number(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     decimals
         The `decimals` values corresponds to the exact number of decimal places to use. A value such
         as `2.34` can, for example, be formatted with `0` decimal places and it would result in
@@ -724,8 +726,9 @@ def fmt_integer(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     use_seps
         The `use_seps` option allows for the use of digit group separators. The type of digit group
         separator is set by `sep_mark` and overridden if a locale ID is provided to `locale`. This
@@ -1012,8 +1015,9 @@ def fmt_scientific(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     decimals
         The `decimals` values corresponds to the exact number of decimal places to use. A value such
         as `2.34` can, for example, be formatted with `0` decimal places and it would result in
@@ -1346,8 +1350,9 @@ def fmt_engineering(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     decimals
         The `decimals` values corresponds to the exact number of decimal places to use. A value such
         as `2.34` can, for example, be formatted with `0` decimal places and it would result in
@@ -1738,8 +1743,9 @@ def fmt_number_si(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     unit
         A character string specifying the unit to append after the SI prefix (e.g., `"g"` for
         grams, `"W"` for watts, `"Hz"` for hertz, `"m"` for meters). If `None`, only the prefix
@@ -2260,8 +2266,9 @@ def fmt_percent(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     decimals
         The `decimals` values corresponds to the exact number of decimal places to use. A value such
         as `2.34` can, for example, be formatted with `0` decimal places and it would result in
@@ -2598,8 +2605,9 @@ def fmt_partsper(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     to_units
         A keyword that signifies the desired output quantity. This can be any from the following
         set: `"per-mille"`, `"per-myriad"`, `"pcm"`, `"ppm"`, `"ppb"`, `"ppt"`, or `"ppq"`.
@@ -2973,8 +2981,9 @@ def fmt_currency(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     currency
         The currency to use for the numeric value. This input can be supplied as a 3-letter currency
         code (e.g., `"USD"` for U.S. Dollars, `"EUR"` for the Euro currency). In LaTeX output,
@@ -3331,8 +3340,9 @@ def fmt_roman(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     case
         Should Roman numerals should be rendered as uppercase (`"upper"`) or lowercase (`"lower"`)
         letters? By default, this is set to `"upper"`.
@@ -3511,8 +3521,9 @@ def fmt_fraction(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     accuracy
         The accuracy of the fraction. Use `"low"` for denominators up to 1 digit (e.g., halves,
         thirds, quarters, etc.), `"med"` for up to 2-digit denominators, and `"high"` for up to
@@ -3892,8 +3903,9 @@ def fmt_chem(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
 
     Returns
     -------
@@ -4377,8 +4389,9 @@ def fmt_index(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     case
         The case of the resulting index characters. Use `"upper"` (the default) for uppercase
         letters or `"lower"` for lowercase.
@@ -4728,8 +4741,9 @@ def fmt_url(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     label
         An optional label to use for the link. If a string is provided, it will be used as the
         visible text for all links. If a callable is provided, it will be called with the URL string
@@ -4993,8 +5007,9 @@ def fmt_email(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     display_name
         An optional display name to use instead of the raw email address. If a string is
         provided, it will be used as the visible text for all links. If a callable is provided, it
@@ -5266,8 +5281,9 @@ def fmt_bytes(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     standard
         The form of expressing large byte sizes is divided between: (1) decimal units (powers of
         1000; e.g., `"kB"` and `"MB"`), and (2) binary units (powers of 1024; e.g., `"KiB"` and
@@ -5765,8 +5781,9 @@ def fmt_duration(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     input_units
         If one or more selected columns contains numeric values (not `timedelta` values, which
         contain the duration units), a keyword must be provided for `input_units` for the values to
@@ -6545,8 +6562,9 @@ def fmt_date(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     date_style
         The date style to use. By default this is the short name `"iso"` which corresponds to
         ISO 8601 date formatting. There are 41 date styles in total, and they are listed in the
@@ -6807,8 +6825,9 @@ def fmt_time(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     time_style
         The time style to use. By default this is the short name `"iso"` which corresponds to how
         times are formatted within ISO 8601 datetime values. There are 25 time styles in total, and
@@ -7076,8 +7095,9 @@ def fmt_datetime(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     date_style
         The date style to use. By default this is the short name `"iso"` which corresponds to
         ISO 8601 date formatting. There are 41 date styles in total, and they are listed in the
@@ -7478,8 +7498,9 @@ def fmt_tf(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     tf_style
         The `True`/`False` mapping style to use. By default this is the short name `"true-false"`
         which corresponds to the words `"true"` and `"false"`. Two other `tf_style=` values produce
@@ -7811,8 +7832,9 @@ def fmt_markdown(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
 
     Returns
     -------
@@ -7966,8 +7988,9 @@ def fmt_units(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -9963,8 +9986,9 @@ def fmt_image(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     height
         The height of the rendered images.
     width
@@ -10025,8 +10049,8 @@ def fmt_image(
     A missing value in the column gives an empty alternative text, which marks that row's images as
     decorative. The column with the alternative text can be hidden from the final display with
     [`cols_hide()`](`great_tables.GT.cols_hide`). The other arguments of this method don't support
-    [`from_column()`](`great_tables.from_column`), and Polars expressions (like `pl.col("name")`)
-    can't be used in place of it.
+    [`from_column()`](`great_tables.from_column`), and Narwhals or Polars expressions (like
+    `pl.col("name")`) can't be used in place of it.
 
     Examples
     --------
@@ -10323,8 +10347,9 @@ def fmt_icon(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     height
         The absolute height of the icon in the table cell. By default, this is set to "1em".
     sep
@@ -10632,8 +10657,9 @@ def fmt_flag(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     height
         The height of the flag icons. The default value is `"1em"`. If given as a number, it is
         assumed to be in pixels.
@@ -10898,8 +10924,9 @@ def fmt_nanoplot(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     plot_type
         Nanoplots can either take the form of a line plot (using `"line"`), a bar plot (with
         `"bar"`), or a box plot (with `"boxplot"`). A line plot, by default, contains layers for a
@@ -10993,8 +11020,8 @@ def fmt_nanoplot(
     A missing value in the column gives that row's nanoplot its default description. The column with
     the alternative text can be hidden from the final display with
     [`cols_hide()`](`great_tables.GT.cols_hide`). The other arguments of this method don't support
-    [`from_column()`](`great_tables.from_column`), and Polars expressions (like `pl.col("name")`)
-    can't be used in place of it.
+    [`from_column()`](`great_tables.from_column`), and Narwhals or Polars expressions (like
+    `pl.col("name")`) can't be used in place of it.
 
     Details
     -------
@@ -11553,8 +11580,9 @@ def fmt_passthrough(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`.
     escape
         Should the cell values be escaped for the output context? When `True` (the default),
         HTML special characters like `<`, `>`, and `&` are escaped in HTML output, and LaTeX special
@@ -11693,9 +11721,9 @@ def fmt_auto(
     rows
         In conjunction with `columns=`, we can specify which of their rows should undergo
         formatting. The default is all rows, resulting in all rows in targeted columns being
-        formatted. Alternatively, we can supply a row index, a list of row indices, or (for Polars
-        DataFrames) a Polars expression such as `pl.col("x") > 0`. Only the values of these rows
-        decide how a column is formatted.
+        formatted. Alternatively, we can supply a row index, a list of row indices, a Narwhals
+        expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a Polars expression such as
+        `pl.col("x") > 0`. Only the values of these rows decide how a column is formatted.
     scope
         The kinds of values to format: `"numbers"`, `"currency"`, or both in a list. By default
         (with `None`), both are formatted. With `scope="numbers"`, a column like `price_usd` is
