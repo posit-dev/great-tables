@@ -44,6 +44,7 @@ from ._tbl_data import (
     Agnostic,
     DataFrameLike,
     NpBool,
+    NwExpr,
     PlExpr,
     SelectExpr,
     _get_column_dtype,
@@ -10117,9 +10118,9 @@ def _fmt_image_formatter(
     """
     expr_cols = [height, width, sep, path, file_pattern, encode]
 
-    if any(isinstance(x, PlExpr) for x in expr_cols):
+    if any(isinstance(x, (PlExpr, NwExpr)) for x in expr_cols):
         raise NotImplementedError(
-            "fmt_image currently does not support polars expressions for arguments other than"
+            "fmt_image currently does not support expressions for arguments other than"
             " columns and rows"
         )
 
