@@ -5079,6 +5079,14 @@ def test_fmt_image_polars_expr_raises():
         GT(df).fmt_image(columns="path", height=pl.lit("2em")).as_raw_html()
 
 
+def test_fmt_image_narwhals_expr_raises(frame_constructor: DataFrameConstructor):
+    import narwhals as nw
+
+    df = frame_constructor({"path": ["/some/file.png"], "h": ["2em"]})
+    with pytest.raises(NotImplementedError, match="does not support expressions for arguments"):
+        GT(df).fmt_image(columns="path", height=nw.col("h")).as_raw_html()
+
+
 def test_fmt_time_na_value_returns_na(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"t": ["10:30:00", None]})
     gt = GT(df).fmt_time(columns="t")

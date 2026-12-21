@@ -257,6 +257,29 @@ def test_resolve_rows_i_polars_expr():
     assert resolve_rows_i(gt, pl.col("x").is_in(["a", "b"])) == [("a", 0), ("b", 1)]
 
 
+@pytest.mark.parametrize(
+    ("x", "expr", "expected"),
+    [
+        pytest.param([1, 2, 3], nw.col("x") > 1, [1, 2], id="some"),
+        # (A missing value leaves its row unselected, as `pd.NA` on nullable pandas)
+        pytest.param([1, None, 3], nw.col("x") > 0, [0, 2], id="missing"),
+        # (An aggregation broadcasts to every row)
+        pytest.param([1, 2, 3], nw.col("x") == nw.col("x").max(), [2], id="broadcast"),
+    ],
+)
+def test_resolve_rows_i_narwhals_expr(
+    frame_constructor: DataFrameConstructor, x: list, expr: nw.Expr, expected: list[int]
+):
+    gt = GT(frame_constructor({"x": x}))
+    assert [ii for _, ii in resolve_rows_i(gt, expr)] == expected
+
+
+def test_resolve_rows_i_narwhals_expr_not_boolean_raises(frame_constructor: DataFrameConstructor):
+    gt = GT(frame_constructor({"x": [1, 2, 3]}))
+    with pytest.raises(ValueError, match="A Narwhals expression in `rows=` must give one boolean"):
+        resolve_rows_i(gt, nw.col("x"))
+
+
 def test_resolve_rows_i_func_expr(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"x": ["a", "b", "c"]})
     rows = by_backend(
@@ -703,8 +726,65 @@ def test_resolve_loc_body_mask_of_only_the_stub_checks_its_length():
 
 def test_resolve_loc_body_mask_non_polars_expr_raises():
     gt = GT(pl.DataFrame({"a": [1, 2]}))
-    with pytest.raises(ValueError, match="Only Polars expressions can be passed"):
+    with pytest.raises(ValueError, match="Only Polars or Narwhals expressions can be passed"):
         resolve(LocBody(mask=[True, False]), gt)
+
+
+def test_resolve_loc_body_narwhals_mask(frame_constructor: DataFrameConstructor):
+    # (The same cells, in the same order, as the Polars selector of `test_resolve_loc_body_mask`)
+    df = frame_constructor({"r": ["r1", "r2", "r3"], "a": [1, 2, 3], "b": [6, 5, 4]})
+    gt = GT(df, rowname_col="r")
+
+    cells = resolve(LocBody(mask=nw.col("a", "b") > 2), gt)
+    assert [(c.column, c.row, c.colname) for c in cells] == [
+        (2, 0, "b"),
+        (2, 1, "b"),
+        (1, 2, "a"),
+        (2, 2, "b"),
+    ]
+
+
+def test_resolve_loc_body_narwhals_mask_missing_is_unselected(
+    frame_constructor: DataFrameConstructor,
+):
+    gt = GT(frame_constructor({"a": [1, None, 3]}))
+    cells = resolve(LocBody(mask=nw.col("a") > 0), gt)
+    assert [c.row for c in cells] == [0, 2]
+
+
+@pytest.mark.parametrize(
+    ("mask", "error"),
+    [
+        (nw.col("a").alias("z") > 1, "extra columns"),
+        (nw.col("a").sum() > 1, "length after applying `mask` differs"),
+    ],
+)
+def test_resolve_loc_body_narwhals_mask_raises(
+    frame_constructor: DataFrameConstructor, mask: nw.Expr, error: str
+):
+    gt = GT(frame_constructor({"a": [1, 2]}))
+    with pytest.raises(ValueError, match=error):
+        resolve(LocBody(mask=mask), gt)
+
+
+def test_narwhals_exprs_render_as_polars_exprs(frame_constructor: DataFrameConstructor):
+    def make(data, F):
+        return (
+            GT(data, rowname_col="r", id="t")
+            .fmt_number(columns="x", rows=F.col("x") > 1, decimals=2)
+            .tab_style(style.fill("red"), loc.stub(rows=F.col("x") > 2))
+            .tab_style(
+                style.text(
+                    color=F.when(F.col("x") > 1).then(F.lit("red")).otherwise(F.lit("blue"))
+                ),
+                loc.body(columns="x"),
+            )
+            .tab_style(style.text(weight="bold"), loc.body(mask=F.col("x") == 2))
+        )
+
+    data = {"r": ["a", "b", "c"], "x": [1, 2, 3]}
+    expected = make(pl.DataFrame(data), pl).as_raw_html()
+    assert make(frame_constructor(data), nw).as_raw_html() == expected
 
 
 def test_resolve_loc_body_missing_column_raises(frame_constructor: DataFrameConstructor):

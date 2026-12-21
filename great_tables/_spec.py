@@ -33,6 +33,7 @@ from ._gt_data import GTData, _Call
 from ._helpers import GoogleFont, _StubSentinel, google_font, html, md, pct, px, stub
 from ._styles import FromColumn
 from ._tbl_data import (
+    NwExpr,
     _get_column_kind,
     _get_column_values,
     frame_from_dict,
@@ -959,21 +960,33 @@ def _branches(annotation: str) -> list[str]:
 
 
 def _takes_functions(annotation: str) -> bool:
-    """Whether a parameter takes only functions (or Polars expressions)."""
+    """Whether a parameter takes only functions (or Polars or Narwhals expressions)."""
     branches = [branch for branch in _branches(annotation) if branch != "None"]
     return bool(branches) and all(
-        "Callable" in branch or "PlExpr" in branch or branch in ("FormatFn", "FormatFns")
+        any(name in branch for name in ("Callable", "PlExpr", "NwExpr"))
+        or branch in ("FormatFn", "FormatFns")
         for branch in branches
     )
 
 
 def _function(annotation: str) -> str:
     branches = [branch for branch in _branches(annotation) if branch != "None"]
-    return "a Polars expression" if all(b == "PlExpr" for b in branches) else "a function"
+    expressions = all(branch in ("PlExpr", "NwExpr") for branch in branches)
+    return "a Polars or Narwhals expression" if expressions else "a function"
 
 
 # (The parts of annotations whose values can't be strings)
-_NOT_TEXT = ("None", "int", "float", "bool", "ColumnExpr", "GoogleFont", "Theme", "PlExpr")
+_NOT_TEXT = (
+    "None",
+    "int",
+    "float",
+    "bool",
+    "ColumnExpr",
+    "GoogleFont",
+    "Theme",
+    "PlExpr",
+    "NwExpr",
+)
 
 
 @functools.cache
@@ -1170,6 +1183,8 @@ def _described(value: Any) -> str:
     if module.startswith("polars"):
         kind = "selector" if "selector" in type(value).__name__.lower() else "expression"
         return f"a Polars {kind}"
+    if isinstance(value, NwExpr):
+        return f"a Narwhals {'selector' if type(value).__name__ == 'Selector' else 'expression'}"
     if callable(value):
         return "a function"
     return f"a `{type(value).__name__}`"

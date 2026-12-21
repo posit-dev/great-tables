@@ -4,7 +4,7 @@ from dataclasses import dataclass, fields, replace
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, Union
 
 from ._helpers import GoogleFont, px
-from ._tbl_data import PlExpr, TblData, _get_cell, eval_transform, is_na
+from ._tbl_data import NwExpr, PlExpr, TblData, _get_cell, eval_transform, is_na
 from ._utils import _as_css_font_family_attr
 
 if TYPE_CHECKING:
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 # Cell Styles ==========================================================================
 # TODO: stubbed out the styles in helpers.R as dataclasses while I was reading it,
 # but have no worked on any runtime validation, etc..
-ColumnExpr: TypeAlias = Union["FromColumn", PlExpr, "FromValues"]
+ColumnExpr: TypeAlias = Union["FromColumn", PlExpr, NwExpr, "FromValues"]
 
 
 @dataclass
@@ -40,9 +40,9 @@ class FromColumn:
     unless `fn=` is given to turn each value into a style value (as with `fn=px` for sizes), which
     is how a missing value (given to `fn=` as `None`) can be given a style of its own.
 
-    With a Polars DataFrame, a Polars expression (like `pl.col("color")`, or one that works out the
-    values) can be given instead. The images of
-    [`fmt_image()`](`great_tables.GT.fmt_image`) and the plots of
+    A Narwhals expression (like `nw.col("color")`, or one that works out the values) can be given
+    instead, with any DataFrame, and so can a Polars expression with a Polars DataFrame. The images
+    of [`fmt_image()`](`great_tables.GT.fmt_image`) and the plots of
     [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) can also take their alternative text from a
     column with `from_column()`, in `alt=`. The User Guide has more on this in [Column-Based
     Styles](../user-guide/styling-the-table-body.qmd#column-based-styles).
@@ -85,6 +85,14 @@ class FromColumn:
     )
     ```
 
+    A Narwhals expression does the same with any DataFrame, here the pandas one:
+
+    ```{python}
+    import narwhals as nw
+
+    GT(df).tab_style(style=style.text(color=nw.col("color")), locations=loc.body(columns=["x"]))
+    ```
+
     Style the text size using values from the `"x"` column, with the
     `px()` helper function as the `fn=` parameter:
 
@@ -107,7 +115,7 @@ class FromColumn:
 @dataclass
 class FromValues:
     values: list[Any]
-    expr: PlExpr | None = None
+    expr: PlExpr | NwExpr | Callable[[TblData], Any] | None = None
 
 
 # TODO: what goes into CellStyle?
@@ -126,7 +134,7 @@ class CellStyle:
         new_fields: dict[str, FromValues] = {}
         for field in fields(self):
             attr = getattr(self, field.name)
-            if isinstance(attr, PlExpr) or callable(attr):
+            if isinstance(attr, (PlExpr, NwExpr)) or callable(attr):
                 col_res = eval_transform(data, attr)
                 new_fields[field.name] = FromValues(expr=attr, values=col_res)
 
@@ -419,8 +427,8 @@ class CellStyleFill(CellStyle):
 
     The `color=` argument takes any CSS color (a name like `"lightyellow"`, a hexadecimal code, or
     an `rgb()` value), or the colors in a column of the data, with
-    [`from_column()`](`great_tables.from_column`) or a Polars expression, so that each cell gets
-    the color in its row. Unless a text color is also set for the cells (with
+    [`from_column()`](`great_tables.from_column`) or a Narwhals or Polars expression, so that each
+    cell gets the color in its row. Unless a text color is also set for the cells (with
     [`style.text()`](`great_tables.style.text`)), the text is given a light or a dark color to
     stand out against the fill, so that `"red"` gets light text and `"yellow"` dark text.
 

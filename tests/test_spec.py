@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import json
 
+import narwhals as nw
 import pandas as pd
 import polars as pl
 import polars.selectors as cs
@@ -24,7 +25,7 @@ from great_tables import (
     stub,
     style,
 )
-from great_tables._spec import _METHODS, _Context, _Python
+from great_tables._spec import _METHODS, _Context, _described, _Python
 
 SALES = {
     "region": ["North", "South", "East", "West", "Central"],
@@ -198,6 +199,10 @@ def test_a_spec_reads_back_as_it_was():
         ),
         (lambda gt: gt.fmt_number(columns=cs.numeric()), "is a Polars selector"),
         (
+            lambda gt: gt.fmt_number(columns="num", rows=nw.col("num") > 1),
+            r"`rows` of `fmt_number\(\)` \(call 0\) is a Narwhals expression",
+        ),
+        (
             lambda gt: gt.tab_style(
                 style=style.fill(color=from_column("fctr", fn=str.upper)), locations=loc.body()
             ),
@@ -208,6 +213,15 @@ def test_a_spec_reads_back_as_it_was():
 def test_a_spec_cant_hold_functions(make, match):
     with pytest.raises(ValueError, match=match):
         make(GT(pl.from_pandas(exibble))).to_spec()
+
+
+def test_narwhals_values_are_described_by_kind():
+    import narwhals.selectors as ncs
+    import narwhals.stable.v2 as nw2
+    import narwhals.stable.v2.selectors as ncs2
+
+    assert _described(nw.col("x") > 1) == _described(nw2.col("x")) == "a Narwhals expression"
+    assert _described(ncs.numeric()) == _described(ncs2.numeric()) == "a Narwhals selector"
 
 
 def test_a_gti_has_no_spec():
@@ -322,7 +336,7 @@ def test_columns_chosen_by_their_names():
         ),
         (
             [["tab_style", {"style": "text", "locations": {"body": {"mask": "x"}}}]],
-            r"`calls\[0\]\[1\].locations.body.mask` is for a Polars expression",
+            r"`calls\[0\]\[1\].locations.body.mask` is for a Polars or Narwhals expression",
         ),
         ([["summary_rows", {}]], r"`summary_rows\(\)` needs a function \(for its `fns=`\)"),
         ([["text_case_when", {}]], r"`text_case_when\(\)` needs functions \(for its `\*cases`\)"),
