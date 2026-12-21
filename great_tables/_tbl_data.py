@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from contextlib import suppress
 from functools import singledispatch
 from pathlib import Path
@@ -772,7 +772,8 @@ SelectExpr: TypeAlias = (
     | list[str]
     | int
     | list[int]
-    | list["str | int"]
+    | list["str | int | NwExpr"]
+    | NwExpr
     | PlSelectExpr
     | list[PlSelectExpr]
     | Callable[[str], bool]
@@ -780,9 +781,10 @@ SelectExpr: TypeAlias = (
 )
 """A column selection, as the `columns=` arguments take.
 
-It's a column name or position, a list of them, a Polars selector (or a list of them), a function
-that takes a column name and returns whether to select it, or `None` (every column, for the
-`fmt_*()` methods).
+It's a column name or position, a Narwhals selector or expression (like `ncs.numeric()` or
+`nw.col("a", "b")`, with any DataFrame), a list of these, a Polars selector (or a list of them, with
+a Polars DataFrame), a function that takes a column name and returns whether to select it, or `None`
+(every column, for the `fmt_*()` methods).
 """
 
 _NamePos: TypeAlias = list[tuple[str, int]]
@@ -797,16 +799,26 @@ def eval_select(data: DataFrameLike, expr: SelectExpr, strict: bool = True) -> _
 @eval_select.register(NwDataFrame)
 def _(
     data: NwDataFrame,
-    expr: str | int | list[str | int] | Callable[[str], bool],
+    expr: str | int | NwExpr | list[str | int | NwExpr] | Callable[[str], bool],
     strict: bool = True,
 ) -> _NamePos:
-    if isinstance(expr, (str, int)):
+    if callable(expr):
+        return [(col, ii) for ii, col in enumerate(data.columns) if expr(col)]
+
+    if isinstance(expr, (str, int, NwExpr)):
         expr = [expr]
 
     if isinstance(expr, list):
+        if any(isinstance(x, NwExpr) for x in expr):
+            # An expression stands for the names it outputs, read off the whole frame: `head(0)`
+            # would type a pandas object column differently. A renamed output fails the name check.
+            expanded = [
+                item
+                for entry in expr
+                for item in (data.select(entry).columns if isinstance(entry, NwExpr) else [entry])
+            ]
+            return list(dict.fromkeys(_eval_select_from_list(data.columns, expanded)))
         return _eval_select_from_list(data.columns, expr)
-    elif callable(expr):
-        return [(col, ii) for ii, col in enumerate(data.columns) if expr(col)]
 
     raise NotImplementedError(f"Unsupported selection expr: {expr}")
 
@@ -815,13 +827,24 @@ def _(
 @eval_select.register
 def _(
     data: PlDataFrame,
-    expr: list[str] | PlSelectExpr | Callable[[str], bool],
+    expr: str
+    | int
+    | PlSelectExpr
+    | NwExpr
+    | list[str | int | PlSelectExpr | NwExpr]
+    | Callable[[str], bool],
     strict: bool = True,
 ) -> _NamePos:
     import polars.selectors as cs
     from polars import Expr
 
     from ._utils import OrderedSet
+
+    # (A list mixing Polars and Narwhals selectors raises there on its Polars entries)
+    if isinstance(expr, NwExpr) or (
+        isinstance(expr, list) and any(isinstance(x, NwExpr) for x in expr)
+    ):
+        return eval_select(_to_nw(data), expr, strict=strict)
 
     if isinstance(expr, (str, int)):
         expr = [expr]
@@ -868,7 +891,7 @@ def _validate_selector_list(selectors: list) -> None:
             raise TypeError(f"Expected a list of selectors, but entry {ii} is type: {type(sel)}.")
 
 
-def _check_names_are_columns(columns: list[str], expr: list) -> None:
+def _check_names_are_columns(columns: list[str], expr: Sequence[object]) -> None:
     # (So that every backend raises on a name that isn't a column, as polars would)
     names = set(columns)
     missing = [x for x in expr if isinstance(x, str) and x not in names]
@@ -876,7 +899,7 @@ def _check_names_are_columns(columns: list[str], expr: list) -> None:
         raise ValueError(f"The table has no column named {', '.join(map(repr, missing))}.")
 
 
-def _eval_select_from_list(columns: list[str], expr: list[str | int]) -> list[tuple[str, int]]:
+def _eval_select_from_list(columns: list[str], expr: Sequence[object]) -> _NamePos:
     col_pos = {k: ii for ii, k in enumerate(columns)}
     _check_names_are_columns(columns, expr)
 
@@ -892,7 +915,7 @@ def _eval_select_from_list(columns: list[str], expr: list[str | int]) -> list[tu
         else:
             raise TypeError(
                 f"eval_select received a list with object of type {type(col)}."
-                " Only int and str are supported."
+                " Only int, str and Narwhals selectors are supported."
             )
     return res
 

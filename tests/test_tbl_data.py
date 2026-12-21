@@ -5,7 +5,10 @@ from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Callable, TypeVar
 
+import narwhals as nw_main
+import narwhals.selectors as ncs
 import narwhals.stable.v2 as nw
+import narwhals.stable.v2.selectors as ncs2
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -819,7 +822,7 @@ def test_eval_select_list_entry_type_raises(df: DataFrameLike, expr):
     with pytest.raises(TypeError) as exc_info:
         eval_select(df, expr)
 
-    assert "Only int and str are supported." in str(exc_info.value.args[0])
+    assert "Only int, str and Narwhals selectors are supported." in str(exc_info.value.args[0])
 
 
 @pytest.mark.parametrize("expr", [3.45, {"col2"}, ("col2",)])
@@ -848,6 +851,42 @@ def test_eval_selector_polars_list_raises():
         eval_select(df, expr)
 
     assert "entry 1 is type: <class 'float'>" in str(exc_info.value.args[0])
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        pytest.param(ncs.numeric(), [("col1", 0), ("col3", 2)], id="selector"),
+        pytest.param(ncs2.numeric(), [("col1", 0), ("col3", 2)], id="stable-v2-selector"),
+        # (In the expression's order, as Polars)
+        pytest.param(nw_main.col("col3", "col1"), [("col3", 2), ("col1", 0)], id="col"),
+        pytest.param(nw.col("col3", "col1"), [("col3", 2), ("col1", 0)], id="stable-v2-col"),
+        # (A list is the union of its entries, in first-seen order)
+        pytest.param(
+            ["col3", "col2", ncs.numeric()], [("col3", 2), ("col2", 1), ("col1", 0)], id="list"
+        ),
+        pytest.param([-1, ncs.string()], [("col3", 2), ("col2", 1)], id="negative-position"),
+        pytest.param(ncs.by_dtype(nw.Date), [], id="no-match"),
+    ],
+)
+def test_eval_select_narwhals(df: DataFrameLike, expr: Any, expected: list[tuple[str, int]]):
+    assert eval_select(df, expr) == expected
+
+
+def test_eval_select_narwhals_renamed_output_raises(df: DataFrameLike):
+    with pytest.raises(ValueError, match="^The table has no column named 'z'\\.$"):
+        eval_select(df, nw.col("col1").alias("z"))
+
+
+def test_eval_select_narwhals_unknown_name_raises(df: DataFrameLike):
+    with pytest.raises(ValueError, match="^The table has no column named 'x', 'y'\\.$"):
+        eval_select(df, ["x", ncs.numeric(), "y"])
+
+
+def test_eval_select_polars_and_narwhals_selectors_raise():
+    df = pl.DataFrame({"a": [1], "b": ["x"]})
+    with pytest.raises(TypeError, match="Only int, str and Narwhals selectors are supported"):
+        eval_select(df, [pl.col("a"), ncs.numeric()])
 
 
 @pytest.mark.parametrize(
