@@ -21,11 +21,14 @@ from ._tbl_data import (
     PlDataFrame,
     PlExpr,
     PlSelectExpr,
+    eval_filter,
+    eval_mask,
     eval_select,
     eval_transform,
     get_column_names,
     is_na,
     is_series,
+    n_rows,
     to_list,
 )
 from ._text import _process_text
@@ -1475,10 +1478,7 @@ def resolve_rows_i(
         )
 
     elif isinstance(expr, PlExpr):
-        # TODO: decide later on the name supplied to `name`
-        frame = _polars_frame(data)
-        result = frame.with_row_index(name="__row_number__").filter(expr)
-        return [(row_names[ii], ii) for ii in result["__row_number__"]]
+        return [(row_names[ii], ii) for ii in eval_filter(data._tbl_data, expr)]
 
     elif callable(expr):
         tbl_data = data._tbl_data
@@ -1516,63 +1516,49 @@ def resolve_rows_i(
     )
 
 
-def _polars_frame(data: GTData) -> PlDataFrame:
-    """The table's data, for a Polars expression, which only selects from a Polars DataFrame."""
-    if not isinstance(data._tbl_data, PlDataFrame):
-        raise ValueError(
-            "A Polars expression selects from a Polars DataFrame, and this table's data is a "
-            f"{type(data._tbl_data).__name__}: pass a function of the DataFrame instead."
-        )
-    return data._tbl_data
-
-
 def resolve_mask(
-    data: GTData | list[str],
+    data: GTData,
     expr: PlExpr,
     excl_stub: bool = True,
     excl_group: bool = True,
 ) -> list[tuple[int, int, str]]:
     """Return data for creating `CellPos`, based on expr"""
-    import narwhals.stable.v2 as nw
-
     if not isinstance(expr, PlExpr):
         raise ValueError("Only Polars expressions can be passed to the `mask` argument.")
 
-    frame = _polars_frame(data)
-    frame_cols = frame.columns
-
     stub_var = data._boxhead.vars_from_type(ColInfoTypeEnum.stub)
     group_var = data._boxhead.vars_from_type(ColInfoTypeEnum.row_group)
-    cols_excl = [*(stub_var if excl_stub else []), *(group_var if excl_group else [])]
+    cols_excl = {*(stub_var if excl_stub else []), *(group_var if excl_group else [])}
 
-    # `df.select()` raises `ColumnNotFoundError` if columns are missing from the original DataFrame.
-    # (polars < 1.0 has no `drop(strict=)`)
-    masked = nw.from_native(frame.select(expr)).drop(cols_excl, strict=False).to_native()
+    mask_columns = eval_mask(data._tbl_data, expr)
+    masked = {name: values for name, values in mask_columns.items() if name not in cols_excl}
+    frame_cols = get_column_names(data._tbl_data)
+    frame_height = n_rows(data._tbl_data)
 
-    # Validate that `masked.columns` exist in the `frame_cols`
-    missing = set(masked.columns) - set(frame_cols)
-    if missing:
+    extra = set(masked) - set(frame_cols)
+    if extra:
         raise ValueError(
             "The `mask` expression produces extra columns, with names not in the original DataFrame."
-            f"\n\nExtra columns: {missing}"
+            f"\n\nExtra columns: {extra}"
         )
 
-    # Validate that row lengths are equal
-    if masked.height != frame.height:
-        raise ValueError(
-            "The DataFrame length after applying `mask` differs from the original."
-            f"\n\n* Original length: {frame.height}"
-            f"\n* Mask length: {masked.height}"
-        )
+    # Excluded columns count too: a stub-only mask of the wrong length still raises
+    for values in mask_columns.values():
+        if len(values) != frame_height:
+            raise ValueError(
+                "The DataFrame length after applying `mask` differs from the original."
+                f"\n\n* Original length: {frame_height}"
+                f"\n* Mask length: {len(values)}"
+            )
 
-    cellpos_data: list[tuple[int, int, str]] = []  # column, row, colname for `CellPos`
-    col_idx_map = {colname: frame_cols.index(colname) for colname in frame_cols}
-    for row_idx, row_dict in enumerate(masked.iter_rows(named=True)):
-        for colname, value in row_dict.items():
-            if value:  # select only when `value` is True
-                col_idx = col_idx_map[colname]
-                cellpos_data.append((col_idx, row_idx, colname))
-    return cellpos_data
+    # (column, row, colname) of each truthy cell, row by row
+    col_idx_map = {colname: col_idx for col_idx, colname in enumerate(frame_cols)}
+    return [
+        (col_idx_map[colname], row_idx, colname)
+        for row_idx in range(frame_height)
+        for colname, values in masked.items()
+        if values[row_idx]
+    ]
 
 
 # Resolve generic ======================================================================

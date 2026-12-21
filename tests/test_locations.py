@@ -683,6 +683,24 @@ def test_resolve_loc_body_mask_with_columns_or_rows_raises(kwargs):
         resolve(LocBody(**kwargs), gt)
 
 
+def test_resolve_loc_body_mask_of_only_the_stub_selects_nothing():
+    # (A mask never selects stub cells)
+    gt = GT(pl.DataFrame({"s": ["a", "b"], "x": [1, 2]}), rowname_col="s")
+    assert resolve(LocBody(mask=pl.col("s") == "a"), gt) == []
+
+
+def test_resolve_loc_body_mask_of_no_columns_selects_nothing():
+    # (No output columns means no length to compare, so no length error)
+    gt = GT(pl.DataFrame({"x": [1, 2]}))
+    assert resolve(LocBody(mask=cs.string().is_null()), gt) == []
+
+
+def test_resolve_loc_body_mask_of_only_the_stub_checks_its_length():
+    gt = GT(pl.DataFrame({"s": ["a", "b"], "x": [1, 2]}), rowname_col="s")
+    with pytest.raises(ValueError, match="length after applying `mask` differs"):
+        resolve(LocBody(mask=pl.col("s").len() > 0), gt)
+
+
 def test_resolve_loc_body_mask_non_polars_expr_raises():
     gt = GT(pl.DataFrame({"a": [1, 2]}))
     with pytest.raises(ValueError, match="Only Polars expressions can be passed"):

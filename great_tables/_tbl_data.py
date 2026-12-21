@@ -1074,6 +1074,38 @@ def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwSeries]) -> list[Any]:
     return res.to_list()
 
 
+# eval_filter, eval_mask ----
+
+
+def _raise_polars_expr_needs_polars(df: Any) -> NoReturn:
+    raise ValueError(
+        "A Polars expression selects from a Polars DataFrame, and this table's data is a "
+        f"{type(df).__name__}: pass a function of the DataFrame instead."
+    )
+
+
+@singledispatch
+def eval_filter(df: DataFrameLike, expr: Any) -> list[int]:
+    """The positions of the rows that `expr` keeps."""
+    _raise_polars_expr_needs_polars(df)
+
+
+@eval_filter.register
+def _(df: PlDataFrame, expr: PlExpr) -> list[int]:
+    return df.with_row_index(name="__row_number__").filter(expr)["__row_number__"].to_list()
+
+
+@singledispatch
+def eval_mask(df: DataFrameLike, expr: Any) -> dict[str, list[Any]]:
+    """The values of each column that `expr` outputs, by name, in output order."""
+    _raise_polars_expr_needs_polars(df)
+
+
+@eval_mask.register
+def _(df: PlDataFrame, expr: PlExpr) -> dict[str, list[Any]]:
+    return df.select(expr).to_dict(as_series=False)
+
+
 @singledispatch
 def is_na(df: DataFrameLike, x: Any) -> bool:
     from math import isnan
