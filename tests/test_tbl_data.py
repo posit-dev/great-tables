@@ -34,6 +34,8 @@ from great_tables._tbl_data import (
     copy_data,
     create_empty_frame,
     eval_aggregate,
+    eval_filter,
+    eval_mask,
     eval_select,
     eval_transform,
     get_column_names,
@@ -1514,6 +1516,35 @@ def test_eval_transform_polars_multiple_columns_raises():
 
     with pytest.raises(ValueError, match="Result must be a single column. Received 2 columns."):
         eval_transform(df, pl.col("a", "b") > 1)
+
+
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [
+        pytest.param(pl.col("x") > 1, [1, 2], id="some"),
+        pytest.param(pl.col("x") > 5, [], id="none"),
+        # (`filter` broadcasts a scalar to every row)
+        pytest.param(pl.lit(True), [0, 1, 2], id="broadcast-scalar"),
+    ],
+)
+def test_eval_filter_polars(expr: pl.Expr, expected: list[int]):
+    assert eval_filter(pl.DataFrame({"x": [1, 2, 3]}), expr) == expected
+
+
+def test_eval_mask_polars_keeps_output_order():
+    df = pl.DataFrame({"a": [1, 2, 3], "b": [6, 5, 4]})
+    assert list(eval_mask(df, pl.col("b", "a") >= 3).items()) == [
+        ("b", [True, True, True]),
+        ("a", [False, False, True]),
+    ]
+
+
+@pytest.mark.parametrize("generic", [eval_filter, eval_mask])
+@pytest.mark.parametrize("df", [pd.DataFrame({"x": [1]}), pa.table({"x": [1]})])
+def test_eval_filter_and_mask_need_polars_frame(generic: Callable[..., Any], df: DataFrameLike):
+    error = f"selects from a Polars DataFrame, and this table's data is a {type(df).__name__}"
+    with pytest.raises(ValueError, match=error):
+        generic(df, pl.col("x") > 0)
 
 
 def test_is_na_singledispatch_fallback():
