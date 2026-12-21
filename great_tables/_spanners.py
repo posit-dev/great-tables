@@ -1139,14 +1139,14 @@ def spanners_print_matrix(
     # (3) `spanner_level` values have all gaps removed, being compressed
     #     down to start at 1 (e.g., 7, 5, 3, 1 -> 4, 3, 2, 1)
     _vars = [set(span.vars) & set(vars) for span in spanners]
-    _lvls = sorted({span.spanner_level for span in spanners})
-
     non_empty_spans = [span for crnt_vars, span in zip(_vars, spanners) if len(crnt_vars)]
+
+    if not non_empty_spans:
+        return empty_spanner_matrix(vars=vars, omit_columns_row=omit_columns_row)
+
+    _lvls = sorted({span.spanner_level for span in non_empty_spans})
     new_levels = [_lvls.index(span.spanner_level) for span in non_empty_spans]
     crnt_spans = Spanners(non_empty_spans).relevel(new_levels)
-
-    if not crnt_spans:
-        return empty_spanner_matrix(vars=vars, omit_columns_row=omit_columns_row)
 
     spanner_height = len(_lvls)
     # TODO: span.built can be None. When does it get set?

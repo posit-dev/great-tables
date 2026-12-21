@@ -1096,6 +1096,71 @@ def test_spanners_print_matrix_all_hidden_cols():
     assert matrix == [{"y": "y"}]
 
 
+def test_spanners_print_matrix_drops_hidden_lower_level():
+    df = pl.DataFrame({"a": [1], "b": [2], "c": [3]})
+    gt = (
+        GT(df)
+        .tab_spanner(label="Inner", columns="a", level=0)
+        .tab_spanner(label="Outer", columns=["a", "b"], level=1)
+        .cols_hide("a")
+    )
+    built = gt._build_data("html")
+    mat_vis, vars_vis = spanners_print_matrix(
+        built._spanners, built._boxhead, include_hidden=False, omit_columns_row=True
+    )
+    assert (vars_vis, mat_vis) == (["b", "c"], [{"b": "Outer", "c": None}])
+
+    mat_hid, vars_hid = spanners_print_matrix(
+        built._spanners, built._boxhead, include_hidden=True, omit_columns_row=True
+    )
+    assert (vars_hid, mat_hid) == (
+        ["a", "b", "c"],
+        [{"a": "Outer", "b": "Outer", "c": None}, {"a": "Inner", "b": None, "c": None}],
+    )
+
+    ref_gt = GT(pl.DataFrame({"b": [2], "c": [3]})).tab_spanner(label="Outer", columns=["b"])
+    rendered_html, ref_html = gt.as_raw_html(), ref_gt.as_raw_html()
+    thead = rendered_html[rendered_html.index("<thead>") : rendered_html.index("</thead>") + 8]
+    ref_thead = ref_html[ref_html.index("<thead>") : ref_html.index("</thead>") + 8]
+    assert 'rowspan="1" colspan="1" scope="col" id="b">b</th>' in thead
+    assert 'rowspan="2" colspan="1" scope="col" id="c">c</th>' in thead
+    assert '<tr class="gt_col_headings">' in thead
+    assert thead == ref_thead
+
+    rendered_latex = gt.as_latex()
+    assert "\\cmidrule(lr){1-1}\nb & c \\\\" in rendered_latex
+    assert rendered_latex == ref_gt.as_latex()
+
+
+@pytest.mark.parametrize(
+    ("hidden_cols", "expected_vars", "expected_matrix"),
+    [
+        (["a", "b"], ["c", "d"], [{"c": "L2", "d": None}]),
+        (
+            ["b"],
+            ["a", "c", "d"],
+            [{"a": None, "c": "L2", "d": None}, {"a": "L0", "c": None, "d": None}],
+        ),
+    ],
+)
+def test_spanners_print_matrix_collapses_hidden_level_gaps(
+    hidden_cols: list[str], expected_vars: list[str], expected_matrix: list[dict[str, Any]]
+):
+    df = pl.DataFrame({"a": [1], "b": [2], "c": [3], "d": [4]})
+    gt = (
+        GT(df)
+        .tab_spanner(label="L0", columns="a", level=0)
+        .tab_spanner(label="L1", columns="b", level=1)
+        .tab_spanner(label="L2", columns="c", level=2)
+        .cols_hide(hidden_cols)
+    )
+    built = gt._build_data("html")
+    mat, vars_out = spanners_print_matrix(
+        built._spanners, built._boxhead, include_hidden=False, omit_columns_row=True
+    )
+    assert (vars_out, mat) == (expected_vars, expected_matrix)
+
+
 def test_cols_width_no_args_returns_unchanged():
     # cols_width() with no args -> not new_cases -> return self unchanged
     df = pl.DataFrame({"x": [1], "y": [2]})
