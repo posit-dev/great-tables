@@ -466,6 +466,51 @@ def test_summary_rows_with_missing_text():
     assert "N/A" in html
 
 
+@pytest.mark.parametrize("fmt", [None, vals.fmt_number])
+def test_summary_rows_missing_value_shows_missing_text(
+    frame_constructor: DataFrameConstructor, fmt
+):
+    # Group B has no values in `x`, so its mean is missing (None, NaN or pd.NA by backend)
+    df = frame_constructor({"group": ["A", "A", "B"], "x": [1.0, 3.0, None]})
+    average = by_backend(
+        df,
+        pandas=mean_expr,
+        polars=pl.col("x").mean(),
+        pyarrow=pyarrow_summary(pc.mean, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").mean()),
+    )
+
+    res = GT(df, groupname_col="group").summary_rows(
+        fns={"Average": average}, fmt=fmt, missing_text="N/A"
+    )
+    html = render_only_body(res)
+
+    assert re.findall(r'gt_summary_row">([^<]*)</td>', html) == [
+        "2.0" if fmt is None else "2.00",
+        "N/A",
+    ]
+    assert "Average & N/A" in res.as_latex()
+
+
+def test_grand_summary_rows_missing_value_shows_missing_text(
+    frame_constructor: DataFrameConstructor,
+):
+    df = frame_constructor({"x": [1.5, 3.5], "y": [None, None]})
+    maximum = by_backend(
+        df,
+        pandas=max_expr,
+        # Older Polars can't take the max of an all-null (`Null` dtype) column
+        polars=pl.col("x", "y").cast(pl.Float64).max(),
+        pyarrow=pyarrow_summary(pc.max, ["x", "y"]),
+        narwhals=lambda df: df.select(nw.col("x", "y").cast(nw.Float64).max()),
+    )
+
+    res = GT(df).grand_summary_rows(fns={"Max": maximum})
+    html = render_only_body(res)
+
+    assert re.findall(r'gt_grand_summary_row">([^<]*)</td>', html) == ["3.5", "---"]
+
+
 def test_summary_rows_raises_no_groups():
     df = pd.DataFrame({"x": [1, 2]})
 

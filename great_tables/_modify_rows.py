@@ -15,6 +15,7 @@ from ._tbl_data import (
     SelectExpr,
     TblData,
     eval_aggregate,
+    is_na,
     reorder,
 )
 
@@ -336,12 +337,13 @@ def summary_rows(
     is a Polars expression that reduces the group to a single row, like
     `pl.col("hp", "trq").max()`. For a Pandas DataFrame, it's a function that takes the group's
     DataFrame and returns a Series, like `lambda df: df.max(numeric_only=True)`, and for a PyArrow
-    table, a function that returns a one-row table. Columns the aggregation doesn't produce show
-    `missing_text=` (`"---"` by default; use `""` to leave them blank). The values are computed
-    from the table data, so formatting applied to the body doesn't carry over: `fmt=` takes a
-    formatter like `vals.fmt_integer` or `vals.fmt_currency`, which formats every computed value
-    in the rows of that call. A later call with new labels adds its rows after the ones already
-    there, so each call can format its rows differently.
+    table, a function that returns a one-row table. Columns the aggregation doesn't produce, and
+    missing results (like the mean of a group with no values), show `missing_text=` (`"---"` by
+    default; use `""` to leave them blank). The values are computed from the table data, so
+    formatting applied to the body doesn't carry over: `fmt=` takes a formatter like
+    `vals.fmt_integer` or `vals.fmt_currency`, which formats every computed value in the rows of
+    that call. A later call with new labels adds its rows after the ones already there, so each
+    call can format its rows differently.
 
     Summary rows need row groups (set with `groupname_col=` in `GT()` or
     [`tab_stub()`](`great_tables.GT.tab_stub`)); without them, the method raises a `ValueError`.
@@ -383,7 +385,8 @@ def summary_rows(
         Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
         group?
     missing_text
-        The text to be used in the summary cells of columns that the aggregation doesn't produce.
+        The text to be used in the summary cells of columns that the aggregation doesn't produce,
+        and in place of missing results.
 
     Returns
     -------
@@ -610,11 +613,11 @@ def _calculate_summary_row_from_subset(
     # Use eval_aggregate to apply the function/expression to the group subset
     result_df = eval_aggregate(group_df, fn)
 
-    return _format_summary_values(result_df, fmt, original_columns, missing_text)
+    return _format_summary_values(group_df, result_df, fmt, original_columns, missing_text)
 
 
 def _format_summary_values(
-    result_df: Any, fmt: FormatFn | None, columns: list[str], missing_text: str
+    data: TblData, result_df: Any, fmt: FormatFn | None, columns: list[str], missing_text: str
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Format the aggregated values of a summary row for HTML and for LaTeX output."""
 
@@ -624,7 +627,9 @@ def _format_summary_values(
     summary_row_latex: dict[str, str] = {}
 
     for col in columns:
-        if col in result_df:
+        # A missing aggregate (e.g., the mean of a group with no values) shows `missing_text`, like
+        # a column the aggregation doesn't produce; `data` gives the backend's missing values
+        if col in result_df and not is_na(data, result_df[col]):
             res = result_df[col]
             summary_row[col] = fmt([res])[0] if fmt is not None else res
             summary_row_latex[col] = _summary_value_latex(res, fmt)
@@ -679,11 +684,11 @@ def grand_summary_rows(
     a Polars expression that reduces the table to a single row, like `pl.col("open").max()` or
     `cs.numeric().mean()`. For a Pandas DataFrame, it's a function that takes the DataFrame and
     returns a Series, like `lambda df: df.median(numeric_only=True)`, and for a PyArrow table, a
-    function that returns a one-row table. Columns the aggregation doesn't produce show
-    `missing_text=` (`"---"` by default). Formatting applied to the body doesn't carry over, so
-    use `fmt=` with a formatter like `vals.fmt_currency`, which formats every computed value in
-    the rows of that call. A later call with new labels adds more rows, with their own `fmt=` and
-    `side=`.
+    function that returns a one-row table. Columns the aggregation doesn't produce, and missing
+    results, show `missing_text=` (`"---"` by default). Formatting applied to the body doesn't
+    carry over, so use `fmt=` with a formatter like `vals.fmt_currency`, which formats every
+    computed value in the rows of that call. A later call with new labels adds more rows, with
+    their own `fmt=` and `side=`.
 
     Unlike [`summary_rows()`](`great_tables.GT.summary_rows`), grand summary rows don't need row
     groups: the aggregations always use every row of the table, whatever group it's in. The rows
@@ -720,7 +725,8 @@ def grand_summary_rows(
         Should the grand summary rows be placed at the `"bottom"` (the default) or the `"top"` of
         the table?
     missing_text
-        The text to be used in the summary cells of columns that the aggregation doesn't produce.
+        The text to be used in the summary cells of columns that the aggregation doesn't produce,
+        and in place of missing results.
 
     Returns
     -------
@@ -841,7 +847,7 @@ def _calculate_summary_row(
     # Use eval_aggregate to apply the function/expression to the data
     result_df = eval_aggregate(data._tbl_data, fn)
 
-    return _format_summary_values(result_df, fmt, original_columns, missing_text)
+    return _format_summary_values(data._tbl_data, result_df, fmt, original_columns, missing_text)
 
 
 # TODO: delegate to group by agg instead (group_by for summary row case)
