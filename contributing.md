@@ -32,7 +32,7 @@ To set up your development environment, you can follow these steps:
 * From the root of the project folder, run `uv sync --all-extras`, which creates a virtual environment in `.venv` and installs the package in editable mode, with every extra and the development dependencies (the `dev` dependency group in the `pyproject.toml` file)
 * Or, without uv, create a virtual environment for the folder and run `pip install -e ".[all]" --group dev` (this needs pip 25.1 or later)
 
-Our documentation use `quartodoc` which in turn requires a local install of the Quarto CLI. To install Quarto, go to [https://quarto.org/docs/get-started/](https://quarto.org/docs/get-started/) to get the latest build for your platform.
+Our documentation site is built with [Great Docs](https://github.com/posit-dev/great-docs), which in turn requires a local install of the Quarto CLI. To install Quarto, go to [https://quarto.org/docs/get-started/](https://quarto.org/docs/get-started/) to get the latest build for your platform. Great Docs isn't part of the development dependencies, so install it separately with `uv pip install "great-docs[svg] @ git+https://github.com/posit-dev/great-docs.git@main"` (this is the version our docs CI uses).
 
 We also use `ruff` for linting and formatting (this is part of our development dependencies). If using VS Code as your editor, it may be useful to install the `Ruff` extension. This will make it so any commits will pass the `pre-commit` checks. You can verify that any changes pass all pre-commit checks by running `make run-pre-commit` (or `pre-commit run --all-files` in the environment).
 
@@ -40,7 +40,7 @@ If you are planning to investigate or submit a PR concerning the generation of t
 
 ## Building the Documentation Locally
 
-Building the documentation can be done with `make docs-build` from the root of the project folder. Locally building the documentation site is useful when you want to see how your changes will look during iteration. The site will be built in the `docs/_site` folder.
+Building the documentation can be done with `make docs-build` (or `great-docs build`) from the root of the project folder. Locally building the documentation site is useful when you want to see how your changes will look during iteration. The site will be built in the `great-docs/_site` folder, and `great-docs preview` serves it in your browser. The pages with live app demos need `python demos/build.py` to be run first.
 
 ## Running Tests Locally
 
