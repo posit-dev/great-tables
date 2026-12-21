@@ -4,7 +4,7 @@ Set the order of the row groups.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L27-L85)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L28-L86)
 
 ```python
 GT.row_group_order(groups)

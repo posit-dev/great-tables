@@ -4,7 +4,7 @@ Add grand summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L661-L825)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L666-L831)
 
 ```python
 GT.grand_summary_rows(
@@ -27,11 +27,11 @@ grand summary row, in the order of the dictionary. For a Polars DataFrame, each 
 a Polars expression that reduces the table to a single row, like `pl.col("open").max()` or
 `cs.numeric().mean()`. For a Pandas DataFrame, it's a function that takes the DataFrame and
 returns a Series, like `lambda df: df.median(numeric_only=True)`, and for a PyArrow table, a
-function that returns a one-row table. Columns the aggregation doesn't produce show
-`missing_text=` (`"---"` by default). Formatting applied to the body doesn't carry over, so
-use `fmt=` with a formatter like [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every computed value in
-the rows of that call. A later call with new labels adds more rows, with their own `fmt=` and
-`side=`.
+function that returns a one-row table. Columns the aggregation doesn't produce, and missing
+results, show `missing_text=` (`"---"` by default). Formatting applied to the body doesn't
+carry over, so use `fmt=` with a formatter like [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every
+computed value in the rows of that call. A later call with new labels adds more rows, with
+their own `fmt=` and `side=`.
 
 Unlike [`summary_rows()`](GT.summary_rows.md#great_tables.GT.summary_rows), grand summary rows don't need row
 groups: the aggregations always use every row of the table, whatever group it's in. The rows
@@ -70,7 +70,8 @@ Rows](../user-guide/summary-rows.md#grand-summary-rows).
   - Should the grand summary rows be placed at the `"bottom"` (the default) or the `"top"` of
     the table?
 * `missing_text: str = "--"`
-  - The text to be used in the summary cells of columns that the aggregation doesn't produce.
+  - The text to be used in the summary cells of columns that the aggregation doesn't produce,
+    and in place of missing results.
 
 :::
 

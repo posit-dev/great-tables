@@ -4,7 +4,7 @@ Add group-wise summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L317-L595)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L318-L598)
 
 ```python
 GT.summary_rows(
@@ -28,12 +28,13 @@ group one summary row, in the order of the dictionary. For a Polars DataFrame, e
 is a Polars expression that reduces the group to a single row, like
 `pl.col("hp", "trq").max()`. For a Pandas DataFrame, it's a function that takes the group's
 DataFrame and returns a Series, like `lambda df: df.max(numeric_only=True)`, and for a PyArrow
-table, a function that returns a one-row table. Columns the aggregation doesn't produce show
-`missing_text=` (`"---"` by default; use `""` to leave them blank). The values are computed
-from the table data, so formatting applied to the body doesn't carry over: `fmt=` takes a
-formatter like [vals.fmt\_integer](vals.fmt_integer.md#great_tables.vals.fmt_integer) or [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every computed value
-in the rows of that call. A later call with new labels adds its rows after the ones already
-there, so each call can format its rows differently.
+table, a function that returns a one-row table. Columns the aggregation doesn't produce, and
+missing results (like the mean of a group with no values), show `missing_text=` (`"---"` by
+default; use `""` to leave them blank). The values are computed from the table data, so
+formatting applied to the body doesn't carry over: `fmt=` takes a formatter like
+[vals.fmt\_integer](vals.fmt_integer.md#great_tables.vals.fmt_integer) or [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency), which formats every computed value in the rows of
+that call. A later call with new labels adds its rows after the ones already there, so each
+call can format its rows differently.
 
 Summary rows need row groups (set with `groupname_col=` in [GT()](GT.md#great_tables.GT) or
 [`tab_stub()`](GT.tab_stub.md#great_tables.GT.tab_stub)); without them, the method raises a `ValueError`.
@@ -77,7 +78,8 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.md#group-level-summary-
   - Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
     group?
 * `missing_text: str = "--"`
-  - The text to be used in the summary cells of columns that the aggregation doesn't produce.
+  - The text to be used in the summary cells of columns that the aggregation doesn't produce,
+    and in place of missing results.
 
 :::
 

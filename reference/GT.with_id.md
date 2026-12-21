@@ -4,7 +4,7 @@ Set the id for this table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L274-L314)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L275-L315)
 
 ```python
 GT.with_id(id=None)
