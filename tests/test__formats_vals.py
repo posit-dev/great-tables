@@ -102,6 +102,17 @@ def test_vals_match_table_cells(name, kwargs, values, container, context):
     assert res == _get_column_of_values(gt, column_name="x", context=context)
 
 
+def test_vals_pandas_missing_values_in_list():
+    # A list has no frame to tell its missing values, but pandas' `NaT` and `NA` are missing
+    # wherever they come from (`NaT` was formatted, and its NaN year raised in babel)
+    x = [pd.Timestamp("2024-03-05 14:30"), pd.NaT]
+
+    assert vals.fmt_date(x) == ["2024-03-05", "NaT"]
+    assert vals.fmt_time(x) == ["14:30:00", "NaT"]
+    assert vals.fmt_datetime(x) == ["2024-03-05 14:30:00", "NaT"]
+    assert vals.fmt_number([1.5, pd.NA]) == ["1.50", "<NA>"]
+
+
 @pytest.fixture
 def no_frame_imports(monkeypatch: pytest.MonkeyPatch):
     """Make imports of polars and pandas fail (already-imported backend types stay available)."""
