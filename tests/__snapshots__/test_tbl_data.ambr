@@ -1077,8 +1077,8 @@
     'np.array': False,
     'np.array([nan])': False,
     'np.float64(nan)': True,
-    'pd.NA': False,
-    'pd.NaT': False,
+    'pd.NA': True,
+    'pd.NaT': True,
     'str': False,
   })
 # ---

@@ -1078,7 +1078,8 @@ def _(df: NwDataFrame, expr: Callable[[NwDataFrame], NwSeries]) -> list[Any]:
 def is_na(df: DataFrameLike, x: Any) -> bool:
     from math import isnan
 
-    # Covers pandas-like frames with no registration (e.g. modin) without importing pandas
+    # Covers pandas-like frames with no registration (e.g. modin) without importing pandas, and
+    # values with no frame at all (`Agnostic`), such as a list given to `vals.*`
     return (
         x is None
         or (isinstance(x, float) and isnan(x))
@@ -1096,7 +1097,6 @@ def _(df: PdDataFrame, x: Any) -> bool:
     return result if isinstance(result, bool) else False
 
 
-@is_na.register(Agnostic)
 @is_na.register
 def _(df: PlDataFrame, x: Any) -> bool:
     from math import isnan
