@@ -1095,6 +1095,211 @@
   
   '''
 # ---
+# name: test_tab_footnote_reading_order_snapshot[group_column]
+  '''
+  <div id="reading_order" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+  
+  <table class="gt_table" aria-labelledby="reading_order-title" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+  <thead>
+  
+    <tr class="gt_heading">
+      <td colspan="4" class="gt_heading gt_title gt_font_normal" id="reading_order-title">Title<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">1</span></td>
+    </tr>
+  <tr class="gt_col_headings gt_spanner_row">
+    <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="2" scope="colgroup"></th>
+    <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="2" scope="colgroup" id="reading_order-Values">
+      <span class="gt_column_spanner">Values<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">2</span></span>
+    </th>
+  </tr>
+  <tr class="gt_col_headings">
+    <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="reading_order-x">x<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">3</span></th>
+    <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="reading_order-y">y<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">4</span></th>
+  </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr>
+      <th class="gt_row gt_left gt_stub gt_grand_summary_row gt_last_grand_summary_row_top" colspan="2" scope="row" id="reading_order-grand-summary-Total-top">Total (top)</th>
+      <td headers="reading_order-grand-summary-Total-top reading_order-Values reading_order-x" class="gt_last_grand_summary_row_top gt_row gt_right gt_grand_summary_row">15</td>
+      <td headers="reading_order-grand-summary-Total-top reading_order-Values reading_order-y" class="gt_last_grand_summary_row_top gt_row gt_right gt_grand_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">5</span> 15</td>
+    </tr>
+    <tr class="gt_row_group_first">
+    <th class="gt_row gt_left gt_stub_row_group"
+      rowspan="3" scope="rowgroup" id="reading_order-C">C<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">6</span></th>
+      <th scope="row" id="reading_order-summary-C-Sum-top" class="gt_row gt_left gt_stub gt_summary_row gt_last_summary_row_top">Sum (top)</th>
+      <td headers="reading_order-C reading_order-summary-C-Sum-top reading_order-Values reading_order-x" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">5</td>
+      <td headers="reading_order-C reading_order-summary-C-Sum-top reading_order-Values reading_order-y" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">1</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-5" class="gt_row gt_left gt_stub">r4</th>
+      <td headers="reading_order-C reading_order-stub-5 reading_order-Values reading_order-x" class="gt_row gt_right">5</td>
+      <td headers="reading_order-C reading_order-stub-5 reading_order-Values reading_order-y" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">7</span> 1</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-C-Sum-bottom" class="gt_row gt_left gt_stub gt_summary_row gt_first_summary_row">Sum (bottom)</th>
+      <td headers="reading_order-C reading_order-summary-C-Sum-bottom reading_order-Values reading_order-x" class="gt_first_summary_row gt_row gt_right gt_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">8</span> 5</td>
+      <td headers="reading_order-C reading_order-summary-C-Sum-bottom reading_order-Values reading_order-y" class="gt_first_summary_row gt_row gt_right gt_summary_row">1</td>
+    </tr>
+    <tr class="gt_row_group_first">
+    <th class="gt_row gt_left gt_stub_row_group"
+      rowspan="4" scope="rowgroup" id="reading_order-B">B<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">9</span></th>
+      <th scope="row" id="reading_order-summary-B-Sum-top" class="gt_row gt_left gt_stub gt_summary_row gt_last_summary_row_top">Sum (top)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">10</span></th>
+      <td headers="reading_order-B reading_order-summary-B-Sum-top reading_order-Values reading_order-x" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">4</td>
+      <td headers="reading_order-B reading_order-summary-B-Sum-top reading_order-Values reading_order-y" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">8</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-1" class="gt_row gt_left gt_stub">r0</th>
+      <td headers="reading_order-B reading_order-stub-1 reading_order-Values reading_order-x" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">11</span> 1</td>
+      <td headers="reading_order-B reading_order-stub-1 reading_order-Values reading_order-y" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">12</span> 5</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-3" class="gt_row gt_left gt_stub">r2<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">13</span></th>
+      <td headers="reading_order-B reading_order-stub-3 reading_order-Values reading_order-x" class="gt_row gt_right">3</td>
+      <td headers="reading_order-B reading_order-stub-3 reading_order-Values reading_order-y" class="gt_row gt_right">3</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-B-Sum-bottom" class="gt_row gt_left gt_stub gt_summary_row gt_first_summary_row">Sum (bottom)</th>
+      <td headers="reading_order-B reading_order-summary-B-Sum-bottom reading_order-Values reading_order-x" class="gt_first_summary_row gt_row gt_right gt_summary_row">4</td>
+      <td headers="reading_order-B reading_order-summary-B-Sum-bottom reading_order-Values reading_order-y" class="gt_first_summary_row gt_row gt_right gt_summary_row">8</td>
+    </tr>
+    <tr class="gt_row_group_first">
+    <th class="gt_row gt_left gt_stub_row_group"
+      rowspan="4" scope="rowgroup" id="reading_order-A">A<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">14</span></th>
+      <th scope="row" id="reading_order-summary-A-Sum-top" class="gt_row gt_left gt_stub gt_summary_row gt_last_summary_row_top">Sum (top)</th>
+      <td headers="reading_order-A reading_order-summary-A-Sum-top reading_order-Values reading_order-x" class="gt_last_summary_row_top gt_row gt_right gt_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">15</span> 6</td>
+      <td headers="reading_order-A reading_order-summary-A-Sum-top reading_order-Values reading_order-y" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">6</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-2" class="gt_row gt_left gt_stub">r1</th>
+      <td headers="reading_order-A reading_order-stub-2 reading_order-Values reading_order-x" class="gt_row gt_right">2</td>
+      <td headers="reading_order-A reading_order-stub-2 reading_order-Values reading_order-y" class="gt_row gt_right">4</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-4" class="gt_row gt_left gt_stub">r3</th>
+      <td headers="reading_order-A reading_order-stub-4 reading_order-Values reading_order-x" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">16</span> 4</td>
+      <td headers="reading_order-A reading_order-stub-4 reading_order-Values reading_order-y" class="gt_row gt_right">2</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-A-Sum-bottom" class="gt_row gt_left gt_stub gt_summary_row gt_first_summary_row">Sum (bottom)</th>
+      <td headers="reading_order-A reading_order-summary-A-Sum-bottom reading_order-Values reading_order-x" class="gt_first_summary_row gt_row gt_right gt_summary_row">6</td>
+      <td headers="reading_order-A reading_order-summary-A-Sum-bottom reading_order-Values reading_order-y" class="gt_first_summary_row gt_row gt_right gt_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">17</span> 6</td>
+    </tr>
+    <tr>
+      <th class="gt_row gt_left gt_stub gt_grand_summary_row gt_first_grand_summary_row_bottom" colspan="2" scope="row" id="reading_order-grand-summary-Total-bottom">Total (bottom)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">18</span></th>
+      <td headers="reading_order-grand-summary-Total-bottom reading_order-Values reading_order-x" class="gt_first_grand_summary_row_bottom gt_row gt_right gt_grand_summary_row">15</td>
+      <td headers="reading_order-grand-summary-Total-bottom reading_order-Values reading_order-y" class="gt_first_grand_summary_row_bottom gt_row gt_right gt_grand_summary_row">15</td>
+    </tr>
+  </tbody>
+  <tfoot><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">1</span> title</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">2</span> spanner</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">3</span> label x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">4</span> label y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">5</span> first total y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">6</span> group C</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">7</span> row 4 y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">8</span> C last sum x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">9</span> group B</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">10</span> B first sum stub</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">11</span> row 0 x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">12</span> row 0 y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">13</span> row 2 stub</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">14</span> group A</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">15</span> A first sum x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">16</span> row 3 x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">17</span> A last sum y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="4"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">18</span> last total stub</td></tr></tfoot>
+  </table>
+  
+  </div>
+  
+  '''
+# ---
+# name: test_tab_footnote_reading_order_snapshot[group_rows]
+  '''
+  <div id="reading_order" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+  
+  <table class="gt_table" aria-labelledby="reading_order-title" data-quarto-disable-processing="false" data-quarto-bootstrap="false">
+  <thead>
+  
+    <tr class="gt_heading">
+      <td colspan="3" class="gt_heading gt_title gt_font_normal" id="reading_order-title">Title<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">1</span></td>
+    </tr>
+  <tr class="gt_col_headings gt_spanner_row">
+    <th class="gt_col_heading gt_columns_bottom_border gt_left" rowspan="2" colspan="1" scope="col"></th>
+    <th class="gt_center gt_columns_top_border gt_column_spanner_outer" rowspan="1" colspan="2" scope="colgroup" id="reading_order-Values">
+      <span class="gt_column_spanner">Values<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">2</span></span>
+    </th>
+  </tr>
+  <tr class="gt_col_headings">
+    <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="reading_order-x">x<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">3</span></th>
+    <th class="gt_col_heading gt_columns_bottom_border gt_right" rowspan="1" colspan="1" scope="col" id="reading_order-y">y<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">4</span></th>
+  </tr>
+  </thead>
+  <tbody class="gt_table_body">
+    <tr>
+      <th scope="row" id="reading_order-grand-summary-Total-top" class="gt_last_grand_summary_row_top gt_row gt_left gt_stub gt_grand_summary_row">Total (top)</th>
+      <td headers="reading_order-grand-summary-Total-top reading_order-Values reading_order-x" class="gt_last_grand_summary_row_top gt_row gt_right gt_grand_summary_row">15</td>
+      <td headers="reading_order-grand-summary-Total-top reading_order-Values reading_order-y" class="gt_last_grand_summary_row_top gt_row gt_right gt_grand_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">5</span> 15</td>
+    </tr>
+    <tr class="gt_group_heading_row">
+      <th class="gt_group_heading" colspan="3" scope="colgroup" id="reading_order-C">C<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">6</span></th>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-C-Sum-top" class="gt_last_summary_row_top gt_row gt_left gt_stub gt_summary_row">Sum (top)</th>
+      <td headers="reading_order-C reading_order-summary-C-Sum-top reading_order-Values reading_order-x" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">5</td>
+      <td headers="reading_order-C reading_order-summary-C-Sum-top reading_order-Values reading_order-y" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">1</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-5" class="gt_row gt_left gt_stub">r4</th>
+      <td headers="reading_order-C reading_order-stub-5 reading_order-Values reading_order-x" class="gt_row gt_right">5</td>
+      <td headers="reading_order-C reading_order-stub-5 reading_order-Values reading_order-y" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">7</span> 1</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-C-Sum-bottom" class="gt_first_summary_row gt_row gt_left gt_stub gt_summary_row">Sum (bottom)</th>
+      <td headers="reading_order-C reading_order-summary-C-Sum-bottom reading_order-Values reading_order-x" class="gt_first_summary_row gt_row gt_right gt_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">8</span> 5</td>
+      <td headers="reading_order-C reading_order-summary-C-Sum-bottom reading_order-Values reading_order-y" class="gt_first_summary_row gt_row gt_right gt_summary_row">1</td>
+    </tr>
+    <tr class="gt_group_heading_row">
+      <th class="gt_group_heading" colspan="3" scope="colgroup" id="reading_order-B">B<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">9</span></th>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-B-Sum-top" class="gt_last_summary_row_top gt_row gt_left gt_stub gt_summary_row">Sum (top)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">10</span></th>
+      <td headers="reading_order-B reading_order-summary-B-Sum-top reading_order-Values reading_order-x" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">4</td>
+      <td headers="reading_order-B reading_order-summary-B-Sum-top reading_order-Values reading_order-y" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">8</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-1" class="gt_row gt_left gt_stub">r0</th>
+      <td headers="reading_order-B reading_order-stub-1 reading_order-Values reading_order-x" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">11</span> 1</td>
+      <td headers="reading_order-B reading_order-stub-1 reading_order-Values reading_order-y" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">12</span> 5</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-3" class="gt_row gt_left gt_stub">r2<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">13</span></th>
+      <td headers="reading_order-B reading_order-stub-3 reading_order-Values reading_order-x" class="gt_row gt_right">3</td>
+      <td headers="reading_order-B reading_order-stub-3 reading_order-Values reading_order-y" class="gt_row gt_right">3</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-B-Sum-bottom" class="gt_first_summary_row gt_row gt_left gt_stub gt_summary_row">Sum (bottom)</th>
+      <td headers="reading_order-B reading_order-summary-B-Sum-bottom reading_order-Values reading_order-x" class="gt_first_summary_row gt_row gt_right gt_summary_row">4</td>
+      <td headers="reading_order-B reading_order-summary-B-Sum-bottom reading_order-Values reading_order-y" class="gt_first_summary_row gt_row gt_right gt_summary_row">8</td>
+    </tr>
+    <tr class="gt_group_heading_row">
+      <th class="gt_group_heading" colspan="3" scope="colgroup" id="reading_order-A">A<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">14</span></th>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-A-Sum-top" class="gt_last_summary_row_top gt_row gt_left gt_stub gt_summary_row">Sum (top)</th>
+      <td headers="reading_order-A reading_order-summary-A-Sum-top reading_order-Values reading_order-x" class="gt_last_summary_row_top gt_row gt_right gt_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">15</span> 6</td>
+      <td headers="reading_order-A reading_order-summary-A-Sum-top reading_order-Values reading_order-y" class="gt_last_summary_row_top gt_row gt_right gt_summary_row">6</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-2" class="gt_row gt_left gt_stub">r1</th>
+      <td headers="reading_order-A reading_order-stub-2 reading_order-Values reading_order-x" class="gt_row gt_right">2</td>
+      <td headers="reading_order-A reading_order-stub-2 reading_order-Values reading_order-y" class="gt_row gt_right">4</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-stub-4" class="gt_row gt_left gt_stub">r3</th>
+      <td headers="reading_order-A reading_order-stub-4 reading_order-Values reading_order-x" class="gt_row gt_right"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">16</span> 4</td>
+      <td headers="reading_order-A reading_order-stub-4 reading_order-Values reading_order-y" class="gt_row gt_right">2</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-summary-A-Sum-bottom" class="gt_first_summary_row gt_row gt_left gt_stub gt_summary_row">Sum (bottom)</th>
+      <td headers="reading_order-A reading_order-summary-A-Sum-bottom reading_order-Values reading_order-x" class="gt_first_summary_row gt_row gt_right gt_summary_row">6</td>
+      <td headers="reading_order-A reading_order-summary-A-Sum-bottom reading_order-Values reading_order-y" class="gt_first_summary_row gt_row gt_right gt_summary_row"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">17</span> 6</td>
+    </tr>
+    <tr>
+      <th scope="row" id="reading_order-grand-summary-Total-bottom" class="gt_first_grand_summary_row_bottom gt_row gt_left gt_stub gt_grand_summary_row">Total (bottom)<span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">18</span></th>
+      <td headers="reading_order-grand-summary-Total-bottom reading_order-Values reading_order-x" class="gt_first_grand_summary_row_bottom gt_row gt_right gt_grand_summary_row">15</td>
+      <td headers="reading_order-grand-summary-Total-bottom reading_order-Values reading_order-y" class="gt_first_grand_summary_row_bottom gt_row gt_right gt_grand_summary_row">15</td>
+    </tr>
+  </tbody>
+  <tfoot><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">1</span> title</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">2</span> spanner</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">3</span> label x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">4</span> label y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">5</span> first total y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">6</span> group C</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">7</span> row 4 y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">8</span> C last sum x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">9</span> group B</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">10</span> B first sum stub</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">11</span> row 0 x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">12</span> row 0 y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">13</span> row 2 stub</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">14</span> group A</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">15</span> A first sum x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">16</span> row 3 x</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">17</span> A last sum y</td></tr><tr class="gt_footnotes"><td class="gt_footnote" colspan="3"><span class="gt_footnote_marks" style="white-space:nowrap;font-style:italic;font-weight:normal;line-height:0;">18</span> last total stub</td></tr></tfoot>
+  </table>
+  
+  </div>
+  
+  '''
+# ---
 # name: test_tab_footnote_stub_body_ordering_snapshot
   '''
   <tbody class="gt_table_body">
