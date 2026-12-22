@@ -170,6 +170,25 @@ def test_summary_rows_at_the_top_of_their_group():
     )
 
 
+def test_summary_rows_at_the_top_of_their_group_with_a_row_group_column():
+    tbl = GT(PLANS.select("tier", "plan", "users"), rowname_col="plan", groupname_col="tier")
+    tbl = tbl.summary_rows(fns={"Sum": pl.col("users").sum()}, side="top")
+    tbl = tbl.tab_options(row_group_as_column=True)
+    # The group's label is on its first row, the summary row, as in the HTML table (and it isn't
+    # bold, as it isn't the summary's)
+    text = tbl.as_markdown()
+    assert text == (
+        "|     |         |  users |\n"
+        "| :-- | :------ | -----: |\n"
+        "| A   | **Sum** |  **6** |\n"
+        "|     | Free    |      1 |\n"
+        "|     | Pro     |      5 |\n"
+        "| B   | **Sum** | **20** |\n"
+        "|     | Team    |     20 |"
+    )
+    assert GT.from_markdown(tbl.as_markdown(directives=True)).as_markdown() == text
+
+
 def test_spanners():
     tbl = (
         GT(DF)
