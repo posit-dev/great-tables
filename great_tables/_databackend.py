@@ -3,17 +3,17 @@ from __future__ import annotations
 import importlib
 import sys
 from abc import ABCMeta
-from typing import ClassVar
+from typing import ClassVar, cast
 
 
 class MissingClass:
     """Represent a class that can't be found."""
 
 
-def _load_class(mod_name: str, cls_name: str, strict: bool):
+def _load_class(mod_name: str, cls_name: str, strict: bool) -> type[object]:
     try:
         mod = importlib.import_module(mod_name)
-        return getattr(mod, cls_name)
+        return cast("type[object]", getattr(mod, cls_name))
     except AttributeError:
         if strict:
             raise
@@ -25,12 +25,12 @@ class AbstractBackend(metaclass=ABCMeta):
     _strict: bool = True
 
     @classmethod
-    def __init_subclass__(cls):
+    def __init_subclass__(cls) -> None:
         if not hasattr(cls, "_backends"):
             cls._backends = []
 
     @classmethod
-    def __subclasshook__(cls, subclass):
+    def __subclasshook__(cls, subclass: type) -> bool:
         for mod_name, cls_name in cls._backends:
             if mod_name not in sys.modules:
                 # module isn't loaded, so it can't be the subclass
@@ -42,4 +42,5 @@ class AbstractBackend(metaclass=ABCMeta):
                 if issubclass(subclass, parent_candidate):
                     return True
 
-        return NotImplemented
+        # (typeshed says `bool`, but `NotImplemented` is how the hook defers to the registry)
+        return NotImplemented  # type: ignore[no-any-return]
