@@ -1,24 +1,24 @@
 {
   "great-tables": {
     "releases": {
-      "1.3.1.dev428+gd27dcb2d9": [
+      "1.3.1.dev430+ga14101a88": [
         {
           "comment_text": "",
           "digests": {
-            "md5": "c8afd981ca66351087126d7c5222e704",
-            "sha256": "7831e311339c34bf797320e343fb51c38e432f9a25fc8d45f8e8b01dc4236265"
+            "md5": "b2af4c80c08fbe6a8d0c9e747c678c0a",
+            "sha256": "64e8250ca0394684118020e31d15f72c4502e33a0f6c0e95cc8b2c750b5ef7af"
           },
           "downloads": -1,
-          "filename": "great_tables-1.3.1.dev428+gd27dcb2d9-py3-none-any.whl",
+          "filename": "great_tables-1.3.1.dev430+ga14101a88-py3-none-any.whl",
           "has_sig": false,
-          "md5_digest": "c8afd981ca66351087126d7c5222e704",
+          "md5_digest": "b2af4c80c08fbe6a8d0c9e747c678c0a",
           "packagetype": "bdist_wheel",
           "python_version": "py3",
           "requires_python": ">=3.10",
-          "size": 2594349,
-          "upload_time": "2026-12-22T20:30:42.854289Z",
-          "upload_time_iso_8601": "2026-12-22T20:30:42.854289Z",
-          "url": "./great_tables-1.3.1.dev428+gd27dcb2d9-py3-none-any.whl",
+          "size": 2594741,
+          "upload_time": "2026-12-22T22:56:28.797951Z",
+          "upload_time_iso_8601": "2026-12-22T22:56:28.797951Z",
+          "url": "./great_tables-1.3.1.dev430+ga14101a88-py3-none-any.whl",
           "yanked": false,
           "yanked_reason": null
         }
