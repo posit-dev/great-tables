@@ -13,7 +13,7 @@ import re
 import sys
 import time
 from collections.abc import Iterator, Mapping, Sequence
-from typing import IO, TypeAlias
+from typing import IO, Any, TypeAlias
 
 __all__ = ["ARMS", "HEIGHT", "MOODS", "WIDTH", "render"]
 
@@ -178,23 +178,23 @@ def render(
             put(4 + 2 * r, 4 + 6 * c, _fit(text).center(5), style)
 
     lines: list[str] = []
-    for line in grid:
+    for chars in grid:
         if not color:
-            lines.append("".join(ch for ch, _ in line))
+            lines.append("".join(ch for ch, _ in chars))
             continue
         out: list[str] = []
-        style = None
-        for ch, st in line:
-            if st != style:
-                out.append(_RESET + st)
-                style = st
+        current = ""
+        for ch, style in chars:
+            if style != current:
+                out.append(_RESET + style)
+                current = style
             out.append(ch)
         lines.append("".join(out) + _RESET)
     return "\n".join(lines)
 
 
 def _use_color(stream: IO[str]) -> bool:
-    if os.environ.get("NO_COLOR") or os.environ.get("TERM") == "dumb":
+    if os.environ.get("NO_COLOR", "") or os.environ.get("TERM") == "dumb":
         return False
     return hasattr(stream, "isatty") and stream.isatty()
 
@@ -208,12 +208,13 @@ def _cell_rows(cells: str | Sequence[Sequence[Cell]] | None) -> list[Sequence[Ce
     return list(cells)[:3]
 
 
-def _cell_spec(cell: Cell) -> tuple[str, str | None]:
+def _cell_spec(cell: Cell) -> tuple[str, str]:
+    """A cell's text and its fill color (`""` for none)"""
     if isinstance(cell, Mapping):
         text = cell.get("text")
         fill = cell.get("fill")
-        return ("" if text is None else str(text)), (None if fill is None else str(fill))
-    return ("" if cell is None else str(cell)), None
+        return ("" if text is None else str(text)), ("" if fill is None else str(fill))
+    return ("" if cell is None else str(cell)), ""
 
 
 def _fit(text: str) -> str:
@@ -237,8 +238,8 @@ def _strip(text: str) -> str:
 def _demo_frames() -> Iterator[tuple[str, float]]:
     """The frames of a short show (each with how long it stays up, in seconds)"""
 
-    def frame(seconds: float = 0.12, lift: bool = False, **kwargs: object) -> tuple[str, float]:
-        drawing = render(color=True, **kwargs)  # type: ignore[arg-type]
+    def frame(seconds: float = 0.12, lift: bool = False, **kwargs: Any) -> tuple[str, float]:
+        drawing = render(color=True, **kwargs)
         # (He hops by a line, so the frames have one to spare)
         return (drawing + "\n" if lift else "\n" + drawing), seconds
 
