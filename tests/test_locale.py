@@ -7,7 +7,6 @@ import pytest
 
 from great_tables._locale import (
     FlagsDataDict,
-    Locale,
     _get_currencies_data,
     _get_default_locales_data,
     _get_durations_data,
@@ -21,30 +20,6 @@ if TYPE_CHECKING:
         from importlib.resources.abc import Traversable
     else:
         from importlib.abc import Traversable
-
-
-def test_locale_default():
-    loc = Locale()
-
-    assert loc._locale == "en"
-
-
-def test_locale_none_becomes_en():
-    loc = Locale(None)
-
-    assert loc._locale == "en"
-
-
-def test_locale_empty_string_becomes_en():
-    loc = Locale("")
-
-    assert loc._locale == "en"
-
-
-def test_locale_custom():
-    loc = Locale("fr")
-
-    assert loc._locale == "fr"
 
 
 def test_get_locales_data():

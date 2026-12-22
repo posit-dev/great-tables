@@ -45,15 +45,6 @@ def page_lang(data: GTData) -> str:
     return escape(locale.replace("_", "-")) if locale else "en"
 
 
-class Locale:
-    _locale: str
-
-    def __init__(self, locale: str | None = ""):
-        if locale is None or locale == "":
-            locale = "en"
-        self._locale = locale
-
-
 class LocalesDict(TypedDict):
     locale: str
     lang_name: str
