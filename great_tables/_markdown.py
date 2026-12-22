@@ -390,6 +390,8 @@ class _Directive:
                 column = self.ids[j]
                 if column == self.group:
                     place = {"row_groups": {"rows": [_plain(cell["content"])]}}
+                elif column in self.stub and len(self.stub) > 1:
+                    place = {"stub": {"rows": [i], "columns": [column]}}
                 elif column in self.stub:
                     place = {"stub": {"rows": [i]}}
                 else:
@@ -426,6 +428,8 @@ class _Directive:
         calls: list[list[Any]] = []
         # (Hidden column labels are given too, as their footnotes are still numbered)
         stub_width = sum(1 for column in self.ids if column in self.stub or column == self.group)
+        # (The stubhead labels the whole stub, or each column of a hierarchical stub)
+        stubhead: list[Any] = []
         labels: dict[str, Any] = {}
         for row in rows:
             if row["role"] != "column_label":
@@ -434,16 +438,19 @@ class _Directive:
                 if cell["is_placeholder"] or j >= len(self.ids):
                     continue
                 label = value(cell["content"], cell["style_id"])
-                if stub_width and j == 0:
-                    if label:
-                        calls.append(["tab_stubhead", {"label": label}])
-                    self._marks(cell["content"], {"stubhead": {}})
-                    continue
                 if j < stub_width:
+                    stubhead.append(label)
+                    self._marks(cell["content"], {"stubhead": {}})
                     continue
                 if label != self.ids[j]:
                     labels[self.ids[j]] = label
                 self._marks(cell["content"], {"column_labels": {"columns": [self.ids[j]]}})
+        if len(stubhead) > 1 and self.group_as_column:
+            # (The row group column's cell is blank when each stub column has a label)
+            del stubhead[0]
+        if any(stubhead):
+            whole = stubhead[0] if len(stubhead) == 1 else stubhead
+            calls.append(["tab_stubhead", {"label": whole}])
         if labels:
             calls.append(["cols_label", {"cases": labels}])
 

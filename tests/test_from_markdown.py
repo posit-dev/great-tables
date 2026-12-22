@@ -140,6 +140,45 @@ def test_a_group_column_is_filled_down():
     )
 
 
+def test_the_outer_columns_of_a_stub_are_filled_down():
+    text = with_directive(
+        "| Region | Country | City   |  Pop |\n"
+        "|--------|---------|--------|-----:|\n"
+        "| North  | Norway  | Oslo   |  700 |\n"
+        "|        |         | Bergen |  290 |\n"
+        "|        | Sweden  | Malmo  |  350 |\n"
+        "| South  |         | Rome   | 2800 |\n",
+        gt={"rowname_col": ["Region", "Country", "City"]},
+    )
+    tbl = GT.from_markdown(text)
+    assert tbl._tbl_data["Region"].to_list() == ["North", "North", "North", "South"]
+    # (A label ends at the next one to the left of it, so Rome isn't in Sweden)
+    assert tbl._tbl_data["Country"].to_list() == ["Norway", "Norway", "Sweden", None]
+    assert tbl._tbl_data["City"].to_list() == ["Oslo", "Bergen", "Malmo", "Rome"]
+
+
+@pytest.mark.parametrize(
+    ("table", "directive"),
+    [
+        (
+            "| r | s | v |\n|---|---|---|\n"
+            + "| **East** | | |\n| a | x | 1 |\n| | y | 2 |\n| **West** | | |\n| | z | 3 |\n",
+            {"groups": "bold-rows"},
+        ),
+        (
+            "| g | r | s | v |\n|---|---|---|---|\n"
+            + "| East | a | x | 1 |\n| | | y | 2 |\n| West | | z | 3 |\n",
+            {},
+        ),
+    ],
+)
+def test_a_stub_is_filled_down_within_each_group(table: str, directive: dict[str, str]):
+    gt = {"groupname_col": "g", "rowname_col": ["r", "s"]}
+    tbl = GT.from_markdown(with_directive(table, gt=gt, **directive))
+    assert tbl._tbl_data["g"].to_list() == ["East", "East", "West"]
+    assert tbl._tbl_data["r"].to_list() == ["a", "a", None]
+
+
 def test_arguments_take_the_place_of_the_directives():
     text = with_directive(TEAMS, gt={"rowname_col": "W"})
     tbl = GT.from_markdown(text, rowname_col="Team", id="teams")
@@ -198,6 +237,16 @@ def round_trip_tables() -> list[GT]:
         .tab_source_note(md("Source: [x](https://x.org)"))
     )
     odd = pl.DataFrame({"yr": [2021, 2021, 2022], "a b": ["p|q", "*r*", "s\\"], "x*y": [1, 2, 3]})
+    nested = pl.DataFrame(
+        {
+            "a": ["A", "A", "A", "B"],
+            "b": [1, 1, 2, 2],
+            "c": ["w", "x", "y", "z"],
+            "v": [1, 2, 3, 4],
+        }
+    )
+    stubs = GT(nested, rowname_col=["a", "b", "c"]).tab_stubhead(["A", md("*B*"), ""])
+    grouped_stubs = GT(nested, rowname_col=["b", "c"], groupname_col="a").tab_stubhead(["B", "C"])
     return [
         plans(),
         full,
@@ -211,6 +260,13 @@ def round_trip_tables() -> list[GT]:
         GT(exibble[["num", "char"]]).tab_header("x --> y"),
         GT(odd, groupname_col="yr"),
         GT(pl.DataFrame({"a": [], "b": []})).tab_header("Empty"),
+        stubs,
+        stubs.tab_stubhead("Stub").tab_footnote("on stubhead", loc.stubhead()),
+        stubs.tab_footnote("on A", loc.stub(rows=[0], columns="a"))
+        .tab_footnote("on 1", loc.stub(rows=[0], columns="b"))
+        .tab_footnote("on x", loc.stub(rows=[1], columns="c")),
+        grouped_stubs,
+        grouped_stubs.tab_options(row_group_as_column=True),
     ]
 
 
