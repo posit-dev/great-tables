@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import narwhals as nw
 import pandas as pd
 import polars as pl
 import pytest
@@ -127,6 +128,31 @@ def test_group_of_missing_values_keeps_its_heading(frame):
         "|    20 |"
     )
     assert GT.from_markdown(tbl.as_markdown(directives=True)).as_markdown() == text
+
+
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame])
+def test_summary_rows_of_group_of_missing_values(frame):
+    # The group of a missing value has summary rows of its own, which aren't the grand summary's
+    df = frame({"region": ["North", None, "North"], "sales": [10, 20, 30]})
+    tbl = (
+        GT(df, groupname_col="region")
+        .summary_rows(fns={"Sum": nw.col("sales").sum()})
+        .grand_summary_rows(fns={"All": nw.col("sales").sum()})
+    )
+    text = (
+        "|           |  sales |\n"
+        "| :-------- | -----: |\n"
+        "| **North** |        |\n"
+        "|           |     10 |\n"
+        "|           |     30 |\n"
+        "| **Sum**   | **40** |\n"
+        "|           |        |\n"
+        "|           |     20 |\n"
+        "| **Sum**   | **20** |\n"
+        "| **All**   | **60** |"
+    )
+    assert tbl.as_markdown() == text
+    assert tbl.as_text() == text
 
 
 def test_grand_summary_after_groups_as_headings():

@@ -32,7 +32,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
 from . import _locations
-from ._gt_data import Options
+from ._gt_data import _NO_GROUP, Options
 from ._scss import font_color
 from ._spanners import spanners_print_matrix
 from ._tbl_data import (
@@ -621,11 +621,11 @@ def _build_tbody(
     into its summary rows), or of its first summary row when they're all above
     its rows, and the group has no label of its own."""
     grand = _summary_rows(
-        built._summary_rows_grand, None, all_cols, stub, "grand_summary_row", decor
+        built._summary_rows_grand, _NO_GROUP, all_cols, stub, "grand_summary_row", decor
     )
     # The grand summary rows at the top (listed first) are a group above the
     # others, the rest a group after them.
-    n_top = _summary_sides(built._summary_rows_grand, None).count("top")
+    n_top = _summary_sides(built._summary_rows_grand, _NO_GROUP).count("top")
     grand_top: list[dict[str, Any]] = []
     if n_top:
         grand_top.append(
@@ -707,17 +707,12 @@ def _build_tbody(
     return grand_top + groups + grand_group
 
 
-def _summary_sides(summaries: Any, group_id: str | None) -> list[str]:
+def _summary_sides(summaries: Any, group_id: Any) -> list[str]:
     """The side (`top` or `bottom`) of each of a group's summary rows (the grand
-    summary's for `group_id=None`), in `_summary_rows`' order: the top ones first."""
+    summary's for `_NO_GROUP`), in `_summary_rows`' order: the top ones first."""
     if not summaries:
         return []
-    found = (
-        summaries.get_summary_rows()
-        if group_id is None
-        else summaries.get_summary_rows(group_id=group_id)
-    )
-    return [s.side for s in found]
+    return [s.side for s in summaries.get_summary_rows(group_id=group_id)]
 
 
 def _stub_spans(
@@ -823,7 +818,7 @@ def _has_summaries(built: Any) -> bool:
 
 def _summary_rows(
     summaries: Any,
-    group_id: str | None,
+    group_id: Any,
     all_cols: list,
     stub: _Stub,
     role: str,
@@ -831,9 +826,10 @@ def _summary_rows(
     group_style: str | None = None,
     group_lead: dict | None = None,
 ) -> list[dict]:
-    """A group's summary rows (the grand summary's for `group_id=None`): the label
-    across the stub, then the text Great Tables shows for each column, the rows
-    on the top side (`side="top"`) first (see `_build_tbody` for where they go).
+    """A group's summary rows (the grand summary's for `_NO_GROUP`, since `None` is
+    the group of a missing value): the label across the stub, then the text Great
+    Tables shows for each column, the rows on the top side (`side="top"`) first (see
+    `_build_tbody` for where they go).
 
     With a row group column, a group's summary label is across the other stub
     columns, as Great Tables draws it under the group's label; the group column
@@ -849,8 +845,8 @@ def _summary_rows(
     draws it."""
     if not summaries:
         return []
-    grand = group_id is None
-    found = summaries.get_summary_rows() if grand else summaries.get_summary_rows(group_id=group_id)
+    grand = group_id is _NO_GROUP
+    found = summaries.get_summary_rows(group_id=group_id)
     cell_loc, stub_loc = (
         ("LocGrandSummary", "LocGrandSummaryStub") if grand else ("LocSummary", "LocSummaryStub")
     )

@@ -588,6 +588,35 @@ def test_summary_styles_reach_only_their_groups():
     assert fills == [[None, "#FF0000"], ["#0000FF", None]]
 
 
+def test_summary_rows_of_the_group_of_a_missing_value():
+    total = lambda x: x[["num"]].sum()
+    df = pd.DataFrame({"group": ["a", None], "num": [1.0, 2.0]})
+    gt = (
+        GT(df, groupname_col="group")
+        .summary_rows(fns={"Sum": total}, side="top")
+        .grand_summary_rows(fns={"All": total})
+        .tab_style(style.fill("#FF0000"), loc.grand_summary())
+    )
+    ir = ir_of(gt)
+    groups = ir["table"]["tbody"]
+    # The missing value's group is `None`, as the grand summary's is, but has its own rows
+    assert [(g["group_id"], g.get("summary_placement"), len(g["rows"])) for g in groups] == [
+        ("a", "top", 1),
+        (None, "top", 1),
+        (None, None, 0),
+    ]
+    assert [[r["role"] for r in g["summary_rows"]] for g in groups] == [
+        ["summary_row"],
+        ["summary_row"],
+        ["grand_summary_row"],
+    ]
+    fills = [
+        defs_of(ir, g["summary_rows"][0]["cells"][1]["style_id"]).get("background_color")
+        for g in groups
+    ]
+    assert fills == [None, None, "#FF0000"]
+
+
 def test_a_group_with_summary_rows_on_both_sides_has_them_below():
     total = lambda x: x[["num"]].sum()  # noqa: E731
     gt = (
