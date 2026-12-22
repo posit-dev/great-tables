@@ -1,5 +1,3 @@
-.PHONY: check
-
 test:
 	pytest --cov=great_tables --cov-report=xml
 
@@ -9,11 +7,12 @@ test-no-pandas:
 test-update:
 	pytest --snapshot-update
 
-check:
-	pyright --pythonversion 3.8 gt
-	pyright --pythonversion 3.9 gt
-	pyright --pythonversion 3.10 gt
-	pyright --pythonversion 3.11 gt
+.PHONY: typecheck
+typecheck: ## run ty, pyrefly, pyright and mypy (fastest first), with their config in pyproject.toml
+	ty check
+	pyrefly check
+	pyright
+	mypy
 
 clean: clean-build clean-pyc clean-test ## remove all build, test, coverage and Python artifacts
 

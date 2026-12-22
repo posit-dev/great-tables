@@ -162,12 +162,24 @@ dev-no-pandas = [
     "polars>=0.20.31",
     "pre-commit>=3.2.0",
     "pyarrow>=14.0.0",
-    "pyright>=1.1.244",
     "pytest>=3",
     "pytest-cov",
     "shiny",
     "svg.py",
     "syrupy"
+]
+
+# The type checkers, at the versions CI runs, and the stubs they need: install with
+# `pip install -e ".[all]" --group dev --group typing`, then run `make typecheck`
+typing = [
+    "mypy==2.5.0",
+    "pyright[nodejs]==1.1.414",
+    "pyrefly==1.5.3",
+    "ty==1.5.0",
+    "typing_extensions",
+    # (Both need Python 3.11 or later; the checkers still check against Python 3.10)
+    "pandas-stubs; python_version >= '3.11'",
+    "pyarrow-stubs; python_version >= '3.11'",
 ]
 
 [tool.pytest.ini_options]
@@ -183,6 +195,48 @@ markers = [
     "no_pandas: test meant to run without pandas installed",
     "integration: marks tests that require Chrome (not run in CI)",
 ]
+
+[tool.pyright]
+include = ["great_tables"]
+pythonVersion = "3.10"
+typeCheckingMode = "standard"
+# Each checker honours only its own ignore comments, and reports the ones it no longer needs
+enableTypeIgnoreComments = false
+reportUnnecessaryTypeIgnoreComment = "error"
+# These stay off in strict mode too:
+# - `GTData`'s underscore fields are read by its sibling modules on purpose
+# - the `isinstance()` checks validate input from untyped callers
+# - private functions are used from sibling modules, which this rule doesn't see
+reportPrivateUsage = false
+reportUnnecessaryIsInstance = false
+reportUnusedFunction = false
+
+[tool.mypy]
+python_version = "3.10"
+files = ["great_tables"]
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+# (No `py.typed`)
+module = ["ibis", "ibis.*"]
+ignore_missing_imports = true
+
+[tool.pyrefly]
+project-includes = ["great_tables"]
+python-version = "3.10"
+enabled-ignores = ["pyrefly"]
+
+[tool.ty.src]
+include = ["great_tables"]
+
+[tool.ty.environment]
+python-version = "3.10"
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
+
+[tool.ty.terminal]
+error-on-warning = true
 
 [tool.ruff]
 line-length = 100
