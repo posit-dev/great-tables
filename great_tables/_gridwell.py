@@ -618,7 +618,8 @@ def _build_tbody(
 
     With a row group column, a group's label is the cell in that column of its
     first row, spanning its data rows (the IR has no span from a group's rows
-    into its summary rows), and the group has no label of its own."""
+    into its summary rows), or of its first summary row when they're all above
+    its rows, and the group has no label of its own."""
     grand = _summary_rows(
         built._summary_rows_grand, None, all_cols, stub, "grand_summary_row", decor
     )
@@ -656,9 +657,21 @@ def _build_tbody(
     groups = []
     shown = 0
     for grp, indices in listed:
+        # A group has one placement: summary rows on both sides are all after
+        # its rows.
+        sides = [] if grp is None else _summary_sides(built._summary_rows, grp.group_id)
+        on_top = bool(sides) and all(side == "top" for side in sides)
         group_cell = None
+        summary_lead = None
         if grp is not None and stub.group is not None:
             group_cell = _group_cell(grp, len(indices), shown, decor)
+            # With its summary rows above its rows, the group's label is on the
+            # first of them (as Great Tables draws it), the group column of its
+            # rows an empty cell styled as the label (when its summary labels
+            # are beside the group column, not across it)
+            if on_top and stub.rows:
+                summary_lead = {**group_cell, "rowspan": 1}
+                group_cell = {**group_cell, "content": [], "scope": None}
         rows = []
         for k, idx in enumerate(indices):
             lead = None
@@ -685,12 +698,10 @@ def _build_tbody(
                 "summary_row",
                 decor,
                 group_style=None if group_cell is None else group_cell["style_id"],
+                group_lead=summary_lead,
             ),
         }
-        # A group has one placement: summary rows on both sides are all after
-        # its rows.
-        sides = _summary_sides(built._summary_rows, grp.group_id)
-        if sides and all(side == "top" for side in sides):
+        if on_top:
             group["summary_placement"] = "top"
         groups.append(group)
     return grand_top + groups + grand_group
@@ -818,6 +829,7 @@ def _summary_rows(
     role: str,
     decor: _Decor,
     group_style: str | None = None,
+    group_lead: dict | None = None,
 ) -> list[dict]:
     """A group's summary rows (the grand summary's for `group_id=None`): the label
     across the stub, then the text Great Tables shows for each column, the rows
@@ -826,8 +838,10 @@ def _summary_rows(
     With a row group column, a group's summary label is across the other stub
     columns, as Great Tables draws it under the group's label; the group column
     is an empty cell there, styled as the group's label (`group_style`), since
-    the IR has no span from a group's rows into its summary rows. A grand
-    summary label is across the whole stub, the group column too.
+    the IR has no span from a group's rows into its summary rows. With the
+    summary rows above the group's rows, the first one's group column is the
+    group's label instead (`group_lead`). A grand summary label is across the
+    whole stub, the group column too.
 
     Styles and footnotes are found as Great Tables finds them: by the row's index
     among its group's summary rows (the top ones first), and by its group.
@@ -852,7 +866,9 @@ def _summary_rows(
             return grand or x.grpname == group_id
 
         cells = []
-        if first:
+        if first and index == 0 and group_lead is not None:
+            cells.append(group_lead)
+        elif first:
             cells.append(
                 {
                     "content": [],

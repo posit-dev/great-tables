@@ -218,10 +218,13 @@ def as_markdown(
             # (Summary rows are bold, as their values summarize the rows above them)
             emphasis = None if is_body else "b"
             data_rows.append((len(table) - len(group_rows), row))
+            # (A group's label on its first summary row, in the row group column, isn't the row's)
             table.append(
                 [
                     ""
                     if cell["is_placeholder"]
+                    else writer.inline(cell["content"], cell["style_id"])
+                    if not is_body and cell.get("scope") == "rowgroup"
                     else writer.inline(cell["content"], cell["style_id"], emphasis, row["style_id"])
                     for cell in row["cells"]
                 ]
