@@ -56,7 +56,6 @@ if TYPE_CHECKING:
     PyArrowChunkedArray = pa.ChunkedArray[Any]
     NwSeries = nw.Series[Any]
 
-    PdNA = pd.NA
     PlNull = pl.Null
 
     NpInteger = np.integer
@@ -115,9 +114,6 @@ else:
 
     class NwSeries(AbstractBackend):
         _backends: ClassVar = [("narwhals", "Series")]
-
-    class PdNA(AbstractBackend):
-        _backends: ClassVar = [("pandas", "NA")]
 
     class PlNull(AbstractBackend):
         _backends: ClassVar = [("polars", "Null")]

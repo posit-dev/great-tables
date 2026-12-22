@@ -20,13 +20,7 @@ def _load_class(mod_name: str, cls_name: str, strict: bool):
         return MissingClass
 
 
-class _AbstractBackendMeta(ABCMeta):
-    def register_backend(cls, mod_name: str, cls_name: str):
-        cls._backends.append((mod_name, cls_name))
-        cls._abc_caches_clear()
-
-
-class AbstractBackend(metaclass=_AbstractBackendMeta):
+class AbstractBackend(metaclass=ABCMeta):
     _backends: ClassVar[list[tuple[str, str]]]
     _strict: bool = True
 
