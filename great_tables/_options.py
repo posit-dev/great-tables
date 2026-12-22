@@ -10,6 +10,8 @@ from . import _utils
 from ._helpers import FontStackName, GoogleFont, _scaled_px, px, system_fonts
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from ._gt_data import Options
     from ._locations import LocColumnLabels, LocRowGroups, LocStub
     from ._types import GTSelf
@@ -1499,12 +1501,14 @@ def opt_all_caps(
     # Importing `great_tables._locations` at the top will cause a circular import error.
     from great_tables._locations import Loc, LocColumnLabels, LocRowGroups, LocStub
 
-    if locations is None:
-        locations = [LocColumnLabels, LocStub, LocRowGroups]
-
     # If providing a single value, normalize it to be in a list
-    if not isinstance(locations, list):
-        locations = [locations]
+    given: Sequence[type[Loc] | str]
+    if locations is None:
+        given = [LocColumnLabels, LocStub, LocRowGroups]
+    elif isinstance(locations, list):
+        given = locations
+    else:
+        given = [locations]
 
     # Support legacy string-based locations for backward compatibility
     _str_to_loc: dict[str, type[Loc]] = {
@@ -1513,22 +1517,22 @@ def opt_all_caps(
         "row_groups": LocRowGroups,
     }
 
-    if any(isinstance(x, str) for x in locations):
+    if any(isinstance(x, str) for x in given):
         warnings.warn(
             "Using string-based locations in `opt_all_caps()` is deprecated and support will be "
             "removed in a future release. Please use the location classes from `great_tables.loc` "
             "instead (e.g., `loc.column_labels`, `loc.stub`, and `loc.row_groups`).",
             DeprecationWarning,
         )
-        invalid = [x for x in locations if isinstance(x, str) and x not in _str_to_loc]
+        invalid = [x for x in given if isinstance(x, str) and x not in _str_to_loc]
         if invalid:
             raise ValueError(f"Invalid location string: {invalid[0]!r}")
-        locations = [_str_to_loc[x] for x in locations]
+    selected = [_str_to_loc[x] if isinstance(x, str) else x for x in given]
 
-    # Ensure that all values within `locations` are valid
+    # Ensure that all values within `selected` are valid
     # A `try-except` block is needed here because the first argument of `issubclass()` must be a
     # class.
-    for location in locations:
+    for location in selected:
         try:
             issubclass(location, Loc)
         except TypeError as exc:
@@ -1552,7 +1556,7 @@ def opt_all_caps(
             row_group_text_transform="inherit",
         )
 
-    info = [
+    info: list[tuple[type[Loc], dict[str, Any]]] = [
         (
             LocColumnLabels,
             {
@@ -1581,7 +1585,7 @@ def opt_all_caps(
     params: dict[str, Any] = {
         name: value
         for location, options in info
-        if location in locations
+        if location in selected
         for name, value in options.items()
     }
 

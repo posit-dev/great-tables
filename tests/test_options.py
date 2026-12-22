@@ -811,6 +811,15 @@ def test_css_add_unsupported_units_raises():
         css_add("3em", 1)
 
 
+def test_opt_all_caps_string_and_class_locations(gt_tbl: GT):
+    with pytest.warns(DeprecationWarning):
+        tbl = gt_tbl.opt_all_caps(locations=["column_labels", loc.stub])
+
+    assert tbl._options.column_labels_text_transform.value == "uppercase"
+    assert tbl._options.stub_text_transform.value == "uppercase"
+    assert tbl._options.row_group_text_transform == gt_tbl._options.row_group_text_transform
+
+
 def test_opt_all_caps_invalid_location_type_raises(gt_tbl: GT):
     # TypeError from issubclass when location is not a class
     with pytest.raises(AssertionError, match="Only `loc.column_labels`"):
