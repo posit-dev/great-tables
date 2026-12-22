@@ -28,7 +28,7 @@ from tests.utils import (
 
 T_CellStyle = TypeVar("T_CellStyle", bound=CellStyle)
 
-PANDAS_INT_UPCAST = Divergent(pandas_constructor=INT_UPCAST)
+PANDAS_INT_UPCAST = Divergent(pandas_constructor=INT_UPCAST, narwhals_pandas_constructor=INT_UPCAST)
 
 EXIBBLE_DATA = exibble[["num", "char", "currency"]].head(4).to_dict("list")
 COLS_ROWS_DATA = {"a": [1, 2, 3, 4, 5, 200], "b": [51, 52, 53, 54, 55, 200]}
@@ -85,6 +85,7 @@ def test_data_color_rows_callable_matches_indices(frame_constructor: DataFrameCo
         pandas=lambda df_: df_["a"] < 60,
         polars=lambda df_: df_["a"] < 60,
         pyarrow=lambda tbl: pc.less(tbl["a"], 60),
+        narwhals=lambda df_: df_["a"] < 60,
     )
 
     assert body_html(GT(df).data_color(columns=["a"], rows=a_lt_60)) == body_html(

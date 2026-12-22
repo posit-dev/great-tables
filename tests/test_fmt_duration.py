@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 import pandas as pd
 import pytest
@@ -528,6 +529,23 @@ class TestFmtDurationEdgeCases:
 
         assert _get_cell(built._body.body, 0, "dur") == "not a number"
         assert _get_cell(built._body.body, 1, "dur") == "1h 1m 1s"
+
+    def test_decimal_values(self):
+        # Decimal values are numbers, so they are formatted like ints and floats
+        result = vals.fmt_duration([Decimal("90"), Decimal("1.5"), 90], input_units="minutes")
+        assert result == ["1h 30m", "1m 30s", "1h 30m"]
+
+    def test_polars_decimal_column(self):
+        import polars as pl
+
+        df = pl.DataFrame(
+            {"dur": pl.Series([Decimal("90"), Decimal("45")], dtype=pl.Decimal(5, 0))}
+        )
+        gt = GT(df).fmt_duration(columns="dur", input_units="seconds")
+        built = gt._build_data("html")
+
+        assert _get_cell(built._body.body, 0, "dur") == "1m 30s"
+        assert _get_cell(built._body.body, 1, "dur") == "45s"
 
     def test_iso_with_weeks_output_units_overridden(self):
         # ISO style should override output_units to days/hours/minutes/seconds

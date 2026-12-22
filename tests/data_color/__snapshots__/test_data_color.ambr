@@ -35,6 +35,28 @@
   </tbody>
   '''
 # ---
+# name: test_all_values_have_zero_range_domain[narwhals_pandas_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td style="color: #FFFFFF; background-color: #008000;" headers="x" class="gt_row gt_right">2.0</td>
+      <td headers="y" class="gt_row gt_right">3</td>
+    </tr>
+    <tr>
+      <td style="color: #FFFFFF; background-color: #008000;" headers="x" class="gt_row gt_right">2.0</td>
+      <td headers="y" class="gt_row gt_right">4</td>
+    </tr>
+    <tr>
+      <td style="color: #FFFFFF; background-color: #808080;" headers="x" class="gt_row gt_right">None</td>
+      <td headers="y" class="gt_row gt_right">5</td>
+    </tr>
+    <tr>
+      <td style="color: #FFFFFF; background-color: #808080;" headers="x" class="gt_row gt_right">None</td>
+      <td headers="y" class="gt_row gt_right">6</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_all_values_have_zero_range_domain[pandas_constructor]
   '''
   <tbody class="gt_table_body">
@@ -501,6 +523,20 @@
   <tbody class="gt_table_body">
     <tr>
       <td style="color: #FFFFFF; background-color: #008000;" headers="x" class="gt_row gt_right">1</td>
+      <td headers="y" class="gt_row gt_right">3</td>
+    </tr>
+    <tr>
+      <td style="color: #FFFFFF; background-color: #FF0000;" headers="x" class="gt_row gt_right">None</td>
+      <td headers="y" class="gt_row gt_right">4</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_single_value_from_multiple_rows[narwhals_pandas_constructor]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td style="color: #FFFFFF; background-color: #008000;" headers="x" class="gt_row gt_right">1.0</td>
       <td headers="y" class="gt_row gt_right">3</td>
     </tr>
     <tr>

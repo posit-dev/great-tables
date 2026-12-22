@@ -48,9 +48,7 @@ dist: clean ## builds source and wheel package
 	ls -l dist
 
 docs-build:
-	cd docs \
-	  && quartodoc build --verbose \
-	  && quarto render
+	great-docs build
 
 install: dist ## install the package to the active Python's site-packages
 	python3 -m pip install --force-reinstall dist/great_tables-*.whl

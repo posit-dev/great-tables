@@ -1139,7 +1139,7 @@ def test_typed_values_are_the_same_from_every_backend(
     snapshot: SnapshotAssertion, all_frame_constructors: list[DataFrameConstructor], build: Any
 ):
     # (Column `n`: pandas makes integers with a missing value floats, so they're numbers)
-    divergent = {"pandas_constructor": INT_UPCAST}
+    divergent = {"pandas_constructor": INT_UPCAST, "narwhals_pandas_constructor": INT_UPCAST}
     assert_parity(snapshot, all_frame_constructors, _typed_cells(build), divergent)
 
 
@@ -1510,11 +1510,12 @@ def test_every_location_is_styled_and_marked_as_great_tables_draws_it():
     assert body[9] == (["^11", "y"], {})
     assert body[11:14] == [
         (["Max"], {"color": "#000008"}),
-        (["^13", "2.0"], {}),
+        (["^12", "2.0"], {}),
         (["5.5"], {"color": "#000006"}),
     ]
     assert body[16] == (["G2"], {"background_color": "#EEEEE3"})
-    assert body[17] == (["r3", "^12"], {})
+    # (G1's summary row is above G2's rows, so its mark comes first)
+    assert body[17] == (["r3", "^13"], {})
     assert body[20][1]["background_color"] == "#EEEEE5"
     assert body[-5:] == [
         (["Sum", "^14"], {"color": "#000009"}),
@@ -1539,6 +1540,23 @@ def test_every_location_is_styled_and_marked_as_great_tables_draws_it():
     refs = [n for n in nodes(ir) if n["type"] == "footnote_mark"]
     assert len(refs) == 16
     assert all(marks[n["ref"]] == n["mark_text"].rstrip(",") for n in refs)
+
+
+def test_bottom_summary_rows_are_styled_and_marked_with_top_ones_too():
+    # With summary rows on both sides, a bottom row's style and note are its own, as Great Tables
+    # draws them (not the top row's in the same place among its side's rows)
+    gt = (
+        GT(pd.DataFrame({"g": ["A", "A"], "r": ["r0", "r1"], "x": [1.0, 2.0]}), "r", "g")
+        .summary_rows(fns={"Top": lambda df: df.sum(numeric_only=True)}, side="top")
+        .summary_rows(fns={"Bottom": lambda df: df.max(numeric_only=True)}, side="bottom")
+        .tab_footnote("On top.", loc.summary(groups="A", columns="x", rows="Top"))
+        .tab_footnote("On bottom.", loc.summary(groups="A", columns="x", rows="Bottom"))
+        .tab_style(style.text(color="#00000C"), loc.summary(groups="A", columns="x", rows="Bottom"))
+    )
+    ours, theirs = emitted(gt)[1]["body"], drawn(gt)["body"]
+    assert sorted(ours, key=repr) == sorted(theirs, key=repr)
+    assert (["^1", "3.0"], {}) in theirs
+    assert (["^2", "2.0"], {"color": "#00000C"}) in theirs
 
 
 def test_source_notes_on_one_line_are_styled_too():

@@ -208,6 +208,20 @@ def test_fmt_nanoplot_autoscale_all_missing():
     assert "<svg" not in gt.as_raw_html()
 
 
+@pytest.mark.parametrize("frame", ["polars", "pandas"])
+def test_fmt_nanoplot_empty_list_cell(frame: str):
+    pd = pytest.importorskip("pandas")
+    make_df = pl.DataFrame if frame == "polars" else pd.DataFrame
+
+    def draw(vals: list[Any]) -> str:
+        # the alignment is fixed: it is inferred from the dtype, which is not under test here
+        gt = GT(make_df({"v": vals}), id="t").fmt_nanoplot("v").cols_align("right", columns="v")
+        return gt.as_raw_html()
+
+    # An empty list gets no plot, just like an empty value stream
+    assert draw([[1.0, 2.0], []]) == draw(["1 2", ""])
+
+
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
 def test_fmt_nanoplot_na_in_number_stream_with_ref_keywords(plot_type: str):
     gt = GT(pl.DataFrame({"v": ["1 NA 2 6", "NA 4 8"]})).fmt_nanoplot(
@@ -381,6 +395,27 @@ def test_fmt_nanoplot_pandas_numpy_columns(dtype: str):
     # The nanoplots of a pandas column match those of a Polars column of the same dtype
     assert gt_pandas.as_raw_html().count("<svg") == 3
     assert gt_pandas.as_raw_html() == gt_polars.as_raw_html()
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas"])
+def test_fmt_nanoplot_decimal_list_column(frame: str):
+    from decimal import Decimal
+
+    pd = pytest.importorskip("pandas")
+    vals = [[1.0, 2.5, None], [4.0]]
+    decimals = [[None if v is None else Decimal(str(v)) for v in row] for row in vals]
+    if frame == "polars":
+        tbl = pl.DataFrame({"v": pl.Series(decimals, dtype=pl.List(pl.Decimal(5, 2)))})
+    else:
+        tbl = pd.DataFrame({"v": decimals})
+
+    def draw(tbl) -> str:
+        # the alignment is fixed: it is inferred from the dtype, which is not under test here
+        gt = GT(tbl, id="t").fmt_nanoplot("v").cols_align("right", columns="v")
+        return gt.as_raw_html()
+
+    # Lists of Decimal values give the same nanoplots as lists of floats
+    assert draw(tbl) == draw(pl.DataFrame({"v": vals}))
 
 
 def _numeric_column(kind: str):

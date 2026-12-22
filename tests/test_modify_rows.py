@@ -2,6 +2,7 @@ import re
 from datetime import date
 from typing import Callable
 
+import narwhals.stable.v2 as nw
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -208,6 +209,10 @@ def test_grand_summary_rows_snap(snapshot, all_frame_constructors: list[DataFram
                 "Average": pyarrow_summary(pc.mean, ["a", "b"]),
                 "Maximum": pyarrow_summary(pc.max, ["a", "b"]),
             },
+            narwhals={
+                "Average": lambda df: df.select(nw.all().mean()),
+                "Maximum": lambda df: df.select(nw.all().max()),
+            },
         )
         return render_only_body(GT(df).grand_summary_rows(fns=fns))
 
@@ -304,7 +309,11 @@ def test_grand_summary_rows_overwritten_row_maintains_location():
 def test_grand_summary_rows_with_fmt(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"a": [1, 3], "row": ["x", "y"]})
     average = by_backend(
-        df, pandas=mean_expr, polars=pl.col("a").mean(), pyarrow=pyarrow_summary(pc.mean, ["a"])
+        df,
+        pandas=mean_expr,
+        polars=pl.col("a").mean(),
+        pyarrow=pyarrow_summary(pc.mean, ["a"]),
+        narwhals=lambda df: df.select(nw.col("a").mean()),
     )
 
     res = GT(df).grand_summary_rows(fns={"Average": average}, fmt=vals.fmt_integer)
@@ -340,6 +349,10 @@ def test_summary_rows_snap(snapshot, all_frame_constructors: list[DataFrameConst
                 "Sum": pyarrow_summary(pc.sum, ["x", "y"]),
                 "Average": pyarrow_summary(pc.mean, ["x", "y"]),
             },
+            narwhals={
+                "Sum": lambda df: df.select(nw.col("x", "y").sum()),
+                "Average": lambda df: df.select(nw.col("x", "y").mean()),
+            },
         )
         return render_only_body(GT(df, groupname_col="group").summary_rows(fns=fns))
 
@@ -367,12 +380,52 @@ def test_summary_rows_every_group_key_snap(
             pandas={"Total": lambda df: pd.Series({"x": df["x"].sum()})},
             polars={"Total": pl.col("x").sum()},
             pyarrow={"Total": pyarrow_summary(pc.sum, ["x"])},
+            narwhals={"Total": lambda df: df.select(nw.col("x").sum())},
         )
         html = render_only_body(GT(df, groupname_col="g").summary_rows(fns=fns))
         assert html.count(">Total<") == 2
         return html
 
     assert_parity(snapshot, all_frame_constructors, render)
+
+
+def test_summary_rows_narwhals_expr_matches_polars(frame_constructor: DataFrameConstructor):
+    data = {"group": ["A", "A", "B", "B"], "x": [1, 2, 3, 4], "y": [10, 20, 30, 40]}
+
+    def render(df, fns: dict) -> str:
+        return render_only_body(GT(df, groupname_col="group").summary_rows(fns=fns))
+
+    expected = render(
+        pl.DataFrame(data), {"Sum": pl.col("x", "y").sum(), "Average": pl.col("x", "y").mean()}
+    )
+    fns = {"Sum": nw.col("x", "y").sum(), "Average": nw.col("x", "y").mean()}
+
+    assert render(frame_constructor(data), fns) == expected
+
+
+def test_grand_summary_rows_narwhals_expr_matches_polars(frame_constructor: DataFrameConstructor):
+    data = {"a": [1, 2, 3], "b": [4, 5, 6]}
+
+    def render(df, fns: dict) -> str:
+        return render_only_body(GT(df).grand_summary_rows(fns=fns))
+
+    expected = render(pl.DataFrame(data), {"Average": pl.all().mean(), "Maximum": pl.all().max()})
+    fns = {"Average": nw.all().mean(), "Maximum": nw.all().max()}
+
+    assert render(frame_constructor(data), fns) == expected
+
+
+def test_summary_rows_narwhals_expr_output_not_a_column(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"group": ["A", "B"], "x": [1, 2]})
+
+    res = (
+        GT(df, groupname_col="group")
+        .summary_rows(fns={"Total": nw.col("x").sum().alias("t")}, missing_text="N/A")
+        .grand_summary_rows(fns={"Total": nw.col("x").sum().alias("t")}, missing_text="N/A")
+    )
+    html = render_only_body(res)
+
+    assert re.findall(r'summary_row">([^<]*)</td>', html) == ["N/A"] * 3
 
 
 def test_summary_rows_with_rowname_snap(snapshot):
@@ -423,7 +476,11 @@ def test_summary_rows_side_top():
 def test_summary_rows_with_fmt(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"group": ["A", "A"], "x": [1, 3]})
     average = by_backend(
-        df, pandas=mean_expr, polars=pl.col("x").mean(), pyarrow=pyarrow_summary(pc.mean, ["x"])
+        df,
+        pandas=mean_expr,
+        polars=pl.col("x").mean(),
+        pyarrow=pyarrow_summary(pc.mean, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").mean()),
     )
 
     res = GT(df, groupname_col="group").summary_rows(
@@ -446,6 +503,51 @@ def test_summary_rows_with_missing_text():
     html = render_only_body(res)
 
     assert "N/A" in html
+
+
+@pytest.mark.parametrize("fmt", [None, vals.fmt_number])
+def test_summary_rows_missing_value_shows_missing_text(
+    frame_constructor: DataFrameConstructor, fmt
+):
+    # Group B has no values in `x`, so its mean is missing (None, NaN or pd.NA by backend)
+    df = frame_constructor({"group": ["A", "A", "B"], "x": [1.0, 3.0, None]})
+    average = by_backend(
+        df,
+        pandas=mean_expr,
+        polars=pl.col("x").mean(),
+        pyarrow=pyarrow_summary(pc.mean, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").mean()),
+    )
+
+    res = GT(df, groupname_col="group").summary_rows(
+        fns={"Average": average}, fmt=fmt, missing_text="N/A"
+    )
+    html = render_only_body(res)
+
+    assert re.findall(r'gt_summary_row">([^<]*)</td>', html) == [
+        "2.0" if fmt is None else "2.00",
+        "N/A",
+    ]
+    assert "Average & N/A" in res.as_latex()
+
+
+def test_grand_summary_rows_missing_value_shows_missing_text(
+    frame_constructor: DataFrameConstructor,
+):
+    df = frame_constructor({"x": [1.5, 3.5], "y": [None, None]})
+    maximum = by_backend(
+        df,
+        pandas=max_expr,
+        # Older Polars can't take the max of an all-null (`Null` dtype) column
+        polars=pl.col("x", "y").cast(pl.Float64).max(),
+        pyarrow=pyarrow_summary(pc.max, ["x", "y"]),
+        narwhals=lambda df: df.select(nw.col("x", "y").cast(nw.Float64).max()),
+    )
+
+    res = GT(df).grand_summary_rows(fns={"Max": maximum})
+    html = render_only_body(res)
+
+    assert re.findall(r'gt_grand_summary_row">([^<]*)</td>', html) == ["3.5", "---"]
 
 
 def test_summary_rows_raises_no_groups():
@@ -555,6 +657,7 @@ def test_summary_styles_reach_only_their_groups(frame_constructor: DataFrameCons
         pandas=lambda df: df[["x"]].sum(),
         polars=pl.col("x").sum(),
         pyarrow=pyarrow_summary(pc.sum, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").sum()),
     )
     res = (
         GT(df, rowname_col="row", groupname_col="group")

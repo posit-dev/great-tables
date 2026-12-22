@@ -19,7 +19,6 @@ from great_tables._tbl_data_align import (
     number_like_columns,
 )
 import great_tables as gt
-from tests.conftest import with_narwhals_constructors
 from tests.utils import DataFrameConstructor
 
 pandas_ge_v3 = _re_version(pd.__version__) >= (3, 0, 0)
@@ -210,14 +209,12 @@ class TestNumberLikeDetection:
             pytest.param([True, None], False, id="no strings"),
         ],
     )
-    @with_narwhals_constructors
     def test_number_like(
         self, frame_constructor: DataFrameConstructor, values: list[Any], expected: bool
     ):
         df = frame_constructor({"col": values})
         assert number_like_columns(df, ["col"]) == (["col"] if expected else [])
 
-    @with_narwhals_constructors
     def test_several_columns(self, frame_constructor: DataFrameConstructor):
         df = frame_constructor({"a": ["1", "2"], "b": ["x", "2"], "c": ["3", None], "d": [1, 2]})
         assert number_like_columns(df, ["c", "b", "a"]) == ["c", "a"]

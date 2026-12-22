@@ -413,8 +413,9 @@ def _build_column_spec(all_cols: list, n_stub: int) -> list[dict]:
                 "max_width": None,
                 "style_id": None,
                 "hidden": False,
-                # The stub added for summary rows has no label (as the R emitter's).
-                "label": "" if col.var == _SUMMARY_STUB else label or col.var,
+                # An empty label is kept (the stub added for summary rows has one); only a
+                # column that isn't in the table (the groups') has none.
+                "label": col.var if col.column_label is None else label,
             }
         )
     return specs
@@ -490,7 +491,7 @@ def _build_thead(all_cols: list, stub: _Stub, built: Any, decor: _Decor) -> dict
                     _head_cell(decor.with_marks(label, notes if k == 0 else []), style_id=style_id)
                 )
     for col in all_cols[n_stub:]:
-        label = col.column_label if col.column_label else col.var
+        label = col.column_label
         notes = decor.notes("LocColumnLabels", lambda x, var=col.var: x.colname == var)
         styles = decor.styles("LocColumnHeader") + decor.styles(
             "LocColumnLabels", lambda x, var=col.var: x.colname == var
@@ -761,15 +762,15 @@ def _group_label_of(grp: Any) -> Any:
     return _HtmlLabel(label) if isinstance(label, str) else label
 
 
-def _group_label(grp: Any, decor: _Decor) -> dict | None:
+def _group_label(grp: Any, decor: _Decor) -> dict:
     """A row group's label (`_group_label_of`). The table options for group
     labels (fill, weight) are under any `tab_style()` on it."""
     gid = grp.group_id
     content = decor.with_marks(
         _group_label_of(grp), decor.notes("LocRowGroups", lambda x: x.grpname == gid)
     )
-    if not content:
-        return None
+    # (The group of a missing value has an empty label, which is still a heading
+    # of its own: without one, its rows would read as the previous group's)
     styles = decor.styles("LocRowGroups", lambda x: x.grpname is not None and gid in x.grpname)
     return {
         "content": content,
@@ -829,8 +830,7 @@ def _summary_rows(
     summary label is across the whole stub, the group column too.
 
     Styles and footnotes are found as Great Tables finds them: by the row's index
-    among its group's rows on the same side (a grand summary row's among all of
-    them, the top ones first), and by its group.
+    among its group's summary rows (the top ones first), and by its group.
     The label has the stub's table options under the row's, as Great Tables
     draws it."""
     if not summaries:
@@ -841,14 +841,12 @@ def _summary_rows(
         ("LocGrandSummary", "LocGrandSummaryStub") if grand else ("LocSummary", "LocSummaryStub")
     )
     row_style = decor.options.grand_summary_row if grand else decor.options.summary_row
-    n_top = sum(s.side == "top" for s in found)
     # The table has a stub (one is added for summary rows when it has none).
     n_stub = len(stub.cols)
     first = 1 if stub.group is not None and stub.rows and not grand else 0
     label_var = all_cols[first].var
     rows = []
-    for k, summary in enumerate(found):
-        index = k if grand or k < n_top else k - n_top
+    for index, summary in enumerate(found):
 
         def in_group(x: Any) -> bool:
             return grand or x.grpname == group_id

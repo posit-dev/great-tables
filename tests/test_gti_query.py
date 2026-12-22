@@ -20,6 +20,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+import narwhals.stable.v2 as nw
 import numpy as np
 import pandas as pd
 import pytest
@@ -1427,6 +1428,10 @@ def test_query_code_of_top_and_bottom_of_nullable_columns():
         'df[\n    ~(df["a"].astype("float64").rank(method="min", ascending=False) <= 1)\n]\n'
     )
     assert view_rows(found) == run_code(query_code(found, "pandas"), data) == [0, 2]
+    # (The same code for the data wrapped in Narwhals)
+    wrapped = GTI(nw.from_native(data)).i_cols_filter(columns=["a"], type="range")
+    found_wrapped = wrapped.i_view(filter={"and": [not_(clause("a", "top_n", 1))]})
+    assert query_code(found_wrapped, "pandas") == query_code(found, "pandas")
     # (As CI's pandas 2 found it)
     found = gti.i_view(filter={"and": [clause("a", "bottom_n", 1)]})
     assert view_rows(found) == run_code(query_code(found, "pandas"), data) == [2]

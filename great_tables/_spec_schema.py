@@ -31,7 +31,7 @@ from ._spec import (
 )
 
 # (The parts of annotations that a spec can't give, since they're objects made in Python)
-_SKIPPED = ("PlExpr", "PlSelectExpr", "Theme", "FormatFn", "FormatFns", "FromValues")
+_SKIPPED = ("PlExpr", "NwExpr", "PlSelectExpr", "Theme", "FormatFn", "FormatFns", "FromValues")
 
 # (The parts of annotations that are one of the schema's definitions)
 _REFS = {

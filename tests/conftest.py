@@ -127,8 +127,6 @@ def narwhals_pyarrow_series_constructor(obj: list[Any]) -> SeriesLike:
 
 frame_constructors: list[DataFrameConstructor] = []
 series_constructors: list[SeriesConstructor] = []
-# Only the contract tests of generics with a Narwhals registration use these, through
-# `with_narwhals_constructors` and `with_narwhals_series_constructors`
 narwhals_frame_constructors: list[DataFrameConstructor] = []
 narwhals_series_constructors: list[SeriesConstructor] = []
 
@@ -163,12 +161,10 @@ if is_pyarrow_installed:
     narwhals_frame_constructors.append(narwhals_pyarrow_constructor)
     narwhals_series_constructors.append(narwhals_pyarrow_series_constructor)
 
-with_narwhals_constructors = pytest.mark.parametrize(
-    "frame_constructor", [*frame_constructors, *narwhals_frame_constructors]
-)
-with_narwhals_series_constructors = pytest.mark.parametrize(
-    "series_constructor", [*series_constructors, *narwhals_series_constructors]
-)
+native_frame_constructors = frame_constructors.copy()
+# (Native first: `assert_parity` takes its reference from the first constructor that agrees)
+frame_constructors += narwhals_frame_constructors
+series_constructors += narwhals_series_constructors
 
 
 @pytest.fixture(params=frame_constructors)

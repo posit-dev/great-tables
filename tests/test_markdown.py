@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pandas as pd
 import polars as pl
 import pytest
 from multimark import extract_tables
@@ -94,6 +95,38 @@ def test_groups_as_headings():
         "\n"
         "Source: Prices as of December 2026"
     )
+
+
+@pytest.mark.parametrize("frame", [pl.DataFrame, pd.DataFrame])
+def test_group_of_missing_values_keeps_its_heading(frame):
+    # Without a heading of its own, the group's row would read as one of the "North" group's
+    df = frame({"region": ["North", None, "North"], "sales": [10, 20, 30]})
+    tbl = GT(df, groupname_col="region")
+    text = (
+        "|     sales |\n"
+        "| --------: |\n"
+        "| **North** |\n"
+        "|        10 |\n"
+        "|        30 |\n"
+        "|           |\n"
+        "|        20 |"
+    )
+    assert tbl.as_markdown() == text
+    assert tbl.as_markdown(group_style="heading") == (
+        "### North\n"
+        "\n"
+        "| sales |\n"
+        "| ----: |\n"
+        "|    10 |\n"
+        "|    30 |\n"
+        "\n"
+        "###\n"
+        "\n"
+        "| sales |\n"
+        "| ----: |\n"
+        "|    20 |"
+    )
+    assert GT.from_markdown(tbl.as_markdown(directives=True)).as_markdown() == text
 
 
 def test_grand_summary_after_groups_as_headings():
@@ -312,3 +345,8 @@ def test_markdown_reads_back_as_the_table():
     assert found.header == ("Plan", "price", "Limits: storage", "Limits: users")
     assert [row[0] for row in found.rows] == ["A", "Free", "Pro", "Total", "B", "Team"]
     assert found.rows[2][1] == "$12.50"
+
+
+def test_empty_column_label_stays_empty():
+    tbl = GT(pl.DataFrame({"icon": ["x"], "users": [1]})).cols_label(icon="")
+    assert tbl.as_markdown() == "|     | users |\n| :-- | ----: |\n| x   |     1 |"

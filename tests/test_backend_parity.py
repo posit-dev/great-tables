@@ -8,6 +8,8 @@ from decimal import Decimal
 from typing import Any, Callable, cast
 from unittest.mock import ANY
 
+import narwhals.selectors as ncs
+import narwhals.stable.v2 as nw
 import polars as pl
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -110,7 +112,11 @@ def test_fmt(
 @pytest.mark.parametrize(
     "values, divergent",
     [
-        pytest.param([1, 2, None], Divergent(pandas_constructor=INT_UPCAST), id="int"),
+        pytest.param(
+            [1, 2, None],
+            Divergent(pandas_constructor=INT_UPCAST, narwhals_pandas_constructor=INT_UPCAST),
+            id="int",
+        ),
         pytest.param([1.5, -0.25, None], {}, id="float"),
         pytest.param([1.5, -0.0, None], {}, id="float_negative_zero"),
         pytest.param(
@@ -119,6 +125,7 @@ def test_fmt(
                 pandas_constructor=NAN_AS_MISSING,
                 pandas_nullable_constructor=NAN_AS_MISSING,
                 pandas_pyarrow_constructor=NAN_AS_MISSING,
+                narwhals_pandas_constructor=NAN_AS_MISSING,
             ),
             id="float_nan",
         ),
@@ -143,6 +150,7 @@ def test_fmt(
                 pandas_constructor=DURATION_SPELLING,
                 pandas_nullable_constructor=DURATION_SPELLING,
                 pandas_pyarrow_constructor=DURATION_SPELLING,
+                narwhals_pandas_constructor=DURATION_SPELLING,
             ),
             id="duration",
         ),
@@ -364,6 +372,43 @@ def _highlight_rows(rows: Any) -> Callable[[GT], GT]:
     return lambda gt: gt.tab_style(style.fill("red"), loc.body(columns="x", rows=rows))
 
 
+@pytest.mark.parametrize(
+    "build, selector, names",
+    [
+        pytest.param(
+            lambda gt, cols: gt.fmt_number(columns=cols, decimals=1),
+            ncs.numeric(),
+            ["x", "y"],
+            id="fmt_number",
+        ),
+        pytest.param(
+            lambda gt, cols: gt.cols_align("center", columns=cols),
+            ncs.string(),
+            ["s"],
+            id="cols_align",
+        ),
+        pytest.param(
+            lambda gt, cols: gt.tab_spanner("S", columns=cols),
+            ncs.numeric(),
+            ["x", "y"],
+            id="tab_spanner",
+        ),
+    ],
+)
+def test_narwhals_selector_selects_as_names(
+    frame_constructor: DataFrameConstructor,
+    build: Callable[[GT, Any], GT],
+    selector: Any,
+    names: list[str],
+):
+    df = frame_constructor({"x": [1.25, None], "s": ["a", None], "y": [3, 4]})
+
+    def render(cols: Any) -> str:
+        return build(GT(df, id="parity"), cols).as_raw_html()
+
+    assert render(selector) == render(names)
+
+
 def test_rows_by_index(
     snapshot: SnapshotAssertion, all_frame_constructors: list[DataFrameConstructor]
 ):
@@ -392,6 +437,7 @@ def test_rows_by_mask(
             pandas=lambda df: df["x"] > 2,
             polars=polars_rows,
             pyarrow=lambda tbl: pc.greater(tbl["x"], 2),
+            narwhals=lambda df: df["x"] > 2,
         )
         return body_html(GT(df, id="parity").pipe(_highlight_rows(rows)))
 
@@ -409,6 +455,10 @@ def _sum_and_max_fns(df: DataFrameLike) -> dict[str, Any]:
         pyarrow={
             "Sum": lambda tbl: pa.table({"x": [pc.sum(tbl["x"]).as_py()]}),
             "Max": lambda tbl: pa.table({"x": [pc.max(tbl["x"]).as_py()]}),
+        },
+        narwhals={
+            "Sum": lambda df: df.select(nw.col("x").sum()),
+            "Max": lambda df: df.select(nw.col("x").max()),
         },
     )
 

@@ -29,7 +29,8 @@ _Absolutely Delightful Table-making in Python_
 **Tables are visualizations too.** A good table does what a good chart does: it shows how the
 data is organized, says what each number means, and takes the reader's eye straight to what
 matters. **Great Tables** gives you everything you need to make that table in Python, starting
-from a Polars or Pandas DataFrame (or a PyArrow table). The same table works in a notebook, a
+from a Polars or Pandas DataFrame (or a PyArrow table, or a DataFrame wrapped with
+[Narwhals](https://narwhals-dev.github.io/narwhals/)). The same table works in a notebook, a
 Quarto report, a website, or an app. It can also be interactive, or saved as a Word document,
 an Excel workbook, a PowerPoint slide, or an image.
 
@@ -472,7 +473,7 @@ If you use **Great Tables** in your research/project/product, we would appreciat
 
 ```bibtex
 @software{Iannone_great_tables,
-author = {Iannone, Richard},
+author = {Iannone, Richard and Bruzzesi, Francesco},
 license = {MIT},
 title = {{great-tables: Make awesome display tables using Python.}},
 url = {https://github.com/posit-dev/great-tables},
@@ -482,5 +483,6 @@ doi = {10.5281/zenodo.14618357}
 
 ## 🏛️ Governance
 
-This project is primarily maintained by [Rich Iannone](https://twitter.com/riannone). Other authors
-may occasionally assist with some of these duties.
+This project is maintained by [Rich Iannone](https://github.com/rich-iannone) and
+[Francesco Bruzzesi](https://github.com/FBruzzesi). Other authors may occasionally assist with
+some of these duties.

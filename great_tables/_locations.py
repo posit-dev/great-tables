@@ -18,14 +18,18 @@ from ._gt_data import (
 )
 from ._styles import CellStyle
 from ._tbl_data import (
+    NwExpr,
     PlDataFrame,
     PlExpr,
     PlSelectExpr,
+    eval_filter,
+    eval_mask,
     eval_select,
     eval_transform,
     get_column_names,
     is_na,
     is_series,
+    n_rows,
     to_list,
 )
 from ._text import _process_text
@@ -86,12 +90,12 @@ RowScalar: TypeAlias = "bool | int | str | np.bool_ | np.integer[Any] | np.str_"
 RowSelectCallable: TypeAlias = "Callable[[TblData], SeriesLike | PlExpr | RowMask]"
 # Rows chosen without the data, as summary rows have no frame
 RowLiteralSelectExpr: TypeAlias = "RowScalar | RowList | None"
-RowSelectExpr: TypeAlias = "RowLiteralSelectExpr | PlExpr | RowSelectCallable"
+RowSelectExpr: TypeAlias = "RowLiteralSelectExpr | PlExpr | NwExpr | RowSelectCallable"
 """A row selection, as the `rows=` arguments take.
 
 It's a row index or (with a stub) a row name, a list of them, a list of booleans (one for each
-row), a Polars expression, a function that takes the table's data and returns one of those, or
-`None` for every row.
+row), a Polars or Narwhals expression, a function that takes the table's data and returns one of
+those, or `None` for every row.
 """
 
 # Locations ============================================================================
@@ -390,9 +394,9 @@ class LocColumnLabels(Loc):
 
     By default, every column label is targeted, and `columns=` picks some of them, in the same
     ways as in the `columns=` arguments of the formatting methods: by name, by position, or with a
-    Polars selector (like `cs.starts_with("n")`). A name that isn't a column of the table raises a
-    `ValueError`. The stub and row group columns have no column label, so they're skipped; the
-    label above the stub is the stubhead, targeted with
+    Narwhals or Polars selector (like `ncs.matches("^n")` or `cs.starts_with("n")`). A name that
+    isn't a column of the table raises a `ValueError`. The stub and row group columns have no column
+    label, so they're skipped; the label above the stub is the stubhead, targeted with
     [`loc.stubhead()`](`great_tables.loc.stubhead`). The spanner labels above the column labels
     are targeted with [`loc.spanner_labels()`](`great_tables.loc.spanner_labels`), and both
     together with [`loc.column_header()`](`great_tables.loc.column_header`). The User Guide has
@@ -402,8 +406,8 @@ class LocColumnLabels(Loc):
     ----------
     columns
         The columns to target. Can either be a single column name or a series of column names
-        provided in a list, as well as column positions or a Polars selector. If no columns are
-        specified, all columns are targeted.
+        provided in a list, as well as column positions or a Narwhals or Polars selector. If no
+        columns are specified, all columns are targeted.
 
     Returns
     -------
@@ -516,11 +520,11 @@ class LocStub(Loc):
     [`tab_footnote()`](`great_tables.GT.tab_footnote`).
 
     By default, every row label is targeted, and `rows=` picks some of them: by label (like
-    `"banana"`), by row index (from `0`, in the order of the data), with a Polars expression on the
-    data's columns (like `pl.col("n") > 3`), or with a list that mixes labels and indices. A label
-    that isn't in the stub matches nothing, and on a table without a stub, a style here has no
-    effect. With a hierarchical stub (`rowname_col=` given a list of columns), `columns=` picks the
-    stub columns to target.
+    `"banana"`), by row index (from `0`, in the order of the data), with a Narwhals or Polars
+    expression on the data's columns (like `nw.col("n") > 3` or `pl.col("n") > 3`), or with a list
+    that mixes labels and indices. A label that isn't in the stub matches nothing, and on a table
+    without a stub, a style here has no effect. With a hierarchical stub (`rowname_col=` given a
+    list of columns), `columns=` picks the stub columns to target.
 
     The labels of the summary rows are targeted with
     [`loc.summary_stub()`](`great_tables.loc.summary_stub`) and
@@ -622,8 +626,9 @@ class LocRowGroups(Loc):
     ----------
     rows
         The row groups to target. Can either be a single group name or a series of group names
-        provided in a list, as well as row indices or a Polars expression (the groups that the
-        selected rows belong to are targeted). If no groups are specified, all are targeted.
+        provided in a list, as well as row indices or a Narwhals or Polars expression (the groups
+        that the selected rows belong to are targeted). If no groups are specified, all are
+        targeted.
 
     Returns
     -------
@@ -821,14 +826,15 @@ class LocBody(Loc):
     explain a particular value).
 
     By default, every body cell is targeted. The `columns=` argument picks columns by name, by
-    position, or with a Polars selector, and a name that isn't a column raises a `ValueError`. The
-    `rows=` argument picks rows by index (from `0`, in the order of the data, with `-1` for the
-    last row), by stub label, with a Polars expression (like `pl.col("n") > 3`), or with a
-    function that takes the Pandas DataFrame and returns a boolean Series; a label that doesn't
-    match matches nothing. The cells targeted are those in both the chosen columns and the chosen
-    rows. With a Polars table, `mask=` targets cells by a condition on each cell instead (like
-    `mask=cs.numeric() > 25`, for every numeric cell over 25), and it can't be combined with
-    `columns=` or `rows=` (doing so raises a `ValueError`).
+    position, or with a Narwhals or Polars selector, and a name that isn't a column raises a
+    `ValueError`. The `rows=` argument picks rows by index (from `0`, in the order of the data, with
+    `-1` for the last row), by stub label, with a Narwhals expression (like `nw.col("n") > 3`, on
+    any table), with a Polars expression (on a Polars table), or with a function that takes the
+    DataFrame and returns a boolean Series; a label that doesn't match matches nothing. The cells
+    targeted are those in both the chosen columns and the chosen rows. The `mask=` argument targets
+    cells by a condition on each cell instead (like `mask=nw.col("a", "b") > 25`, for every cell of
+    `a` and `b` over 25), and it can't be combined with `columns=` or `rows=` (doing so raises a
+    `ValueError`).
 
     Styles on hidden columns aren't shown, and to style cells by their values without writing the
     condition as a location, use [`tab_style_body()`](`great_tables.GT.tab_style_body`). The row
@@ -851,12 +857,20 @@ class LocBody(Loc):
         them.
     rows
         The rows to target. Can either be a single row name or a series of row names provided in a
-        list, as well as row indices, a Polars expression, or a function that takes the Pandas
-        DataFrame and returns a boolean Series. If no rows are specified, all rows are targeted.
+        list, as well as row indices, a Narwhals expression, a Polars expression (on a Polars
+        DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
+        where the expression's value is missing isn't targeted. If no rows are specified, all rows
+        are targeted.
+        On a `GTI` table of a lazy frame, the expression applies to each page of rows separately. A
+        row-by-row condition gives the correct rows. An aggregation (like a comparison with the mean
+        or the maximum) uses only the rows of that page.
     mask
-        The cells to target. If the underlying wrapped DataFrame is a Polars DataFrame,
-        you can pass a Polars expression for cell-based selection. This argument must be used
-        exclusively and cannot be combined with the `columns=` or `rows=` arguments.
+        The cells to target, as a Narwhals expression (or, on a Polars DataFrame, a Polars
+        expression) that gives a boolean column for each column whose cells it targets. A cell
+        whose value is missing isn't targeted. This argument must be used exclusively and cannot
+        be combined with the `columns=` or `rows=` arguments.
+        On a `GTI` table of a lazy frame, the expression applies to each page of rows separately, as
+        with `rows=`.
 
     Returns
     -------
@@ -894,7 +908,7 @@ class LocBody(Loc):
 
     columns: SelectExpr = None
     rows: RowSelectExpr = None
-    mask: PlExpr | None = None
+    mask: PlExpr | NwExpr | None = None
 
 
 @dataclass
@@ -1363,6 +1377,10 @@ _CALLABLE_ROWS_ERROR = (
     "If you select rows using a callable, it must take a DataFrame, and return a boolean "
     "Series (or a list or NumPy array of booleans)."
 )
+_NW_EXPR_ROWS_ERROR = (
+    "A Narwhals expression in `rows=` must give one boolean value for each row (`True`, `False`, "
+    "or a missing value to leave the row unselected)."
+)
 
 
 def _numpy_to_python(value: Any) -> Any:
@@ -1379,6 +1397,21 @@ def _numpy_to_python(value: Any) -> Any:
     if isinstance(value, list):
         return [x.item() if isinstance(x, numpy.generic) else x for x in value]
     return value
+
+
+def _select_rows_by_computed_mask(
+    tbl_data: TblData, mask: list[Any], row_names: list[Any], lazy: bool, error: str
+) -> list[tuple[str, int]]:
+    # a missing value leaves its row unselected, as polars' `filter` does
+    if not all(isinstance(val, bool) or is_na(tbl_data, val) for val in mask):
+        raise ValueError(error)
+    if lazy and len(mask) != len(row_names):
+        raise ValueError(
+            "On a table of a lazy frame, a function in `rows=` runs on each page of rows, so "
+            "it must compute its mask from the rows it's given (it was given "
+            f"{len(row_names)} rows, and returned {len(mask)} values)."
+        )
+    return _select_rows_by_mask([val is True for val in mask], row_names)
 
 
 def _select_rows_by_mask(mask: list[bool], row_names: list[Any]) -> list[tuple[str, int]]:
@@ -1474,11 +1507,14 @@ def resolve_rows_i(
             f"`False`, not by an expression or a function (as {expr!r})."
         )
 
+    elif isinstance(expr, NwExpr):
+        mask = eval_transform(data._tbl_data, expr)
+        return _select_rows_by_computed_mask(
+            data._tbl_data, mask, row_names, lazy, _NW_EXPR_ROWS_ERROR
+        )
+
     elif isinstance(expr, PlExpr):
-        # TODO: decide later on the name supplied to `name`
-        frame: PlDataFrame = data._tbl_data
-        result = frame.with_row_index(name="__row_number__").filter(expr)
-        return [(row_names[ii], ii) for ii in result["__row_number__"]]
+        return [(row_names[ii], ii) for ii in eval_filter(data._tbl_data, expr)]
 
     elif callable(expr):
         tbl_data = data._tbl_data
@@ -1491,16 +1527,7 @@ def resolve_rows_i(
             mask = result
         else:
             raise ValueError(_CALLABLE_ROWS_ERROR)
-        # a missing value leaves its row unselected, as polars' `filter` does
-        if not all(isinstance(val, bool) or is_na(tbl_data, val) for val in mask):
-            raise ValueError(_CALLABLE_ROWS_ERROR)
-        if lazy and len(mask) != len(row_names):
-            raise ValueError(
-                "On a table of a lazy frame, a function in `rows=` runs on each page of rows, so "
-                "it must compute its mask from the rows it's given (it was given "
-                f"{len(row_names)} rows, and returned {len(mask)} values)."
-            )
-        return _select_rows_by_mask([val is True for val in mask], row_names)
+        return _select_rows_by_computed_mask(tbl_data, mask, row_names, lazy, _CALLABLE_ROWS_ERROR)
 
     # TODO: identify filter-like selectors using some backend check
     # e.g. if it's a siuba expression vs tidyselect expression, etc..
@@ -1511,58 +1538,59 @@ def resolve_rows_i(
         "  * an integer or a string, or a list of integers and strings (row positions and names)\n"
         "  * a list or NumPy array of booleans, one for each row\n"
         "  * a polars expression\n"
+        "  * a Narwhals expression\n"
         "  * a callable that takes a DataFrame and returns a boolean Series (or a list or NumPy "
         "array of booleans)"
     )
 
 
 def resolve_mask(
-    data: GTData | list[str],
-    expr: PlExpr,
+    data: GTData,
+    expr: PlExpr | NwExpr,
     excl_stub: bool = True,
     excl_group: bool = True,
 ) -> list[tuple[int, int, str]]:
     """Return data for creating `CellPos`, based on expr"""
-    import narwhals.stable.v2 as nw
-
-    if not isinstance(expr, PlExpr):
-        raise ValueError("Only Polars expressions can be passed to the `mask` argument.")
-
-    frame: PlDataFrame = data._tbl_data
-    frame_cols = frame.columns
+    if not isinstance(expr, (PlExpr, NwExpr)):
+        raise ValueError(
+            "Only Polars or Narwhals expressions can be passed to the `mask` argument."
+        )
 
     stub_var = data._boxhead.vars_from_type(ColInfoTypeEnum.stub)
     group_var = data._boxhead.vars_from_type(ColInfoTypeEnum.row_group)
-    cols_excl = [*(stub_var if excl_stub else []), *(group_var if excl_group else [])]
+    cols_excl = {*(stub_var if excl_stub else []), *(group_var if excl_group else [])}
 
-    # `df.select()` raises `ColumnNotFoundError` if columns are missing from the original DataFrame.
-    # (polars < 1.0 has no `drop(strict=)`)
-    masked = nw.from_native(frame.select(expr)).drop(cols_excl, strict=False).to_native()
+    mask_columns = eval_mask(data._tbl_data, expr)
+    masked = {name: values for name, values in mask_columns.items() if name not in cols_excl}
+    frame_cols = get_column_names(data._tbl_data)
+    frame_height = n_rows(data._tbl_data)
 
-    # Validate that `masked.columns` exist in the `frame_cols`
-    missing = set(masked.columns) - set(frame_cols)
-    if missing:
+    extra = set(masked) - set(frame_cols)
+    if extra:
         raise ValueError(
             "The `mask` expression produces extra columns, with names not in the original DataFrame."
-            f"\n\nExtra columns: {missing}"
+            f"\n\nExtra columns: {extra}"
         )
 
-    # Validate that row lengths are equal
-    if masked.height != frame.height:
-        raise ValueError(
-            "The DataFrame length after applying `mask` differs from the original."
-            f"\n\n* Original length: {frame.height}"
-            f"\n* Mask length: {masked.height}"
-        )
+    # Excluded columns count too: a stub-only mask of the wrong length still raises
+    for values in mask_columns.values():
+        if len(values) != frame_height:
+            raise ValueError(
+                "The DataFrame length after applying `mask` differs from the original."
+                f"\n\n* Original length: {frame_height}"
+                f"\n* Mask length: {len(values)}"
+            )
 
-    cellpos_data: list[tuple[int, int, str]] = []  # column, row, colname for `CellPos`
-    col_idx_map = {colname: frame_cols.index(colname) for colname in frame_cols}
-    for row_idx, row_dict in enumerate(masked.iter_rows(named=True)):
-        for colname, value in row_dict.items():
-            if value:  # select only when `value` is True
-                col_idx = col_idx_map[colname]
-                cellpos_data.append((col_idx, row_idx, colname))
-    return cellpos_data
+    # (column, row, colname) of each truthy cell, row by row; `is_na` goes first, since pandas'
+    # `pd.NA` has no truth value
+    col_idx_map = {colname: col_idx for col_idx, colname in enumerate(frame_cols)}
+    tbl_data = data._tbl_data
+    return [
+        (col_idx_map[colname], row_idx, colname)
+        for row_idx in range(frame_height)
+        for colname, values in masked.items()
+        if not is_na(tbl_data, values[row_idx]) and values[row_idx]
+    ]
 
 
 # Resolve generic ======================================================================

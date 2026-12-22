@@ -155,10 +155,10 @@ def test_tab_style_loc_body_raises(gt2: GT):
     assert err_msg in exc_info.value.args[0]
 
 
-def test_tab_style_loc_body_mask_not_polars_expression_raises(gt2: GT):
+def test_tab_style_loc_body_mask_not_an_expression_raises(gt2: GT):
     style = CellStyleFill(color="blue")
     mask = "fake expression"
-    err_msg = "Only Polars expressions can be passed to the `mask` argument."
+    err_msg = "Only Polars or Narwhals expressions can be passed to the `mask` argument."
 
     with pytest.raises(ValueError) as exc_info:
         tab_style(gt2, style, LocBody(mask=mask))

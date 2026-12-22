@@ -37,8 +37,8 @@ def tab_style(
     [`loc.title()`](`great_tables.loc.title`),
     [`loc.column_labels()`](`great_tables.loc.column_labels`),
     [`loc.stub()`](`great_tables.loc.stub`) or [`loc.summary()`](`great_tables.loc.summary`).
-    Rows can be chosen by index, by row label, or (for Polars DataFrames) with an expression like
-    `pl.col("num") > 10`.
+    Rows can be chosen by index, by row label, with a Narwhals expression like `nw.col("num") > 10`,
+    or (for Polars DataFrames) with a Polars expression like `pl.col("num") > 10`.
 
     Styles from several calls on the same cell add up, and where two of them set the same
     property, the later call wins: a red fill and then a blue one give a blue cell. A style

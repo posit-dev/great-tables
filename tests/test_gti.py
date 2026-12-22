@@ -29,7 +29,6 @@ from great_tables._gti._render import (
 )
 from great_tables._render_checks import RenderWarning
 from great_tables._tbl_data import _get_column_kind, _get_column_ranks
-from tests.conftest import with_narwhals_constructors
 from tests.utils import cast_to_categorical, older_than
 
 
@@ -656,7 +655,6 @@ def is_pandas(frame_constructor) -> bool:
         pytest.param([[2], None, [1]], None, id="lists"),
     ],
 )
-@with_narwhals_constructors
 def test_ranks(frame_constructor, values, expected):
     assert ranks_of(frame_constructor, values) == expected
 
@@ -683,7 +681,6 @@ def test_ranks_empty():
     assert _get_column_ranks(pl.DataFrame({"x": pl.Series([], dtype=pl.Int64)}), "x") == []
 
 
-@with_narwhals_constructors
 def test_ranks_nan(frame_constructor):
     ranks = ranks_of(frame_constructor, [1.0, NAN, 0.0, NAN, None])
 
@@ -695,7 +692,6 @@ def test_ranks_nan(frame_constructor):
         assert ranks == [1, 2, 0, 2, None]
 
 
-@with_narwhals_constructors
 def test_ranks_ordered_categorical(frame_constructor):
     # Levels are in order of first appearance: lo, hi, mid
     ranks = ranks_of(frame_constructor, ["lo", "hi", None, "mid", "hi"], ordered=True)
@@ -703,7 +699,6 @@ def test_ranks_ordered_categorical(frame_constructor):
     assert ranks == [0, 1, None, 2, 1]
 
 
-@with_narwhals_constructors
 def test_ranks_unordered_categorical(frame_constructor):
     if "polars_" in frame_constructor.__name__ and older_than("polars", "1.32.0"):
         pytest.skip("polars < 1.32 sorts unordered categoricals by their physical order")
@@ -716,7 +711,6 @@ def test_ranks_unordered_categorical(frame_constructor):
         assert ranks == [1, 0, None, 2, 0]
 
 
-@with_narwhals_constructors
 def test_ranks_follow_the_backend_sort(frame_constructor):
     values = [5.0, None, -2.0, 5.0, 3.25, None, -2.0, 0.0]
     ranks = ranks_of(frame_constructor, values)
@@ -769,7 +763,6 @@ def test_ranks_unsortable():
     assert _get_column_ranks(pd.DataFrame({"x": naive_and_aware}), "x") is None
 
 
-@with_narwhals_constructors
 def test_column_kinds(frame_constructor):
     df = frame_constructor(
         {
@@ -798,7 +791,6 @@ def test_column_kinds(frame_constructor):
     assert {column: _get_column_kind(df, column) for column in expected} == expected
 
 
-@with_narwhals_constructors
 def test_column_kind_categorical(frame_constructor):
     df = cast_to_categorical(frame_constructor({"x": ["a", "b"]}), "x", ordered=False)
 

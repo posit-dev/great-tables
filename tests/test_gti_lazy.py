@@ -15,13 +15,14 @@ import re
 import warnings
 
 import narwhals as nw
+import narwhals.selectors as ncs
 import polars as pl
 import pytest
 
 from great_tables import GTI, loc, style
 from great_tables._gti import _render
 from great_tables._gti._kernel import KernelEngine, render_table
-from great_tables._gti._lazy import LazyEngine, collected, lazy_of
+from great_tables._gti._lazy import LazyEngine, collected, lazy_of, materialize
 from great_tables._gti._query import query_code, view_rows
 from great_tables._gti._render import GTIEngineWarning, GTISizeWarning
 from great_tables._gti._state import check_query_value
@@ -285,6 +286,31 @@ def test_callable_mask_is_run_on_each_page():
     assert sum(page["html"].count("background-color: red") for page in pages) == 6
 
 
+def test_narwhals_expr_rows_are_the_eager_tables():
+    def make(data, order):
+        return (
+            GTI(data, id="t", **order)
+            .tab_style(style.fill("red"), loc.body("num", rows=nw.col("num") > 1))
+            .i_pagination(page_size=3)
+        )
+
+    eager, lazy = engines(*pair("polars", make))
+    pages = [lazy.page(page_query(start=start)) for start in (0, 3, 6)]
+    assert pages == [eager.page(page_query(start=start)) for start in (0, 3, 6)]
+    # (3.0, 5.0, NaN, which Polars sorts above every number, and 2.0)
+    assert sum(page["html"].count("background-color: red") for page in pages) == 4
+
+
+def test_narwhals_expr_rows_are_found_in_each_page():
+    # Known limit: an expression in `rows=` runs on each page's rows, as a function does, so an
+    # aggregation (here the maximum) is of the page, not of the whole table
+    gti = GTI(FRAME.lazy()).tab_style(
+        style.fill("red"), loc.body("num", rows=nw.col("num") == nw.col("num").max())
+    )
+    # (The first two rows' maximum is 3.0, the whole table's is 5.0 or NaN)
+    assert materialize(gti, FRAME.head(2)).as_raw_html().count("background-color: red") == 1
+
+
 def test_page_is_made_from_its_rows_only():
     calls = []
 
@@ -437,6 +463,13 @@ def test_browser_table_is_collected():
     assert unkind(lazy.as_raw_html()) == unkind(eager.as_raw_html())
     # (But it still says it's a LazyFrame)
     assert '"data_kind":"Polars LazyFrame"' in lazy.as_raw_html()
+
+
+def test_narwhals_selector_reads_the_schema():
+    # (The lazy table's template has no rows: a selector reads the column types only)
+    lazy = make_gti(FRAME.lazy()).fmt_number(columns=ncs.numeric(), decimals=1)
+    eager = make_gti(FRAME).fmt_number(columns=["num", "int"], decimals=1)
+    assert unkind(lazy.as_raw_html()) == unkind(eager.as_raw_html())
 
 
 @pytest.mark.parametrize("backend", ["duckdb", "ibis"])

@@ -173,6 +173,17 @@ def test_md_html_math_with_units():
     assert '<sup style="line-height:0;">−2</sup>' in res
 
 
+def test_md_latex_with_units():
+    assert Md("**Area**, {{m^2}}").to_latex() == "\\textbf{Area}, m\\textsuperscript{2}"
+
+    latex = GT(pl.DataFrame({"u": ["*Speed* {{m s^-1}}"]})).fmt_markdown("u").as_latex()
+    assert "\\emph{Speed} m s\\textsuperscript{\\ensuremath{-}1} \\\\" in latex
+
+
+def test_html_latex_with_units():
+    assert Html("<b>Area</b> &amp; {{m^2}}").to_latex() == "Area \\& m\\textsuperscript{2}"
+
+
 def test_math_in_a_table():
     gt = (
         GT(pl.DataFrame({"f": ["$e^{i\\pi}$"]}))
