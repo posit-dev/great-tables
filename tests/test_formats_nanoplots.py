@@ -447,3 +447,29 @@ def test_fmt_nanoplot_numeric_column_dtypes_match_polars_float(kind: str, plot_t
         return re.sub(r'id="[^"]*"|#[a-z]+\w*', "", html)
 
     assert draw(_numeric_column(kind)) == draw(_numeric_column("polars_float"))
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+@pytest.mark.parametrize("kind", ["decimal", "int_with_none"])
+def test_fmt_nanoplot_pandas_object_column_of_numbers(kind: str, plot_type: str):
+    pd = pytest.importorskip("pandas")
+    from decimal import Decimal
+
+    vals = [1, None, 3, -2]
+    if kind == "decimal":
+        col = [None if v is None else Decimal(v) for v in vals]
+        # `Decimal` values are plotted as floats, and `int` values as integers
+        typed = pd.Series(vals, dtype="float64")
+    else:
+        col = vals
+        typed = pd.Series(vals, dtype="Int64")
+
+    def draw(column):
+        tbl = pd.DataFrame({"x": column})
+        # the alignment and the missing cell's text depend on the dtype, so both are set here
+        gt = GT(tbl).fmt_nanoplot("x", plot_type=plot_type).cols_align("right", columns="x")
+        html = gt.sub_missing().as_raw_html()
+        # the table id and the ids of the SVG elements differ between tables
+        return re.sub(r'id="[^"]*"|#[a-z]+\w*', "", html)
+
+    assert draw(pd.Series(col, dtype=object)) == draw(typed)

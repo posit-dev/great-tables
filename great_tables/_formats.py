@@ -11251,8 +11251,13 @@ def fmt_nanoplot(
 
     # A numeric column has a single `y` value per cell; these are drawn as horizontal bars or lines
     # on a scale shared by all of the targeted cells (so autoscaling doesn't apply)
-    # (dtype names differ between libraries: PyArrow calls float64 `double` and has `decimal128(...)`)
-    if col_class.startswith(("int", "uint", "float", "double", "decimal")):
+    # (dtype names differ between libraries: PyArrow calls float64 `double` and has `decimal128(...)`,
+    # and some name no number type at all, like a pandas `object` column of `Decimal` values, so
+    # the values are checked too)
+    present_vals = [v for v in target_vals if not is_na(data_tbl, v)]
+    if col_class.startswith(("int", "uint", "float", "double", "decimal")) or (
+        present_vals and all(_is_number(v) for v in present_vals)
+    ):
         # Missing values (e.g., `pd.NA` in a nullable pandas column) are given as `None`
         all_single_y_vals = [
             None if is_na(data_tbl, v) else float(v) if isinstance(v, Decimal) else v
