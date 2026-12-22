@@ -42,7 +42,7 @@ def page_lang(data: GTData) -> str:
     gridwell IR has it, or `"en"` for a table without one.
     """
     locale = data._locale._locale if data._locale is not None else None
-    return escape(locale.replace("_", "-")) if locale else "en"
+    return escape((locale or "en").replace("_", "-"))
 
 
 class LocalesDict(TypedDict):
