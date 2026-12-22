@@ -12,6 +12,7 @@ from ._options import validate_option_values
 from .quarto import is_quarto_render, quarto_format_is_html
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from brand_yml import Brand
@@ -626,7 +627,7 @@ def resolve_options(data: GTData, mode: Literal["light", "dark"]) -> Options:
         if "font" in theme.tokens:
             derived["table_font_names"] = [*theme.tokens["font"], *default_fonts_list]
 
-    sources = []
+    sources: list[Mapping[str, Any]] = []
     if mode == "dark" and theme is not None and theme.dark is not None:
         sources.append(theme.dark.options)
     if theme is not None:
@@ -634,7 +635,7 @@ def resolve_options(data: GTData, mode: Literal["light", "dark"]) -> Options:
     sources.append(derived)
 
     default = Options()
-    resolved = {}
+    resolved: dict[str, OptionsInfo] = {}
     for f in fields(Options):
         current = getattr(data._options, f.name)
         base = getattr(default, f.name)
