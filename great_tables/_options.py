@@ -1836,23 +1836,21 @@ def opt_table_font(
         raise ValueError("The value from `_options.table_font_names` must be a list.")
 
     res = self
+    new_font_list: list[str] = []
 
     if font is not None:
         # If font is a string or GoogleFont object, convert to a list
-        if isinstance(font, (str, GoogleFont)):
-            font: list[str | GoogleFont] = [font]
+        items = [font] if isinstance(font, (str, GoogleFont)) else font
 
-        if not isinstance(font, Iterable):
+        if not isinstance(items, Iterable):
             # We need to raise an exception here. Otherwise, if the provided `font` is not iterable,
-            # the `for item in font` loop will raise a `TypeError` with a message stating that the
+            # the `for item in items` loop will raise a `TypeError` with a message stating that the
             # object is not iterable.
             raise TypeError(
                 "`font=` must be a string/GoogleFont object or a list of strings/GoogleFont objects."
             )
 
-        new_font_list: list[str] = []
-
-        for item in font:
+        for item in items:
             if isinstance(item, str):
                 # Case where list item is a string; here, it's converted to a list
                 new_font_list.append(item)
@@ -1870,23 +1868,18 @@ def opt_table_font(
                     "`font=` must be a string/GoogleFont object or a list of strings/GoogleFont objects."
                 )
 
-        font: list[str] = new_font_list
-
-    else:
-        font = []
-
     if stack is not None:
         # Case where value is given to `stack=` and this is a keyword that returns a
         # list of fonts (i.e., the font stack); in this case we combine with `font=` values
         # (if provided) and we *always* replace the existing fonts (`add=` is ignored)
         font_stack = system_fonts(name=stack)
-        combined_fonts = font + font_stack
+        combined_fonts = new_font_list + font_stack
     elif add:
         # Case where `font=` is prepended to existing fonts
-        combined_fonts = font + existing_fonts
+        combined_fonts = new_font_list + existing_fonts
     else:
         # Case where  `font=` replacing existing fonts
-        combined_fonts = font
+        combined_fonts = new_font_list
 
     res = tab_options(res, table_font_names=combined_fonts)
 
