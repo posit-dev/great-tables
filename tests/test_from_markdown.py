@@ -203,6 +203,9 @@ def round_trip_tables() -> list[GT]:
         full,
         full.tab_options(row_group_as_column=True),
         full.tab_options(column_labels_hidden=True),
+        full.opt_footnote_marks("letters"),
+        full.opt_footnote_marks(["*", "†"]).opt_footnote_order("marks_first"),
+        full.opt_footnote_order("preserve_order"),
         GT(exibble).tab_spanner("A", ["num", "char"]).tab_spanner("A", ["fctr"], id="a2"),
         GT(exibble[["num", "char"]].head(2))
         .tab_spanner(md("*S*"), "num")
@@ -311,6 +314,24 @@ def test_as_markdown_writes_a_directive_before_the_table():
     )
     # (A table without columns has no directive, as it isn't written)
     assert "gt:" not in GT(pl.DataFrame()).as_markdown(directives=True)
+
+
+def test_the_directive_has_the_footnote_options():
+    data = pl.DataFrame({"x": [1, 2]})
+    tbl = GT(data).tab_footnote("a", loc.body(columns="x", rows=[0])).tab_footnote("b")
+    assert "tab_options" not in tbl.as_markdown(directives=True)
+
+    tbl = tbl.opt_footnote_marks("letters").opt_footnote_order("marks_first")
+    text = tbl.as_markdown(directives=True)
+    assert (
+        '["tab_options", {"footnotes_marks": "letters", "footnotes_order": "marks_first"}]' in text
+    )
+    assert GT.from_markdown(text).as_markdown() == (
+        "|   x |\n| --: |\n|  ᵃ1 |\n|   2 |\n\nᵃ a\n\nb"
+    )
+    # (Without footnotes, the options don't matter)
+    tbl = GT(data).opt_footnote_marks("letters")
+    assert "tab_options" not in tbl.as_markdown(directives=True)
 
 
 def test_directives_need_rows_and_footnotes():
