@@ -230,6 +230,12 @@ def test_max_rows():
         "| plan | storage | users |\n| :--- | ------: | ----: |\n\n… and 3 more rows."
     )
 
+    # When every body row fits within max_rows, group and grand summaries are kept
+    tbl = plans().summary_rows(fns={"Sum": pl.col("users").sum()}, side="bottom")
+    assert tbl.as_markdown(max_rows=3) == tbl.as_markdown()
+    assert tbl.as_markdown(max_rows=4) == tbl.as_markdown()
+    assert "Sum" in tbl.as_markdown(max_rows=3) and "Total" in tbl.as_markdown(max_rows=3)
+
 
 def test_zero_rows_and_hidden_labels():
     assert GT(DF.head(0)).as_markdown() == "| plan | storage | users |\n| :--- | ------: | ----: |"
