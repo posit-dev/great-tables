@@ -205,7 +205,11 @@ def as_markdown(
             label = writer.inline(group_label["content"], group_label["style_id"], "b")
             group_rows.append((len(table), group_label))
             table.append([label] + [""] * (len(columns) - 1))
-        for row in group["rows"] + group["summary_rows"]:
+        # (A group's summary rows are above its rows with `side="top"`, as in the HTML table)
+        rows = group["rows"] + group["summary_rows"]
+        if group.get("summary_placement") == "top":
+            rows = group["summary_rows"] + group["rows"]
+        for row in rows:
             is_body = row["role"] is None
             if max_rows is not None and shown >= max_rows:
                 left_out += is_body
@@ -214,10 +218,13 @@ def as_markdown(
             # (Summary rows are bold, as their values summarize the rows above them)
             emphasis = None if is_body else "b"
             data_rows.append((len(table) - len(group_rows), row))
+            # (A group's label on its first summary row, in the row group column, isn't the row's)
             table.append(
                 [
                     ""
                     if cell["is_placeholder"]
+                    else writer.inline(cell["content"], cell["style_id"])
+                    if not is_body and cell.get("scope") == "rowgroup"
                     else writer.inline(cell["content"], cell["style_id"], emphasis, row["style_id"])
                     for cell in row["cells"]
                 ]

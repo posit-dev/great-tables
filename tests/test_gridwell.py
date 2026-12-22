@@ -698,6 +698,35 @@ def test_a_row_group_column_is_the_first_stub_column():
     assert shape(grand["summary_rows"][0])[:3] == [("Tot", 1, 3, "row", True), "·", "·"]
 
 
+def test_a_row_group_column_with_summary_rows_at_the_top():
+    ir = ir_of(
+        stub_tables()
+        .tab_options(row_group_as_column=True)
+        .summary_rows(fns={"Sum": lambda d: d[["v", "w"]].sum()}, side="top")
+    )
+    g1, g2 = ir["table"]["tbody"]
+    assert g1["summary_placement"] == "top"
+    # The group's label is on its first summary row, which is above its rows (as Great Tables
+    # draws it), and an empty cell styled as the label spans its rows
+    assert shape(g1["summary_rows"][0])[:2] == [
+        ("G1", 1, 1, "rowgroup", True),
+        ("Sum", 1, 2, "row", True),
+    ]
+    assert [shape(r)[0] for r in g1["rows"]] == [("", 3, 1, None, True), "·", "·"]
+    assert shape(g2["summary_rows"][0])[0] == ("G2", 1, 1, "rowgroup", True)
+    assert shape(g2["rows"][0])[0] == ("", 2, 1, None, True)
+
+    # At the bottom, the label is on the group's first row
+    ir = ir_of(
+        stub_tables()
+        .tab_options(row_group_as_column=True)
+        .summary_rows(fns={"Sum": lambda d: d[["v", "w"]].sum()}, side="bottom")
+    )
+    g1, _ = ir["table"]["tbody"]
+    assert shape(g1["rows"][0])[0] == ("G1", 3, 1, "rowgroup", True)
+    assert shape(g1["summary_rows"][0])[0] == ("", 1, 1, None, True)
+
+
 def test_a_row_group_column_without_a_stub():
     ir = ir_of(
         GT(stub_data()[["g", "i", "v"]], groupname_col="g")
