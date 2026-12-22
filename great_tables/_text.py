@@ -72,7 +72,15 @@ class Html(Text):
 
     def to_latex(self) -> str:
         # html() is an HTML-only construct; for LaTeX, strip tags, decode entities and escape
+        # (and write units notation, in `{{ }}`, as LaTeX, as `to_html()` writes it as HTML)
         stripped = re.sub(r"<[^>]+>", "", self.text)
+        if "{{" in stripped and "}}" in stripped:
+            from great_tables._helpers import UnitStr
+
+            return "".join(
+                _latex_escape(html.unescape(part)) if isinstance(part, str) else part.to_latex()
+                for part in UnitStr.from_str(stripped).units_str
+            )
         return _latex_escape(html.unescape(stripped))
 
 
@@ -86,19 +94,11 @@ def _md_html(x: str, safe: bool = False) -> str:
     if "{{" in x and "}}" in x:
         from great_tables._helpers import UnitStr
 
-        unit_str = UnitStr.from_str(x)
         if safe:
             # (The units' HTML is put in after the Markdown is read, in the place of a placeholder)
-            parts: list[str] = []
-            for part in unit_str.units_str:
-                if isinstance(part, str):
-                    parts.append(part.replace(_UNIT_OPEN, "").replace(_UNIT_CLOSE, ""))
-                else:
-                    parts.append(f"{_UNIT_OPEN}{len(units)}{_UNIT_CLOSE}")
-                    units.append(part.to_html())
-            processed_text = "".join(parts)
+            processed_text, units = _units_as_placeholders(x, "html")
         else:
-            processed_text = unit_str._to_html(lambda text: text)
+            processed_text = UnitStr.from_str(x)._to_html(lambda text: text)
     else:
         processed_text = x
 
@@ -120,6 +120,23 @@ _UNIT_OPEN = "\ue000"
 _UNIT_CLOSE = "\ue001"
 _UNIT_OR_TAG = re.compile(r"<[^>]*>|\ue000(\d+)\ue001")
 _UNIT_PLACEHOLDER = re.compile(r"\ue000\d*\ue001?|\ue001")
+
+
+def _units_as_placeholders(x: str, context: str) -> tuple[str, list[str]]:
+    """The text with each of its units (in `{{ }}`) in the place of a placeholder, and the units
+    written for the context (`"html"` or `"latex"`), so that they can be put in after the Markdown
+    is read."""
+    from great_tables._helpers import UnitStr
+
+    units: list[str] = []
+    parts: list[str] = []
+    for part in UnitStr.from_str(x).units_str:
+        if isinstance(part, str):
+            parts.append(part.replace(_UNIT_OPEN, "").replace(_UNIT_CLOSE, ""))
+        else:
+            parts.append(f"{_UNIT_OPEN}{len(units)}{_UNIT_CLOSE}")
+            units.append(part.to_html() if context == "html" else part.to_latex())
+    return "".join(parts), units
 
 
 def _with_units(text: str, units: list[str]) -> str:
@@ -313,12 +330,19 @@ def _encode_space_link_dests(text: str) -> str:
 # Display math in multimark's LaTeX (a `\[` is only written for it: a backslash in text is
 # `\textbackslash{}`)
 _LATEX_DISPLAY_MATH = re.compile(r"\\\[(.*?)\\\]", re.DOTALL)
+_UNIT_PLACEHOLDER_LATEX = re.compile(r"\ue000(\d+)\ue001")
 
 
 def _md_latex(x: str) -> str:
+    # Units notation (in `{{ }}`) is written as LaTeX after the Markdown is read, as in HTML
+    units: list[str] = []
+    if "{{" in x and "}}" in x:
+        x, units = _units_as_placeholders(x, "latex")
     result = markdown_to_latex(_encode_space_link_dests(x), extensions=["strikethrough", "math"])
     # Display math is set inline, in display style, as `\[...\]` can't be in a table cell
     result = _LATEX_DISPLAY_MATH.sub(lambda m: f"\\(\\displaystyle {m.group(1)}\\)", result)
+    if units:
+        result = _UNIT_PLACEHOLDER_LATEX.sub(lambda m: units[int(m[1])], result)
     # Strip trailing newline that cmark adds
     return result.rstrip("\n")
 
