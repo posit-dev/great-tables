@@ -976,6 +976,15 @@ def test_cols_align_decimal_latex_uses_phantoms():
     assert "\\hphantom{0}\\hphantom{0}1.5\\%" in latex
 
 
+def test_cols_align_decimal_latex_measures_the_text_shown():
+    # The commands and braces of ` $\times$ 10\textsuperscript{3}` take no space
+    df = pl.DataFrame({"num": [1.5, 1000.0]})
+    latex = GT(df).fmt_scientific(columns="num").cols_align_decimal().as_latex()
+
+    assert "\n1.50" + "\\hphantom{0}" * 6 + " \\\\\n" in latex
+    assert "\n1.00 $\\times$ 10\\textsuperscript{3} \\\\\n" in latex
+
+
 def test_summary_row_values_latex():
     from functools import partial
 

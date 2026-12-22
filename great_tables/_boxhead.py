@@ -463,17 +463,58 @@ FIGURE_SPACE = "\u2007"
 NO_BREAK_SPACE = "\u00a0"
 
 
+# Placeholders for the markup in a value, so that its text is measured and searched without it: one
+# for markup that isn't shown (e.g., `<sup>`), one for a sequence shown as a character (`&#8364;`)
+_MARKUP = "\ue000"
+_CHARACTER = "\ue001"
+
+# A placeholder for the space that takes the place of a missing decimal mark in LaTeX, so that it
+# can be written as a phantom decimal mark (a space isn't as wide)
+_MISSING_MARK = "\ue0ff"
+
+# The markup of each output, as `markup` or `character`. In LaTeX, a command with an argument is
+# markup up to its opening brace (`\textsuperscript{`), and an empty argument is part of a
+# character (`\textless{}`)
+_VALUE_MARKUP = {
+    "html": re.compile(r"(?P<markup><[^<>]*>)|(?P<character>&(?:#[0-9]+|#[xX][0-9a-fA-F]+|\w+);)"),
+    "latex": re.compile(
+        r"(?P<markup>\\[a-zA-Z]+\{(?!\})|[{}$])|(?P<character>\\(?:[a-zA-Z]+(?:\{\})?|.))"
+    ),
+}
+
+
 def _align_to_char(values: list[str], align_at: str = ".", context: str = "html") -> list[str]:
     """Pad the formatted values of a column with figure spaces so that they line up on
-    `align_at`. This follows `align_to_char()` in the R gt package.
+    `align_at`. This follows `align_to_char()` in the R gt package, but measures the text that a
+    value shows, and not its markup (HTML tags and entities, or LaTeX commands).
 
     In LaTeX, the padding is written with `\\hphantom{}` (Unicode spaces such as the figure space
-    aren't available in pdfLaTeX), and the values' escape sequences (e.g., `\\%`) are measured as
-    the single character they print.
+    aren't available in pdfLaTeX).
     """
+    pattern = _VALUE_MARKUP["latex" if context == "latex" else "html"]
+
+    def placeholder(match: re.Match[str]) -> str:
+        return _CHARACTER if match["markup"] is None else _MARKUP
+
+    encoded = [pattern.sub(placeholder, value) for value in values]
+    aligned = _align_text(encoded, align_at=align_at)
 
     if context == "latex":
-        return _align_to_char_latex(values, align_at=align_at)
+        aligned = [_padding_latex(x, e, align_at=align_at) for x, e in zip(aligned, encoded)]
+
+    # Put the markup back; the alignment keeps the order of a value's characters
+    out: list[str] = []
+    for x, value in zip(aligned, values):
+        found = (match.group() for match in pattern.finditer(value))
+        out.append(re.sub(f"[{_MARKUP}{_CHARACTER}]", lambda _, found=found: next(found), x))
+    return out
+
+
+def _align_text(values: list[str], align_at: str) -> list[str]:
+    """`_align_to_char()` for values with placeholders for their markup (see there)."""
+
+    def _width(text: str) -> int:
+        return len(text) - text.count(_MARKUP)
 
     def _can_align(value: str) -> bool:
         return value != "NA" and (align_at in value or re.search(r"[0-9]", value) is not None)
@@ -495,20 +536,20 @@ def _align_to_char(values: list[str], align_at: str = ".", context: str = "html"
         lhs.append(value[: mark.start()] if mark else value)
         rhs.append(value[mark.end() :] if mark else "")
 
-    max_lhs = max(len(x) for x in lhs)
-    max_rhs = max(len(x) for x in rhs)
-    lhs_pieces = [FIGURE_SPACE * (max_lhs - len(x)) + x for x in lhs]
-    rhs_pieces = [x + FIGURE_SPACE * (max_rhs - len(x)) for x in rhs]
+    max_lhs = max(_width(x) for x in lhs)
+    max_rhs = max(_width(x) for x in rhs)
+    lhs_pieces = [FIGURE_SPACE * (max_lhs - _width(x)) + x for x in lhs]
+    rhs_pieces = [x + FIGURE_SPACE * (max_rhs - _width(x)) for x in rhs]
 
     # A suffix after the integer part of a value without a decimal mark (e.g. "41%" or "(41)") is
     # moved after the decimal mark, where it takes the place of padding
     for i, lhs_piece in enumerate(lhs_pieces):
         suffix = re.search(r"[^0-9]+$", lhs_piece)
-        if suffix:
+        if suffix and _width(suffix.group(0)) > 0:
             extracted = suffix.group(0)
-            lhs_pieces[i] = lhs_piece.replace(extracted, "")
-            rhs_pieces[i] = re.sub(
-                re.escape(FIGURE_SPACE * len(extracted)) + "$", "", extracted + rhs_pieces[i]
+            lhs_pieces[i] = lhs_piece[: suffix.start()]
+            rhs_pieces[i] = (extracted + rhs_pieces[i]).removesuffix(
+                FIGURE_SPACE * _width(extracted)
             )
 
     # Values without a decimal mark get a space in its place (if any value has one)
@@ -530,51 +571,20 @@ def _align_to_char(values: list[str], align_at: str = ".", context: str = "html"
     return out
 
 
-# A placeholder for the space that takes the place of a missing decimal mark in LaTeX, so that it
-# can be written as a phantom decimal mark (a space isn't as wide)
-_MISSING_MARK = "\ue0ff"
-
-
-def _align_to_char_latex(values: list[str], align_at: str) -> list[str]:
-    """`_align_to_char()` for LaTeX output (see there)."""
+def _padding_latex(aligned: str, value: str, align_at: str) -> str:
+    """Write the padding that `_align_text()` added to a value for LaTeX output."""
 
     from ._text import _latex_escape
 
-    # Each escape sequence (e.g., `\%`, `\textless{}`) prints a single character, so it's
-    # replaced by a single placeholder character while the values are aligned
-    sequences: list[str] = []
+    # The space that replaced a missing decimal mark is the only space added by the alignment
+    if aligned != value and " " not in value:
+        aligned = aligned.replace(" ", _MISSING_MARK)
 
-    def encode(value: str) -> str:
-        def placeholder(match: re.Match[str]) -> str:
-            if match.group(0) not in sequences:
-                sequences.append(match.group(0))
-            return chr(0xE000 + sequences.index(match.group(0)))
-
-        return re.sub(r"\\(?:[a-zA-Z]+(?:\{\})?|.)", placeholder, value)
-
-    def decode(value: str) -> str:
-        for k, sequence in enumerate(sequences):
-            value = value.replace(chr(0xE000 + k), sequence)
-        return value
-
-    encoded = [encode(value) for value in values]
-    aligned = _align_to_char(encoded, align_at=align_at)
-
-    # Mark the spaces that replaced a missing decimal mark (the only spaces added by alignment)
-    aligned = [
-        x if x == e else x.replace(" ", _MISSING_MARK) if " " not in e else x
-        for x, e in zip(aligned, encoded)
-    ]
-
-    phantom_mark = f"\\hphantom{{{_latex_escape(align_at)}}}"
-    return [
-        decode(
-            x.replace(FIGURE_SPACE, "\\hphantom{0}")
-            .replace(NO_BREAK_SPACE, "~")
-            .replace(_MISSING_MARK, phantom_mark)
-        )
-        for x in aligned
-    ]
+    return (
+        aligned.replace(FIGURE_SPACE, "\\hphantom{0}")
+        .replace(NO_BREAK_SPACE, "~")
+        .replace(_MISSING_MARK, f"\\hphantom{{{_latex_escape(align_at)}}}")
+    )
 
 
 def cols_label_rotate(

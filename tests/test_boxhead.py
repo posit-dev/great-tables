@@ -499,6 +499,31 @@ def test_cols_align_decimal_currency_symbol_with_decimal_mark():
     assert _align_to_char(["SFr.2", "SFr.10"]) == ["\u2007SFr.2\xa0", "SFr.10\xa0"]
 
 
+def test_cols_align_decimal_scientific_notation():
+    # The padding is for the text that's shown (" × 10", and the exponent), not for its HTML
+    df = pl.DataFrame({"num": [1.5, -22.25, 1000.0]})
+    html = GT(df).fmt_scientific(columns="num").cols_align_decimal().as_raw_html()
+
+    times_ten = "&nbsp;\u00d7&nbsp;10<sup style='font-size: 65%;'>"
+    assert _body_cells(html) == [
+        "\u20071.50" + "\u2007" * 6,
+        f"\u22122.22{times_ten}1</sup>",
+        f"\u20071.00{times_ten}3</sup>",
+    ]
+
+
+def test_cols_align_decimal_keeps_markup_whole():
+    # An entity (as a suffix) isn't split by the space for a missing decimal mark, and a decimal mark
+    # in a tag isn't the number's
+    aligned = _align_to_char(["1.50&#8364;", "20&#8364;"])
+    assert [value.count("&#8364;") for value in aligned] == [1, 1]
+    tag = '<span style="line-height:1.5">'
+    assert _align_to_char([f"{tag}1.5</span>", f"{tag}20</span>"]) == [
+        f"\u2007{tag}1.5</span>",
+        f"{tag}20</span> \u2007",
+    ]
+
+
 def test_cols_align_decimal_missing_values():
     df = pl.DataFrame({"num": [1.5, None, 22.25]})
     formatted = GT(df).fmt_number(columns="num", decimals=2, drop_trailing_zeros=True)
