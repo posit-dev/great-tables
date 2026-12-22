@@ -11609,11 +11609,11 @@ def fmt_passthrough(
     [`fmt_passthrough()`](`great_tables.GT.fmt_passthrough`) is compatible with body cells of any
     type. Strings (as found in the string columns of Pandas and Polars DataFrames) are passed
     through as they are, and any other value is converted to a string first, so the boolean `True`
-    gives `"True"`. Missing values can be replaced with
-    [`sub_missing()`](`great_tables.GT.sub_missing`). Since every cell is formatted, this method
-    replaces the output of any formatter applied to the same cells earlier, so a column that was
-    formatted with [`fmt_number()`](`great_tables.GT.fmt_number`) and then with this method shows
-    its values unformatted.
+    gives `"True"`. Missing values are left as they are (without the text of a `pattern=`), and can
+    be replaced with [`sub_missing()`](`great_tables.GT.sub_missing`). Since every other cell is
+    formatted, this method replaces the output of any formatter applied to the same cells earlier,
+    so a column that was formatted with [`fmt_number()`](`great_tables.GT.fmt_number`) and then with
+    this method shows its values unformatted.
 
     Examples
     --------
@@ -11653,6 +11653,7 @@ def fmt_passthrough(
 
     pf_format = partial(
         fmt_passthrough_context,
+        data=self,
         escape=escape,
         pattern=pattern,
     )
@@ -11662,11 +11663,12 @@ def fmt_passthrough(
 
 def fmt_passthrough_context(
     x: Any,
+    data: GTData,
     escape: bool,
     pattern: str,
     context: str,
 ) -> str:
-    if x is None:
+    if is_na(data._tbl_data, x):
         return x
 
     x_formatted = str(x)

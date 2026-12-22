@@ -86,6 +86,8 @@ def _body_renderer(
             id="fmt_tf",
         ),
         pytest.param(["**bold**", None, "*italic*"], GT.fmt_markdown, {}, id="fmt_markdown"),
+        pytest.param(TEXT, GT.fmt_passthrough, {}, id="fmt_passthrough-str"),
+        pytest.param(FLOATS, GT.fmt_passthrough, {}, id="fmt_passthrough-float"),
         pytest.param(FLOATS, GT.fmt_nanoplot, {}, id="fmt_nanoplot-float"),
         pytest.param(
             [[1.5, None, -0.25], None, [3.75]],
