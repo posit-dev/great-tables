@@ -981,13 +981,7 @@ def opt_footnote_spec(
                 f"Valid characters are: ^, b, i, (, ), [, ], ., x"
             )
 
-    kwargs: dict[str, str] = {}
-    if spec_ref is not None:
-        kwargs["footnotes_spec_ref"] = spec_ref
-    if spec_ftr is not None:
-        kwargs["footnotes_spec_ftr"] = spec_ftr
-
-    return tab_options(self, **kwargs)
+    return tab_options(self, footnotes_spec_ref=spec_ref, footnotes_spec_ftr=spec_ftr)
 
 
 def opt_footnote_order(
@@ -1286,30 +1280,21 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     if scale < 0 or scale > 3:
         raise ValueError("`scale` must be a value between `0` and `3`.")
 
-    # Get the parameters from the options that relate to vertical padding
-    vertical_padding_params = (
-        "heading_padding",
-        "column_labels_padding",
-        "data_row_padding",
-        "row_group_padding",
-        "source_notes_padding",
-    )
-
-    # Get the current values for the vertical padding parameters
-    vertical_padding_vals = (
-        self._options.heading_padding.value,
-        self._options.column_labels_padding.value,
-        self._options.data_row_padding.value,
-        self._options.row_group_padding.value,
-        self._options.source_notes_padding.value,
-    )
-
-    # Multiply each of the padding values by the `scale` factor but strip off the units first
-    # then reattach the units after the multiplication
+    # Multiply a padding value by the `scale` factor but strip off the units first then reattach the
+    # units after the multiplication
     # TODO: a current limitation is that the padding values must be in pixels and not percentages
-    new_vertical_padding_vals = [px(_scaled_px(v, scale)) for v in vertical_padding_vals]
+    def scaled(value: str) -> str:
+        return px(_scaled_px(value, scale))
 
-    return tab_options(self, **dict(zip(vertical_padding_params, new_vertical_padding_vals)))
+    options = self._options
+    return tab_options(
+        self,
+        heading_padding=scaled(options.heading_padding.value),
+        column_labels_padding=scaled(options.column_labels_padding.value),
+        data_row_padding=scaled(options.data_row_padding.value),
+        row_group_padding=scaled(options.row_group_padding.value),
+        source_notes_padding=scaled(options.source_notes_padding.value),
+    )
 
 
 def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
@@ -1398,30 +1383,21 @@ def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     if scale < 0 or scale > 3:
         raise ValueError("`scale` must be a value between `0` and `3`.")
 
-    # Get the parameters from the options that relate to horizontal padding
-    horizontal_padding_params = (
-        "heading_padding_horizontal",
-        "column_labels_padding_horizontal",
-        "data_row_padding_horizontal",
-        "row_group_padding_horizontal",
-        "source_notes_padding_horizontal",
-    )
-
-    # Get the current values for the horizontal padding parameters
-    horizontal_padding_vals = (
-        self._options.heading_padding_horizontal.value,
-        self._options.column_labels_padding_horizontal.value,
-        self._options.data_row_padding_horizontal.value,
-        self._options.row_group_padding_horizontal.value,
-        self._options.source_notes_padding_horizontal.value,
-    )
-
-    # Multiply each of the padding values by the `scale` factor but strip off the units first
-    # then reattach the units after the multiplication
+    # Multiply a padding value by the `scale` factor but strip off the units first then reattach the
+    # units after the multiplication
     # TODO: a current limitation is that the padding values must be in pixels and not percentages
-    new_horizontal_padding_vals = [px(_scaled_px(v, scale)) for v in horizontal_padding_vals]
+    def scaled(value: str) -> str:
+        return px(_scaled_px(value, scale))
 
-    return tab_options(self, **dict(zip(horizontal_padding_params, new_horizontal_padding_vals)))
+    options = self._options
+    return tab_options(
+        self,
+        heading_padding_horizontal=scaled(options.heading_padding_horizontal.value),
+        column_labels_padding_horizontal=scaled(options.column_labels_padding_horizontal.value),
+        data_row_padding_horizontal=scaled(options.data_row_padding_horizontal.value),
+        row_group_padding_horizontal=scaled(options.row_group_padding_horizontal.value),
+        source_notes_padding_horizontal=scaled(options.source_notes_padding_horizontal.value),
+    )
 
 
 def opt_all_caps(
@@ -1602,12 +1578,14 @@ def opt_all_caps(
             },
         ),
     ]
-    d = {}
-    for location, params in info:
-        if location in locations:
-            d |= params
+    params: dict[str, Any] = {
+        name: value
+        for location, options in info
+        if location in locations
+        for name, value in options.items()
+    }
 
-    return tab_options(self, **d)
+    return tab_options(self, **params)
 
 
 def opt_table_outline(
@@ -1682,26 +1660,21 @@ def opt_table_outline(
     # Validate the `style` argument
     style = _utils._match_arg(x=style, lst=["solid", "dashed", "dotted", "none"])
 
-    # Create a dictionary of parameters to pass to the `tab_options()` method
-    params = {
-        "table_border_top_style": style,
-        "table_border_bottom_style": style,
-        "table_border_left_style": style,
-        "table_border_right_style": style,
-        "table_border_top_width": width,
-        "table_border_bottom_width": width,
-        "table_border_left_width": width,
-        "table_border_right_width": width,
-        "table_border_top_color": color,
-        "table_border_bottom_color": color,
-        "table_border_left_color": color,
-        "table_border_right_color": color,
-    }
-
-    # Set the table outline options
-    res = tab_options(self=self, **params)
-
-    return res
+    return tab_options(
+        self=self,
+        table_border_top_style=style,
+        table_border_bottom_style=style,
+        table_border_left_style=style,
+        table_border_right_style=style,
+        table_border_top_width=width,
+        table_border_bottom_width=width,
+        table_border_left_width=width,
+        table_border_right_width=width,
+        table_border_top_color=color,
+        table_border_bottom_color=color,
+        table_border_left_color=color,
+        table_border_right_color=color,
+    )
 
 
 def opt_table_font(
@@ -2034,7 +2007,7 @@ def opt_stylize(
 
     params = dict_omit_keys(dict=params, omit_keys=omit_keys)
 
-    mapped_params = StyleMapper(**params).map_all()
+    mapped_params: dict[str, Any] = StyleMapper(**params).map_all()
 
     # Add the `add_row_striping` parameter to the `mapped_params` dictionary
     if add_row_striping:
@@ -2365,11 +2338,11 @@ class StyleMapper:
         # "summary_row_background_color": ["summary_row_background_color"],
     }
 
-    def map_entry(self, name: str) -> dict[str, list[str]]:
+    def map_entry(self, name: str) -> dict[str, str]:
         return {k: getattr(self, name) for k in self.mappings[name]}
 
-    def map_all(self) -> dict[str, list[str]]:
-        items: dict[str, list[str]] = {}
+    def map_all(self) -> dict[str, str]:
+        items: dict[str, str] = {}
         for field in fields(self):
             items.update(self.map_entry(field.name))
         return items
