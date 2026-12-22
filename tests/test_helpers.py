@@ -458,6 +458,23 @@ def test_define_units_inverted_first_power_html():
 
 
 @pytest.mark.parametrize(
+    "units, html, latex",
+    [
+        # a "_" or "^" with nothing on one side of it marks no subscript or exponent, so the unit
+        # is written once, as it is
+        ("m_", "m_", "m\\_"),
+        ("m^", "m^", "m\\^{}"),
+        ("_e", "_e", "\\_e"),
+        ("^14", "^14", "\\^{}14"),
+        ("_m_", "<em>m</em>", "\\emph{m}"),
+    ],
+)
+def test_define_units_mark_at_either_end(units: str, html: str, latex: str):
+    assert define_units(units_notation=units).to_html() == html
+    assert define_units(units_notation=units).to_latex() == latex
+
+
+@pytest.mark.parametrize(
     "units, x_out",
     [
         ("kg m^-3", "kg m\\textsuperscript{\\ensuremath{-}3}"),

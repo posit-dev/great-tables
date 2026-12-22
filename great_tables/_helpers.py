@@ -1012,10 +1012,10 @@ class UnitDefinition:
 
         # Case: Only an exponent is present
         #   * the previous cases handled the presence of a subscript and exponent, but this case
-        #     only handles the presence of an exponent (indicated by the '^' character anywhere
-        #     in the string)
+        #     only handles the presence of an exponent (indicated by a '^' character with text on
+        #     both sides of it; a '^' at the start or the end of the string is kept as it is)
         #   * e.g., 'm^2'
-        elif re.search(r"\^", token):
+        elif re.search(r"^.+?\^.+?$", token):
             # Extract the unit w/o exponent from the string
             unit = re.sub(r"^(.+?)\^.+?$", r"\1", token)
 
@@ -1023,10 +1023,10 @@ class UnitDefinition:
             exponent = re.sub(r"^.+?\^(.+?)$", r"\1", token)
 
         # Case: Only a subscript is present
-        #   * this case handles the presence of a single subscript (indicated by the '_' character
-        #     anywhere in the string)
+        #   * this case handles the presence of a single subscript (indicated by a '_' character
+        #     with text on both sides of it, as for the exponent)
         #   * e.g., 'm_2'
-        elif re.search(r"_", token):
+        elif re.search(r"^.+?_.+?$", token):
             # Extract the unit w/o subscript from the string
             unit = re.sub(r"^(.+?)_.+?$", r"\1", token)
 
