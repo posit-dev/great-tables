@@ -829,8 +829,7 @@ def _summary_rows(
     summary label is across the whole stub, the group column too.
 
     Styles and footnotes are found as Great Tables finds them: by the row's index
-    among its group's rows on the same side (a grand summary row's among all of
-    them, the top ones first), and by its group.
+    among its group's summary rows (the top ones first), and by its group.
     The label has the stub's table options under the row's, as Great Tables
     draws it."""
     if not summaries:
@@ -841,14 +840,12 @@ def _summary_rows(
         ("LocGrandSummary", "LocGrandSummaryStub") if grand else ("LocSummary", "LocSummaryStub")
     )
     row_style = decor.options.grand_summary_row if grand else decor.options.summary_row
-    n_top = sum(s.side == "top" for s in found)
     # The table has a stub (one is added for summary rows when it has none).
     n_stub = len(stub.cols)
     first = 1 if stub.group is not None and stub.rows and not grand else 0
     label_var = all_cols[first].var
     rows = []
-    for k, summary in enumerate(found):
-        index = k if grand or k < n_top else k - n_top
+    for index, summary in enumerate(found):
 
         def in_group(x: Any) -> bool:
             return grand or x.grpname == group_id

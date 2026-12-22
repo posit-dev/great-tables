@@ -1364,6 +1364,261 @@ def test_tab_footnote_row_group_multiple_groups():
     assert len(marks_in_headings) == 2
 
 
+@pytest.mark.parametrize(
+    "groups, order, notes",
+    [
+        # a row group's label is shown after the rows of the groups above it
+        (["A", "A", "B"], None, [("note B", loc.row_groups("B")), ("note 0", loc.body("x", [0]))]),
+        # groups shown in another order than in the data
+        (["A", "A", "B"], ["B", "A"], [("note 0", loc.body("x", [0])), ("note 2", loc.stub([2]))]),
+        # a group's rows that aren't together in the data
+        (["B", "A", "B"], None, [("note 1", loc.body("x", [1])), ("note 2", loc.body("x", [2]))]),
+    ],
+)
+def test_tab_footnote_marks_follow_the_rows_as_shown(groups, order, notes):
+    df = pl.DataFrame({"group": groups, "row": ["r0", "r1", "r2"], "x": [10, 20, 30]})
+    gt = GT(df, rowname_col="row", groupname_col="group")
+    if order is not None:
+        gt = gt.row_group_order(order)
+    for text, location in notes:
+        gt = gt.tab_footnote(text, locations=location)
+
+    # The second note's target is shown first, so it gets the first mark
+    assert _footer_notes(gt.as_raw_html()) == [("1", notes[1][0]), ("2", notes[0][0])]
+
+
+def test_tab_footnote_summary_marks_follow_the_groups_as_shown():
+    df = pl.DataFrame({"group": ["A", "A", "B"], "row": ["r0", "r1", "r2"], "x": [1, 2, 3]})
+
+    def notes(side: str, *targets: str) -> list[tuple[str, str]]:
+        gt = GT(df, rowname_col="row", groupname_col="group").summary_rows(
+            fns={"Sum": pl.col("x").sum()}, side=side
+        )
+        for target in targets:
+            group, part = target.split()
+            location = (
+                loc.row_groups(group) if part == "label" else loc.summary(columns="x", groups=group)
+            )
+            gt = gt.tab_footnote(target, locations=location)
+        return _footer_notes(gt.as_raw_html())
+
+    # Group A's summary rows are shown before group B's, and a group's label is above its own
+    assert notes("bottom", "B sum", "A sum") == [("1", "A sum"), ("2", "B sum")]
+    assert notes("top", "B sum", "B label", "A sum") == [
+        ("1", "A sum"),
+        ("2", "B label"),
+        ("3", "B sum"),
+    ]
+
+
+def _marks_in_reading_order(html: str) -> tuple[list[str], list[str]]:
+    """The table's marks (each once, in the order they're first read), and the footer's marks."""
+    table, _, footer = html.partition("<tfoot")
+    mark_pattern = r'<span class="gt_footnote_marks"[^>]*>([^<]*)</span>'
+    read: list[str] = []
+    for marks in re.findall(mark_pattern, table):
+        read.extend(mark for mark in marks.split(",") if mark not in read)
+    return read, re.findall(mark_pattern, footer)
+
+
+def _reading_order_table(data: str, order, summary: str, grand: str, as_column: bool) -> GT:
+    """A grouped table with a note on every kind of target in it, added out of reading order."""
+    groups = ["A", "A", "B", "B", "C"] if data == "together" else ["B", "A", "B", "A", "C"]
+    df = pl.DataFrame(
+        {
+            "g": groups,
+            "r": ["r0", "r1", "r2", "r3", "r4"],
+            "x": [1, 2, 3, 4, 5],
+            "y": [5, 4, 3, 2, 1],
+        }
+    )
+
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g", id="reading_order")
+        .tab_header(title="Title")
+        .tab_spanner("Values", columns=["x", "y"])
+        .tab_options(row_group_as_column=as_column)
+    )
+    if order is not None:
+        gt = gt.row_group_order(order)
+    for side in ["top", "bottom"]:
+        if summary in (side, "both"):
+            gt = gt.summary_rows(fns={f"Sum ({side})": pl.col("x", "y").sum()}, side=side)
+        if grand in (side, "both"):
+            gt = gt.grand_summary_rows(fns={f"Total ({side})": pl.col("x", "y").sum()}, side=side)
+
+    notes = [
+        ("title", loc.title()),
+        ("spanner", loc.spanner_labels("Values")),
+        ("label y", loc.column_labels("y")),
+        ("label x", loc.column_labels("x")),
+        ("group A", loc.row_groups("A")),
+        ("group B", loc.row_groups("B")),
+        ("group C", loc.row_groups("C")),
+        ("row 0 y", loc.body("y", [0])),
+        ("row 0 x", loc.body("x", [0])),
+        ("row 2 stub", loc.stub([2])),
+        ("row 3 x", loc.body("x", [3])),
+        ("row 4 y", loc.body("y", [4])),
+    ]
+    if summary is not None:
+        notes += [
+            ("A first sum x", loc.summary(groups="A", columns="x", rows=[0])),
+            ("A last sum y", loc.summary(groups="A", columns="y", rows=[-1])),
+            ("B first sum stub", loc.summary_stub(groups="B", rows=[0])),
+            ("C last sum x", loc.summary(groups="C", columns="x", rows=[-1])),
+        ]
+    if grand is not None:
+        notes += [
+            ("first total y", loc.grand_summary(columns="y", rows=[0])),
+            ("last total stub", loc.grand_summary_stub(rows=[-1])),
+        ]
+
+    for text, location in reversed(notes):
+        gt = gt.tab_footnote(text, locations=location)
+
+    return gt
+
+
+@pytest.mark.parametrize("as_column", [False, True], ids=["group_rows", "group_column"])
+@pytest.mark.parametrize("grand", [None, "top", "bottom", "both"], ids=lambda x: f"grand_{x}")
+@pytest.mark.parametrize("summary", [None, "top", "bottom", "both"], ids=lambda x: f"summary_{x}")
+@pytest.mark.parametrize("order", [None, ["C", "B", "A"]], ids=["data_order", "reordered"])
+@pytest.mark.parametrize("data", ["together", "apart"])
+def test_tab_footnote_marks_are_in_reading_order(data, order, summary, grand, as_column):
+    """Read from the top of the table down (and left to right), the marks go 1, 2, 3, ..., and the
+    footer lists the notes in that order, wherever the groups and summary rows are shown."""
+    gt = _reading_order_table(data, order, summary, grand, as_column)
+
+    read, footer = _marks_in_reading_order(gt.as_raw_html())
+
+    expected = [str(i) for i in range(1, len(gt._footnotes) + 1)]
+    assert read == expected
+    assert footer == expected
+
+
+def test_tab_footnote_marks_follow_summary_rows_as_shown():
+    df = pl.DataFrame({"g": ["A", "B", "A"], "r": ["r0", "r1", "r2"], "x": [1, 2, 3]})
+
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g")
+        .row_group_order(["B", "A"])
+        .summary_rows(fns={"Top": pl.col("x").sum()}, side="top")
+        .summary_rows(fns={"Bottom": pl.col("x").max()}, side="bottom")
+        .grand_summary_rows(fns={"First": pl.col("x").sum()}, side="top")
+        .grand_summary_rows(fns={"Last": pl.col("x").sum()}, side="bottom")
+        .tab_footnote("last total", locations=loc.grand_summary(columns="x", rows="Last"))
+        .tab_footnote("A bottom", locations=loc.summary(groups="A", columns="x", rows="Bottom"))
+        .tab_footnote("r2", locations=loc.body("x", [2]))
+        .tab_footnote("A top", locations=loc.summary(groups="A", columns="x", rows="Top"))
+        .tab_footnote("A label", locations=loc.row_groups("A"))
+        .tab_footnote("B bottom", locations=loc.summary_stub(groups="B", rows="Bottom"))
+        .tab_footnote("r1", locations=loc.stub([1]))
+        .tab_footnote("B top", locations=loc.summary(groups="B", columns="x", rows="Top"))
+        .tab_footnote("first total", locations=loc.grand_summary(columns="x", rows="First"))
+    )
+
+    # The first grand summary row, group B (label, top summary row, r1, bottom summary row), then
+    # group A (with r0 and r2), then the last grand summary row
+    assert _footer_notes(gt.as_raw_html()) == [
+        ("1", "first total"),
+        ("2", "B top"),
+        ("3", "r1"),
+        ("4", "B bottom"),
+        ("5", "A label"),
+        ("6", "A top"),
+        ("7", "r2"),
+        ("8", "A bottom"),
+        ("9", "last total"),
+    ]
+
+
+def test_bottom_summary_row_gets_its_own_notes_and_styles():
+    """With summary rows on both sides of a group, a note or style on a bottom summary row is put
+    on that row, not on the top summary row in the same place among its side's rows."""
+    df = pl.DataFrame({"g": ["A", "A"], "r": ["r0", "r1"], "x": [1, 2]})
+
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g", id="t")
+        .summary_rows(fns={"Top": pl.col("x").sum()}, side="top")
+        .summary_rows(fns={"Bottom": pl.col("x").max()}, side="bottom")
+        .tab_footnote("on top", locations=loc.summary(groups="A", columns="x", rows="Top"))
+        .tab_footnote("on bottom", locations=loc.summary(groups="A", columns="x", rows="Bottom"))
+        .tab_footnote("on bottom stub", locations=loc.summary_stub(groups="A", rows="Bottom"))
+        .tab_style(style.fill("red"), locations=loc.summary(groups="A", columns="x", rows="Bottom"))
+    )
+    html_str = gt.as_raw_html()
+
+    def summary_row(row_id: str) -> str:
+        return re.search(rf'<tr>\s*<th[^>]*id="t-summary-A-{row_id}".*?</tr>', html_str, re.S)[0]
+
+    def marks(row_html: str) -> list[str]:
+        return re.findall(r'<span class="gt_footnote_marks"[^>]*>([^<]*)</span>', row_html)
+
+    top, bottom = summary_row("Top"), summary_row("Bottom")
+    assert marks(top) == ["1"]
+    assert marks(bottom) == ["2", "3"]
+    assert "background-color: red" not in top
+    assert "background-color: red" in bottom
+
+
+def test_tab_footnote_marks_follow_rows_as_shown_with_group_column():
+    """With the row group labels in a column, a label is read before the rest of its first row."""
+    df = pl.DataFrame({"g": ["A", "B", "A"], "r": ["r0", "r1", "r2"], "x": [1, 2, 3]})
+
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g")
+        .tab_options(row_group_as_column=True)
+        .summary_rows(fns={"Top": pl.col("x").sum()}, side="top")
+        .tab_footnote("B top", locations=loc.summary_stub(groups="B"))
+        .tab_footnote("B label", locations=loc.row_groups("B"))
+        .tab_footnote("r2", locations=loc.body("x", [2]))
+        .tab_footnote("A top", locations=loc.summary(groups="A", columns="x"))
+        .tab_footnote("A label", locations=loc.row_groups("A"))
+    )
+
+    assert _footer_notes(gt.as_raw_html()) == [
+        ("1", "A label"),
+        ("2", "A top"),
+        ("3", "r2"),
+        ("4", "B label"),
+        ("5", "B top"),
+    ]
+
+
+def test_tab_footnote_marks_follow_rows_as_shown_pandas():
+    df = pd.DataFrame({"g": ["A", "A", "B"], "r": ["r0", "r1", "r2"], "x": [1, 2, 3]})
+
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g")
+        .summary_rows(fns={"Sum": lambda df: df.sum(numeric_only=True)})
+        .tab_footnote("B label", locations=loc.row_groups("B"))
+        .tab_footnote("A sum", locations=loc.summary(groups="A", columns="x"))
+        .tab_footnote("r1", locations=loc.body("x", [1]))
+    )
+
+    assert _footer_notes(gt.as_raw_html()) == [("1", "r1"), ("2", "A sum"), ("3", "B label")]
+
+
+def test_tab_footnote_marks_are_in_reading_order_preserve_order_unchanged():
+    """`footnotes_order="preserve_order"` still gives the marks in the order the notes were added."""
+    gt = _reading_order_table("apart", ["C", "B", "A"], "both", "both", False).tab_options(
+        footnotes_order="preserve_order"
+    )
+
+    notes = [fn.footnotes[0] for fn in gt._footnotes]
+    assert [text for _, text in _footer_notes(gt.as_raw_html())] == notes
+
+
+@pytest.mark.parametrize("as_column", [False, True], ids=["group_rows", "group_column"])
+def test_tab_footnote_reading_order_snapshot(snapshot, as_column):
+    """Snapshot: reordered groups with their rows apart in the data, and top and bottom summary
+    and grand summary rows, with notes on each added out of reading order."""
+    gt = _reading_order_table("apart", ["C", "B", "A"], "both", "both", as_column)
+
+    assert_complete_html_without_style(snapshot, gt)
+
+
 def test_tab_footnote_grand_summary_target_gets_mark():
     df = pl.DataFrame({"a": [1, 2], "b": [3, 4]})
     gt_table = (
@@ -1943,48 +2198,31 @@ def test_kitchen_sink_footnote_no_row_group_col_snap(snapshot, summary_side, gra
     assert_complete_html_without_style(snapshot, gt)
 
 
-def test_get_summary_locnum_summary_no_group_id():
-    from great_tables._utils_render_html import _get_summary_locnum
-    from great_tables._gt_data import FootnoteInfo
-    from great_tables._locations import LocSummary
+@pytest.mark.parametrize(
+    "fn_info",
+    [
+        FootnoteInfo(locname=LocSummary(columns="x"), grpname=None),
+        FootnoteInfo(locname=LocSummary(columns="x"), grpname="nonexistent_group", rownum=0),
+        FootnoteInfo(locname=LocGrandSummary(columns="x"), rownum=0),
+        FootnoteInfo(locname=LocRowGroups(rows=None), grpname="nonexistent_group"),
+    ],
+)
+def test_get_footnote_place_target_not_shown(fn_info):
+    """A footnote whose target isn't in the table (no such group or summary row) is put in the
+    table body, after all of its rows."""
+    from great_tables._utils_render_html import _get_footnote_place, _get_row_places
 
-    df = pd.DataFrame({"x": [1, 2], "y": [3, 4]})
-    gt = GT(df)
-    built = gt._build_data("html")
+    df = pd.DataFrame({"g": ["A", "A"], "x": [1, 2], "y": [3, 4]})
+    built = (
+        GT(df, groupname_col="g")
+        .summary_rows(fns={"Sum": lambda df: df.sum(numeric_only=True)})
+        ._build_data("html")
+    )
+    row_places = _get_row_places(built)
 
-    fn_info = FootnoteInfo(locname=LocSummary(columns="x"), grpname=None)
-    locnum = _get_summary_locnum(built, fn_info)
-    assert isinstance(locnum, (int, float))
-
-
-def test_get_summary_locnum_grand_summary_no_grand_rows():
-    from great_tables._utils_render_html import _get_summary_locnum
-    from great_tables._gt_data import FootnoteInfo
-    from great_tables._locations import LocGrandSummary
-
-    df = pd.DataFrame({"x": [1, 2], "y": [3, 4]})
-    gt = GT(df)
-    built = gt._build_data("html")
-
-    fn_info = FootnoteInfo(locname=LocGrandSummary(columns="x"), grpname=None)
-    locnum = _get_summary_locnum(built, fn_info)
-
-    assert isinstance(locnum, (int, float))
-
-
-def test_get_summary_locnum_summary_empty_rows_for_group():
-    from great_tables._utils_render_html import _get_summary_locnum
-    from great_tables._gt_data import FootnoteInfo
-    from great_tables._locations import LocSummary
-
-    df = pd.DataFrame({"x": [1, 2], "y": [3, 4]})
-    gt = GT(df)
-    built = gt._build_data("html")
-
-    fn_info = FootnoteInfo(locname=LocSummary(columns="x"), grpname="nonexistent_group")
-    locnum = _get_summary_locnum(built, fn_info)
-
-    assert isinstance(locnum, (int, float))
+    # (the group's label, its two rows and its summary row)
+    assert len(row_places) == 4
+    assert _get_footnote_place(fn_info, row_places) == (6, 4)
 
 
 def test_tab_footnote_none_in_locations_list():

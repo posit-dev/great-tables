@@ -33,7 +33,7 @@ if TYPE_CHECKING:
 
 
 # TODO: The footnote ordering functions (_get_locnum_for_footnote_location,
-# _get_summary_locnum, _get_footnote_mark_string, _process_footnotes_for_display)
+# _get_row_places, _get_footnote_place, _get_footnote_mark_string, _process_footnotes_for_display)
 # should be extracted to a shared module (e.g., _footnote_ordering.py) so that
 # LaTeX and other renderers can reuse the same ordering logic.
 
@@ -64,47 +64,71 @@ def _get_locnum_for_footnote_location(locname: loc.Loc | None) -> int | float:
         return 999  # Default to 999 for unknown locations
 
 
-def _get_summary_locnum(data: GTData, fn_info: FootnoteInfo) -> int | float:
-    """Get the locnum for a summary footnote, accounting for side positioning.
+def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
+    """Where each row of the table body is shown (from 0): the top grand summary rows, then for
+    each row group as shown, its label, its top summary rows, its data rows and its bottom summary
+    rows, and then the bottom grand summary rows. The keys are `("grand", i)` and
+    `("summary", group_id, i)` (`i` being the place in `get_summary_rows()`), `("group", group_id)`
+    and `("row", i)` (`i` being the row in the data)."""
+    places: dict[tuple[Any, ...], int] = {}
 
-    When summary rows are side="top", they appear visually before body rows.
-    Grand summary (top) appears above group summaries (top), which appear above body rows.
-    Row group labels visually attach to the first row of their group (summary top or body).
-    """
-    locnum = _get_locnum_for_footnote_location(fn_info.locname)
+    def add_summary_rows(group: GroupRowInfo | None, side: str) -> None:
+        if group is None:
+            rows, key = data._summary_rows_grand.get_summary_rows(), ("grand",)
+        else:
+            rows, key = (
+                data._summary_rows.get_summary_rows(group.group_id),
+                ("summary", group.group_id),
+            )
+        for i, summary_row in enumerate(rows):
+            if summary_row.side == side:
+                places.setdefault((*key, i), len(places))
 
-    if isinstance(fn_info.locname, (loc.LocSummaryStub, loc.LocSummary)):
-        # Group summary: check the side of the targeted summary row
-        group_id = fn_info.grpname
-        summary_rows = data._summary_rows.get_summary_rows(group_id=group_id)
-        if not summary_rows:
-            return locnum
+    add_summary_rows(None, "top")
 
-        # Determine the side of the specific summary row targeted by this footnote
-        rownum = fn_info.rownum if fn_info.rownum is not None else 0
-        if rownum < len(summary_rows) and summary_rows[rownum].side == "top":
-            return 5.6  # After grand summary top (5.4), before body (6)
+    # (as in the body's rendering, a group starts and ends wherever its rows' group changes)
+    prev_group: GroupRowInfo | None = None
+    for row, group in data._stub.group_indices_map():
+        if group is not prev_group:
+            if prev_group is not None:
+                add_summary_rows(prev_group, "bottom")
+            if group is not None:
+                places.setdefault(("group", group.group_id), len(places))
+                add_summary_rows(group, "top")
+            prev_group = group
+        places[("row", row)] = len(places)
 
-    elif isinstance(fn_info.locname, (loc.LocGrandSummaryStub, loc.LocGrandSummary)):
-        # Grand summary: check side of the targeted grand summary row
-        grand_summary_rows = data._summary_rows_grand.get_summary_rows()
-        if not grand_summary_rows:
-            return locnum
+    if prev_group is not None:
+        add_summary_rows(prev_group, "bottom")
+    add_summary_rows(None, "bottom")
 
-        rownum = fn_info.rownum if fn_info.rownum is not None else 0
-        if rownum < len(grand_summary_rows) and grand_summary_rows[rownum].side == "top":
-            return 5.4  # Before group summary top (5.6) and body (6)
+    return places
 
-    elif isinstance(fn_info.locname, loc.LocRowGroups):
-        # Row group labels visually appear on the same row as the first item in
-        # their group. When the group has top summary rows, the row group label
-        # is on the same row as the first top summary row.
-        group_id = fn_info.grpname
-        summary_rows = data._summary_rows.get_summary_rows(group_id=group_id)
-        if summary_rows and summary_rows[0].side == "top":
-            return 5.6  # Same tier as group summary top (colnum -2 sorts left)
 
-    return locnum
+def _get_footnote_place(
+    fn_info: FootnoteInfo, row_places: dict[tuple[Any, ...], int]
+) -> tuple[int | float, int]:
+    """The first two parts of a footnote's sort key, for putting marks in reading order: the part
+    of the table it's in, and the row it's on. All of the table body (data, stub, row group label,
+    summary and grand summary cells) is one part, with its rows as they're shown."""
+    locname = fn_info.locname
+    rownum = fn_info.rownum if fn_info.rownum is not None else 0
+
+    if isinstance(locname, (loc.LocBody, loc.LocStub)):
+        key = ("row", rownum)
+    elif isinstance(locname, loc.LocRowGroups):
+        key = ("group", fn_info.grpname)
+    elif isinstance(locname, (loc.LocSummary, loc.LocSummaryStub)):
+        key = ("summary", fn_info.grpname, rownum)
+    elif isinstance(locname, (loc.LocGrandSummary, loc.LocGrandSummaryStub)):
+        key = ("grand", rownum)
+    elif isinstance(locname, loc.LocColumnLabels):
+        return _get_locnum_for_footnote_location(locname), 0
+    else:
+        return _get_locnum_for_footnote_location(locname), rownum
+
+    # (the body's locnum; a target that isn't shown goes after the rows that are)
+    return 6, row_places.get(key, len(row_places))
 
 
 def _is_loc(loc: str | loc.Loc, cls: type[loc.Loc]):
@@ -1284,6 +1308,11 @@ def create_body_rows_h(
                 bottom_summary_rows = data._summary_rows.get_summary_rows(
                     group_id=group_id, side="bottom"
                 )
+                # (styles and footnotes give a summary row's place among all of the group's
+                # summary rows, the top ones first)
+                n_top_summary_rows = len(
+                    data._summary_rows.get_summary_rows(group_id=group_id, side="top")
+                )
                 for si, summary_row in enumerate(bottom_summary_rows):
                     row_html = _create_row_component_h(
                         header_ids=header_ids,
@@ -1295,7 +1324,7 @@ def create_body_rows_h(
                         apply_body_striping=False,
                         styles_cells=styles_summary,
                         styles_labels=styles_summary_label,
-                        row_index=si,
+                        row_index=n_top_summary_rows + si,
                         summary_row=summary_row,
                         css_class="gt_first_summary_row" if si == 0 else None,
                         data=data,
@@ -1864,13 +1893,14 @@ def _process_footnotes_for_display(
     # this ensures footnotes appear in the footnotes section in the same order as their
     # marks in the table
     footnote_positions: list[tuple[tuple[int | float, int, int], FootnoteInfo]] = []
+    row_places = _get_row_places(data)
 
     for fn_info in visible_footnotes:
         if fn_info.locname is None:
             continue
 
-        # Assign locnum based on visual hierarchy (summary side-aware)
-        locnum = _get_summary_locnum(data, fn_info)
+        # The part of the table and the row (as shown) of the footnote's target
+        locnum, rownum = _get_footnote_place(fn_info, row_places)
 
         # Assign column number, with row groups and stub getting lower values than data columns
         if isinstance(fn_info.locname, loc.LocRowGroups):
@@ -1884,11 +1914,6 @@ def _process_footnotes_for_display(
             colnum = _get_spanner_leftmost_column_index(data, fn_info.grpname)
         else:
             colnum = _get_column_index(data, fn_info.colname) if fn_info.colname else 0
-        rownum = (
-            0
-            if isinstance(fn_info.locname, loc.LocColumnLabels)
-            else (fn_info.rownum if fn_info.rownum is not None else 0)
-        )
 
         sort_key = (locnum, rownum, colnum)
         footnote_positions.append((sort_key, fn_info))
@@ -2098,6 +2123,7 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
     else:
         # Visual reading order (default): sort by (locnum, rownum, colnum)
         footnote_positions: list[tuple[tuple[int | float, int, int], str]] = []
+        row_places = _get_row_places(data)
 
         for fn_info in data._footnotes:
             if not fn_info.footnotes or fn_info.locname is None:
@@ -2108,7 +2134,7 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
 
             footnote_text = _process_text(fn_info.footnotes[0])
 
-            locnum = _get_summary_locnum(data, fn_info)
+            locnum, rownum = _get_footnote_place(fn_info, row_places)
 
             if isinstance(fn_info.locname, loc.LocRowGroups):
                 colnum = -2
@@ -2120,11 +2146,6 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
                 colnum = _get_spanner_leftmost_column_index(data, fn_info.grpname)
             else:
                 colnum = _get_column_index(data, fn_info.colname) if fn_info.colname else 0
-
-            if isinstance(fn_info.locname, loc.LocColumnLabels):
-                rownum = 0
-            else:
-                rownum = fn_info.rownum if fn_info.rownum is not None else 0
 
             sort_key = (locnum, rownum, colnum)
             footnote_positions.append((sort_key, footnote_text))
