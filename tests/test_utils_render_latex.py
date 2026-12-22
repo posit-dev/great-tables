@@ -523,6 +523,23 @@ def test_create_table_start_l_float_tbl_px(gt_tbl: GT):
     )
 
 
+@pytest.mark.parametrize(
+    "table_width, width_in_pt",
+    [("300pt", "300.0pt"), ("10cm", "283.464567pt"), ("4in", "288.0pt"), ("30em", "360.0pt")],
+)
+def test_create_table_start_l_float_tbl_other_units(gt_tbl: GT, table_width: str, width_in_pt: str):
+    # Only widths in pixels used to be used, though a longtable has always taken the other units
+    gt_tbl_new = gt_tbl.tab_options(table_width=table_width)
+
+    assert (
+        create_table_start_l(
+            data=gt_tbl_new,
+            use_longtable=False,
+        )
+        == f"\\begin{{tabular*}}{{{width_in_pt}}}{{@{{\\extracolsep{{\\fill}}}}rr}}"
+    )
+
+
 def test_create_table_start_l_float_tbl_auto(gt_tbl: GT):
     gt_tbl_new = gt_tbl.tab_options(table_width="auto")
 
