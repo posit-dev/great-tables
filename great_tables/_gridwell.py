@@ -761,15 +761,15 @@ def _group_label_of(grp: Any) -> Any:
     return _HtmlLabel(label) if isinstance(label, str) else label
 
 
-def _group_label(grp: Any, decor: _Decor) -> dict | None:
+def _group_label(grp: Any, decor: _Decor) -> dict:
     """A row group's label (`_group_label_of`). The table options for group
     labels (fill, weight) are under any `tab_style()` on it."""
     gid = grp.group_id
     content = decor.with_marks(
         _group_label_of(grp), decor.notes("LocRowGroups", lambda x: x.grpname == gid)
     )
-    if not content:
-        return None
+    # (The group of a missing value has an empty label, which is still a heading
+    # of its own: without one, its rows would read as the previous group's)
     styles = decor.styles("LocRowGroups", lambda x: x.grpname is not None and gid in x.grpname)
     return {
         "content": content,
