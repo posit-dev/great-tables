@@ -490,6 +490,15 @@ def test_cols_align_decimal_locale():
     assert _body_cells(html) == ["\u20071,5\u2007", "22,25", "\u20073 \u2007\u2007"]
 
 
+def test_cols_align_decimal_currency_symbol_with_decimal_mark():
+    # The "." of a symbol like "SFr." comes before the number, and isn't its decimal mark
+    df = pl.DataFrame({"num": [1.5, 22.25, -3.0]})
+    html = GT(df).fmt_currency(columns="num", currency="CHF").cols_align_decimal().as_raw_html()
+
+    assert _body_cells(html) == ["\u2007SFr.1.50", "SFr.22.25", "\u2212SFr.3.00"]
+    assert _align_to_char(["SFr.2", "SFr.10"]) == ["\u2007SFr.2\xa0", "SFr.10\xa0"]
+
+
 def test_cols_align_decimal_missing_values():
     df = pl.DataFrame({"num": [1.5, None, 22.25]})
     formatted = GT(df).fmt_number(columns="num", decimals=2, drop_trailing_zeros=True)
