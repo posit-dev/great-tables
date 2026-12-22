@@ -413,8 +413,9 @@ def _build_column_spec(all_cols: list, n_stub: int) -> list[dict]:
                 "max_width": None,
                 "style_id": None,
                 "hidden": False,
-                # The stub added for summary rows has no label (as the R emitter's).
-                "label": "" if col.var == _SUMMARY_STUB else label or col.var,
+                # An empty label is kept (the stub added for summary rows has one); only a
+                # column that isn't in the table (the groups') has none.
+                "label": col.var if col.column_label is None else label,
             }
         )
     return specs
@@ -490,7 +491,7 @@ def _build_thead(all_cols: list, stub: _Stub, built: Any, decor: _Decor) -> dict
                     _head_cell(decor.with_marks(label, notes if k == 0 else []), style_id=style_id)
                 )
     for col in all_cols[n_stub:]:
-        label = col.column_label if col.column_label else col.var
+        label = col.column_label
         notes = decor.notes("LocColumnLabels", lambda x, var=col.var: x.colname == var)
         styles = decor.styles("LocColumnHeader") + decor.styles(
             "LocColumnLabels", lambda x, var=col.var: x.colname == var
