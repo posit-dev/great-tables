@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import re
 from dataclasses import fields
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color
@@ -336,7 +336,10 @@ class Theme:
         def load(source: str | Path | Brand | None) -> Brand:
             if isinstance(source, BrandCls):
                 return source
-            return BrandCls.from_yaml(source)
+            loaded = BrandCls.from_yaml(source)
+            # (For ty and mypy, which can't tell what `from_yaml()` returns)
+            assert isinstance(loaded, BrandCls)
+            return loaded
 
         def checked(tokens: dict[str, Any], which: str) -> dict[str, Any]:
             # (A value the theme can't use raises with the brand field it came from)
@@ -394,7 +397,8 @@ def _is_color(value: Any, keywords: bool) -> bool:
 def _check_tokens(tokens: dict[str, Any]) -> None:
     """Raise if a token's value can't be used, or could break out of the CSS it is written into."""
     for token, value in tokens.items():
-        for item in value if isinstance(value, list) else [value]:
+        items: list[Any] = value if isinstance(value, list) else [value]
+        for item in items:
             if isinstance(item, str) and UNSAFE.search(item):
                 raise ValueError(
                     f"`{token}` can't contain any of the characters < > {{ }} ; \", "
@@ -446,7 +450,8 @@ def _check_dark(dark: Theme) -> None:
 def is_color_option(name: str, default_options: Options) -> bool:
     """Whether an option is a color written to the table's stylesheet (which can vary by mode, as
     `light-dark()` takes colors only)."""
-    return getattr(default_options, name).scss and name.endswith(("_color", "_color_light"))
+    info = cast("OptionsInfo", getattr(default_options, name))
+    return info.scss and name.endswith(("_color", "_color_light"))
 
 
 def is_border_color_option(name: str, default_options: Options) -> bool:
@@ -585,7 +590,7 @@ def fills_foreground(data: GTData, mode: Literal["light", "dark"]) -> bool:
     else:
         given = theme.tokens if theme is not None else {}
 
-    background = given.get("background", base["background"])
+    background = cast("str", given.get("background", base["background"]))
     return "foreground" in given or background.upper() == base["background"]
 
 
