@@ -345,3 +345,8 @@ def test_markdown_reads_back_as_the_table():
     assert found.header == ("Plan", "price", "Limits: storage", "Limits: users")
     assert [row[0] for row in found.rows] == ["A", "Free", "Pro", "Total", "B", "Team"]
     assert found.rows[2][1] == "$12.50"
+
+
+def test_empty_column_label_stays_empty():
+    tbl = GT(pl.DataFrame({"icon": ["x"], "users": [1]})).cols_label(icon="")
+    assert tbl.as_markdown() == "|     | users |\n| :-- | ----: |\n| x   |     1 |"
