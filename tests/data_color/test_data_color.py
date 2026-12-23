@@ -9,7 +9,7 @@ import pyarrow.compute as pc
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from great_tables import GT, style
+from great_tables import GT, loc, style
 from great_tables._gt_data import StyleInfo
 from great_tables._styles import CellStyle
 from great_tables._tbl_data import DataFrameLike
@@ -856,3 +856,32 @@ def test_data_color_direction_invalid_raises():
 
     with pytest.raises(ValueError, match='`direction=` must be either "column" or "row"'):
         GT(df).data_color(direction="rows")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("direction", ["column", "row"])
+@pytest.mark.parametrize("autocolor_text", [True, False])
+def test_data_color_adds_its_styles_at_once(monkeypatch, direction, autocolor_text):
+    """The table isn't copied for each cell, and earlier styles are kept."""
+    df = pd.DataFrame({"x": range(20), "y": range(20)})
+    gt = GT(df).tab_style(style.fill("red"), loc.body("x", [0]))
+
+    n_replaced = 0
+    replace = GT._replace
+
+    def spy(self, *args, **kwargs):
+        nonlocal n_replaced
+        n_replaced += "_styles" in kwargs
+        return replace(self, *args, **kwargs)
+
+    monkeypatch.setattr(GT, "_replace", spy)
+    res = gt.data_color(["x", "y"], direction=direction, autocolor_text=autocolor_text)
+
+    assert n_replaced == 1
+    assert res._styles[0] is gt._styles[0]
+    assert len(gt._styles) == 1
+
+    cells = [(info.colname, info.rownum) for info in res._styles[1:]]
+    if direction == "column":
+        assert cells == [(col, i) for col in ("x", "y") for i in range(20)]
+    else:
+        assert cells == [(col, i) for i in range(20) for col in ("x", "y")]
