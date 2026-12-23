@@ -189,6 +189,12 @@ def as_markdown(
     data_rows: list[tuple[int, dict[str, Any]]] = []
     # (With `group_style="heading"`, whether the table being written is a group's)
     in_group = False
+    if max_rows is not None:
+        total_body_rows = sum(
+            row["role"] is None for group in ir["table"]["tbody"] for row in group["rows"]
+        )
+        if max_rows >= total_body_rows:
+            max_rows = None
     shown = left_out = 0
     for group in ir["table"]["tbody"]:
         group_label = group["label"]
