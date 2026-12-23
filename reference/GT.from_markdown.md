@@ -4,7 +4,7 @@ Make a table from a Markdown table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L29-L168)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L29-L169)
 
 ```python
 GT.from_markdown(
@@ -40,7 +40,8 @@ It has these parts, all but `"spec"` optional:
 * `"groups"`: the rows that start row groups, given as their positions among the Markdown
   table's rows (from `0`), or `"bold-rows"` for each row with only a bold first cell. A group's
   rows are the ones after it, and its label is the text of its row. If `"gt"` gives a
-  `"groupname_col"` that's one of the columns, its empty cells take the label above them.
+  `"groupname_col"` that's one of the columns, its empty cells take the label above them, and
+  so do those of the outer columns of a hierarchical stub (a `"rowname_col"` that's a list).
 * `"calls"`: the GT methods to call, in order, each one as `[method, arguments]`
 
 The calls are those of a spec (see [`GT.from_spec()`](GT.from_spec.md#great_tables.GT.from_spec)): any of
