@@ -1116,6 +1116,38 @@ def test_loc_stub_row_names_match_any_stub_column(
     assert sorted({x.rownum for x in gt._styles}) == x_out
 
 
+@pytest.mark.parametrize("rows, x_out", [("1", [1]), ("3", [2])])
+def test_loc_stub_row_names_match_text_before_numbers(rows: str, x_out: list[int]):
+    # "1" is a name in `b`, so the number in `a` isn't matched. No name is "3", so the number is.
+    df = pl.DataFrame({"a": [1, 2, 3], "b": ["x", "1", "y"], "n": [1, 2, 3]})
+    gt = GT(df, rowname_col=["a", "b"]).tab_style(style.fill("red"), loc.stub(rows=rows))
+    assert [x.rownum for x in gt._styles] == x_out
+
+
+def test_row_names_match_numeric_stub(frame_constructor: DataFrameConstructor):
+    # Row and group names are given as strings, also when their column holds numbers
+    df = frame_constructor({"year": [2021, 2022, 2023], "g": [1, 2, 1], "x": [1, 2, 3]})
+    gt = GT(df, rowname_col="year", groupname_col="g")
+
+    assert resolve_rows_i(gt, ["2022"]) == [(2022, 1)]
+    # (integers are still row positions)
+    assert resolve_rows_i(gt, [2, "2022"]) == [(2022, 1), (2023, 2)]
+    assert resolve(loc.row_groups(rows="2"), gt) == {2}
+
+
+@pytest.mark.parametrize(
+    "names, expr, x_out",
+    [
+        # A name that is in the column as text is only that text
+        ([1, "1", "1", 2], ["1", "2"], [1, 2, 3]),
+        # A missing value has no name
+        ([2021.0, float("nan"), None], ["2021.0", "nan", "None"], [0]),
+    ],
+)
+def test_row_names_match_numbers_in_list(names: list[object], expr: list[str], x_out: list[int]):
+    assert [ii for _, ii in resolve_rows_i(names, expr)] == x_out
+
+
 def test_tab_style_body_match_in_stub_column(frame_constructor: DataFrameConstructor):
     # A match in a stub column styles the stub (with `extents="stub"`), never a body cell for
     # the stub column
