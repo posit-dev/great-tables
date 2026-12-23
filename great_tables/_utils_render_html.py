@@ -72,6 +72,11 @@ def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
     and `("row", i)` (`i` being the row in the data)."""
     places: dict[tuple[Any, ...], int] = {}
 
+    # (a group column without row labels has the group's label on its first data row)
+    label_on_data_row = data._stub._get_stub_layout(
+        has_summary_rows=True, options=data._options, boxhead=data._boxhead
+    ) == ["group_label"]
+
     def add_summary_rows(group: GroupRowInfo | None, side: str) -> None:
         if group is None:
             rows, key = data._summary_rows_grand.get_summary_rows(), ("grand",)
@@ -93,8 +98,11 @@ def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
             if prev_group is not None:
                 add_summary_rows(prev_group, "bottom")
             if group is not None:
+                if label_on_data_row:
+                    add_summary_rows(group, "top")
                 places.setdefault(("group", group.group_id), len(places))
-                add_summary_rows(group, "top")
+                if not label_on_data_row:
+                    add_summary_rows(group, "top")
             prev_group = group
         places[("row", row)] = len(places)
 
