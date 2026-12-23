@@ -347,11 +347,13 @@ def _is_rtl(lang: str) -> bool:
 class _Stub:
     """The table's stub columns, as Great Tables lays them out: the row group
     column (`row_group_as_column=True`), then the stub columns, outermost first
-    (a hierarchical stub, `rowname_col=[...]`, has several), the primary last."""
+    (a hierarchical stub, `rowname_col=[...]`, has several), the primary last.
+    `added` is the stub column added for summary rows, which isn't in the data."""
 
-    def __init__(self, group: Any, rows: list[Any]):
+    def __init__(self, group: Any, rows: list[Any], added: Any = None):
         self.group = group
         self.rows = rows
+        self.added = added
 
     @property
     def cols(self) -> list[Any]:
@@ -383,13 +385,13 @@ def _stub_layout(built: Any, has_groups: bool) -> _Stub:
             column_align="left",
             column_width=found.column_width if found is not None else None,
         )
+    added = None
     if not rows and "rowname" in layout:
-        rows = [
-            SimpleNamespace(
-                var=_SUMMARY_STUB, column_label="", column_align="left", column_width=None
-            )
-        ]
-    return _Stub(group, rows)
+        added = SimpleNamespace(
+            var=_SUMMARY_STUB, column_label="", column_align="left", column_width=None
+        )
+        rows = [added]
+    return _Stub(group, rows, added)
 
 
 # The group column's id when Great Tables has no column for the groups.
@@ -650,7 +652,7 @@ def _build_tbody(
     kinds = {
         col.var: _get_column_kind(built._tbl_data, col.var)
         for col in all_cols
-        if col.var != _SUMMARY_STUB
+        if col is not stub.added
     }
 
     groups = []
@@ -1006,7 +1008,7 @@ def _build_row(
         style_id = decor.style_id(
             styles, decor.options.data_cell(is_stub, shown), indent if primary else {}
         )
-        if col.var == _SUMMARY_STUB:
+        if col is stub.added:
             # The stub added for summary rows is empty in the data rows.
             cells.append(
                 {

@@ -281,6 +281,21 @@ def test_markdown_with_directives_reads_back_as_the_same_table(tbl: GT):
     assert again.as_markdown() == tbl.as_markdown()
 
 
+def test_summary_labels_without_row_names_are_read_back():
+    # The labels are in a stub that's added for them, which is a column of the table read back
+    data = pl.DataFrame({"g": ["A", "A", "B"], "v": [1, 2, 3]})
+    tbl = (
+        GT(data, groupname_col="g")
+        .summary_rows(fns={"Sum": pl.col("v").sum()})
+        .grand_summary_rows(fns={"Total": pl.col("v").sum()})
+    )
+    text = tbl.as_markdown(directives=True)
+    again = GT.from_markdown(text)
+    assert "| **Sum**   | **3** |" in again.as_markdown()
+    assert "| **Total** | **6** |" in again.as_markdown()
+    assert again.as_markdown(directives=True) == text
+
+
 def test_the_read_back_table_has_the_parts():
     tbl = GT.from_markdown(plans().as_markdown(directives=True))
     assert tbl._tbl_data.columns == ["tier", "plan", "price", "storage", "users"]
