@@ -1738,7 +1738,7 @@ def resolve_stub_cells(loc: LocStub, data: GTData) -> list[tuple[int, str | None
     stub_columns = [col.var for col in data._boxhead._get_stub_columns()]
 
     if loc.columns is None:
-        if len(stub_columns) > 1 and _is_row_names(loc.rows):
+        if stub_columns and _is_row_names(loc.rows):
             # (All at once, so that an exact match in any column comes before a number's text)
             values = [x for col in stub_columns for x in to_list(data._tbl_data[col])]
             n_rows = len(values) // len(stub_columns)

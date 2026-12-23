@@ -1116,6 +1116,14 @@ def test_loc_stub_row_names_match_any_stub_column(
     assert sorted({x.rownum for x in gt._styles}) == x_out
 
 
+def test_loc_stub_row_names_skip_hidden_stub_column(frame_constructor: DataFrameConstructor):
+    # Only the names in the stub column that is still shown count
+    df = frame_constructor({"a": ["East", "West"], "b": ["West", "y"], "n": [1, 2]})
+    gt = GT(df, rowname_col=["a", "b"]).cols_hide("b")
+    styled = gt.tab_style(style.fill("red"), loc.stub(rows="West"))
+    assert [x.rownum for x in styled._styles] == [1]
+
+
 @pytest.mark.parametrize("rows, x_out", [("1", [1]), ("3", [2])])
 def test_loc_stub_row_names_match_text_before_numbers(rows: str, x_out: list[int]):
     # "1" is a name in `b`, so the number in `a` isn't matched. No name is "3", so the number is.
