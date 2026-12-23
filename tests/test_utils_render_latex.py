@@ -1037,6 +1037,27 @@ def test_summary_rows_group_as_column_latex(side: str, x_out: list[str]):
 
 
 @pytest.mark.parametrize(
+    "side,x_out",
+    [
+        ("top", ["Top & 4 \\\\", "A & 1 \\\\", " & 3 \\\\", "Top & 2 \\\\", "B & 2 \\\\"]),
+        ("bottom", ["A & 1 \\\\", " & 3 \\\\", "Bottom & 4 \\\\", "B & 2 \\\\", "Bottom & 2 \\\\"]),
+    ],
+)
+def test_summary_rows_group_as_column_no_rowname_latex(side: str, x_out: list[str]):
+    # Without row labels, the summary labels are in the group column, so the group label is in the
+    # group's first data row
+    df = pl.DataFrame({"g": ["A", "A", "B"], "n": [1, 3, 2]})
+    gt = (
+        GT(df, groupname_col="g")
+        .summary_rows(fns={side.title(): pl.col("n").sum()}, side=side)
+        .tab_options(row_group_as_column=True)
+    )
+    rows = [line for line in gt.as_latex().splitlines() if line.endswith("\\\\") and "&" in line]
+
+    assert rows == x_out
+
+
+@pytest.mark.parametrize(
     "text, x_out",
     [
         ("[1] note", "{}[1] note"),
