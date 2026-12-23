@@ -685,8 +685,10 @@ def _build_tbody(
         if grp is None:
             groups.append({"group_id": None, "label": None, "rows": rows, "summary_rows": []})
             continue
+        gid = grp.group_id
         group = {
-            "group_id": grp.group_id,
+            # (An id is text in the IR, but a group's can be a number or date from the data)
+            "group_id": gid if gid is None or isinstance(gid, str) else str(gid),
             "label": None if group_cell is not None else _group_label(grp, decor),
             "rows": rows,
             "summary_rows": _summary_rows(

@@ -487,6 +487,22 @@ def test_groups_header_and_source_note():
     assert note["content"][0]["value"] == "Source: great_tables package"
 
 
+@pytest.mark.parametrize(
+    "values, ids",
+    [
+        ([2021, 2021, 2022], ["2021", "2022"]),
+        ([True, True, False], ["True", "False"]),
+        ([dt.date(2022, 1, 1), dt.date(2022, 1, 1), None], ["2022-01-01", None]),
+    ],
+)
+def test_group_ids_are_text(
+    frame_constructor: DataFrameConstructor, values: list[Any], ids: list[str | None]
+):
+    # gridwell only takes text (or no id, for the group of a missing value)
+    gt = GT(frame_constructor({"g": values, "x": [1, 2, 3]}), groupname_col="g")
+    assert [g["group_id"] for g in ir_of(gt)["table"]["tbody"]] == ids
+
+
 def test_the_stub_is_a_row_header():
     ir = ir_of(make_grouped_gt())
     assert ir["config"]["stub_cols"] == 1
