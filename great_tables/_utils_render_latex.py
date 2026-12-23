@@ -259,8 +259,9 @@ def create_table_start_l(
 
             hdr_tabular = f"\\begin{{tabular*}}{{{tw_frac}\\linewidth}}{{"
 
-        elif table_width.endswith("px"):
-            width_in_pt = convert_to_pt(table_width)
+        elif css_length_has_supported_units(table_width, no_units_valid=False):
+            # (rounded, as a length like `"10cm"` isn't a whole number of points)
+            width_in_pt = round(convert_to_pt(table_width), 6)
             hdr_tabular = f"\\begin{{tabular*}}{{{width_in_pt}pt}}{{"
 
         else:
