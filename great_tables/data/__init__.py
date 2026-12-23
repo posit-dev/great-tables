@@ -360,7 +360,7 @@ _nuclides_dtype = {
 _islands_fname = DATA_MOD / "x-islands.csv"
 _airquality_fname = DATA_MOD / "x-airquality.csv"
 
-countrypops = _read_csv(_countrypops_fname, dtype=_countrypops_dtype)  # type: ignore
+countrypops = _read_csv(_countrypops_fname, dtype=_countrypops_dtype)
 countrypops.__doc__ = """
 Yearly populations of countries from 1960 to 2025.
 
@@ -409,7 +409,7 @@ GTI(data.pl.countrypops, preset="explorer").i_responsive("scroll")
 ```
 """
 
-sza = _read_csv(_sza_fname, dtype=_sza_dtype)  # type: ignore
+sza = _read_csv(_sza_fname, dtype=_sza_dtype)
 sza.__doc__ = """
 Twice hourly solar zenith angles by month & latitude.
 
@@ -471,7 +471,7 @@ Calculated Actinic Fluxes (290 - 700 nm) for Air Pollution Photochemistry Applic
 1976), available at: <https://nepis.epa.gov/Exe/ZyPURL.cgi?Dockey=9100JA26.txt>.
 """
 
-gtcars = _read_csv(_gtcars_fname, dtype=_gtcars_dtype)  # type: ignore
+gtcars = _read_csv(_gtcars_fname, dtype=_gtcars_dtype)
 gtcars.__doc__ = """
 Deluxe automobiles from the 2014-2017 period.
 
@@ -536,7 +536,7 @@ GTI(data.pl.gtcars, preset="explorer").i_responsive("scroll")
 
 """
 
-sp500 = _read_csv(_sp500_fname, dtype=_sp500_dtype)  # type: ignore
+sp500 = _read_csv(_sp500_fname, dtype=_sp500_dtype)
 sp500.__doc__ = """
 Daily S&P 500 Index data from 1950 to 2025.
 
@@ -584,7 +584,7 @@ GTI(data.pl.sp500, preset="explorer").i_responsive("scroll")
 
 """
 
-pizzaplace = _read_csv(_pizzaplace_fname, dtype=_pizzaplace_dtype)  # type: ignore
+pizzaplace = _read_csv(_pizzaplace_fname, dtype=_pizzaplace_dtype)
 pizzaplace.__doc__ = """
 A year of pizza sales from a pizza place.
 
@@ -714,7 +714,7 @@ GTI(data.pl.pizzaplace, preset="explorer").i_responsive("scroll")
 
 """
 
-exibble = _read_csv(_exibble_fname, dtype=_exibble_dtype)  # type: ignore
+exibble = _read_csv(_exibble_fname, dtype=_exibble_dtype)
 exibble.__doc__ = """
 A toy example table for testing with great_tables: exibble.
 
@@ -767,7 +767,7 @@ GTI(data.pl.exibble, preset="explorer").i_responsive("scroll")
 
 """
 
-towny = _read_csv(_towny_fname, dtype=_towny_dtype)  # type: ignore
+towny = _read_csv(_towny_fname, dtype=_towny_dtype)
 towny.__doc__ = """
 Populations of all municipalities in Ontario from 1996 to 2021.
 
@@ -838,7 +838,7 @@ GTI(data.pl.towny, preset="explorer").i_responsive("scroll")
 
 """
 
-peeps = _read_csv(_peeps_fname, dtype=_peeps_dtype)  # type: ignore
+peeps = _read_csv(_peeps_fname, dtype=_peeps_dtype)
 peeps.__doc__ = """
 A table of personal information for people all over the world.
 
@@ -900,7 +900,7 @@ GTI(data.pl.peeps, preset="explorer").i_responsive("scroll")
 
 """
 
-films = _read_csv(_films_fname, dtype=_films_dtype)  # type: ignore
+films = _read_csv(_films_fname, dtype=_films_dtype)
 films.__doc__ = """
 Feature films in competition at the Cannes Film Festival.
 
@@ -956,7 +956,7 @@ GTI(data.pl.films, preset="explorer").i_responsive("scroll")
 
 """
 
-metro = _read_csv(_metro_fname, dtype=_metro_dtype)  # type: ignore
+metro = _read_csv(_metro_fname, dtype=_metro_dtype)
 metro.__doc__ = """
 The stations of the Paris Metro.
 
@@ -1033,7 +1033,7 @@ GTI(data.pl.metro, preset="explorer").i_responsive("scroll")
 
 """
 
-gibraltar = _read_csv(_gibraltar_fname, dtype=_gibraltar_dtype)  # type: ignore
+gibraltar = _read_csv(_gibraltar_fname, dtype=_gibraltar_dtype)
 gibraltar.__doc__ = """
 Weather conditions in Gibraltar, May 2023.
 
@@ -1085,7 +1085,7 @@ GTI(data.pl.gibraltar, preset="explorer").i_responsive("scroll")
 
 """
 
-constants = _read_csv(_constants_fname, dtype=_constants_dtype)  # type: ignore
+constants = _read_csv(_constants_fname, dtype=_constants_dtype)
 constants.__doc__ = """
 The fundamental physical constants.
 
@@ -1137,7 +1137,7 @@ GTI(data.pl.constants, preset="explorer").i_responsive("scroll")
 
 """
 
-illness = _read_csv(_illness_fname, dtype=_illness_dtype)  # type: ignore
+illness = _read_csv(_illness_fname, dtype=_illness_dtype)
 illness.__doc__ = """
 Lab tests for one suffering from an illness.
 
@@ -1231,7 +1231,7 @@ GTI(data.pl.illness, preset="explorer").i_responsive("scroll")
 
 """
 
-reactions = _read_csv(_reactions_fname, dtype=_reactions_dtype)  # type: ignore
+reactions = _read_csv(_reactions_fname, dtype=_reactions_dtype)
 reactions.__doc__ = """
 Reaction rates for gas-phase atmospheric reactions of organic compounds.
 
@@ -1329,7 +1329,7 @@ GTI(data.pl.reactions, preset="explorer").i_responsive("scroll")
 
 """
 
-photolysis = _read_csv(_photolysis_fname, dtype=_photolysis_dtype)  # type: ignore
+photolysis = _read_csv(_photolysis_fname, dtype=_photolysis_dtype)
 photolysis.__doc__ = """
 Data on photolysis rates for gas-phase organic compounds.
 
@@ -1397,7 +1397,7 @@ from great_tables import GTI, data
 
 """
 
-nuclides = _read_csv(_nuclides_fname, dtype=_nuclides_dtype)  # type: ignore
+nuclides = _read_csv(_nuclides_fname, dtype=_nuclides_dtype)
 nuclides.__doc__ = """
 Nuclide data.
 
@@ -1549,7 +1549,7 @@ _x_locales_dtype = {
     "page_size_options_label_text": "object",
 }
 
-__x_locales = _read_csv(_x_locales_fname, dtype=_x_locales_dtype)  # type: ignore
+__x_locales = _read_csv(_x_locales_fname, dtype=_x_locales_dtype)
 
 
 # ---------------------------------------------------------------------------

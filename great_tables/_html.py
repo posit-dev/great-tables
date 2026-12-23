@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import re
-from typing import Any, Union
+from typing import TYPE_CHECKING, Any, Union
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
 
 # These helpers build the few HTML elements that the renderer composes as nested tags (the column
 # labels, spanners and stubhead, and the `<colgroup>`). They serialize exactly as py-htmltools
@@ -99,10 +102,9 @@ def _render_children(children: list[Tag | str], indent: int) -> str:
     out = ""
     prev_was_tag = True
     for i, child in enumerate(children):
-        is_tag = isinstance(child, Tag)
-        if i > 0 and (prev_was_tag or is_tag):
+        if i > 0 and (prev_was_tag or isinstance(child, Tag)):
             out += "\n"
-        if is_tag:
+        if is_tag := isinstance(child, Tag):
             out += child._render(indent)
         else:
             if prev_was_tag:
@@ -159,7 +161,7 @@ class TagList:
     def __init__(self, *children: TagChild):
         self.children = _flatten_children(children)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Tag | str]:
         return iter(self.children)
 
     def __str__(self) -> str:

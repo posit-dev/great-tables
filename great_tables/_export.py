@@ -763,7 +763,7 @@ def save(  # pragma: no cover
 
 
 def _save_screenshot(  # pragma: no cover
-    driver: webdriver.Chrome, scale: float, path: str, debug: DebugDumpOptions | None
+    driver: webdriver.Remote, scale: float, path: str, debug: DebugDumpOptions | None
 ) -> None:
     from io import BytesIO
 

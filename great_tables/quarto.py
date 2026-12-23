@@ -26,12 +26,12 @@ def is_quarto_render() -> bool:
 _kernel_format: dict[str, Any] | None = None
 
 
-def _on_kernel_setup(comm, msg) -> None:
+def _on_kernel_setup(comm: Any, msg: dict[str, Any]) -> None:
     global _kernel_format
     try:
-        fmt = msg["content"]["data"]["options"]["format"]
+        fmt: Any = msg["content"]["data"]["options"]["format"]
     except (KeyError, TypeError):
-        fmt = {}
+        fmt = None
     _kernel_format = cast("dict[str, Any]", fmt) if isinstance(fmt, dict) else {}
     # (As the kernel does for a comm with no handler)
     comm.close()
@@ -64,10 +64,10 @@ def _quarto_format() -> dict[str, Any]:
         return _kernel_format
     try:
         with open(os.environ["QUARTO_EXECUTE_INFO"], encoding="utf-8") as f:
-            fmt: dict[str, Any] = json.load(f)["format"]
+            fmt: Any = json.load(f)["format"]
     except (OSError, ValueError, KeyError, TypeError):
         return {}
-    return fmt if isinstance(fmt, dict) else {}
+    return cast("dict[str, Any]", fmt) if isinstance(fmt, dict) else {}
 
 
 def quarto_format_is_html() -> bool:
@@ -90,7 +90,7 @@ def quarto_table_processing_disabled() -> bool:
     """
 
     try:
-        return _quarto_format()["render"]["html-table-processing"] == "none"
+        return bool(_quarto_format()["render"]["html-table-processing"] == "none")
     except (KeyError, TypeError):
         return False
 

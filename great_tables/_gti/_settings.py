@@ -225,6 +225,8 @@ def settings_of(data: GTData) -> Settings:
     if data._options.ihtml_use_filters.value:
         from .._locations import resolve_cols_c
 
-        filters = tuple((column, "auto") for column in resolve_cols_c(data, None))
-        settings = replace(settings, filters=filters)  # type: ignore[arg-type]
+        filters: tuple[tuple[str, FilterType], ...] = tuple(
+            (column, "auto") for column in resolve_cols_c(data, None)
+        )
+        settings = replace(settings, filters=filters)
     return settings

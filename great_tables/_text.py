@@ -108,8 +108,6 @@ def _md_html(x: str, safe: bool = False) -> str:
         extensions=["table", "math"],
         math_renderer=_safe_math_html if safe else _math_html,
     )
-    if str_result is None:  # pragma: no cover
-        return processed_text
     if safe:
         str_result = _with_units(str_result.replace("<!-- raw HTML omitted -->", ""), units)
     return re.sub(r"^<p>|</p>\n$", "", str_result)
@@ -203,7 +201,7 @@ _MATHML_UNSAFE_ATTRS = ("href", "xlink:href", "src", "action", "formaction")
 class _MathChecker(HTMLParser):
     """Whether MathML has a tag that isn't MathML, or an attribute that loads or runs something."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.unsafe = False
 
@@ -282,7 +280,7 @@ def _encode_space_link_dests(text: str) -> str:
             after_blank = False
         offset += len(line)
 
-    edits = []
+    edits: list[tuple[int, int, str]] = []
     done = 0
     for m in _MD_INLINE_LINK_OPEN.finditer(text):
         bracket = m.start() + (text[m.start()] == "!")
@@ -314,7 +312,10 @@ def _encode_space_link_dests(text: str) -> str:
 
         inner = text[m.end() : j]
         lead = len(inner) - len(inner.lstrip())
-        dest = _MD_DEST_AND_TITLE.fullmatch(inner, lead).group("dest")
+        dest_and_title = _MD_DEST_AND_TITLE.fullmatch(inner, lead)
+        if dest_and_title is None:  # pragma: no cover (the pattern matches any text)
+            continue
+        dest = dest_and_title.group("dest")
         if not _MD_URL_START.match(dest) or not re.search(r"[ \t]", dest):
             continue
 
