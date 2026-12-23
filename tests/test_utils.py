@@ -1,4 +1,5 @@
 from collections.abc import Generator
+from datetime import datetime
 import re
 import pytest
 
@@ -282,6 +283,19 @@ class TestFmtPassthrough:
         html = GT(df).fmt_passthrough(columns="x", pattern="({x})").as_raw_html()
 
         assert "(a &lt; b)" in html
+
+    def test_missing_values_are_left_alone(self, frame_constructor: DataFrameConstructor):
+        """A missing value isn't written as text (like "nan" or "<NA>") and gets no pattern."""
+        df = frame_constructor(
+            {"x": ["ABC", None], "y": [1.5, None], "z": [datetime(2024, 1, 5, 8), None]}
+        )
+        gt = GT(df).fmt_passthrough(columns=["x", "y", "z"], pattern="[{x}]")
+
+        assert re.findall(r"<td[^>]*>(.*?)</td>", gt.as_raw_html()) == [
+            *("[ABC]", "[1.5]", "[2024-01-05 08:00:00]"),
+            *("None", "None", "None"),
+        ]
+        assert "None & None & None" in gt.as_latex()
 
     def test_escape_true_matches_auto_escaping(self):
         """fmt_passthrough(escape=True) should produce the same result as automatic escaping."""

@@ -310,6 +310,36 @@
   </tbody>
   '''
 # ---
+# name: test_fmt[fmt_passthrough-float][all]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">1234.5678</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">None</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_right">-0.25</td>
+    </tr>
+  </tbody>
+  '''
+# ---
+# name: test_fmt[fmt_passthrough-str][all]
+  '''
+  <tbody class="gt_table_body">
+    <tr>
+      <td headers="parity-x" class="gt_row gt_left">apple</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_left">None</td>
+    </tr>
+    <tr>
+      <td headers="parity-x" class="gt_row gt_left">cherry</td>
+    </tr>
+  </tbody>
+  '''
+# ---
 # name: test_fmt[fmt_percent][all]
   '''
   <tbody class="gt_table_body">
