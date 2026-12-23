@@ -1494,10 +1494,19 @@ def resolve_rows_i(
             indx if indx >= 0 else len(row_names) + indx for indx in expr if isinstance(indx, int)
         }
 
+        # (A number, like a year, matches its text only when no name is exactly that text)
+        number_names = target_names.difference(row_names)
+
         selected = [
             (name, ii)
             for ii, name in enumerate(row_names)
-            if (name in target_names or ii in target_pos)
+            if name in target_names
+            or ii in target_pos
+            or (
+                isinstance(name, (int, float))
+                and str(name) in number_names
+                and not is_na(row_names, name)
+            )
         ]
         return selected
 
@@ -1730,12 +1739,10 @@ def resolve_stub_cells(loc: LocStub, data: GTData) -> list[tuple[int, str | None
 
     if loc.columns is None:
         if len(stub_columns) > 1 and _is_row_names(loc.rows):
-            rows: set[int] = set()
-            for col in stub_columns:
-                column_values = to_list(data._tbl_data[col])
-                rows.update(
-                    row_pos for _, row_pos in resolve_rows_i(data=column_values, expr=loc.rows)
-                )
+            # (All at once, so that an exact match in any column comes before a number's text)
+            values = [x for col in stub_columns for x in to_list(data._tbl_data[col])]
+            n_rows = len(values) // len(stub_columns)
+            rows = {pos % n_rows for _, pos in resolve_rows_i(data=values, expr=loc.rows)}
             return [(row, None) for row in sorted(rows)]
 
         return [(row, None) for row in sorted(resolve(loc, data))]
