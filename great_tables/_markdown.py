@@ -16,6 +16,7 @@ import unicodedata
 from typing import TYPE_CHECKING, Any, Literal
 
 from ._gridwell import _SCRIPTS, build_ir
+from ._gt_data import Options
 from ._spec import SPEC
 
 if TYPE_CHECKING:
@@ -419,6 +420,12 @@ class _Directive:
             options["column_labels_hidden"] = True
         if self.group_as_column:
             options["row_group_as_column"] = True
+        if footer["footnotes"]:
+            defaults = Options()
+            for name in ("footnotes_marks", "footnotes_order"):
+                chosen = getattr(self.gt._options, name).value
+                if chosen != getattr(defaults, name).value:
+                    options[name] = chosen
         if options:
             calls.append(["tab_options", options])
         if calls:
