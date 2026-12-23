@@ -859,10 +859,7 @@ class _YScale:
 
         zero = 0 if include_zero else None
 
-        # TODO: the zero line is left out of the y-axis bounds when there are both a reference
-        # line and a reference area (but not otherwise), which is likely unintended
-        axis_zero = None if ref_line is not None and area_l is not None else zero
-        axis_vals = (y_vals, ref_line, area_l, area_u, expand_y, axis_zero)
+        axis_vals = (y_vals, ref_line, area_l, area_u, expand_y, zero)
 
         y_max = _get_extreme_value(*axis_vals, stat="max")
         y_min = _get_extreme_value(*axis_vals, stat="min")
