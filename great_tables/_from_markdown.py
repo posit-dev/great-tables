@@ -61,7 +61,8 @@ def from_markdown(
     - `"groups"`: the rows that start row groups, given as their positions among the Markdown
       table's rows (from `0`), or `"bold-rows"` for each row with only a bold first cell. A group's
       rows are the ones after it, and its label is the text of its row. If `"gt"` gives a
-      `"groupname_col"` that's one of the columns, its empty cells take the label above them.
+      `"groupname_col"` that's one of the columns, its empty cells take the label above them, and
+      so do those of the outer columns of a hierarchical stub (a `"rowname_col"` that's a list).
     - `"calls"`: the GT methods to call, in order, each one as `[method, arguments]`
 
     The calls are those of a spec (see [`GT.from_spec()`](`great_tables.GT.from_spec`)): any of
@@ -245,6 +246,11 @@ def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -
             elif above is not None:
                 row[j], row_cells[j] = above
 
+    stub: Any = gt_args.get("rowname_col")
+    if isinstance(stub, list):
+        outer = [head.index(name) for name in cast(list[Any], stub)[:-1] if name in head]
+        _fill_stub(rows, cells, outer, None if group_col not in head else head.index(group_col))
+
     markdown = "\n".join([head_line, lines[1], *map(_line, cells)]) + "\n"
     return dataclasses.replace(
         table,
@@ -254,6 +260,24 @@ def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -
         markdown=markdown,
         directive=None,
     )
+
+
+def _fill_stub(
+    rows: list[list[str]], cells: list[list[str]], outer: list[int], group: int | None
+) -> None:
+    """Fill down the outer columns of a hierarchical stub, where a label is in the first of the
+    rows it spans. Its rows end at the next label in its column or in one to the left of it, and
+    at the next group."""
+    above: list[tuple[str, str] | None] = [None] * len(outer)
+    for i, (row, row_cells) in enumerate(zip(rows, cells)):
+        if group is not None and i and row[group] != rows[i - 1][group]:
+            above = [None] * len(outer)
+        for level, j in enumerate(outer):
+            label = above[level]
+            if row[j]:
+                above[level:] = [(row[j], row_cells[j]), *[None] * (len(outer) - level - 1)]
+            elif label is not None:
+                row[j], row_cells[j] = label
 
 
 def _group_rows(table: Table, groups: Any) -> set[int]:
