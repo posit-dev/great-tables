@@ -1137,6 +1137,10 @@ def create_body_rows_h(
         )
         body_rows.append(row_html)
 
+    # Index the styles by row, so that each data row only looks through its own
+    styles_cells_by_row = _styles_by_row(styles_cells)
+    styles_row_label_by_row = _styles_by_row(styles_row_label)
+
     # iterate over rows (ordered by groupings)
     prev_group_info = None
 
@@ -1293,8 +1297,11 @@ def create_body_rows_h(
             leading_cell=leading_cell,
             apply_stub_striping=table_stub_striped and odd_j_row,
             apply_body_striping=table_body_striped and odd_j_row,
-            styles_cells=styles_cells,
-            styles_labels=styles_row_label,
+            styles_cells=styles_cells_by_row.get(i, []),
+            # (A merged stub cell takes the styles of every row that it covers)
+            styles_labels=styles_row_label
+            if stub_rows_by_col
+            else styles_row_label_by_row.get(i, []),
             row_index=i,
             tbl_data=tbl_data,
             data=data,
@@ -1366,6 +1373,15 @@ def create_body_rows_h(
         body_rows.append(row_html)
 
     return body_rows
+
+
+def _styles_by_row(styles: list[StyleInfo]) -> dict[int | None, list[StyleInfo]]:
+    """Group styles by the row they target, keeping their order"""
+
+    by_row: dict[int | None, list[StyleInfo]] = {}
+    for style in styles:
+        by_row.setdefault(style.rownum, []).append(style)
+    return by_row
 
 
 def _create_row_component_h(
