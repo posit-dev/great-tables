@@ -704,19 +704,23 @@ def collapse_html(
     groups_as_column: bool = False,
     height: str | None = None,
     widths: bool = False,
+    row_labels: bool = True,
     mode: str = "auto",
 ) -> str:
     # exibble (8 rows, grp_b then grp_a, each with a summary row), with a spanner over num and
     # currency, a stub, selectable rows, a search, CSV export and columns that can be hidden, 5 to
     # a page: dropping columns to fit a narrow container ("auto", as its columns have priorities).
     # num has priority 1 (never dropped), char 2 and currency 3; fctr and date have none (and go
-    # first, from the last). Optionally with groups as a column, a body that scrolls, and widths.
+    # first, from the last). Optionally with groups as a column, a body that scrolls, widths, and no
+    # row labels (with a summary row above each group's rows too).
     # In a monospace font, whose letters are as wide on any system, so what's dropped at a width
     # is the same in CI as locally.
     gti = (
         GTI(
-            exibble[["num", "currency", "char", "fctr", "date", "row", "group"]],
-            rowname_col="row",
+            exibble[["num", "currency", "char", "fctr", "date", "row", "group"]].drop(
+                columns=[] if row_labels else "row"
+            ),
+            rowname_col="row" if row_labels else None,
             groupname_col="group",
             id=table_id,
         )
@@ -742,6 +746,8 @@ def collapse_html(
         gti = gti.cols_width(
             {"row": "80px", "num": "120px", **dict.fromkeys(["currency", "char", "fctr"], "100px")}
         )
+    if not row_labels:
+        gti = gti.summary_rows(fns={"Max": lambda df: df[["num", "currency"]].max()}, side="top")
     return render_gti_html(gti, runtime="none")
 
 
@@ -1587,9 +1593,9 @@ def main() -> None:
             ]
         },
         # Tables that drop columns: in a container 360px wide; in one 1000px wide (none dropped);
-        # right to left; with groups as a column, in a body that scrolls; with column widths; one
-        # without a stub (of four of exibble's columns, char with priority 1); and one so narrow
-        # that it scrolls with only the columns that can't be dropped
+        # right to left; with groups as a column, in a body that scrolls, and without row labels;
+        # with column widths; one without a stub (of four of exibble's columns, char with priority
+        # 1); and one so narrow that it scrolls with only the columns that can't be dropped
         **{
             f"collapse{suffix}.html": page(
                 f'<div{attrs} style="width: {width}">'
@@ -1603,6 +1609,7 @@ def main() -> None:
                 ("-wide", "", "1000px", {}),
                 ("-rtl", ' dir="rtl"', "360px", {}),
                 ("-column", "", "420px", {"groups_as_column": True, "height": "300px"}),
+                ("-nolabels", "", "300px", {"groups_as_column": True, "row_labels": False}),
                 ("-widths", "", "360px", {"widths": True}),
                 ("-narrow", "", "160px", {}),
             ]

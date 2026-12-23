@@ -72,6 +72,11 @@ def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
     and `("row", i)` (`i` being the row in the data)."""
     places: dict[tuple[Any, ...], int] = {}
 
+    # (a group column without row labels has the group's label on its first data row)
+    label_on_data_row = data._stub._get_stub_layout(
+        has_summary_rows=True, options=data._options, boxhead=data._boxhead
+    ) == ["group_label"]
+
     def add_summary_rows(group: GroupRowInfo | None, side: str) -> None:
         if group is None:
             rows, key = data._summary_rows_grand.get_summary_rows(), ("grand",)
@@ -93,8 +98,11 @@ def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
             if prev_group is not None:
                 add_summary_rows(prev_group, "bottom")
             if group is not None:
+                if label_on_data_row:
+                    add_summary_rows(group, "top")
                 places.setdefault(("group", group.group_id), len(places))
-                add_summary_rows(group, "top")
+                if not label_on_data_row:
+                    add_summary_rows(group, "top")
             prev_group = group
         places[("row", row)] = len(places)
 
@@ -1158,6 +1166,7 @@ def create_body_rows_h(
         odd_j_row = j % 2 == 1
 
         leading_cell = None
+        row_class = None
 
         # Create table row or label in the stub specifically for group (if applicable)
         # Only create if this is the first row of data within the group
@@ -1200,11 +1209,14 @@ def create_body_rows_h(
 
             # Add group label that spans multiple columns when row_group_as_column is true
             if has_group_stub_column:
-                rowspan_value = (
-                    len(group_info.indices)
-                    + len(top_summary_rows_for_group)
-                    + len(bottom_summary_rows_for_group)
-                )
+                row_class = "gt_row_group_first"
+
+                # Without row labels, the summary labels are in the group column too, so the group
+                # label only spans the data rows
+                rowspan_value = len(group_info.indices)
+                if has_row_stub_column:
+                    rowspan_value += len(top_summary_rows_for_group)
+                    rowspan_value += len(bottom_summary_rows_for_group)
 
                 leading_cell = f"""  <th{group_styles} class="gt_row gt_left gt_stub_row_group"
     rowspan="{rowspan_value}" scope="rowgroup"{group_id_attr}>{group_label}</th>"""
@@ -1230,8 +1242,8 @@ def create_body_rows_h(
             if data._summary_rows and top_summary_rows_for_group:
                 for si, summary_row in enumerate(top_summary_rows_for_group):
                     # Attach leading_cell (group label) to first top summary row
-                    # when row_group_as_column is true
-                    summary_leading = leading_cell if si == 0 else None
+                    # when row_group_as_column is true and there are row labels
+                    summary_leading = leading_cell if si == 0 and has_row_stub_column else None
                     row_html = _create_row_component_h(
                         header_ids=header_ids,
                         column_vars=column_vars,
@@ -1250,12 +1262,13 @@ def create_body_rows_h(
                         else None,
                         data=data,
                         summary_group_id=group_info.group_id,
-                        row_class="gt_row_group_first" if si == 0 and leading_cell else None,
+                        row_class=row_class if si == 0 else None,
                     )
                     body_rows.append(row_html)
 
-                # Clear leading_cell so data row doesn't also get it
-                if leading_cell:
+                # Clear these so data row doesn't also get them
+                row_class = None
+                if has_row_stub_column:
                     leading_cell = None
 
         # For multi-column stubs, extract the pre-computed rowspans (and covered rows) for row j
@@ -1285,7 +1298,7 @@ def create_body_rows_h(
             row_index=i,
             tbl_data=tbl_data,
             data=data,
-            row_class="gt_row_group_first" if leading_cell else None,
+            row_class=row_class,
             stub_col_rowspans=row_stub_rowspans,
             stub_col_rows=row_stub_rows,
             cell_classes=cell_classes.get(j) if cell_classes else None,

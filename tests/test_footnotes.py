@@ -1533,6 +1533,21 @@ def test_tab_footnote_marks_follow_summary_rows_as_shown():
     ]
 
 
+def test_tab_footnote_marks_group_label_below_top_summary_row():
+    """In a group column without row labels, a group's label is below its top summary rows."""
+    gt = (
+        GT(pl.DataFrame({"g": ["A", "A"], "x": [1, 2]}), groupname_col="g")
+        .tab_options(row_group_as_column=True)
+        .summary_rows(fns={"Top": pl.col("x").sum()}, side="top")
+        .tab_footnote("label", locations=loc.row_groups("A"))
+        .tab_footnote("top", locations=loc.summary_stub(groups="A", rows=[0]))
+    )
+    html_str = gt.as_raw_html()
+
+    assert _marks_in_reading_order(html_str) == (["1", "2"], ["1", "2"])
+    assert _footer_notes(html_str) == [("1", "top"), ("2", "label")]
+
+
 def test_bottom_summary_row_gets_its_own_notes_and_styles():
     """With summary rows on both sides of a group, a note or style on a bottom summary row is put
     on that row, not on the top summary row in the same place among its side's rows."""

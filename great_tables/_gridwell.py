@@ -367,8 +367,7 @@ def _stub_layout(built: Any, has_groups: bool) -> _Stub:
 
     Summary rows need a stub for their labels: Great Tables adds one when the
     table has none (empty in the data rows), and so does the IR. With a row group
-    column and no stub, it adds none: the summary labels are in the group column
-    (Great Tables puts a group's there too, a cell more than the table has)."""
+    column and no stub, it adds none: the summary labels are in the group column."""
     boxhead = built._boxhead
     rows = list(boxhead._get_stub_columns())
     layout = built._stub._get_stub_layout(

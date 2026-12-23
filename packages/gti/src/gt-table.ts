@@ -2875,7 +2875,7 @@ export class GtTable extends HTMLElement {
       setHidden(details, tr.hidden === true || this.measuring);
       const row = this.bodyRows.get(tr);
       const group = typeof row === "number" ? this.rowGroups[row] : this.groups.find((group) => group.top.includes(tr) || group.bottom.includes(tr));
-      const cell = group?.cell;
+      const cell = typeof row === "number" || this.spansSummaries ? group?.cell : null;
       const spanned = cell != null && !details.hidden && cell.parentElement !== null;
       if (spanned) {
         cell.rowSpan++;
@@ -10581,8 +10581,13 @@ export class GtTable extends HTMLElement {
     tbody.insertBefore(fragment, next);
   }
 
-  // The label cell of a group shown as a column goes on the group's first shown row, and spans
-  // its shown rows
+  // Whether the label cell of a group shown as a column spans its summary rows too: not without
+  // row labels, as the summary rows' labels are in the group column then
+  private get spansSummaries(): boolean {
+    return this.spec?.stub.columns.length !== 0;
+  }
+
+  // The label cell of a group shown as a column goes on the first shown row of those it spans
   private placeGroupCell(group: Group, span: Span | undefined): void {
     const cell = group.cell;
     if (cell === null || span === undefined) {
@@ -10590,21 +10595,23 @@ export class GtTable extends HTMLElement {
     }
     const top = span.starts ? group.top.length : 0;
     const bottom = span.ends ? group.bottom.length : 0;
-    const target = (top > 0 ? group.top[0] : undefined) ?? span.first;
-    if (cell.parentElement !== target) {
+    const first = (top > 0 ? group.top[0] : undefined) ?? span.first;
+    const target = this.spansSummaries ? first : span.first;
+    const isFirst = target === first;
+    if (cell.parentElement !== target || target.classList.contains("gt_row_group_first") !== isFirst) {
       const from = cell.parentElement as HTMLTableRowElement | null;
       from?.classList.remove("gt_row_group_first");
       // (After the selection column's cell)
       const lead = target.firstElementChild;
       target.insertBefore(cell, lead?.classList.contains("gt-i-select") ? lead.nextSibling : lead);
-      target.classList.add("gt_row_group_first");
+      target.classList.toggle("gt_row_group_first", isFirst);
       // (GT's CSS gives the cells of a group's first row a border)
       if (from !== null) {
         this.borders?.forget(from);
       }
       this.borders?.forget(target);
     }
-    cell.setAttribute("rowspan", String(span.count + top + bottom));
+    cell.setAttribute("rowspan", String(span.count + (this.spansSummaries ? top + bottom : 0)));
   }
 
   // Whether the search or paging hides data rows
