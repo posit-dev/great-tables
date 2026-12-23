@@ -164,6 +164,19 @@ def test_derive_table_width_statement_l_pct_lt(gt_tbl: GT):
     )
 
 
+@pytest.mark.parametrize("table_width", ["50rem", "80vw", "calc(100% - 10px)", "fit-content"])
+def test_table_width_without_a_latex_length(gt_tbl: GT, table_width: str):
+    gt_tbl_new = gt_tbl.tab_options(table_width=table_width)
+
+    # Both kinds of table are as wide as the line
+    assert "\\begin{tabular*}{\\linewidth}" in gt_tbl_new.as_latex()
+
+    with pytest.warns(UserWarning, match="`table_width` value .* can't be used in LaTeX output"):
+        latex = gt_tbl_new.as_latex(use_longtable=True)
+
+    assert "\\setlength\\LTleft{0pt}\n\\setlength\\LTright{0pt}\n" in latex
+
+
 def test_derive_table_width_statement_l_px_no_lt(gt_tbl: GT):
     gt_tbl_new = gt_tbl.tab_options(table_width="500px")
 

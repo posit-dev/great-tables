@@ -852,7 +852,15 @@ def derive_table_width_statement_l(data: GTData, use_longtable: bool) -> str:
         statement = "\n".join([f"\\setlength\\{side}{{{side_width}\\linewidth}}" for side in sides])
 
     else:
-        width_in_pt = convert_to_pt(tbl_width)
+        try:
+            width_in_pt = convert_to_pt(tbl_width)
+        except ValueError:
+            warnings.warn(
+                f"The `table_width` value {tbl_width!r} can't be used in LaTeX output, so the "
+                "table is made as wide as the line instead.",
+                stacklevel=2,
+            )
+            return "\n".join(f"\\setlength\\{side}{{0pt}}" for side in sides)
 
         halfwidth_in_pt = f"{width_in_pt / 2:.6f}".rstrip("0").rstrip(".")
 
