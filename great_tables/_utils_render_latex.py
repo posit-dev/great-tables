@@ -617,9 +617,10 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
                 if top_group_summary:
                     for k, summary_row in enumerate(top_group_summary):
                         # With the group as a column, the group label starts in the first
-                        # (top summary) row of the group, as in HTML
+                        # (top summary) row of the group, as in HTML (without row labels, the
+                        # summary label is in that column, so the group's first data row has it)
                         group_cell = None
-                        if has_group_stub_column:
+                        if has_group_stub_column and has_row_stub_column:
                             group_cell = group_label if k == 0 else ""
                             group_label_shown = group_info
 
