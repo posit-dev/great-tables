@@ -153,21 +153,23 @@ def _latex_indent_step(css_length: str) -> tuple[float, str]:
     return convert_to_pt(length), "pt"
 
 
-def _protect_leading_bracket(text: str) -> str:
-    """Keep text that starts with `[` from being read as an optional argument.
+def _protect_row_start(text: str) -> str:
+    """Keep text that starts with `[` or `*` from being read as part of a `\\\\`.
 
     A row starts after `\\\\` (or `\\toprule`), which takes an optional argument in brackets and
-    looks for it past spaces and a line break, so a row starting with `[1]` fails to compile. An
-    empty group in front of the bracket ends that search without adding anything to the output.
+    looks for it past spaces and a line break, so a row starting with `[1]` fails to compile. In the
+    same way, `\\\\*` is the form of `\\\\` that doesn't allow a page break, so a row starting with `*`
+    loses it (`** p < 0.01` is shown as `* p < 0.01`). An empty group in front of the character ends
+    that search without adding anything to the output.
     """
 
-    return "{}" + text if text.lstrip().startswith("[") else text
+    return "{}" + text if text.lstrip().startswith(("[", "*")) else text
 
 
 def _latex_row(cells: list[str]) -> str:
-    """Join the cells of a row (without the line ending), protecting a leading `[`."""
+    """Join the cells of a row (without the line ending), protecting a leading `[` or `*`."""
 
-    return _protect_leading_bracket(" & ".join(cells))
+    return _protect_row_start(" & ".join(cells))
 
 
 def latex_heading_row(content: list[str]) -> str:
@@ -794,9 +796,7 @@ def create_footer_component_l(data: GTData) -> str:
         return ""
 
     # Ensure that the source notes are processed for LaTeX
-    source_notes = [
-        _protect_leading_bracket(_process_text(x, context="latex")) for x in source_notes
-    ]
+    source_notes = [_protect_row_start(_process_text(x, context="latex")) for x in source_notes]
 
     # Create a formatted source notes string
     source_notes = "\\\\\n".join(source_notes) + "\\\\"
