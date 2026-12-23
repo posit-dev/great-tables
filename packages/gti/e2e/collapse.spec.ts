@@ -7,8 +7,8 @@ import { groupCells, ready } from "./helpers";
 // page, dropping columns to fit its container: num has priority 1 (never dropped), char 2 and
 // currency 3, and fctr and date none (so date goes first, then fctr, currency and char). In a
 // container 360px wide; in one 1000px wide; right to left; with groups as a column, in a body that
-// scrolls; with column widths; without a stub; and in a container too narrow for what's left. All
-// in a monospace font, so the same columns are dropped at a width on any system.
+// scrolls, and without row labels; with column widths; without a stub; and in a container too narrow
+// for what's left. All in a monospace font, so the same columns are dropped at a width on any system.
 
 const DROPS = ["date", "fctr", "currency", "char"];
 
@@ -288,6 +288,26 @@ test.describe("a table that drops columns", () => {
     const groupCell = await rect(el(page).locator("th.gt_stub_row_group").first());
     expect(under.left).toBeCloseTo(groupCell.right, 0);
     expect(under.right).toBeCloseTo((await rect(row(page, "row_7"))).right, 0);
+    expect(errors).toEqual([]);
+  });
+
+  test("with groups as a column and no row labels, has the group's label cell span its data rows only", async ({ page }) => {
+    const errors = await ready(page, "collapse-nolabels.html");
+    await expect(el(page)).toHaveAttribute("data-gti-dropped", "");
+    for (const expander of await el(page).locator("tbody tr:not([hidden]) .gt-i-expand").all()) {
+      await expander.click();
+    }
+    const cells = await groupCells(page);
+    expect(cells.map((cell) => [cell.label, cell.fits])).toEqual([
+      ["grp_b", true],
+      ["grp_a", true],
+    ]);
+    // (The summary rows' labels are in the group column, above and below it)
+    const { left } = await rect(el(page).locator("th.gt_stub_row_group").first());
+    for (const label of ["Max", "Total"]) {
+      await expect(details(page, label)).toBeVisible();
+      expect((await rect(row(page, label).locator("th.gt_stub"))).left).toBeCloseTo(left, 0);
+    }
     expect(errors).toEqual([]);
   });
 

@@ -109,6 +109,8 @@ interface TableOptions {
   display?: Partial<DisplaySpec>;
   layout?: Partial<LayoutSpec>;
   groupsAsColumn?: boolean;
+  /** Without row labels, the summary rows' labels are in the group column. */
+  rowLabels?: boolean;
   yLabel?: string;
   /** The column label rows, if not one row of a label per column. */
   thead?: string;
@@ -141,11 +143,13 @@ interface TableOptions {
 function gtTable(body: BodyRow[], options: TableOptions = {}) {
   const striping = options.striping ?? { stub: false, body: false };
   const groupsAsColumn = options.groupsAsColumn ?? false;
+  const rowLabels = options.rowLabels ?? true;
   const cell = (tag: string, classes: string, text: string, style?: string) =>
     `<${tag} class="${classes}"${style === undefined ? "" : ` style="${style}"`}>${text}</${tag}>`;
 
   let j = 0;
   let lead: string | null = null;
+  let starts = false;
   const trs: string[] = [];
   const groups: { id: string | null; rows: number[] }[] = [];
   for (const entry of body) {
@@ -156,21 +160,24 @@ function gtTable(body: BodyRow[], options: TableOptions = {}) {
       groups.push({ id: entry.group, rows: [] });
       if (groupsAsColumn) {
         lead = entry.group;
+        starts = true;
       } else {
         trs.push(`<tr class="gt_group_heading_row"><th class="gt_group_heading" colspan="3">${entry.group}</th></tr>`);
       }
       continue;
     }
+    const onRow = rowLabels || typeof entry === "number";
     const leading =
-      lead === null ? "" : `<th class="gt_row gt_left gt_stub_row_group" rowspan="2">${lead}</th>`;
-    const trClass = lead === null ? "" : ` class="gt_row_group_first"`;
-    lead = null;
+      lead === null || !onRow ? "" : `<th class="gt_row gt_left gt_stub_row_group" rowspan="2">${lead}</th>`;
+    const trClass = starts ? ` class="gt_row_group_first"` : "";
+    lead = onRow ? null : lead;
+    starts = false;
 
     if (typeof entry === "number") {
       const striped = (on: boolean) => (on && j % 2 === 1 ? " gt_striped" : "");
       trs.push(
         `<tr${trClass}>${leading}` +
-          cell("th", `gt_row gt_left gt_stub${striped(striping.stub)}`, `row_${entry + 1}`) +
+          (rowLabels ? cell("th", `gt_row gt_left gt_stub${striped(striping.stub)}`, `row_${entry + 1}`) : "") +
           cell("td", `gt_row gt_right${striped(striping.body)}`, X[entry] as string, options.xStyles?.[entry]) +
           cell("td", `gt_row gt_left${striped(striping.body)}`, Y[entry] as string) +
           "</tr>",
@@ -210,9 +217,11 @@ function gtTable(body: BodyRow[], options: TableOptions = {}) {
       { id: "row", role: "stub", kind: "string", align: "left", header: null },
       { id: "x", role: "data", kind: "number", align: "right", header: "t-x" },
       { id: "y", role: "data", kind: "string", align: "left", header: "t-y" },
-    ].map((column) => ({ ...column, ...options.columns?.[column.id] })),
+    ]
+      .filter((column) => rowLabels || column.role !== "stub")
+      .map((column) => ({ ...column, ...options.columns?.[column.id] })),
     spanners: options.spanners ?? [],
-    stub: { columns: ["row"], groups_as_column: groupsAsColumn },
+    stub: { columns: rowLabels ? ["row"] : [], groups_as_column: groupsAsColumn },
     groups,
     body: groupsAsColumn
       ? body.filter((entry) => typeof entry !== "object" || !("group" in entry) || "summary" in entry)
@@ -736,6 +745,29 @@ describe("sorting", () => {
     expect(shown(el)).toEqual(["summary:Total", 2, 1]);
     expect(summary.querySelector(".gt_stub_row_group")?.textContent).toBe("a");
     expect(el.querySelectorAll(".gt_stub_row_group")).toHaveLength(1);
+  });
+
+  it("keeps a group's label cell below the top summary rows without row labels", async () => {
+    const body: BodyRow[] = [
+      { group: "a" },
+      { summary: "Total", group: "a", side: "top" },
+      1,
+      2,
+      { summary: "Max", group: "a", side: "bottom" },
+    ];
+    const el = await mountTable(body, { groupsAsColumn: true, rowLabels: false });
+    const first = () =>
+      Array.from(el.querySelectorAll("tbody > tr"), (tr) => tr.classList.contains("gt_row_group_first"));
+    const groupCell = (row: number) => el.rowElement(row)?.querySelector(".gt_stub_row_group");
+    expect(groupCell(1)?.getAttribute("rowspan")).toBe("2");
+    expect(first()).toEqual([true, false, false, false]);
+
+    click(el, "x");
+    click(el, "x");
+    expect(shown(el)).toEqual(["summary:Total", 2, 1, "summary:Max"]);
+    expect(groupCell(2)?.getAttribute("rowspan")).toBe("2");
+    expect(el.querySelectorAll(".gt_stub_row_group")).toHaveLength(1);
+    expect(first()).toEqual([true, false, false, false]);
   });
 
   it("keeps groups shown as a column apart without summary rows between them", async () => {
