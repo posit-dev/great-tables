@@ -5070,6 +5070,13 @@ def test_fmt_tf_latex_with_custom_pattern():
     assert "[false]" in result[1] or "[" in result[1]
 
 
+def test_fmt_tf_latex_escapes_custom_text():
+    df = pl.DataFrame({"flag": [True, False, None]})
+    gt = GT(df).fmt_tf(columns="flag", true_val="Q&A", false_val="50%", na_val="#N/A")
+    result = _get_column_of_values(gt, column_name="flag", context="latex")
+    assert result == [r"Q\&A", r"50\%", r"\#N/A"]
+
+
 def test_fmt_image_polars_expr_raises():
     # NotImplementedError when polars expr passed to non-column params
     import polars as pl
