@@ -152,7 +152,8 @@ def test_summary_rows_of_group_of_missing_values(frame):
         "| **All**   | **60** |"
     )
     assert tbl.as_markdown() == text
-    assert tbl.as_text() == text
+    # (drawn with gridwell if it's installed, and as Markdown if not)
+    assert tbl.as_text(color=False).count("Sum") == 2
 
 
 def test_grand_summary_after_groups_as_headings():
