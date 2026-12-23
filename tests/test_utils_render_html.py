@@ -915,6 +915,34 @@ def test_stub_cells_scope_row_group_as_column_and_summary():
     ]
 
 
+@pytest.mark.parametrize(
+    "side,x_rows",
+    [
+        ("bottom", [["A", "1"], ["2"], ["Total", "3"], ["B", "3"], ["Total", "3"]]),
+        ("top", [["Total", "3"], ["A", "1"], ["2"], ["Total", "3"], ["B", "3"]]),
+    ],
+)
+def test_row_group_as_column_summary_rows_without_rowname(side: str, x_rows: list[list[str]]):
+    import re
+
+    df = pl.DataFrame({"g": ["A", "A", "B"], "n": [1, 2, 3]})
+    gt = (
+        GT(df, groupname_col="g")
+        .tab_options(row_group_as_column=True)
+        .summary_rows(fns={"Total": pl.col("n").sum()}, side=side)
+    )
+    body = _get_body_html(gt)
+    trs = body.split("<tr")[1:]
+
+    # The summary labels are in the group column, so a group's label spans its data rows only (or
+    # it would push the summary values a column to the right, away from their column labels)
+    assert [re.findall(r"<t[hd]\b[^>]*>([^<]*)<", tr) for tr in trs] == x_rows
+    assert re.findall(r'rowspan="(\d+)"', body) == ["2", "1"]
+
+    # The line between groups is above the first row of each one
+    assert [i for i, tr in enumerate(trs) if "gt_row_group_first" in tr] == [0, 3]
+
+
 def test_group_heading_scope_single_column():
     # A group heading over a single column is a column header (as in R gt)
     html_str = GT(pl.DataFrame({"g": ["G"], "n": [1]}), groupname_col="g").as_raw_html()

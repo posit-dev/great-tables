@@ -940,7 +940,7 @@
   <tbody class="gt_table_body">
     <tr class="gt_row_group_first">
     <th class="gt_row gt_left gt_stub_row_group"
-      rowspan="4" scope="rowgroup" id="A">A</th>
+      rowspan="3" scope="rowgroup" id="A">A</th>
       <td headers="A row" class="gt_row gt_left">r1</td>
       <td headers="A x" class="gt_row gt_right">1</td>
       <td headers="A y" class="gt_row gt_right">10</td>
@@ -963,7 +963,7 @@
     </tr>
     <tr class="gt_row_group_first">
     <th class="gt_row gt_left gt_stub_row_group"
-      rowspan="4" scope="rowgroup" id="B">B</th>
+      rowspan="3" scope="rowgroup" id="B">B</th>
       <td headers="B row" class="gt_row gt_left">r4</td>
       <td headers="B x" class="gt_row gt_right">4</td>
       <td headers="B y" class="gt_row gt_right">40</td>
