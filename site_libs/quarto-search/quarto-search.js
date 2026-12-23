@@ -29,6 +29,13 @@
  * - The `file://` alert became an error card in the results panel.
  * - The copy button falls back to `navigator.clipboard` when
  *   ClipboardJS is not on the page.
+ * - A preview server may answer index requests with 503 and
+ *   `X-Quarto-Preview: search-building` while it builds the index
+ *   behind the pages (`q2 preview --static`); that becomes a "being
+ *   built" card instead of a load error, and the next search retries.
+ *   The same server announces a replaced index with a
+ *   `quarto:search-index-changed` event on `window`, which drops the
+ *   loaded Pagefind instance. No other server does either.
  * - `positionPanel` only sets `top`; Quarto 1 also assigned `left` /
  *   `right` from properties that do not exist on DOM elements (a no-op).
  */
@@ -187,6 +194,11 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
         try {
           const items = source.getItems();
 
+          // A search that could not run: show its one error card as is.
+          if (items.length === 1 && items[0].type === kItemTypeError) {
+            return source;
+          }
+
           // Validate the items
           validateItems(items);
 
@@ -271,15 +283,7 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
           return {
             ...source,
             getItems() {
-              return [
-                {
-                  title: error.name || "An Error Occurred While Searching",
-                  text:
-                    error.message ||
-                    "An unknown error occurred while attempting to perform the requested search.",
-                  type: kItemTypeError,
-                },
-              ];
+              return [searchErrorItem(error)];
             },
           };
         }
@@ -340,7 +344,13 @@ window.document.addEventListener("DOMContentLoaded", function (_event) {
             if (quartoSearchOptions.algolia) {
               return algoliaSearch(query, limit, quartoSearchOptions.algolia);
             } else {
-              return pagefindSearch(query, limit, quartoSearchOptions);
+              // A search that cannot run (no web server, an index the
+              // preview is still building, a bundle that failed to load)
+              // says why in the panel. Left as a rejection it would
+              // surface as an unhandled error and an empty "No results".
+              return pagefindSearch(query, limit, quartoSearchOptions).catch(
+                (error) => [searchErrorItem(error)]
+              );
             }
           },
           templates: {
@@ -768,6 +778,50 @@ let pagefindPromise = undefined;
 // result can say where it came from.
 const federatedSites = [];
 
+// How many times a Pagefind instance has been asked for on this page.
+// A module whose fetch failed can stay failed for its URL, and a loaded
+// one keeps the index it read, so every load after the first asks for
+// the module under a new URL.
+let pagefindLoads = 0;
+
+// The index on the server was replaced: the loaded instance describes
+// chunks that no longer exist. Drop it; the next search loads the new
+// one.
+async function forgetPagefind() {
+  const loaded = pagefindPromise;
+  pagefindPromise = undefined;
+  federatedSites.length = 0;
+  if (loaded === undefined) return;
+  try {
+    const pagefind = await loaded;
+    if (pagefind && typeof pagefind.destroy === "function") {
+      await pagefind.destroy();
+    }
+  } catch (_error) {
+    // It never loaded; there is nothing to release.
+  }
+}
+window.addEventListener("quarto:search-index-changed", () => {
+  forgetPagefind();
+});
+
+// Did the server hold the index back because it is still building it?
+// Asked only after a load has already failed, so a site whose index
+// loads never makes this request.
+async function searchIndexIsBuilding(bundleUrl) {
+  try {
+    const response = await fetch(new URL("../manifest.json", bundleUrl), {
+      cache: "no-store",
+    });
+    return (
+      response.status === 503 &&
+      response.headers.get("X-Quarto-Preview") === "search-building"
+    );
+  } catch (_error) {
+    return false;
+  }
+}
+
 function loadPagefind(options) {
   if (pagefindPromise === undefined) {
     pagefindPromise = initPagefind(options).catch((error) => {
@@ -789,13 +843,30 @@ async function initPagefind(options) {
   }
   const siteRoot = new URL(offsetURL(""), window.location.href);
   const bundleUrl = new URL(options.bundle, siteRoot);
-  const pagefind = await import(new URL("pagefind.js", bundleUrl).href);
-  await pagefind.options({
-    basePath: bundleUrl.href,
-    baseUrl: siteRoot.href,
-    excerptLength: 30,
-  });
-  await pagefind.init();
+  const moduleUrl = new URL("pagefind.js", bundleUrl);
+  if (pagefindLoads > 0) {
+    moduleUrl.searchParams.set("load", String(pagefindLoads));
+  }
+  pagefindLoads += 1;
+  let pagefind;
+  try {
+    pagefind = await import(moduleUrl.href);
+    await pagefind.options({
+      basePath: bundleUrl.href,
+      baseUrl: siteRoot.href,
+      excerptLength: 30,
+    });
+    await pagefind.init();
+  } catch (error) {
+    if (await searchIndexIsBuilding(bundleUrl)) {
+      throw {
+        name: "The search index is being built",
+        message:
+          "The preview is still indexing this site. Search again in a few seconds.",
+      };
+    }
+    throw error;
+  }
 
   const sites = Array.isArray(options.federate) ? options.federate : [];
   if (sites.length > 0) {
@@ -971,6 +1042,30 @@ const kItemTypeDoc = "document";
 const kItemTypeMore = "document-more";
 const kItemTypeItem = "document-item";
 const kItemTypeError = "error";
+
+// The results-panel item for a search that could not run.
+// The card renders `title` and `text` as HTML: the plain objects this
+// file throws carry markup on purpose, while a real `Error` (a failed
+// import, a Pagefind exception) carries text that may quote a URL.
+function searchErrorItem(error) {
+  const fromRuntime = error instanceof Error;
+  const show = (value) => (fromRuntime ? escapeHtmlText(value) : value);
+  return {
+    title: show((error && error.name) || "An Error Occurred While Searching"),
+    text: show(
+      (error && error.message) ||
+        "An unknown error occurred while attempting to perform the requested search."
+    ),
+    type: kItemTypeError,
+  };
+}
+
+function escapeHtmlText(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
 
 function renderItem(
   item,

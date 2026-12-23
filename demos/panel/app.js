@@ -27,10 +27,10 @@ async function startApplication() {
     await self.pyodide.runPythonAsync(`
       import micropip
       try:
-          await micropip.install(['https://cdn.holoviz.org/panel/wheels/bokeh-3.10.2-py3-none-any.whl', 'https://cdn.holoviz.org/panel/1.12.0/dist/wheels/panel-1.12.0-py3-none-any.whl', 'emfs:packed_wheels/great_tables-1.3.1.dev441+gb2e86fff7-py3-none-any.whl', 'pandas'])
+          await micropip.install(['https://cdn.holoviz.org/panel/wheels/bokeh-3.10.2-py3-none-any.whl', 'https://cdn.holoviz.org/panel/1.12.0/dist/wheels/panel-1.12.0-py3-none-any.whl', 'emfs:packed_wheels/great_tables-1.3.1.dev453+g0eaf065c4-py3-none-any.whl', 'pandas'])
       except Exception as e:
           print(f'Retrying with Bokeh from PyPI, since installing from the CDN failed: {e}')
-          await micropip.install(['bokeh==3.10.2', 'https://cdn.holoviz.org/panel/1.12.0/dist/wheels/panel-1.12.0-py3-none-any.whl', 'emfs:packed_wheels/great_tables-1.3.1.dev441+gb2e86fff7-py3-none-any.whl', 'pandas'])
+          await micropip.install(['bokeh==3.10.2', 'https://cdn.holoviz.org/panel/1.12.0/dist/wheels/panel-1.12.0-py3-none-any.whl', 'emfs:packed_wheels/great_tables-1.3.1.dev453+g0eaf065c4-py3-none-any.whl', 'pandas'])
     `);
   } catch(e) {
     console.log(e)
