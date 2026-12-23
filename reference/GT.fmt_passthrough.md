@@ -4,7 +4,7 @@ Format values by passing them through, optionally escaping and decorating.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11544-L11660)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11544-L11661)
 
 ```python
 GT.fmt_passthrough(
@@ -81,11 +81,11 @@ the **User Guide**. For text with Markdown formatting, there is
 [`fmt_passthrough()`](GT.fmt_passthrough.md#great_tables.GT.fmt_passthrough) is compatible with body cells of any
 type. Strings (as found in the string columns of Pandas and Polars DataFrames) are passed
 through as they are, and any other value is converted to a string first, so the boolean `True`
-gives `"True"`. Missing values can be replaced with
-[`sub_missing()`](GT.sub_missing.md#great_tables.GT.sub_missing). Since every cell is formatted, this method
-replaces the output of any formatter applied to the same cells earlier, so a column that was
-formatted with [`fmt_number()`](GT.fmt_number.md#great_tables.GT.fmt_number) and then with this method shows
-its values unformatted.
+gives `"True"`. Missing values are left as they are (without the text of a `pattern=`), and can
+be replaced with [`sub_missing()`](GT.sub_missing.md#great_tables.GT.sub_missing). Since every other cell is
+formatted, this method replaces the output of any formatter applied to the same cells earlier,
+so a column that was formatted with [`fmt_number()`](GT.fmt_number.md#great_tables.GT.fmt_number) and then with
+this method shows its values unformatted.
 
 ## Examples
 
