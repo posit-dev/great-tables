@@ -473,3 +473,25 @@ def test_fmt_nanoplot_pandas_object_column_of_numbers(kind: str, plot_type: str)
         return re.sub(r'id="[^"]*"|#[a-z]+\w*', "", html)
 
     assert draw(pd.Series(col, dtype=object)) == draw(typed)
+
+
+@pytest.mark.parametrize(
+    "vals,dst",
+    [([20, 23, 6, 37], ["37", "0"]), ([-5, -9, -3], ["0", "-9"]), ([-4, 8], ["8", "-4"])],
+)
+@pytest.mark.parametrize(
+    "refs",
+    [
+        {},
+        {"reference_line": "mean"},
+        {"reference_area": ["min", "median"]},
+        {"reference_line": "mean", "reference_area": ["min", "median"]},
+    ],
+)
+def test_fmt_nanoplot_bar_axis_includes_zero(vals: list[int], dst: list[str], refs: dict[str, Any]):
+    # Bars are drawn from zero, so it's a bound of the axis whichever references are drawn
+    html = GT(pl.DataFrame({"v": [vals]})).fmt_nanoplot("v", plot_type="bar", **refs).as_raw_html()
+
+    guide = re.search(r'<g class="y-axis-line">(.*?)</g>', html)
+    assert guide is not None
+    assert re.findall(r">([^<>]+)</text>", guide.group(1)) == dst
