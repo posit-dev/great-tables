@@ -397,6 +397,38 @@ def test_fmt_nanoplot_pandas_numpy_columns(dtype: str):
     assert gt_pandas.as_raw_html() == gt_polars.as_raw_html()
 
 
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+def test_fmt_nanoplot_pandas_numpy_array_cells(plot_type: str):
+    pytest.importorskip("numpy")
+    pytest.importorskip("pandas")
+    pytest.importorskip("pyarrow")
+
+    tbl = pl.DataFrame({"v": [[1.5, 2.0, None, 4.0], [], None, [3.0]]})
+
+    def draw(tbl) -> str:
+        # the alignment is fixed: it is inferred from the dtype, which is not under test here
+        gt = GT(tbl, id="t").fmt_nanoplot("v", plot_type=plot_type, autoscale=True)
+        return gt.sub_missing().cols_align("right", columns="v").as_raw_html()
+
+    # A list column converted to pandas (or read from a Parquet file) holds NumPy arrays, which give
+    # the same nanoplots as the lists
+    assert draw(tbl.to_pandas()) == draw(tbl)
+    assert draw(tbl).count("<svg") >= 2
+
+
+def test_fmt_nanoplot_pandas_numpy_array_x_and_y():
+    pytest.importorskip("numpy")
+    pytest.importorskip("pandas")
+    pytest.importorskip("pyarrow")
+
+    tbl = pl.DataFrame({"v": [{"x": [1, 5, 6], "y": [2.5, 3.0, 1.0]}]})
+
+    def draw(tbl) -> str:
+        return GT(tbl, id="t", auto_align=False).fmt_nanoplot("v").as_raw_html()
+
+    assert draw(tbl.to_pandas()) == draw(tbl)
+
+
 @pytest.mark.parametrize("frame", ["polars", "pandas"])
 def test_fmt_nanoplot_decimal_list_column(frame: str):
     from decimal import Decimal

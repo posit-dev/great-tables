@@ -43,6 +43,7 @@ from ._styles import FromColumn
 from ._tbl_data import (
     Agnostic,
     DataFrameLike,
+    NpArray,
     NpBool,
     NwExpr,
     PlExpr,
@@ -11413,6 +11414,9 @@ def _generate_data_vals(
 
     if is_series(data_vals):
         data_vals = to_list(data_vals)
+    elif isinstance(data_vals, NpArray):
+        # pandas has a list column of a Parquet file or of a Polars DataFrame as NumPy arrays
+        data_vals = data_vals.tolist()
 
     if isinstance(data_vals, list):
         # If the list contains string values, determine whether they are date values
@@ -11969,4 +11973,4 @@ def _is_str(x: Any) -> bool:
 
 
 def _is_nanoplot_data(x: Any) -> bool:
-    return is_series(x) or isinstance(x, (list, dict, str)) or _is_number(x)
+    return is_series(x) or isinstance(x, (list, dict, str, NpArray)) or _is_number(x)

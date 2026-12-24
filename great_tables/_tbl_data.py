@@ -58,6 +58,7 @@ if TYPE_CHECKING:
 
     PlNull = pl.Null
 
+    NpArray = np.ndarray[Any, Any]
     NpInteger = np.integer
     NpBool = np.bool_
 
@@ -117,6 +118,9 @@ else:
 
     class PlNull(AbstractBackend):
         _backends: ClassVar = [("polars", "Null")]
+
+    class NpArray(AbstractBackend):
+        _backends: ClassVar = [("numpy", "ndarray")]
 
     class NpInteger(AbstractBackend):
         _backends: ClassVar = [("numpy", "integer")]
