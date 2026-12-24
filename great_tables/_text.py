@@ -334,14 +334,90 @@ _LATEX_DISPLAY_MATH = re.compile(r"\\\[(.*?)\\\]", re.DOTALL)
 _UNIT_PLACEHOLDER_LATEX = re.compile(r"\ue000(\d+)\ue001")
 
 
+# A line break in multimark's LaTeX (a backslash in text is `\textbackslash{}`)
+_LATEX_BREAK = "\\\\\n"
+
+# A `<br>` in Markdown, as a placeholder: multimark leaves raw HTML out of LaTeX. (It's between
+# two punctuation characters, so that Markdown next to it is read as it is next to a tag.)
+_BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
+_BR_PLACEHOLDER = "\u2038\ue002\u2038"
+
+# The parts of multimark's LaTeX that matter for a line break: math and verbatim text (kept as they
+# are), a break, an escaped character, and the start and end of a group (with its command)
+_LATEX_BREAK_TOKEN = re.compile(
+    r"(?P<keep>\\\(.*?\\\)|\\begin\{verbatim\}.*?\\end\{verbatim\})"
+    rf"|(?P<break>\\\\\n|[ \t]*{_BR_PLACEHOLDER}[ \t]*\n?)"
+    r"|(?P<open>\\href\{(?:\\.|[^\\{}])*\}\{|\\[A-Za-z]+\{|\{)"
+    r"|(?P<close>\})"
+    r"|\\.",
+    re.DOTALL,
+)
+
+
+def _br_as_placeholders(x: str) -> str:
+    """The Markdown text with each `<br>` in the place of a placeholder (but not in code, or after a
+    backslash, as Markdown shows those as they are)."""
+
+    def br(m: re.Match[str]) -> str:
+        before = x[: m.start()]
+        escaped = (len(before) - len(before.rstrip("\\"))) % 2 == 1
+        return _BR_PLACEHOLDER if _BR_TAG.fullmatch(m[0]) and not escaped else m[0]
+
+    return _MD_LITERAL.sub(br, x) if _BR_TAG.search(x) else x
+
+
+def _split_latex_breaks(text: str) -> str:
+    """Write the line breaks in multimark's LaTeX so that each is outside of any group.
+
+    `\\textbf{a\\\\b}` becomes `\\textbf{a}\\\\ \\textbf{b}`, as a break in a group is an error in a table
+    cell. A break that starts or ends a paragraph is dropped, as there's no line there to end.
+    """
+    if _LATEX_BREAK not in text and _BR_PLACEHOLDER not in text:
+        return text
+
+    parts: list[str] = []
+    groups: list[str] = []
+    done = 0
+    for m in _LATEX_BREAK_TOKEN.finditer(text):
+        parts.append(text[done : m.start()])
+        done = m.end()
+        if m["break"] is not None:
+            parts.append("}" * len(groups) + _LATEX_BREAK + "".join(groups))
+            continue
+        if m["open"] is not None:
+            groups.append(m["open"])
+        elif m["close"] is not None and groups:
+            groups.pop()
+        parts.append(m[0])
+    result = "".join(parts) + text[done:]
+
+    result = re.sub(r"(\A|\n\n)(?:\\\\\n)+", r"\1", result)
+    result = re.sub(r"(?:\\\\\n)+(?=\n|\Z)", "\n", result)
+    # `\\` takes an optional `*`, so one that starts a line is kept from it by an empty group
+    return re.sub(r"(\\\\\n)(?=\*)", r"\1{}", result)
+
+
+def _has_latex_break(text: str) -> bool:
+    """Whether LaTeX has a line break outside of math and groups (one that'd end a table's row)."""
+    depth = 0
+    for m in _LATEX_BREAK_TOKEN.finditer(text) if _LATEX_BREAK in text else ():
+        if m["break"] is not None and depth == 0:
+            return True
+        depth += (m["open"] is not None) - (m["close"] is not None)
+    return False
+
+
 def _md_latex(x: str) -> str:
     # Units notation (in `{{ }}`) is written as LaTeX after the Markdown is read, as in HTML
     units: list[str] = []
     if "{{" in x and "}}" in x:
         x, units = _units_as_placeholders(x, "latex")
-    result = markdown_to_latex(_encode_space_link_dests(x), extensions=["strikethrough", "math"])
+    result = markdown_to_latex(
+        _br_as_placeholders(_encode_space_link_dests(x)), extensions=["strikethrough", "math"]
+    )
     # Display math is set inline, in display style, as `\[...\]` can't be in a table cell
     result = _LATEX_DISPLAY_MATH.sub(lambda m: f"\\(\\displaystyle {m.group(1)}\\)", result)
+    result = _split_latex_breaks(result)
     if units:
         result = _UNIT_PLACEHOLDER_LATEX.sub(lambda m: units[int(m[1])], result)
     # Strip trailing newline that cmark adds

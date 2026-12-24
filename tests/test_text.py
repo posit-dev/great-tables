@@ -91,6 +91,36 @@ def test_md_latex():
     assert _md_latex("**bold** and *italic*") == "\\textbf{bold} and \\emph{italic}"
 
 
+@pytest.mark.parametrize(
+    "src,dst",
+    [
+        ("a  \nb", "a\\\\\nb"),
+        ("a<br>b", "a\\\\\nb"),
+        ("a <BR /> b", "a\\\\\nb"),
+        ("a<br>\nb", "a\\\\\nb"),
+        # Markdown next to a `<br>` is still read
+        ("**a.**<br>*b*", "\\textbf{a.}\\\\\n\\emph{b}"),
+        # A break isn't left in a group
+        ("***a<br>b*** c", "\\emph{\\textbf{a}}\\\\\n\\emph{\\textbf{b}} c"),
+        (
+            "[a<br>b](http://x.y/%20)",
+            "\\href{http://x.y/\\%20}{a}\\\\\n\\href{http://x.y/\\%20}{b}",
+        ),
+        # There's no line to end at the start or the end
+        ("<br>a<br>", "a"),
+        # `\\*` would take the asterisk
+        ("a<br>\\*b", "a\\\\\n{}*b"),
+        # Not a break in Markdown
+        ("`<br>`", "\\texttt{\\textless{}br\\textgreater{}}"),
+        ("\\<br>", "\\textless{}br\\textgreater{}"),
+        # Math has its own
+        ("$a \\\\\nb$<br>c", "\\(a \\\\\nb\\)\\\\\nc"),
+    ],
+)
+def test_md_latex_line_breaks(src: str, dst: str):
+    assert _md_latex(src) == dst
+
+
 def test_md_latex_math():
     assert _md_latex("Area: $x^2$, at $5") == "Area: \\(x^2\\), at \\$5"
     # Display math is set inline (`\\[...\\]` can't be in a table cell), in display style
