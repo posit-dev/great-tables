@@ -1,7 +1,9 @@
+import re
+
 import pandas as pd
 import polars as pl
 import pytest
-from great_tables import GT, exibble, html, loc, md, style
+from great_tables import GT, _utils_render_html, exibble, html, loc, md, style
 from great_tables._utils_render_html import (
     create_body_component_h,
     create_columns_component_h,
@@ -1094,3 +1096,40 @@ def test_table_without_title_has_no_name():
 def test_table_named_by_title_with_column_labels_hidden():
     gt = GT(pl.DataFrame({"x": [1]})).tab_header("Title").tab_options(column_labels_hidden=True)
     assert _table_aria(gt.as_raw_html()) == {"aria-labelledby": "title"}
+
+
+def test_body_rows_only_look_through_their_own_styles(monkeypatch):
+    """Rendering time shouldn't grow with the number of styles in other rows."""
+    n_rows = 20
+    seen = []
+    create_row = _utils_render_html._create_row_component_h
+
+    def spy(*args, **kwargs):
+        seen.append((kwargs["row_index"], kwargs["styles_cells"], kwargs["styles_labels"]))
+        return create_row(*args, **kwargs)
+
+    monkeypatch.setattr(_utils_render_html, "_create_row_component_h", spy)
+
+    df = pd.DataFrame({"row": [f"r{i}" for i in range(n_rows)], "x": range(n_rows)})
+    GT(df, rowname_col="row").data_color("x").tab_style(style.fill("red"), loc.stub()).as_raw_html()
+
+    assert len(seen) == n_rows
+    for row_index, styles_cells, styles_labels in seen:
+        assert [x.rownum for x in styles_cells] == [row_index]
+        assert [x.rownum for x in styles_labels] == [row_index]
+
+
+def test_body_styles_apply_in_order_when_indexed_by_row():
+    """Later styles of a cell still come after earlier ones."""
+    df = pd.DataFrame({"x": [1, 2], "y": [3, 4]})
+    body = _get_body_html(
+        GT(df)
+        .tab_style(style.text(size="1px"), loc.body())
+        .tab_style(style.text(size="2px"), loc.body("x", [1]))
+    )
+    assert re.findall(r'<td style="([^"]*)"', body) == [
+        "font-size: 1px;",
+        "font-size: 1px;",
+        "font-size: 1px; font-size: 2px;",
+        "font-size: 1px;",
+    ]
