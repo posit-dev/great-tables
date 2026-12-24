@@ -3,6 +3,7 @@ import math
 import re
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from fractions import Fraction
 from typing import Any, Union
 from zoneinfo import ZoneInfo
 
@@ -5342,6 +5343,16 @@ def test_fmt_fraction_high():
     assert x[0] == "1/2"
     assert x[3] == "332/997"
     assert x[9] == "1/999"
+
+
+@pytest.mark.parametrize("accuracy,max_denominator", [("low", 9), ("med", 99), ("high", 999)])
+def test_fmt_fraction_returns_exact_fractions(accuracy: str, max_denominator: int):
+    denominators = [2, 3, 6, 7, 9, max_denominator]
+    fractions = [Fraction(n, d) for d in denominators for n in (1, d - 1)]
+    df = pd.DataFrame({"x": [float(4 + fraction) for fraction in fractions]})
+    gt = GT(df).fmt_fraction(columns="x", accuracy=accuracy)
+    x = _get_column_of_values(gt, column_name="x", context="html")
+    assert x == [f"4 {fraction}" for fraction in fractions]
 
 
 def test_fmt_fraction_fixed_denominator():
