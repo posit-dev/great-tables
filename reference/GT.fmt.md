@@ -4,7 +4,7 @@ Set a column format with a formatter function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L187-L314)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L188-L315)
 
 ```python
 GT.fmt(

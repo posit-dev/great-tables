@@ -4,7 +4,7 @@ Format values as Roman numerals.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3304-L3399)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3305-L3400)
 
 ```python
 GT.fmt_roman(
