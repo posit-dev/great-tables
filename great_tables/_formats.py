@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
+from fractions import Fraction
 from functools import cache, partial
 from pathlib import Path
 from typing import (
@@ -3493,7 +3494,7 @@ def fmt_fraction(
     The fraction is the closest one that can be made with the denominators allowed by `accuracy=`,
     which can be `"low"` (denominators of one digit, the default), `"med"` (up to two digits), or
     `"high"` (up to three digits). For example, `3.14159` becomes `"3 1/7"`, `"3 14/99"`, and
-    `"3 71/500"` with these three settings.
+    `"3 16/113"` with these three settings.
 
     An integer value for `accuracy=` fixes the denominator instead, so `accuracy=10` gives tenths
     (`0.3` becomes `"3/10"`), and since such fractions are reduced by default (`0.5` with
@@ -3772,6 +3773,10 @@ def _make_diagonal_fraction_html(numerator: str, denominator: str) -> str:
     )
 
 
+# The largest denominator for each named `accuracy=` in `fmt_fraction()`
+_FRACTION_MAX_DENOMINATORS = {"low": 9, "med": 99, "high": 999}
+
+
 def fmt_fraction_context(
     x: float,
     data: PFrameData,
@@ -3784,8 +3789,6 @@ def fmt_fraction_context(
     pattern: str,
     context: str,
 ) -> str:
-    from ._fractions_data import _lookup_fraction
-
     if is_na(data._tbl_data, x):
         return x
 
@@ -3800,12 +3803,15 @@ def fmt_fraction_context(
     big_x = int(x_abs)
     small_x = float(x_abs - big_x)
 
-    # Round fractional part to 3 decimal places (Round-Half-Up for consistency with gt R)
-    small_x = _round_rhu(small_x * 1000, 0) / 1000
-
     if isinstance(accuracy, str):
-        fraction_str = _lookup_fraction(small_x, accuracy)
+        # The closest fraction is found for the unrounded value: with three decimal places, a third
+        # is closer to 332/997 than to 1/3
+        max_denominator = _FRACTION_MAX_DENOMINATORS[accuracy]
+        fraction_str = str(Fraction(small_x).limit_denominator(max_denominator))
     else:
+        # Round fractional part to 3 decimal places (Round-Half-Up for consistency with gt R)
+        small_x = _round_rhu(small_x * 1000, 0) / 1000
+
         numerator = int(_round_rhu(small_x * accuracy, 0))
         if numerator == 0:
             fraction_str = "0"
