@@ -4,7 +4,7 @@ from typing import Any
 
 import polars as pl
 import pytest
-from great_tables import GT
+from great_tables import GT, nanoplot_options
 from great_tables._formats import _generate_data_vals, _process_number_stream
 
 
@@ -573,3 +573,20 @@ def test_fmt_nanoplot_bar_axis_includes_zero(vals: list[int], dst: list[str], re
     guide = re.search(r'<g class="y-axis-line">(.*?)</g>', html)
     assert guide is not None
     assert re.findall(r">([^<>]+)</text>", guide.group(1)) == dst
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+@pytest.mark.parametrize("missing", [None, float("nan")])
+def test_fmt_nanoplot_y_val_fmt_fn_missing_values(plot_type: str, missing: float | None):
+    # A missing value is labeled as `NA` and isn't given to the formatting function
+    html = (
+        GT(pl.DataFrame({"v": [[1.0, missing, 3.0]]}, strict=False))
+        .fmt_nanoplot(
+            "v",
+            plot_type=plot_type,
+            options=nanoplot_options(y_val_fmt_fn=lambda x: f"{x:.1f} kg"),
+        )
+        .as_raw_html()
+    )
+
+    assert re.findall(r">([^<>]+)</text>", html)[-3:] == ["1.0 kg", "NA", "3.0 kg"]
