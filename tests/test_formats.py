@@ -5505,6 +5505,24 @@ def test_fmt_chem_charges():
     assert "<sup" in x[4] and "&minus;" in x[4]  # [AgCl2]-
 
 
+@pytest.mark.parametrize(
+    "src,dst",
+    [
+        ("NH4+", "NH\\textsubscript{4}\\textsuperscript{+}"),
+        ("NO3-", "NO\\textsubscript{3}\\textsuperscript{\\ensuremath{-}}"),
+        ("C60-", "C\\textsubscript{60}\\textsuperscript{\\ensuremath{-}}"),
+        ("Al(OH)4-", "Al(OH)\\textsubscript{4}\\textsuperscript{\\ensuremath{-}}"),
+        ("2NH4+", "2\\,NH\\textsubscript{4}\\textsuperscript{+}"),
+        # Without an element or a bracket before the number, there's nothing to charge
+        ("3+", "3+"),
+    ],
+)
+def test_fmt_chem_charge_after_number(src: str, dst: str):
+    gt = GT(pl.DataFrame({"x": [src]})).fmt_chem(columns="x")
+
+    assert _get_column_of_values(gt, column_name="x", context="latex") == [dst]
+
+
 def test_fmt_chem_stoichiometric():
     df = pd.DataFrame({"x": ["2 H2O", "0.5 H2O", "1/2 H2O"]})
     gt = GT(df).fmt_chem(columns="x")
