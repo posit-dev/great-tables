@@ -4,7 +4,7 @@ Use icons within a table's body cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10300-L10543)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10301-L10544)
 
 ```python
 GT.fmt_icon(
