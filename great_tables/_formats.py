@@ -7688,7 +7688,14 @@ def fmt_tf_context(
         # Get the appropriate color for this value
         color = color_map.get_color(x, data, strict=False)
 
-        x_styled = f'<span style="color:{color}">{x_formatted}</span>'
+        # A single color applies to every value, including the `na_val=` text
+        if len(colors) == 1:
+            color = colors[0]
+
+        # With two colors there is none for a missing value, so its text is left as it is
+        x_styled = (
+            x_formatted if color is None else f'<span style="color:{color}">{x_formatted}</span>'
+        )
 
     else:
         x_styled = x_formatted
