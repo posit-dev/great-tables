@@ -391,6 +391,10 @@ def create_columns_component_l(data: GTData, stub_layout: list[str] | None = Non
         The LaTeX code for the columns component of the table.
     """
 
+    # As in HTML, hiding the column labels also hides the spanners and the stubhead
+    if data._options.column_labels_hidden.value:
+        return "\\toprule"
+
     # Determine the finalized number of spanner rows
     spanner_row_count = _get_spanners_matrix_height(data=data, omit_columns_row=True)
 

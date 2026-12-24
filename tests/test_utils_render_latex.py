@@ -1210,3 +1210,18 @@ def test_render_latex_line_breaks_in_math_or_group_kept():
     gt = GT(pl.DataFrame({"x": ["a"]})).fmt(lambda _: text, columns="x")
 
     assert f"\n{text} \\\\\n" in gt.as_latex()
+
+
+def test_render_latex_column_labels_hidden():
+    df = pl.DataFrame({"r": ["row"], "a": [1], "b": [2]})
+    latex = (
+        GT(df, rowname_col="r")
+        .tab_stubhead("stubhead")
+        .tab_spanner("spanner", columns=["a", "b"])
+        .tab_options(column_labels_hidden=True)
+        .as_latex()
+    )
+
+    assert "stubhead" not in latex
+    assert "spanner" not in latex
+    assert "\\toprule\nrow & 1 & 2 \\\\" in latex
