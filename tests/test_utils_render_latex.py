@@ -1144,3 +1144,47 @@ def test_render_latex_null_group_key_has_empty_heading():
 
     assert "\\multicolumn{1}{l}{a} \\\\[2.5pt] " in lines
     assert "\\multicolumn{1}{l}{} \\\\[2.5pt] " in lines
+
+
+@pytest.mark.parametrize("br", ["  \n", "<br>"])
+def test_render_latex_md_line_breaks_stay_in_cell(br: str):
+    # `\\\\` in a cell ends the table's row, so a cell with line breaks has a table of its own
+    def cell(text: str, align: str, valign: str) -> str:
+        lines = f"{text}\\\\\n{text} 2"
+        return f"\\begin{{tabular}}[{valign}]{{@{{}}{align}@{{}}}}{lines}\\end{{tabular}}"
+
+    df = pl.DataFrame(
+        {"g": ["g"], "r": [f"row{br}row 2"], "a": [f"left{br}left 2"], "b": [f"right{br}right 2"]}
+    )
+    latex = (
+        GT(df, rowname_col="r", groupname_col="g")
+        .tab_header(md(f"title{br}title 2"))
+        .tab_stubhead(md(f"stub{br}stub 2"))
+        .tab_spanner(md(f"span{br}span 2"), columns=["a", "b"])
+        .cols_label(a=md(f"A{br}A 2"))
+        .cols_align("left", columns="a")
+        .cols_align("right", columns="b")
+        .fmt_markdown(columns=["r", "a", "b"])
+        .tab_stub_indent(rows=[0], indent=1)
+        .tab_source_note(md(f"note{br}note 2"))
+        .as_latex()
+    )
+
+    assert f"\\multicolumn{{2}}{{c}}{{{cell('span', 'c', 'b')}}}" in latex
+    assert f"{cell('stub', 'l', 'b')} & {cell('A', 'l', 'b')} & b \\\\" in latex
+    assert (
+        f"\\hspace*{{3.75pt}}{cell('row', 'l', 'c')} & {cell('left', 'l', 'c')}"
+        f" & {cell('right', 'r', 'c')} \\\\"
+    ) in latex
+
+    # Text that isn't in a cell can have line breaks as it is
+    assert "{\\large title\\\\\ntitle 2}" in latex
+    assert "{\\linewidth}\nnote\\\\\nnote 2\\\\\n" in latex
+
+
+def test_render_latex_line_breaks_in_math_or_group_kept():
+    # These breaks don't end the table's row, so the cell is left as it is
+    text = r"\makecell{a\\" + "\n" + r"b} \(\begin{matrix}a\\" + "\n" + r"b\end{matrix}\)"
+    gt = GT(pl.DataFrame({"x": ["a"]})).fmt(lambda _: text, columns="x")
+
+    assert f"\n{text} \\\\\n" in gt.as_latex()

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from ._spanners import spanners_print_matrix
 from ._tbl_data import _get_cell, null_to_none
-from ._text import _latex_escape, _process_text
+from ._text import _has_latex_break, _latex_escape, _process_text
 from ._utils import heading_has_subtitle, heading_has_title, seq_groups
 from ._utils_render_html import (
     _calculate_hierarchical_stub_rowspans,
@@ -162,6 +162,20 @@ def _protect_leading_bracket(text: str) -> str:
     """
 
     return "{}" + text if text.lstrip().startswith("[") else text
+
+
+def _latex_cell(text: str, align: str = "l", valign: str = "c") -> str:
+    """Keep the line breaks of a cell's text in the cell.
+
+    A `\\\\` in a cell ends the row of the table, so text with line breaks (from Markdown) goes in a
+    table of its own, with one line per row. It's aligned as the cell is, and set on the middle of
+    the row (`valign="c"`) or on its last line (`valign="b"`, for the column labels), as in HTML.
+    """
+
+    if not _has_latex_break(text):
+        return text
+
+    return f"\\begin{{tabular}}[{valign}]{{@{{}}{align}@{{}}}}{text}\\end{{tabular}}"
 
 
 def _latex_row(cells: list[str]) -> str:
@@ -399,10 +413,10 @@ def create_columns_component_l(data: GTData, stub_layout: list[str] | None = Non
 
         if isinstance(stubhead, list):
             stub_headers = [" "] * stub_layout.count("group_label") + [
-                _process_text(label, context="latex") for label in stubhead
+                _latex_cell(_process_text(label, context="latex"), valign="b") for label in stubhead
             ]
         elif stubhead is not None:
-            stub_label = _process_text(stubhead, context="latex")
+            stub_label = _latex_cell(_process_text(stubhead, context="latex"), valign="b")
 
             if len(stub_layout) > 1:
                 stub_label = f"\\multicolumn{{{len(stub_layout)}}}{{l|}}{{{stub_label}}}"
@@ -415,7 +429,10 @@ def create_columns_component_l(data: GTData, stub_layout: list[str] | None = Non
     headings_labels = data._boxhead._get_default_column_labels()
 
     # Ensure that the heading labels are processed for LaTeX
-    headings_labels = [_process_text(x, context="latex") for x in headings_labels]
+    headings_labels = [
+        _latex_cell(_process_text(x, context="latex"), align=align[0], valign="b")
+        for x, align in zip(headings_labels, data._boxhead._get_default_alignments())
+    ]
 
     # Prepend stub headers to column headings
     all_headings = stub_headers + headings_labels
@@ -451,7 +468,9 @@ def create_columns_component_l(data: GTData, stub_layout: list[str] | None = Non
             group_spans = [[x[1]] + [0] * (x[1] - 1) for x in spanners_rle]
             colspans = chain.from_iterable(group_spans)
             level_i_spanners = (
-                _process_text(span_label, context="latex") if span_label else None
+                _latex_cell(_process_text(span_label, context="latex"), align="c", valign="b")
+                if span_label
+                else None
                 for colspan, span_label in zip(colspans, label_row.values())
                 if colspan > 0
             )
@@ -535,6 +554,7 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
 
     # Get the default column vars
     column_vars = data._boxhead._get_default_columns()
+    column_aligns = data._boxhead._get_default_alignments()
 
     # Check if stub is present and determine layout
     if stub_layout is None:
@@ -596,6 +616,7 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
                 group_label = group_info.group_label
             else:
                 group_label = _process_text(group_info.group_id, context="latex")
+            group_label = _latex_cell(group_label)
 
             # Add a midrule before each group (except for the first group, which already has
             # one from the column headers)
@@ -649,7 +670,7 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
                 else:
                     group_label = _process_text(group_info.group_id, context="latex")
 
-                body_cells.append(group_label)
+                body_cells.append(_latex_cell(group_label))
 
         if has_row_stub_column:
             # Get the row name(s) from the stub
@@ -658,7 +679,7 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
                     if stub_rowspans_by_col and stub_rowspans_by_col[k][j] == 0:
                         body_cells.append("")
                     else:
-                        body_cells.append(str(_get_cell(tbl_data, i, stub_col.var)))
+                        body_cells.append(_latex_cell(str(_get_cell(tbl_data, i, stub_col.var))))
 
                 # Indent the row label as set by `tab_stub_indent()`; in a hierarchical stub only
                 # the primary (last) column is indented
@@ -675,11 +696,11 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
                 body_cells.append("")
 
         # Add data cells
-        for colinfo in column_vars:
+        for colinfo, align in zip(column_vars, column_aligns):
             cell_content = _get_cell(tbl_data, i, colinfo.var)
             cell_str: str = str(cell_content)
 
-            body_cells.append(cell_str)
+            body_cells.append(_latex_cell(cell_str, align=align[0]))
 
         # Join cells with ampersand and terminate with a double backslash
         body_row_str = _latex_row(body_cells) + " \\\\"
@@ -744,7 +765,7 @@ def _create_summary_row_l(
     """
     cells: list[str] = []
 
-    summary_label = _process_text(summary_row.label, context="latex")
+    summary_label = _latex_cell(_process_text(summary_row.label, context="latex"))
 
     # (only when there's also a row name stub column for the label; otherwise the label takes the
     # group column, which is the only stub column)
@@ -762,7 +783,8 @@ def _create_summary_row_l(
     # Add data cells, formatted for LaTeX (`values` are formatted for HTML)
     for colinfo in column_vars:
         if summary_row.values_latex is not None:
-            cells.append(summary_row.values_latex.get(colinfo.var, ""))
+            value = summary_row.values_latex.get(colinfo.var, "")
+            cells.append(_latex_cell(value, align=colinfo.defaulted_align[0]))
         else:
             cells.append(_latex_escape(str(summary_row.values.get(colinfo.var, ""))))
 
