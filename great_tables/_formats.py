@@ -4335,8 +4335,9 @@ def _chem_simple_formula(token: str, markup: _ChemMarkup) -> str:
 
 def _chem_subscript_numbers(text: str, markup: _ChemMarkup) -> str:
     # Text is escaped first; LaTeX's escapes end in `}` or a symbol, so no digit follows a letter
+    # (a decimal is one subscript, as in `PM2.5`, unless a formula follows it, as in `CuSO4.5H2O`)
     return re.sub(
-        r"(?<=[A-Za-z)\]])(\d+)",
+        r"(?<=[A-Za-z)\]])(\d+(?:\.\d+(?![\dA-Z(\[]))?)",
         lambda m: markup.sub(m.group(1)),
         markup.escape(text),
     )
