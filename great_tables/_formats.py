@@ -4312,7 +4312,7 @@ def _chem_simple_formula(token: str, markup: _ChemMarkup) -> str:
         charge = charge_m.group(2) or charge_m.group(3)
 
     if not charge:
-        single_charge_m = re.match(r"^(.*[A-Za-z\])])([+-])$", token)
+        single_charge_m = re.match(r"^(.*[A-Za-z\])][0-9]*)([+-])$", token)
         if single_charge_m:
             token = single_charge_m.group(1)
             charge = single_charge_m.group(2)
