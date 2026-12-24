@@ -4868,6 +4868,25 @@ def test_fmt_nanoplot_autoscale_no_rows():
     assert "<svg" in result[1]
 
 
+@pytest.mark.parametrize(
+    "cells, options",
+    [
+        ([[5, 5, 5], [5, None, 5]], {"autoscale": True}),
+        ([[0, 0]], {"autoscale": True}),
+        ([[5, 5]], {"expand_y": [5, 5]}),
+        ([{"x": [2], "y": [1]}], {}),
+        ([{"x": [2, 2], "y": [1, 1]}], {}),
+    ],
+)
+def test_fmt_nanoplot_same_values(cells, options):
+    """Values that are all the same are drawn in the middle, not at random positions."""
+    gt = GT(pl.DataFrame({"vals": cells})).fmt_nanoplot("vals", **options)
+    html = gt.with_id("t").as_raw_html()
+
+    assert {float(y) for y in re.findall(r'<circle cx="[^"]+" cy="([^"]+)"', html)} == {65}
+    assert gt.with_id("t").as_raw_html() == html
+
+
 def test_fmt_nanoplot_autoscale_dict_with_xy():
     # autoscale=True with dict {"x": [...], "y": [...]} extracts "y" values
     df = pl.DataFrame({"vals": [{"x": [1.0, 2.0, 3.0], "y": [4.0, 5.0, 6.0]}]})

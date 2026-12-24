@@ -3,7 +3,6 @@ from __future__ import annotations
 import html
 import math
 import numbers
-import random
 import warnings
 import zlib
 from collections.abc import Callable
@@ -434,6 +433,7 @@ def _generate_ref_line_from_keyword(vals: list[int | float], keyword: str) -> in
 def _normalize_vals(x: list[int] | list[float] | list[int | float]) -> list[float | None]:
     """
     Normalize a list of numeric values to be between 0 and 1. Account for missing values.
+    Values that are all the same are put in the middle, at 0.5.
     """
 
     x_missing = [i for i, val in enumerate(x) if _is_na(val)]
@@ -443,17 +443,11 @@ def _normalize_vals(x: list[int] | list[float] | list[int | float]) -> list[floa
     x: list[float] = [mean_x if _is_na(val) else val for val in x]
     min_attr: float = min(x)
     max_attr: float = max(x)
+    if min_attr == max_attr:
+        return [None if i in x_missing else 0.5 for i in range(len(x))]
     xmin: list[float] = [val - min_attr for val in x]
     xover_diff: list[float] = [x / (max_attr - min_attr) for x in xmin]
     return [None if i in x_missing else val for i, val in enumerate(xover_diff)]
-
-
-def _jitter_vals(x: list[int | float], amount: float) -> list[int | float]:
-    """
-    Jitter a list of numeric values by a small amount.
-    """
-
-    return [val + random.uniform(-amount, amount) for val in x]
 
 
 def _normalize_to_dict(
@@ -505,10 +499,6 @@ def _normalize_to_dict(
     # Pool all values together (a scalar counts as a single value)
     arg_lens = [len(val) if type(val) is list else 1 for val in args.values()]
     all_vals = _flatten_list(list(args.values()))
-
-    # If all values are the same, then jitter the values
-    if len(set(all_vals)) == 1:
-        all_vals = _jitter_vals(all_vals, 0.1)
 
     normalized_vals = _normalize_vals(all_vals)
 
@@ -806,12 +796,13 @@ def _is_complete_ref_area(ref_area: list[Any] | None) -> bool:
 def _expand_invariant_y(
     y_vals: list[int | float], expand_y: list[int | float] | None
 ) -> list[int | float] | None:
-    """Without `expand_y`, give `y` values that are all the same a range to be centered in."""
+    """Give `y` values that are all the same (and the same as any `expand_y`) a range to be centered
+    in."""
 
-    y_max = _get_extreme_value(y_vals, stat="max")
-    y_min = _get_extreme_value(y_vals, stat="min")
+    y_max = _get_extreme_value(y_vals, expand_y, stat="max")
+    y_min = _get_extreme_value(y_vals, expand_y, stat="min")
 
-    if y_min != y_max or expand_y is not None:
+    if y_min != y_max:
         return expand_y
 
     expand_y_dist = 5 if y_min == 0 else (y_min / 10) * 2
