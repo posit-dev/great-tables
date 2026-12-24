@@ -6518,3 +6518,18 @@ def test_fmt_graphics_alt_rejects_other_types(
 
     with pytest.raises(TypeError, match=rf"`alt=` argument of `{method}\(\)`.*from_column"):
         getattr(GT(df), method)("x", alt=alt)
+
+
+@pytest.mark.parametrize(
+    "val,srcs",
+    [
+        ("", []),
+        ("http://a/b.png,", ["http://a/b.png"]),
+        ("http://a/b.png,,http://a/c.png", ["http://a/b.png", "http://a/c.png"]),
+    ],
+)
+def test_fmt_image_empty_reference(val: str, srcs: list[str]):
+    # An empty string, such as the one after a trailing comma, isn't an image
+    html = GT(pl.DataFrame({"x": [val]})).fmt_image("x").as_raw_html()
+
+    assert re.findall(r'<img src="([^"]*)"', html) == srcs
