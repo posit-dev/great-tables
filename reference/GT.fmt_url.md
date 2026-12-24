@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4696-L4877)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4702-L4883)
 
 ```python
 GT.fmt_url(

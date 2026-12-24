@@ -4,7 +4,7 @@ Format values as mixed fractions.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3473-L3701)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L3474-L3702)
 
 ```python
 GT.fmt_fraction(
@@ -29,7 +29,7 @@ so `0.75` becomes `"3/4"` and `1.5` becomes `"1 1/2"`.
 The fraction is the closest one that can be made with the denominators allowed by `accuracy=`,
 which can be `"low"` (denominators of one digit, the default), `"med"` (up to two digits), or
 `"high"` (up to three digits). For example, `3.14159` becomes `"3 1/7"`, `"3 14/99"`, and
-`"3 71/500"` with these three settings.
+`"3 16/113"` with these three settings.
 
 An integer value for `accuracy=` fixes the denominator instead, so `accuracy=10` gives tenths
 (`0.3` becomes `"3/10"`), and since such fractions are reduced by default (`0.5` with
