@@ -4,7 +4,7 @@ Format True and False values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7455-L7617)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7455-L7619)
 
 ```python
 GT.fmt_tf(
@@ -78,7 +78,9 @@ styling them through [`tab_style()`](GT.tab_style.md#great_tables.GT.tab_style).
     cells. While we always have the option to use [sub\_missing()](GT.sub_missing.md#great_tables.GT.sub_missing) for NA replacement, we have
     the opportunity handle missing values here with the `na_val=` option. This is useful because
     we also have the means to add color to the `na_val=` text or symbol and doing that requires
-    that a replacement value for NAs is specified here.
+    that a replacement value for NAs is specified here. In LaTeX output, special characters in
+    the `true_val=`, `false_val=`, and `na_val=` text are escaped, so the text can't hold raw
+    LaTeX commands (use [`fmt()`](GT.fmt.md#great_tables.GT.fmt) for those).
 * `colors: list[str] | None = None`
   - Providing a list of color values to colors will progressively add color to the formatted
     result depending on the number of colors provided. With a single color, all formatted values

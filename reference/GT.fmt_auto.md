@@ -4,7 +4,7 @@ Format the values of columns automatically.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11687-L11872)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L11693-L11878)
 
 ```python
 GT.fmt_auto(

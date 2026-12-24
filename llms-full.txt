@@ -7091,7 +7091,9 @@ styling them through [`tab_style()`](`great_tables.GT.tab_style`).
     cells. While we always have the option to use `sub_missing()` for NA replacement, we have
     the opportunity handle missing values here with the `na_val=` option. This is useful because
     we also have the means to add color to the `na_val=` text or symbol and doing that requires
-    that a replacement value for NAs is specified here.
+    that a replacement value for NAs is specified here. In LaTeX output, special characters in
+    the `true_val=`, `false_val=`, and `na_val=` text are escaped, so the text can't hold raw
+    LaTeX commands (use [`fmt()`](`great_tables.GT.fmt`) for those).
 
 `<code>`{=html}[colors]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
