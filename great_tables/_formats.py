@@ -7523,7 +7523,9 @@ def fmt_tf(
         cells. While we always have the option to use `sub_missing()` for NA replacement, we have
         the opportunity handle missing values here with the `na_val=` option. This is useful because
         we also have the means to add color to the `na_val=` text or symbol and doing that requires
-        that a replacement value for NAs is specified here.
+        that a replacement value for NAs is specified here. In LaTeX output, special characters in
+        the `true_val=`, `false_val=`, and `na_val=` text are escaped, so the text can't hold raw
+        LaTeX commands (use [`fmt()`](`great_tables.GT.fmt`) for those).
     colors
         Providing a list of color values to colors will progressively add color to the formatted
         result depending on the number of colors provided. With a single color, all formatted values
@@ -7662,6 +7664,10 @@ def fmt_tf_context(
     tf_vals = TfMap(*tf_vals_list, na_color=na_val)
 
     x_formatted = tf_vals.get_color(x, data, strict=True)
+
+    # The `true_val=`, `false_val=` and `na_val=` text may hold characters LaTeX treats as special
+    if context == "latex" and isinstance(x_formatted, str):
+        x_formatted = _latex_escape(x_formatted)
 
     # Apply colors to the formatted value
     if context == "html" and colors is not None:
