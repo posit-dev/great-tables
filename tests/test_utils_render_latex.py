@@ -1093,13 +1093,16 @@ def test_summary_rows_group_as_column_no_rowname_latex(side: str, x_out: list[st
         ("[1] note", "{}[1] note"),
         (" [1]", "{} [1]"),
         ("note [1]", "note [1]"),
+        ("* note", "{}* note"),
+        (" ** note", "{} ** note"),
+        ("note *", "note *"),
         ("", ""),
     ],
 )
-def test_protect_leading_bracket(text: str, x_out: str):
-    from great_tables._utils_render_latex import _protect_leading_bracket
+def test_protect_row_start(text: str, x_out: str):
+    from great_tables._utils_render_latex import _protect_row_start
 
-    assert _protect_leading_bracket(text) == x_out
+    assert _protect_row_start(text) == x_out
 
 
 @pytest.mark.parametrize("use_longtable", [False, True])
@@ -1134,6 +1137,25 @@ def test_rows_starting_with_bracket_are_protected(use_longtable: bool):
         "{}[2] second",
     ]:
         assert any(line.lstrip().startswith(row_start) for line in lines), row_start
+
+
+@pytest.mark.parametrize("use_longtable", [False, True])
+def test_rows_starting_with_asterisk_are_protected(use_longtable: bool):
+    # `\\*` is a form of `\\` (the `*` is looked for past the line break), so every kind of row that
+    # can start with `*` gets an empty group first, or its first asterisk isn't shown
+    df = pl.DataFrame({"r": ["*r1", "**r2"], "a": [1, 2]})
+    gt = (
+        GT(df, rowname_col="r")
+        .tab_stubhead("*stub")
+        .grand_summary_rows(fns={"*All": pl.len()})
+        .tab_source_note("* p < 0.05")
+        .tab_source_note("** p < 0.01")
+    )
+    lines = gt.as_latex(use_longtable=use_longtable).splitlines()
+
+    assert not [line for line in lines if line.lstrip().startswith("*")]
+    for row_start in ["{}*stub", "{}*r1", "{}**r2", "{}*All", "{}* p", "{}** p"]:
+        assert any(line.startswith(row_start) for line in lines), row_start
 
 
 def test_render_latex_null_group_key_has_empty_heading():
