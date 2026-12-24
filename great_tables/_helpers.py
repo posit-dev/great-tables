@@ -1042,6 +1042,12 @@ class UnitDefinition:
 
         units_object = self
 
+        # A chemical formula is written in the notation of `fmt_chem()`
+        if units_object.chemical_formula:
+            from ._formats import _chem_to_html
+
+            return _chem_to_html(units_object.unit)
+
         # Perform formatting of of the unit:
         #   * The `unit` attribute is the main part of the unit (e.g., 'm' in 'm^2')
         #   * The `unit` component should never be `None`
@@ -1060,10 +1066,9 @@ class UnitDefinition:
 
         # In the special case where the unit is 'x10', we replace the 'x' with a
         # multiplication symbol:
-        #   * This isn't done unit is a chemical formula since it's not necessary
         #   * This is practical for having scalar multipliers mixed in with units and typically
         #     this is raised to a power (e.g., 'x10^6') and often placed before the inline units
-        if "x10" in unit and not units_object.chemical_formula:
+        if "x10" in unit:
             unit = unit.replace("x", "&times;")
 
         # Perform formatting of the exponent:
@@ -1149,16 +1154,6 @@ class UnitDefinition:
                 ),
             )
 
-        # In the special case where the unit is a chemical formula, we take the formatted unit
-        # and place all numbers (which are recognized now to be part of the chemical formula)
-        # into spans that are styled to be subscripts (but not numbers in a tag, like a link's):
-        elif units_object.chemical_formula:
-            units_str = re.sub(
-                r"<[^>]*>|(\d+)",
-                lambda m: m[0] if m[1] is None else _units_to_subscript(m[1]),
-                units_str,
-            )
-
         else:
             if unit_subscript is not None:
                 units_str += unit_subscript
@@ -1171,11 +1166,16 @@ class UnitDefinition:
     def to_latex(self) -> str:
         units_object = self
 
+        if units_object.chemical_formula:
+            from ._formats import _chem_to_latex
+
+            return _chem_to_latex(units_object.unit)
+
         unit = units_object.unit
 
         # As in HTML, 'x10' is a scalar multiplier written with a multiplication sign (this is
         # done before conversion since LaTeX macros such as `\textdegree` contain an 'x')
-        if "x10" in unit and not units_object.chemical_formula:
+        if "x10" in unit:
             unit = unit.replace("x", ":times:")
 
         unit = _units_text_latex(unit)
@@ -1189,10 +1189,6 @@ class UnitDefinition:
         exponent = (
             None if units_object.exponent is None else _units_text_latex(units_object.exponent)
         )
-
-        # A chemical formula has its numbers set as subscripts
-        if units_object.chemical_formula:
-            return re.sub(r"(\d+)", r"\\textsubscript{\1}", unit)
 
         # Overstriking a subscript and an exponent is only done in HTML; here the two are
         # written one after the other

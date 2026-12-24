@@ -5555,6 +5555,8 @@ def test_fmt_chem_longest_arrow_first():
         ("x H2O", "\\emph{x}\\,H\\textsubscript{2}O"),
         ("C_n", "C\\textsubscript{\\emph{n}}"),
         ("H2O & 10%", "H\\textsubscript{2}O\\&10\\%"),
+        ("PM2.5", "PM\\textsubscript{2.5}"),
+        ("CuSO4.5H2O", "CuSO\\textsubscript{4}.5H\\textsubscript{2}O"),
     ],
 )
 def test_fmt_chem_latex(src: str, dst: str):

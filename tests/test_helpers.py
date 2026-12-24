@@ -1,6 +1,6 @@
 from typing import get_args
 
-from great_tables import GT, exibble
+from great_tables import GT, exibble, vals
 from great_tables._helpers import (
     LETTERS,
     letters,
@@ -485,6 +485,12 @@ def test_define_units_mark_at_either_end(units: str, html: str, latex: str):
         # overstriking is HTML-only, so the subscript and exponent are written in sequence
         ("h[_0^3]", "h\\textsubscript{0}\\textsuperscript{3}"),
         ("%C6H12O6%", "C\\textsubscript{6}H\\textsubscript{12}O\\textsubscript{6}"),
+        # chemistry notation works as it does in `fmt_chem()`
+        ("%SO4^2-%", "SO\\textsubscript{4}\\textsuperscript{2\\ensuremath{-}}"),
+        ("%Cl-%", "Cl\\textsuperscript{\\ensuremath{-}}"),
+        ("%2H2O%", "2\\,H\\textsubscript{2}O"),
+        ("%^14C%", "\\ensuremath{{}^{14}}C"),
+        ("%PM2.5%", "PM\\textsubscript{2.5}"),
         ("x10^6 degC", "\\ensuremath{\\times}10\\textsuperscript{6} \\textdegree{}C"),
         ("-3 ohm", "\\ensuremath{-}3 \\ensuremath{\\Omega}"),
         (
@@ -698,3 +704,8 @@ def test_stub_sentinel_singleton_first_call():
         assert s is s2
     finally:
         _StubSentinel._instance = original
+
+
+@pytest.mark.parametrize("formula", ["SO4^2-", "2H2O", "^{227}_{90}Th", "NO_x", "H2<b>"])
+def test_define_units_chemical_formula_matches_fmt_chem(formula: str):
+    assert [define_units(units_notation=f"%{formula}%").to_html()] == vals.fmt_chem(formula)
