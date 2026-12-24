@@ -5,10 +5,9 @@ from decimal import Decimal
 from math import isinf, isnan
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
-from great_tables._gt_data import DataColorInfo
+from great_tables._gt_data import DataColorInfo, StyleInfo
 from great_tables._locations import RowSelectExpr, resolve_cols_c, resolve_rows_i
 from great_tables._styles import _FillWithoutContrastText
-from great_tables._tab_create_modify import tab_style
 from great_tables._tbl_data import (
     DataFrameLike,
     SelectExpr,
@@ -34,6 +33,7 @@ from .utils import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from great_tables._styles import CellStyle
     from great_tables._types import GTSelf
 
 
@@ -524,7 +524,9 @@ def data_color(
     row_res = resolve_rows_i(self, rows)
     row_pos = [name_pos[1] for name_pos in row_res]
 
-    gt_obj = self
+    # The styles are collected and added to the table once, as copying the table for each cell takes
+    # time that grows with the square of the number of cells
+    color_styles: list[StyleInfo] = []
 
     def map_colors(vals: list[Any], column: str | None = None, row: int | None = None) -> list[str]:
         return _map_data_colors(
@@ -549,8 +551,7 @@ def data_color(
 
             color_vals = map_colors(column_vals, column=col)
 
-            gt_obj = _apply_data_color_styles(
-                gt_obj,
+            color_styles += _get_data_color_styles(
                 cells=[(col, i) for i in row_pos],
                 color_vals=color_vals,
                 autocolor_text=autocolor_text,
@@ -568,13 +569,14 @@ def data_color(
 
             color_vals = map_colors(row_vals, row=i)
 
-            gt_obj = _apply_data_color_styles(
-                gt_obj,
+            color_styles += _get_data_color_styles(
                 cells=[(col, i) for col in columns_resolved],
                 color_vals=color_vals,
                 autocolor_text=autocolor_text,
                 contrast_algo=contrast_algo,
             )
+
+    gt_obj = self._replace(_styles=[*self._styles, *color_styles])
 
     # Keep how the columns were colored where their colors depend on the rows colored, so that an
     # interactive table can color them again from the rows it shows
@@ -740,33 +742,29 @@ def _resolve_palette(
     return _html_color(colors=list(palette), alpha=alpha)
 
 
-def _apply_data_color_styles(
-    gt_obj: GTSelf,
+def _get_data_color_styles(
     cells: list[tuple[str, int]],
     color_vals: list[str],
     autocolor_text: bool,
     contrast_algo: ContrastAlgo,
-) -> GTSelf:
-    # For every color value in `color_vals`, apply a fill to the corresponding cell (given as a
-    # column name and a row index) by using `tab_style()`
+) -> list[StyleInfo]:
+    # For every color value in `color_vals`, make the style that fills the corresponding cell (given
+    # as a column name and a row index), as `tab_style()` does with `loc.body()`
+    color_styles: list[StyleInfo] = []
+
     for (col, i), color_val in zip(cells, color_vals):
+        styles: list[CellStyle]
         if autocolor_text:
             fgnd_color = _ideal_fgnd_color(bgnd_color=color_val, algo=contrast_algo)
-
-            gt_obj = tab_style(
-                gt_obj,
-                style=[text(color=fgnd_color), fill(color=color_val)],
-                locations=body(columns=col, rows=[i]),
-            )
-
+            styles = [text(color=fgnd_color), fill(color=color_val)]
         else:
-            gt_obj = tab_style(
-                gt_obj,
-                style=_FillWithoutContrastText(color=color_val),
-                locations=body(columns=col, rows=[i]),
-            )
+            styles = [_FillWithoutContrastText(color=color_val)]
 
-    return gt_obj
+        color_styles.append(
+            StyleInfo(locname=body(columns=col, rows=[i]), colname=col, rownum=i, styles=styles)
+        )
+
+    return color_styles
 
 
 def _apply_color_fn(
