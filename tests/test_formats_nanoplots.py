@@ -222,6 +222,52 @@ def test_fmt_nanoplot_empty_list_cell(frame: str):
     assert draw([[1.0, 2.0], []]) == draw(["1 2", ""])
 
 
+@pytest.mark.parametrize("frame", ["polars", "pandas"])
+@pytest.mark.parametrize("inf_val", [float("inf"), float("-inf")])
+@pytest.mark.parametrize("missing_vals", ["marker", "gap", "zero", "remove"])
+def test_fmt_nanoplot_infinite_list_values_are_missing(
+    frame: str, inf_val: float, missing_vals: str
+):
+    if frame == "polars":
+        make_df = pl.DataFrame
+    else:
+        pd = pytest.importorskip("pandas")
+        make_df = pd.DataFrame
+
+    def draw(vals: list[Any]) -> str:
+        # the alignment is fixed: it is inferred from the dtype, which is not under test here
+        gt = GT(make_df({"v": vals}), id="t")
+        return (
+            gt.fmt_nanoplot("v", missing_vals=missing_vals)
+            .cols_align("right", columns="v")
+            .as_raw_html()
+        )
+
+    assert draw([[2.0, 3.0, 4.0], [1.5, inf_val, 2.5]]) == draw([[2.0, 3.0, 4.0], [1.5, None, 2.5]])
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas"])
+@pytest.mark.parametrize("inf_val", [float("inf"), float("-inf")])
+def test_fmt_nanoplot_infinite_number_column_uses_finite_scale(frame: str, inf_val: float):
+    if frame == "polars":
+        make_df = pl.DataFrame
+    else:
+        pd = pytest.importorskip("pandas")
+        make_df = pd.DataFrame
+
+    def draw(vals: list[Any]) -> str:
+        return GT(make_df({"v": vals}), id="t").fmt_nanoplot("v").as_raw_html()
+
+    html = draw([1.0, inf_val, 3.0, -2.0])
+    expected = draw([1.0, None, 3.0, -2.0])
+
+    # The infinite cell is treated like a missing one, and the finite values keep the scale
+    assert html.count("<svg") == 3
+    circles = re.findall(r'<circle cx="([^"]*)"', html)
+    assert circles == re.findall(r'<circle cx="([^"]*)"', expected)
+    assert circles == ["360.0", "600.0", "0.0"]
+
+
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
 def test_fmt_nanoplot_na_in_number_stream_with_ref_keywords(plot_type: str):
     gt = GT(pl.DataFrame({"v": ["1 NA 2 6", "NA 4 8"]})).fmt_nanoplot(
