@@ -66,7 +66,7 @@ from ._text import (
     escape_pattern_str_latex,
 )
 from ._utils import _str_detect, _str_replace, is_valid_http_schema
-from ._utils_nanoplots import _check_ref_area, _check_ref_value, _generate_nanoplot
+from ._utils_nanoplots import _check_ref_area, _check_ref_value, _generate_nanoplot, _is_na
 
 if TYPE_CHECKING:
     from ._types import GTSelf
@@ -11252,6 +11252,10 @@ def fmt_nanoplot(
     # Get the internal data table
     data_tbl = self._tbl_data
 
+    # Missing values, including infinite values (which are drawn as missing values)
+    def is_missing(val: Any) -> bool:
+        return is_na(data_tbl, val) or _is_na(val)
+
     # Values in the targeted rows, which are resolved the same way as in the other fmt_*() methods
     # (leaving out values that can't be plotted, which are left unformatted)
     col_vals = to_list(data_tbl[columns])
@@ -11274,7 +11278,7 @@ def fmt_nanoplot(
     ):
         # Missing values (e.g., `pd.NA` in a nullable pandas column) are given as `None`
         all_single_y_vals = [
-            None if is_na(data_tbl, v) else float(v) if isinstance(v, Decimal) else v
+            None if is_missing(v) else float(v) if isinstance(v, Decimal) else v
             for v in target_vals
         ]
         autoscale = False
@@ -11292,9 +11296,9 @@ def fmt_nanoplot(
         all_y_vals = [
             val
             for cell in target_vals
-            if not is_na(data_tbl, cell)
+            if not is_missing(cell)
             for val in _get_cell_y_vals(cell)
-            if not is_na(data_tbl, val)
+            if not is_missing(val)
         ]
 
         if all_y_vals:
@@ -11305,11 +11309,11 @@ def fmt_nanoplot(
     boxplot_vals = None
     if plot_type == "boxplot":
         boxplot_vals = [
-            0 if is_na(data_tbl, val) else val
+            0 if is_missing(val) else val
             for cell in target_vals
-            if not is_na(data_tbl, cell)
+            if not is_missing(cell)
             for val in _get_cell_y_vals(cell)
-            if missing_vals == "zero" or not is_na(data_tbl, val)
+            if missing_vals == "zero" or not is_missing(val)
         ]
 
     # Generate a function that turns the nanoplot data in a cell into an SVG nanoplot (with the
@@ -11324,6 +11328,10 @@ def fmt_nanoplot(
         # A missing cell value is returned as is
         if is_na(data_tbl, x):
             return x
+
+        # An infinite value is treated as missing
+        if _is_na(x):
+            return None
 
         data_vals = _generate_data_vals(data_vals=x)
 

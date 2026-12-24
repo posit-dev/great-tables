@@ -19,7 +19,17 @@ RefValue: TypeAlias = "int | float | str | PlExpr | Callable[[list[float]], floa
 
 
 def _is_na(x: Any) -> bool:
-    return is_na(Agnostic(), x)
+    if is_na(Agnostic(), x):
+        return True
+
+    # Infinite values are treated as missing too, like NaN values are
+    if isinstance(x, numbers.Number):
+        try:
+            return not math.isfinite(x)
+        except TypeError:
+            return False
+
+    return False
 
 
 def _map_is_na(x: list[Any]) -> list[bool]:
@@ -543,7 +553,7 @@ def _is_intlike(n: Any, scaled_by: float = 1e17) -> bool:
         n = float(n)
     return (
         isinstance(n, numbers.Real)
-        and not math.isnan(n)
+        and math.isfinite(n)
         and ((n * scaled_by - int(n) * scaled_by) == 0)
     )
 
@@ -2034,7 +2044,7 @@ def _nanoplot_summary(y_vals: list[int | float | None] | float, plot_type: str) 
     if isinstance(y_vals, (int, float)):
         return f"{kind} of {_format_number_compactly(y_vals)}"
 
-    present = [y for y in y_vals if y is not None and not (isinstance(y, float) and math.isnan(y))]
+    present = _remove_na_from_list(y_vals)
     n_missing = len(y_vals) - len(present)
     missing = f", with {n_missing} missing" if n_missing else ""
 
