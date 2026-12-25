@@ -120,6 +120,12 @@ def test_the_calls_a_method_makes_itself_arent_recorded():
         lambda df: GT(df).tab_style(
             style=style.text(color=from_column("fctr", na_value="gray")), locations=loc.body()
         ),
+        lambda df: (
+            GT(df)
+            .tab_footnote("No mark.", locations=None)
+            .tab_footnote("With and without a mark.", locations=[None, loc.body("num", [0])])
+            .text_case_match(("apricot", "APRICOT"), locations=None)
+        ),
     ],
 )
 @pytest.mark.parametrize("df", [exibble, pl.from_pandas(exibble)], ids=["pandas", "polars"])
@@ -130,6 +136,10 @@ def test_a_table_reads_back_from_its_spec(make, df):
     assert html_of(GT.from_spec(found, unsafe=True)) == html_of(gt)
     # (without its data, the spec makes the table from the same data)
     assert html_of(GT.from_spec(gt.to_spec(), data=df, unsafe=True)) == html_of(gt)
+    # (and the Python code for the spec makes the same table)
+    names: dict = {}
+    exec(spec_to_python(gt.to_spec()).replace("data = ...", "data = df"), {"df": df}, names)
+    assert html_of(names["gt_tbl"]) == html_of(gt)
 
 
 def test_to_spec_writes_values_as_a_spec_has_them():
