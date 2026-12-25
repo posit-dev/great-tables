@@ -7,7 +7,7 @@ import pandas as pd
 import polars as pl
 import pyarrow as pa
 import pytest
-from great_tables import GT, style, loc, google_font, from_column
+from great_tables import GT, style, loc, google_font, from_column, html, md
 from great_tables._locations import LocBody
 from great_tables._styles import CellStyleFill
 from great_tables._tab_create_modify import tab_style
@@ -455,6 +455,18 @@ def test_text_transform_multiple_locations():
     assert "*2*" in html
     assert "*3*" in html
     assert "*4*" in html
+
+
+def test_text_transform_column_labels():
+    labels = {"b": md("**B** x"), "c": html("C<br>x"), "d": "D ({{m^2}}) x"}
+    gt = GT(pl.DataFrame({"a x": [1], "b": [2], "c": [3], "d": [4]})).cols_label(labels)
+    new_gt = gt.text_transform(locations=loc.column_labels(), fn=lambda x: x.replace("x", "y"))
+
+    # Labels made with `md()`, `html()`, or units notation are left as they are
+    expected = gt.cols_label({"a x": "a y"}).with_id("t")
+    assert new_gt.with_id("t").as_raw_html() == expected.as_raw_html()
+    assert new_gt.as_latex() == expected.as_latex()
+    assert new_gt.as_markdown() == expected.as_markdown()
 
 
 def test_text_transform_polars():

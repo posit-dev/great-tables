@@ -250,6 +250,7 @@ def _apply_text_transforms_stub(data: GT, stub: Stub, body: Body) -> tuple[Stub,
 def _apply_text_transforms_boxhead(data: GT) -> Boxhead:
     """Apply text transforms targeting loc.column_labels()."""
     from ._gt_data import Boxhead
+    from ._text import BaseText
 
     boxhead = data._boxhead
 
@@ -265,9 +266,11 @@ def _apply_text_transforms_boxhead(data: GT) -> Boxhead:
             col_names = {name for name, _ in resolved_cols}
             new_cols = []
             for col_info in boxhead:
-                if col_info.var in col_names and col_info.column_label is not None:
-                    new_label = fn(str(col_info.column_label))
-                    new_cols.append(col_info.replace_column_label(new_label))
+                label = col_info.column_label
+                # Labels made with `md()`, `html()`, or units notation are left as they are, as in
+                # `cols_label_with()`
+                if col_info.var in col_names and not (label is None or isinstance(label, BaseText)):
+                    new_cols.append(col_info.replace_column_label(fn(label)))
                 else:
                     new_cols.append(col_info)
             boxhead = Boxhead(new_cols)
