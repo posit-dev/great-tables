@@ -910,6 +910,11 @@ def _eval_select_from_list(columns: list[str], expr: Sequence[object]) -> _NameP
         if isinstance(col, str):
             res.append((col, col_pos[col]))
         elif isinstance(col, int):
+            if not -n_cols <= col < n_cols:
+                raise IndexError(
+                    f"The table has no column at position {col} (it has {n_cols} columns). Integers"
+                    f" select by position; to select a column by name, use a string: '{col}'."
+                )
             _pos = col if col >= 0 else n_cols + col
             res.append((columns[col], _pos))
         else:
