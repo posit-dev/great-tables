@@ -10558,8 +10558,10 @@ characters that should show as text need to be escaped by the function).
 
 Column labels are handled differently: the function receives the label text before it is
 escaped, and the text it returns is escaped afterward, so HTML returned for a column label
-shows as text. Other locations, such as the header, the footer, and the spanner labels, aren't
-supported yet, and a transformation that targets them has no effect.
+shows as text. Labels made with [`md()`](`great_tables.md`) or [`html()`](`great_tables.html`),
+or that use units notation, are left as they are. Other locations, such as the header, the
+footer, and the spanner labels, aren't supported yet, and a transformation that targets them has
+no effect.
 
 ## Examples {.doc-examples}
 

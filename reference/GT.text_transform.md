@@ -4,7 +4,7 @@ Apply a custom text transformation to cells at specified locations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L444-L565)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L444-L567)
 
 ```python
 GT.text_transform(
@@ -81,8 +81,10 @@ characters that should show as text need to be escaped by the function).
 
 Column labels are handled differently: the function receives the label text before it is
 escaped, and the text it returns is escaped afterward, so HTML returned for a column label
-shows as text. Other locations, such as the header, the footer, and the spanner labels, aren't
-supported yet, and a transformation that targets them has no effect.
+shows as text. Labels made with [`md()`](md.md#great_tables.md) or [`html()`](html.md#great_tables.md),
+or that use units notation, are left as they are. Other locations, such as the header, the
+footer, and the spanner labels, aren't supported yet, and a transformation that targets them has
+no effect.
 
 ## Examples
 
