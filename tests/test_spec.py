@@ -247,6 +247,42 @@ def test_the_kinds_of_data():
         GT.from_spec({"spec": "great_tables/1"})
 
 
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ([1, 2.5, None], [1.0, 2.5, None]),
+        ([[1, 2], None, [2.5], []], [[1.0, 2.0], None, [2.5], []]),
+        (
+            [{"x": [1, 2], "y": [3, 4]}, {"x": [3, 4], "y": [0.5, None]}],
+            [{"x": [1, 2], "y": [3.0, 4.0]}, {"x": [3, 4], "y": [0.5, None]}],
+        ),
+        ([1, 2, None], [1, 2, None]),
+        ([True, None], [True, None]),
+        ([None, None], [None, None]),
+        ([[], None], [[], None]),
+        ([], []),
+    ],
+)
+def test_whole_numbers_and_floats_in_a_column(values, expected):
+    found = spec(data={"columns": {"v": values}})
+    gt = GT.from_spec(found)
+    assert repr(gt._tbl_data["v"].to_list()) == repr(expected)
+    # (`to_spec()` writes the data as they were given)
+    assert repr(gt.to_spec(data=True)["data"]) == repr(found["data"])
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    assert repr(names["data"]["v"].to_list()) == repr(expected)
+
+
+@pytest.mark.parametrize("op", ["in", "not in"])
+@pytest.mark.parametrize("targets", [[12980, 66210.75], [12980, 1], [12980.0], []])
+def test_whole_numbers_among_the_values_of_a_condition(op, targets):
+    found = spec(["fmt_integer", {"columns": "sales", "rows": {"where": ["sales", op, targets]}}])
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    assert html_of(names["gt_tbl"]) == html_of(GT.from_spec(found))
+
+
 def test_files_are_read_only_with_paths(tmp_path):
     path = tmp_path / "sales.csv"
     pl.DataFrame(SALES).write_csv(path)
