@@ -190,14 +190,7 @@ def test_normalize_to_dict():
     }
 
     # Test case 4: Normalization with non-unique values
-    res = _normalize_to_dict(a=5, b=5, c=5)
-
-    # Get values from res into a list and sort them
-    res = sorted(list(res.values()))
-
-    assert res[0][0] == 0.0
-    assert res[1][0] > 0.0 and res[1][0] < 1.0
-    assert res[2][0] == 1.0
+    assert _normalize_to_dict(a=5, b=[5, None], c=5) == {"a": [0.5], "b": [0.5, None], "c": [0.5]}
 
 
 @pytest.mark.parametrize(
