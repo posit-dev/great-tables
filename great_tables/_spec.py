@@ -1147,10 +1147,11 @@ def to_spec(self: GT, data: bool = False) -> dict[str, Any]:
 
 def _json(value: Any, at: str) -> Any:
     """An argument's value, as a spec has it."""
+    # (NumPy first, since its float64 is a `float` too, though not one that Python code can have)
+    if type(value).__module__ == "numpy" and hasattr(value, "tolist"):
+        return _json(value.tolist(), at)
     if value is None or isinstance(value, (bool, int, float, str)):
         return value
-    if type(value).__module__ == "numpy" and hasattr(value, "item"):
-        return value.item()
     if isinstance(value, Md):
         return {"md": value.text}
     if isinstance(value, Html):
@@ -1223,10 +1224,10 @@ def _frame(data: Any) -> dict[str, list[Any]]:
         for x in _get_column_values(data, column):
             if is_na(data, x):
                 values.append(None)
-            elif isinstance(x, (bool, int, float, str)):
-                values.append(x)
             elif type(x).__module__ == "numpy" and hasattr(x, "item"):
                 values.append(x.item())
+            elif isinstance(x, (bool, int, float, str)):
+                values.append(x)
             elif isinstance(x, decimal.Decimal):
                 values.append(float(x))
             elif isinstance(x, (datetime.date, datetime.time)):
