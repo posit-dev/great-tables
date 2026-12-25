@@ -365,7 +365,28 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
     columns = cast(dict[str, list[Any]], value)
     if len({len(values) for values in columns.values()}) > 1:
         raise ValueError(f"{ctx.at(at)} has columns of different lengths.")
-    return "columns", columns
+    return "columns", {name: _alike(values) for name, values in columns.items()}
+
+
+def _alike(values: list[Any]) -> list[Any]:
+    """The values, with whole numbers as floats where there are floats too.
+
+    JSON has one kind of number, but Polars makes a column of the kind it finds first: it refuses
+    `[1, 2.5]`, and cuts the `2.5` of `[[1], [2.5]]` to `2`.
+    """
+    present = [x for x in values if x is not None]
+    if not present:
+        return values
+    if all(isinstance(x, list) for x in present):
+        items = iter(_alike([item for x in present for item in x]))
+        return [None if x is None else [next(items) for _ in x] for x in values]
+    if all(isinstance(x, dict) for x in present):
+        names = dict.fromkeys(name for x in present for name in x)
+        fields = {name: iter(_alike([x[name] for x in present if name in x])) for name in names}
+        return [None if x is None else {name: next(fields[name]) for name in x} for x in values]
+    if {type(x) for x in present} == {int, float}:
+        return [None if x is None else float(x) for x in values]
+    return values
 
 
 def _read_data(found: Any, paths: bool, ctx: _Context) -> Any:
@@ -1434,7 +1455,12 @@ class _Python:
             col = f"pl.col({_text(column)})"
             kind = kinds.get(column)
             if op in ("in", "not in"):
-                items = cast(list[Any], target)
+                items = _alike(cast(list[Any], target))
+                if kind == "number" and all(type(t) is int for t in items):
+                    # (`is_in()` takes only floats for a column of floats)
+                    values = _get_column_values(self.frame, column)
+                    if any(isinstance(x, float) for x in values):
+                        items = [float(t) for t in items]
                 found = _list(
                     self.target(t, kind, column, f"{where}[2][{k}]") for k, t in enumerate(items)
                 )
