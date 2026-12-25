@@ -8,6 +8,7 @@ from ._gt_data import (
     Locale,
     RowGroups,
     Styles,
+    SummaryMissingText,
     SummaryRowInfo,
 )
 from ._tbl_data import (
@@ -660,7 +661,7 @@ def _format_summary_values(
             summary_row[col] = fmt([res])[0] if fmt is not None else res
             summary_row_latex[col] = _summary_value_latex(res, fmt)
         else:
-            summary_row[col] = missing_text
+            summary_row[col] = SummaryMissingText(missing_text)
             summary_row_latex[col] = _latex_escape(missing_text)
 
     return summary_row, summary_row_latex

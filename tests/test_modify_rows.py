@@ -672,3 +672,17 @@ def test_summary_styles_reach_only_their_groups(frame_constructor: DataFrameCons
 
     assert "color: red;" in summary_a and "font-weight: bold;" not in summary_a
     assert "color: red;" not in summary_b and "font-weight: bold;" in summary_b
+
+
+@pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
+def test_summary_rows_same_label_keeps_other_columns(method: str):
+    df = pl.DataFrame({"g": ["a", "a"], "x": [1000, 2000], "y": [3, 4]})
+    gt = GT(df, groupname_col="g")
+
+    gt = getattr(gt, method)(fns={"Total": pl.col("x").sum()}, fmt=vals.fmt_integer)
+    gt = getattr(gt, method)(fns={"Total": pl.col("y").sum()})
+    html = render_only_body(gt)
+
+    assert ">3,000</td>" in html
+    assert ">7</td>" in html
+    assert "3,000" in gt.as_latex()
