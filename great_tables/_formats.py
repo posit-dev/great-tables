@@ -10210,6 +10210,9 @@ class FmtImage:
 
         files = re.split(r",\s*", val) if "," in val else [val]
 
+        # An empty reference (e.g., after a trailing comma) isn't an image
+        files = [file for file in files if file.strip()]
+
         # TODO: if we allowing height and width to be set based on column values, then
         # they could end up as bespoke types like np int64, etc..
         # We should ensure we process those before hitting FmtImage
