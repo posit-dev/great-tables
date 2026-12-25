@@ -896,10 +896,7 @@ def _get_font_stack(name: FontStackName = "system-ui", add_emoji: bool = True) -
 
 def _generate_tokens_list(units_notation: str) -> list[str]:
     # Remove any surrounding double braces before splitting the string into a list of tokens
-    tokens_list = re.split(r"\s+", re.sub(r"^\{\{\s*|\s*\}\}$", "", units_notation))
-
-    # Remove any empty tokens (i.e., `None` or `""`)
-    tokens_list = [token for token in tokens_list if token != "" and token is not None]
+    tokens_list = re.sub(r"^\{\{\s*|\s*\}\}$", "", units_notation).split()
 
     # Replace any instances of `/<text>` with `<text>^-1`
     tokens_list = [
@@ -1037,7 +1034,7 @@ class UnitDefinition:
 
         return cls(token, unit, unit_subscript, exponent, sub_super_overstrike, chemical_formula)
 
-    def to_html(self):
+    def to_html(self) -> str:
         units_str = ""
 
         units_object = self
@@ -1238,7 +1235,7 @@ class UnitStr(BaseText):
 
         return built_units
 
-    def _repr_html_(self):
+    def _repr_html_(self) -> str:
         return self.to_html()
 
     def __len__(self) -> int:
@@ -1310,7 +1307,7 @@ class UnitDefinitionList:
 
         return units_str
 
-    def _repr_html_(self):
+    def _repr_html_(self) -> str:
         return self.to_html()
 
 
@@ -1384,7 +1381,11 @@ def _units_text_latex(text: str) -> str:
         (r"^ug$", "\\ensuremath{\\mu}g"),
         (r"^ohm$", "\\ensuremath{\\Omega}"),
     ]:
-        text = re.sub(pattern, lambda _, value=value: value, text)
+
+        def replacement(_: re.Match[str], value: str = value) -> str:
+            return value
+
+        text = re.sub(pattern, replacement, text)
 
     for key, value in UNITS_SYMBOLS_LATEX.items():
         text = text.replace(key, value)
