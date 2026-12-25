@@ -4,7 +4,7 @@ import random
 import re
 import string
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeAlias, TypeVar
 
 from ._text import BaseText, Html, Md, _html_escape, _latex_escape, _md_html, _md_latex
 
@@ -12,6 +12,8 @@ if TYPE_CHECKING:
     from collections.abc import Callable
 
     from typing_extensions import Self
+
+_OptionT = TypeVar("_OptionT", int, str)
 
 FontStackName: TypeAlias = Literal[
     "system-ui",
@@ -172,10 +174,11 @@ class _StubSentinel:
     single level of a hierarchical stub, counted from the right.
     """
 
-    _instance: _StubSentinel | None = None
+    _instance: ClassVar[_StubSentinel | None] = None
     _level: int | None = None
 
-    def __new__(cls, level: int | None = None) -> Self:
+    # (Not `Self`: the shared instance is a `_StubSentinel`, whatever `cls` is)
+    def __new__(cls, level: int | None = None) -> _StubSentinel:  # noqa: PYI034
         if level is not None:
             obj = super().__new__(cls)
             obj._level = level
@@ -639,7 +642,7 @@ def google_font(name: str) -> GoogleFont:
 
 @dataclass(frozen=True)
 class GoogleFontImports:
-    imports: frozenset[str] = field(default_factory=frozenset)
+    imports: frozenset[str] = field(default_factory=frozenset[str])
 
     def add(self, import_stmt: str) -> GoogleFontImports:
         return GoogleFontImports(self.imports | frozenset([import_stmt]))
@@ -945,7 +948,7 @@ def _scaled_px(v: str, scale: float) -> int | float:
     A result that lands on a whole number is returned as an `int` so that it renders
     as `"2px"` rather than `"2.0px"`, matching what the R **gt** package emits.
     """
-    scaled = round(float(v.removesuffix("px")) * scale, _SCALED_PX_DIGITS)
+    scaled = float(round(float(v.removesuffix("px")) * scale, _SCALED_PX_DIGITS))
 
     return int(scaled) if scaled.is_integer() else scaled
 
@@ -1726,7 +1729,9 @@ def define_units(units_notation: str) -> UnitDefinitionList:
 # we could do that in the a __post_init__ hook. (I would switch it over to a
 # dataclass and then pair on a post_init hook).
 # Check that certain values are either a list or a single value
-def _normalize_listable_nanoplot_options(nano_opt: Any, option_type: Any) -> list[Any] | None:
+def _normalize_listable_nanoplot_options(
+    nano_opt: _OptionT | list[_OptionT] | None, option_type: type[_OptionT]
+) -> list[_OptionT] | None:
     if nano_opt is None:
         return None
 
@@ -1738,10 +1743,7 @@ def _normalize_listable_nanoplot_options(nano_opt: Any, option_type: Any) -> lis
         raise ValueError(f"Nanoplot option must be a list of {option_type}s")
 
     # If it is a single value, convert it to a list
-    if not isinstance(nano_opt, list):
-        nano_opt = [nano_opt]
-
-    return nano_opt
+    return nano_opt if isinstance(nano_opt, list) else [nano_opt]
 
 
 def nanoplot_options(
