@@ -845,6 +845,41 @@ class TestColsMergeRange:
 
         assert "10\u201415" in html
 
+    @pytest.mark.parametrize(
+        "locale, expected",
+        [("en", "10\u201315"), ("ja", "10\uff5e15"), ("es", "10-15"), ("pt-PT", "10 - 15")],
+    )
+    def test_locale_sep(self, locale: str, expected: str):
+        """Test that the separator comes from the range pattern of the locale."""
+        df = pl.DataFrame({"low": [10], "high": [15]})
+
+        gt = GT(df).cols_merge_range(col_begin="low", col_end="high", locale=locale)
+
+        assert body_cells(gt) == [expected]
+
+    def test_locale_sep_from_gt(self):
+        """Test that the locale set in GT() gives the separator."""
+        df = pl.DataFrame({"low": [10], "high": [15]})
+
+        gt = GT(df, locale="ja").cols_merge_range(col_begin="low", col_end="high")
+
+        assert body_cells(gt) == ["10\uff5e15"]
+
+    def test_sep_overrides_locale(self):
+        """Test that a separator given in sep= is used instead of the one of the locale."""
+        df = pl.DataFrame({"low": [10], "high": [15]})
+
+        gt = GT(df).cols_merge_range(col_begin="low", col_end="high", sep="--", locale="ja")
+
+        assert body_cells(gt) == ["10\u201315"]
+
+    def test_invalid_locale(self):
+        """Test that an invalid locale raises an error."""
+        df = pl.DataFrame({"low": [10], "high": [15]})
+
+        with pytest.raises(ValueError):
+            GT(df).cols_merge_range(col_begin="low", col_end="high", locale="not-a-locale")
+
     def test_autohide_true(self):
         """Test that col_end is hidden by default."""
         df = pd.DataFrame({"low": [10], "high": [15]})

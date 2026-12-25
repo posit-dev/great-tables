@@ -8929,6 +8929,16 @@ def _get_locale_min_sep_threshold(default: int, locale: str | None = None) -> in
     return int(pd_df_row["minimum_grouping_digits"])
 
 
+def _get_locale_range_sep(locale: str | None = None) -> str:
+    # The separator is what remains of the locale's range pattern (e.g., `"{0}～{1}"` for the "ja"
+    # locale) once its placeholders are removed; the "en" locale is used if `locale` is None
+    pd_df_row = _filter_pd_df_to_row(
+        pd_df=_get_locales_data(), column="locale", filter_expr=locale or "en"
+    )
+
+    return pd_df_row["range_pattern"].replace("{0}", "").replace("{1}", "")
+
+
 def _get_locales_list() -> list[str]:
     """
     Returns a list of locales as strings.
