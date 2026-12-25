@@ -8,7 +8,7 @@ del _v
 # Main gt imports ----
 from typing import TYPE_CHECKING
 
-from . import loc, style, vals
+from . import info, loc, style, vals
 
 if TYPE_CHECKING:
     from ._image import TableImage as TableImage
@@ -52,6 +52,7 @@ __all__ = (
     "from_column",
     "google_font",
     "html",
+    "info",
     "letters",
     "load_dataset",
     "loc",
