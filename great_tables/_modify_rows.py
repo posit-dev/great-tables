@@ -26,7 +26,7 @@ if TYPE_CHECKING:
     from ._types import GTSelf
 
 
-def row_group_order(self: GTSelf, groups: RowGroups) -> GTSelf:
+def row_group_order(self: GTSelf, groups: str | RowGroups) -> GTSelf:
     """Set the order of the row groups.
 
     When a table has row groups (set with `groupname_col=` in `GT()` or with
@@ -82,6 +82,10 @@ def row_group_order(self: GTSelf, groups: RowGroups) -> GTSelf:
     )
     ```
     """
+    # A lone string is one group ID, not a sequence of single characters
+    if isinstance(groups, str):
+        groups = [groups]
+
     new_stub = self._stub.order_groups(groups)
 
     return self._replace(_stub=new_stub)
@@ -322,7 +326,7 @@ def summary_rows(
     fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]],
     fmt: FormatFn | None = None,
     columns: SelectExpr = None,
-    groups: list[str] | None = None,
+    groups: str | list[str] | None = None,
     side: Literal["bottom", "top"] = "bottom",
     missing_text: str = "---",
 ) -> GTSelf:
@@ -380,7 +384,7 @@ def summary_rows(
         which columns to summarize, select them within the aggregations given to `fns=`, as in the
         examples below.
     groups
-        The groups to target for summary row insertion, as a list of group IDs. By default
+        The groups to target for summary row insertion, as a group ID or a list of them. By default
         (`None`), summary rows are generated for all groups.
     side
         Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
@@ -583,6 +587,9 @@ def summary_rows(
 
     # Determine which groups to target
     all_group_ids = [g.group_id for g in group_rows]
+    if isinstance(groups, str):
+        groups = [groups]
+
     if groups is not None:
         target_group_ids = [gid for gid in groups if gid in all_group_ids]
     else:

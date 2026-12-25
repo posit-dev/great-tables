@@ -672,3 +672,18 @@ def test_summary_styles_reach_only_their_groups(frame_constructor: DataFrameCons
 
     assert "color: red;" in summary_a and "font-weight: bold;" not in summary_a
     assert "color: red;" not in summary_b and "font-weight: bold;" in summary_b
+
+
+def test_summary_rows_single_group_name():
+    # A lone string names one group, rather than being read letter by letter
+    df = pl.DataFrame({"g": ["Ford", "Audi"], "x": [1, 2]})
+    gt = GT(df, groupname_col="g").summary_rows(fns={"Total": pl.col("x").sum()}, groups="Ford")
+
+    assert list(gt._summary_rows._d) == ["Ford"]
+
+
+def test_row_group_order_single_group_name():
+    df = pl.DataFrame({"g": ["Ford", "Audi"], "x": [1, 2]})
+    gt = GT(df, groupname_col="g").row_group_order("Audi")
+
+    assert gt._stub.group_ids == ["Audi", "Ford"]
