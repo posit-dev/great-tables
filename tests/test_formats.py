@@ -2717,6 +2717,21 @@ def test_fmt_tf_na_val_type_validation(invalid_na_val):
         _get_column_of_values(gt, column_name="x", context="html")
 
 
+@pytest.mark.parametrize(
+    "colors,na_cell",
+    [
+        (["green"], '<span style="color:green">?</span>'),
+        (["green", "red"], "?"),
+        (["green", "red", "blue"], '<span style="color:blue">?</span>'),
+    ],
+)
+def test_fmt_tf_na_val_colors(colors: list[str], na_cell: str):
+    # One color applies to every value; with two, the `na_val=` text has no color of its own
+    gt = GT(pl.DataFrame({"x": [True, None]})).fmt_tf("x", colors=colors, na_val="?")
+
+    assert _get_column_of_values(gt, column_name="x", context="html")[1] == na_cell
+
+
 # ------------------------------------------------------------------------------
 # Test `fmt_bytes()`
 # ------------------------------------------------------------------------------
