@@ -256,6 +256,9 @@ def _format_number_compactly(
 
     from great_tables.vals import fmt_currency, fmt_integer, fmt_number, fmt_scientific
 
+    if _is_na(val):
+        return "NA"
+
     if fn is not None and isinstance(fn, Callable):
         res = fn(val)
 
@@ -264,9 +267,6 @@ def _format_number_compactly(
             raise ValueError("The result of the formatting function must be a single string value.")
 
         return res
-
-    if _is_na(val):
-        return "NA"
 
     if val == 0:
         return "0"
