@@ -90,7 +90,7 @@ def get_icon(name: str, prefer_type: Literal["regular", "solid"] = "regular") ->
     if name in data.by_full_name:
         return data.by_full_name[name]
 
-    icons = data.by_name.get(name) or data.by_name.get(data.aliases.get(name, ""))
+    icons = data.by_name.get(name) or data.by_name.get(data.aliases.get(name, ""), [])
 
     if not icons:
         raise ValueError(f"The name provided ('{name}') does not correspond to a known icon.")
