@@ -4481,13 +4481,35 @@ def test_get_duration_patterns_unknown_locale_returns_none():
     assert result is None
 
 
-def test_get_plural_form_values():
-    from great_tables._formats import _get_plural_form
+@pytest.mark.parametrize(
+    "locale, minutes",
+    [
+        ("pl", ["0 minut", "1 minuta", "3 minuty", "5 minut", "22 minuty"]),
+        ("ru", ["0 минут", "1 минута", "3 минуты", "5 минут", "22 минуты"]),
+        ("cs", ["0 minut", "1 minuta", "3 minuty", "5 minut", "22 minut"]),
+        # Zero is singular
+        ("fr", ["0 minute", "1 minute", "3 minutes", "5 minutes", "22 minutes"]),
+        ("de-AT", ["0 Minuten", "1 Minute", "3 Minuten", "5 Minuten", "22 Minuten"]),
+    ],
+)
+def test_fmt_duration_wide_uses_the_plural_forms_of_the_locale(locale: str, minutes: list[str]):
+    res = vals.fmt_duration(
+        [0, 1, 3, 5, 22],
+        input_units="minutes",
+        output_units="minutes",
+        duration_style="wide",
+        locale=locale,
+    )
 
-    assert _get_plural_form(0) == "zero"
-    assert _get_plural_form(1) == "one"
-    assert _get_plural_form(2) == "two"
-    assert _get_plural_form(5) == "other"
+    assert [x.replace("\xa0", " ") for x in res] == minutes
+
+
+def test_fmt_duration_wide_every_locale():
+    from great_tables._formats import _get_locales_list
+
+    for locale in _get_locales_list():
+        res = vals.fmt_duration([5], input_units="minutes", duration_style="wide", locale=locale)
+        assert res[0]
 
 
 def test_fmt_duration_invalid_trim_zero_units_raises():

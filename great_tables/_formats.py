@@ -5683,25 +5683,9 @@ def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str
     return None
 
 
-def _get_plural_form(value: int) -> str:
-    """Determine the CLDR plural category for a numeric value.
-
-    This implements basic plural rules. For most languages, "one" applies to
-    the value 1 and "other" applies to everything else. Some languages have
-    additional forms (zero, two, few, many) which are handled by checking
-    if the pattern exists for the locale.
-    """
-    if value == 0:
-        return "zero"
-    elif value == 1:
-        return "one"
-    elif value == 2:
-        return "two"
-    else:
-        return "other"
-
-
-def _apply_duration_pattern(patterns: dict[str, str], value: int, formatted_value: str) -> str:
+def _apply_duration_pattern(
+    patterns: dict[str, str], value: int, formatted_value: str, locale: str | None
+) -> str:
     """Apply a CLDR duration pattern with the correct plural form.
 
     Parameters
@@ -5712,20 +5696,17 @@ def _apply_duration_pattern(patterns: dict[str, str], value: int, formatted_valu
         The raw integer value (for plural selection).
     formatted_value
         The formatted value string (with separators applied).
+    locale
+        Locale identifier, whose CLDR plural rule selects the pattern.
 
     Returns
     -------
     The formatted duration part string.
     """
-    plural = _get_plural_form(value)
+    plural = _get_babel_locale(locale).plural_form(value)
 
     # Try the specific plural form, then fall back to "other"
-    if plural in patterns:
-        pattern = patterns[plural]
-    elif (plural == "zero" and "other" in patterns) or (plural == "two" and "other" in patterns):
-        pattern = patterns["other"]
-    else:
-        pattern = patterns.get("other", "{0}")
+    pattern = patterns.get(plural, patterns.get("other", "{0}"))
 
     return pattern.replace("{0}", formatted_value)
 
@@ -6390,7 +6371,9 @@ def _format_duration_narrow(
     for unit, value in time_parts:
         formatted_value = _format_number_for_duration(value, sep_mark, min_sep_threshold)
         if locale_patterns and unit in locale_patterns:
-            parts.append(_apply_duration_pattern(locale_patterns[unit], value, formatted_value))
+            parts.append(
+                _apply_duration_pattern(locale_patterns[unit], value, formatted_value, locale)
+            )
         else:
             abbrev = _NARROW_UNITS[unit]
             parts.append(f"{formatted_value}{abbrev}")
@@ -6401,7 +6384,7 @@ def _format_duration_narrow(
         # Value is smaller than the smallest output unit
         unit_key = time_parts[0][0]
         if locale_patterns and unit_key in locale_patterns:
-            result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1")
+            result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1", locale)
         else:
             abbrev = _NARROW_UNITS[unit_key]
             result = f"<1{abbrev}"
@@ -6423,7 +6406,9 @@ def _format_duration_wide(
     for unit, value in time_parts:
         formatted_value = _format_number_for_duration(value, sep_mark, min_sep_threshold)
         if locale_patterns and unit in locale_patterns:
-            parts.append(_apply_duration_pattern(locale_patterns[unit], value, formatted_value))
+            parts.append(
+                _apply_duration_pattern(locale_patterns[unit], value, formatted_value, locale)
+            )
         else:
             singular, plural = _WIDE_UNITS[unit]
             label = singular if value == 1 else plural
@@ -6435,7 +6420,7 @@ def _format_duration_wide(
         # Value is smaller than the smallest output unit
         unit_key = time_parts[0][0]
         if locale_patterns and unit_key in locale_patterns:
-            result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1")
+            result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1", locale)
         else:
             singular, plural = _WIDE_UNITS[unit_key]
             result = f"<1 {singular}"
