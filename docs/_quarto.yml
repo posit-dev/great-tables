@@ -297,15 +297,6 @@ quartodoc:
         - vals.fmt_time
         - vals.fmt_markdown
         - vals.fmt_image
-    - title: Information tables
-      desc: >
-        The `info_*()` functions provide reference tables for country codes,
-        currencies, and locale identifiers. These tables are useful when
-        exploring values accepted by formatting and localization options.
-      contents:
-        - info.info_countries
-        - info.info_currencies
-        - info.info_locales
     - title: Built in datasets
       desc: >
         The **Great Tables** package is equipped with sixteen datasets that come in all shapes and
