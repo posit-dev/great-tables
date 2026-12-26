@@ -1166,7 +1166,7 @@ def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list
 # eval_filter, eval_mask ----
 
 
-def _raise_polars_expr_needs_polars(df: Any) -> NoReturn:
+def _raise_polars_expr_needs_polars(df: DataFrameLike) -> NoReturn:
     raise ValueError(
         "A Polars expression selects from a Polars DataFrame, and this table's data is a "
         f"{type(df).__name__}: pass a Narwhals expression (like `nw.col(...)`) or a function of "
@@ -1175,18 +1175,19 @@ def _raise_polars_expr_needs_polars(df: Any) -> NoReturn:
 
 
 @singledispatch
-def eval_filter(df: DataFrameLike, expr: Any) -> list[int]:
+def eval_filter(df: DataFrameLike, expr: PlExpr) -> list[int]:
     """The positions of the rows that `expr` keeps."""
     _raise_polars_expr_needs_polars(df)
 
 
 @eval_filter.register
 def _(df: PlDataFrame, expr: PlExpr) -> list[int]:
-    return df.with_row_index(name="__row_number__").filter(expr)["__row_number__"].to_list()
+    row_numbers = df.with_row_index(name="__row_number__").filter(expr)["__row_number__"]
+    return cast("list[int]", row_numbers.to_list())
 
 
 @singledispatch
-def eval_mask(df: DataFrameLike, expr: Any) -> dict[str, list[Any]]:
+def eval_mask(df: DataFrameLike, expr: PlExpr | NwExpr) -> dict[str, list[Any]]:
     """The values of each column that `expr` outputs, by name, in output order."""
     return eval_mask(_to_nw(df), expr)
 
@@ -1221,7 +1222,7 @@ def is_na(df: DataFrameLike, x: Any) -> bool:
 
 
 @is_na.register
-def _(df: PdDataFrame, x: Any) -> bool:
+def _(df: PdDataFrame, x: object) -> bool:
     import pandas as pd
 
     # `pd.isna()` checks each element of an array-like cell (e.g., a NumPy array in an object
