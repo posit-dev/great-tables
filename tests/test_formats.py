@@ -1876,6 +1876,12 @@ FMT_CURRENCY_CASES: list[tuple[dict[str, Any], list[str]]] = [
     (dict(currency="MRU"), ["UM1,234,567.00", "−UM5,432.37"]),
     (dict(currency="STN"), ["Db1,234,567.00", "−Db5,432.37"]),
     (dict(currency="VES"), ["Bs.S1,234,567.00", "−Bs.S5,432.37"]),
+    (dict(currency="SLE"), ["Le1,234,567.00", "−Le5,432.37"]),
+    (dict(currency="XCG"), ["Cg.1,234,567.00", "−Cg.5,432.37"]),
+    (dict(currency="ZWG"), ["ZiG1,234,567.00", "−ZiG5,432.37"]),
+    (dict(currency="CVE"), ["$1,234,567.00", "−$5,432.37"]),
+    (dict(currency="MGA"), ["Ar1,234,567.00", "−Ar5,432.37"]),
+    (dict(currency="MOP"), ["MOP$1,234,567.00", "−MOP$5,432.37"]),
 ]
 
 
@@ -1967,6 +1973,11 @@ def test_fmt_currency_locale_currency_codes():
         ("ar-MR", "UM1.234,50"),
         ("pt-ST", "Db1234,50"),
         ("es-VE", "Bs.S1.234,50"),
+        ("bg", "&#8364;1234,50"),
+        ("hr", "&#8364;1.234,50"),
+        ("en-SX", "Cg.1,234.50"),
+        ("nl-CW", "Cg.1.234,50"),
+        ("en-VG", "$1,234.50"),
     ],
 )
 def test_fmt_currency_locale_default_currency(locale: str, x_out: str):

@@ -39,7 +39,7 @@ COU,970,2,Unidad de Valor Real,COU
 CRC,188,2,Costa Rican colon,&#8353;
 CUC,931,2,Cuban convertible peso,&#8369;
 CUP,192,2,Cuban peso,&#8369;
-CVE,132,0,Cape Verde escudo,$
+CVE,132,2,Cape Verde escudo,$
 CZK,203,2,Czech koruna,K&#269;
 DJF,262,0,Djiboutian franc,Fdj
 DKK,208,2,Danish krone,kr.
@@ -91,11 +91,11 @@ LSL,426,2,Lesotho loti,M
 LYD,434,3,Libyan dinar,LD
 MAD,504,2,Moroccan dirham,Dh
 MDL,498,2,Moldovan leu,MDL
-MGA,969,1,Malagasy ariary,Ar
+MGA,969,2,Malagasy ariary,Ar
 MKD,807,2,Macedonian denar,&#1076;&#1077;&#1085;
 MMK,104,2,Myanmar kyat,K
 MNT,496,2,Mongolian togrog,&#8366;
-MOP,446,1,Macanese pataca,MOP$
+MOP,446,2,Macanese pataca,MOP$
 MRO,478,1,Mauritanian ouguiya,UM
 MRU,929,2,Mauritanian ouguiya,UM
 MUR,480,2,Mauritian rupee,Rs
@@ -131,6 +131,7 @@ SDG,938,2,Sudanese pound,SDG
 SEK,752,2,Swedish krona,kr
 SGD,702,2,Singapore dollar,S$
 SHP,654,2,Saint Helena pound,&#163;
+SLE,925,2,Sierra Leonean leone,Le
 SLL,694,2,Sierra Leonean leone,Le
 SOS,706,2,Somali shilling,Sh.So.
 SRD,968,2,Surinamese dollar,$
@@ -165,6 +166,7 @@ XAF,950,0,Central African CFA franc,FCFA
 XAG,961,NA,Silver,Ag
 XAU,959,NA,Gold,Au
 XCD,951,2,East Caribbean dollar,$
+XCG,532,2,Caribbean guilder,Cg.
 XDR,960,NA,Special drawing rights,XDR
 XOF,952,0,West African CFA franc,F
 XPD,964,NA,Palladium,Pd
@@ -175,3 +177,4 @@ XUA,965,NA,XUA,XUA
 YER,886,2,Yemeni rial,&#65020;
 ZAR,710,2,South African rand,R
 ZMW,967,2,Zambian kwacha,K
+ZWG,924,2,Zimbabwe Gold,ZiG

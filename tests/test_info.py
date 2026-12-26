@@ -16,7 +16,7 @@ def test_currencies():
     gt = info.currencies()
 
     assert isinstance(gt, GT)
-    assert n_rows(gt._tbl_data) == 176
+    assert n_rows(gt._tbl_data) == 179
     assert get_column_names(gt._tbl_data) == [
         "curr_name",
         "curr_code",
