@@ -5425,6 +5425,28 @@ def test_fmt_fraction_fixed_no_simplify():
     assert x == ["2/4", "1/4"]
 
 
+@pytest.mark.parametrize(
+    "value,accuracy,expected",
+    [
+        (0.0147, 100, "1/100"),
+        (2.5646, 100, "2 56/100"),
+        (0.03149, 16, "1/16"),
+        (0.03124, 16, "0"),
+        (0.1234, 10000, "1234/10000"),
+        (0.0004, 10000, "4/10000"),
+        (0.9996, 10000, "9996/10000"),
+        # Halves are still rounded up, also if they are stored as a slightly smaller number
+        (0.145, 100, "15/100"),
+        (2.675, 100, "2 68/100"),
+    ],
+)
+def test_fmt_fraction_fixed_denominator_closest(value: float, accuracy: int, expected: str):
+    gt = GT(pd.DataFrame({"x": [value]})).fmt_fraction(
+        columns="x", accuracy=accuracy, simplify=False
+    )
+    assert _get_column_of_values(gt, "x", "html") == [expected]
+
+
 def test_fmt_fraction_diagonal_html():
     df = pd.DataFrame({"x": [1.5]})
     gt = GT(df).fmt_fraction(columns="x", layout="diagonal")

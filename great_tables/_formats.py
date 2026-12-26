@@ -3810,9 +3810,8 @@ def fmt_fraction_context(
         max_denominator = _FRACTION_MAX_DENOMINATORS[accuracy]
         fraction_str = str(Fraction(small_x).limit_denominator(max_denominator))
     else:
-        # Round fractional part to 3 decimal places (Round-Half-Up for consistency with gt R)
-        small_x = _round_rhu(small_x * 1000, 0) / 1000
-
+        # The unrounded value is used here too: rounding it to three decimal places first would round
+        # it twice (0.0147 gives 0.015, which is then rounded to 2/100 rather than 1/100)
         numerator = int(_round_rhu(small_x * accuracy, 0))
         if numerator == 0:
             fraction_str = "0"
