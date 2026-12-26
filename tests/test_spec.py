@@ -7,6 +7,7 @@ import json
 
 import narwhals as nw
 import narwhals.selectors as ncs
+import numpy as np
 import pandas as pd
 import polars as pl
 import polars.selectors as cs
@@ -188,6 +189,25 @@ def test_to_spec_writes_the_data_as_json():
     # (a table made from a spec has its data written as the spec gave them)
     found = spec(data={"dataset": "exibble"})
     assert GT.from_spec(found).to_spec(data=True)["data"] == {"dataset": "exibble"}
+
+
+def test_to_spec_writes_numpy_values_as_python_has_them():
+    df = pd.DataFrame({"x": [1.5, 2.5], "o": pd.Series([np.float64(0.5), "a"], dtype="object")})
+    gt = (
+        GT(df)
+        .data_color(columns="x", palette=["white", "red"], domain=[df["x"].min(), df["x"].max()])
+        .fmt_number(columns="x", rows=np.array([0, 1]))
+        .tab_style(style=style.fill("gray"), locations=loc.body("x", rows=[np.int64(1)]))
+    )
+    found = gt.to_spec(data=True)
+    # (`repr()`, since a NumPy float is equal to the Python one)
+    assert repr(found["data"]) == "{'columns': {'x': [1.5, 2.5], 'o': [0.5, 'a']}}"
+    assert repr(found["calls"][0][1]["domain"]) == "[1.5, 2.5]"
+    assert repr(found["calls"][1][1]["rows"]) == "[0, 1]"
+    assert html_of(GT.from_spec(found, data=df)) == html_of(gt)
+    names: dict = {}
+    exec(spec_to_python(gt.to_spec()).replace("data = ...", "data = df"), {"df": df}, names)
+    assert html_of(names["gt_tbl"]) == html_of(gt)
 
 
 def test_a_spec_reads_back_as_it_was():
