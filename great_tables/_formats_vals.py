@@ -1215,6 +1215,7 @@ def val_fmt_currency(
     placement: str = "left",
     incl_space: bool = False,
     locale: str | None = None,
+    system: NumberSystem = "intl",
 ) -> list[str]:
     """
     Format values as currencies.
@@ -1234,7 +1235,7 @@ def val_fmt_currency(
     - decimals/subunits: choice of the number of decimal places, and a choice of the decimal symbol,
     and an option on whether to include or exclude the currency subunits (the decimal portion)
     - digit grouping separators: options to enable/disable digit separators and provide a choice of
-    separator symbol
+    separator symbol, with the grouping of either the international or the Indian numbering system
     - scaling: we can choose to scale targeted values by a multiplier value
     - pattern: option to use a text pattern for decoration of the formatted currency values
     - locale-based formatting: providing a locale ID will result in currency formatting specific to
@@ -1295,7 +1296,8 @@ def val_fmt_currency(
     compact
         Whether to use compact formatting. This is a boolean value that, when set to `True`, will
         format large numbers in a more compact form (e.g., `1,000,000` becomes `1M`). This is
-        `False` by default.
+        `False` by default. With `system="ind"`, values are expressed in lakhs and crores instead
+        (e.g., `1234567` becomes `12.35 Lac`).
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -1321,6 +1323,13 @@ def val_fmt_currency(
     locale
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+    system
+        The numbering system to use for digit grouping. The international numbering system
+        (`"intl"`, the default) always separates groups of three digits (e.g., `"1,234,567"`). The
+        Indian numbering system (`"ind"`) separates the last three digits and then groups of two,
+        which correspond to thousands, lakhs, crores, and higher quantities (e.g., `"12,34,567"`).
+        The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
+        `use_seps=False`.
 
 
     Returns
@@ -1357,6 +1366,7 @@ def val_fmt_currency(
         placement=placement,
         incl_space=incl_space,
         locale=locale,
+        system=system,
     )
 
     return _format_values(values, data, pf_format, compat=_is_number)
