@@ -4511,7 +4511,7 @@ concentrations = pl.DataFrame({"gas": ["CO", "NO2", "O3"], "conc": [1.5, 35.0, 1
 GT(concentrations).fmt_partsper(columns="conc", to_units="ppb", scale_values=False, symbol="ppbV")
 ```
 
-fmt_currency(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, accounting: bool = False, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None) -> GTSelf
+fmt_currency(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, accounting: bool = False, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
 
 Format values as currencies.
 
@@ -4541,7 +4541,9 @@ thousands). The `sep_mark=`, `dec_mark=`, `use_seps=`, and `pattern=` arguments 
 in [`fmt_number()`](`great_tables.GT.fmt_number`) (e.g., `pattern="{x}/unit"` gives `"€12/unit"`
 for `12` in euros with `decimals=0`). A `locale=` value applies the number conventions of a
 language and region, and it also supplies the currency of the locale's territory when
-`currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`.
+`currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`. With `system="ind"`, digits
+are grouped in the Indian numbering system, so `12345678` in rupees becomes
+`"₹1,23,45,678.00"` (or `"₹1.23 Cr"` with `compact=True`).
 
 The number formatting options are shared with
 [`fmt_number()`](`great_tables.GT.fmt_number`), and more examples are found in the
@@ -4622,7 +4624,8 @@ The number formatting options are shared with
 
 :   Whether to use compact formatting. This is a boolean value that, when set to `True`, will
     format large numbers in a more compact form (e.g., `1,000,000` becomes `1M`). This is
-    `False` by default.
+    `False` by default. With `system="ind"`, values are expressed in lakhs and crores instead
+    (e.g., `1234567` becomes `12.35 Lac`).
 
 `<code>`{=html}[pattern]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;\{x\}&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
@@ -4662,6 +4665,15 @@ The number formatting options are shared with
 
 :   An optional locale identifier that can be used for formatting values according the locale's
     rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+
+`<code>`{=html}[system]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[NumberSystem](`great_tables._formats.NumberSystem`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;intl&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The numbering system to use for digit grouping. The international numbering system
+    (`"intl"`, the default) always separates groups of three digits (e.g., `"1,234,567"`). The
+    Indian numbering system (`"ind"`) separates the last three digits and then groups of two,
+    which correspond to thousands, lakhs, crores, and higher quantities (e.g., `"12,34,567"`).
+    The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
+    `use_seps=False`.
 :::
 
 ## Returns {.doc-returns}
@@ -4703,7 +4715,8 @@ allows **Great Tables** to obtain the currency code from the locale's territory.
 given, only the number conventions come from the locale, so `currency="EUR"` with `locale="fr"`
 gives `"€1 234,50"`. The locale doesn't change the placement of the symbol or add a space after
 it, and these are set with `placement=` and `incl_space=` (e.g., `placement="right"` and
-`incl_space=True` give the French-style `"1 234,50 €"`).
+`incl_space=True` give the French-style `"1 234,50 €"`). It doesn't change the numbering system
+either, which is only set by `system=`.
 
 Note that a `locale` value provided here will override any global locale setting performed in
 [`GT()`](`great_tables.GT`)\'s own `locale` argument (it is settable there as a value received by
@@ -4726,6 +4739,22 @@ from great_tables import GT, exibble
         decimals=3,
         use_seps=False
     )
+)
+```
+
+Amounts in rupees are often grouped according to the Indian numbering system, which is done with
+`system="ind"`. With `compact=True`, they're expressed in lakhs and crores.
+
+```{python}
+import polars as pl
+
+amounts = [12345.0, 123456.0, 1234567.0, 123456789.0]
+df = pl.DataFrame({"amount": amounts, "compact": amounts})
+
+(
+    GT(df)
+    .fmt_currency(columns="amount", currency="INR", system="ind")
+    .fmt_currency(columns="compact", currency="INR", system="ind", compact=True)
 )
 ```
 
@@ -23151,7 +23180,7 @@ from great_tables import vals
 vals.fmt_partsper([0.0000015, 0.00035], to_units="ppm")
 ```
 
-fmt_currency(x: X, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, accounting: bool = False, use_seps: bool = True, min_sep_threshold: int = 1, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None) -> list[str]
+fmt_currency(x: X, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, accounting: bool = False, use_seps: bool = True, min_sep_threshold: int = 1, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
 
 Format values as currencies.
 
@@ -23172,7 +23201,7 @@ currency symbol and number of currency subunits
 - decimals/subunits: choice of the number of decimal places, and a choice of the decimal symbol,
 and an option on whether to include or exclude the currency subunits (the decimal portion)
 - digit grouping separators: options to enable/disable digit separators and provide a choice of
-separator symbol
+separator symbol, with the grouping of either the international or the Indian numbering system
 - scaling: we can choose to scale targeted values by a multiplier value
 - pattern: option to use a text pattern for decoration of the formatted currency values
 - locale-based formatting: providing a locale ID will result in currency formatting specific to
@@ -23254,7 +23283,8 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
 :   Whether to use compact formatting. This is a boolean value that, when set to `True`, will
     format large numbers in a more compact form (e.g., `1,000,000` becomes `1M`). This is
-    `False` by default.
+    `False` by default. With `system="ind"`, values are expressed in lakhs and crores instead
+    (e.g., `1234567` becomes `12.35 Lac`).
 
 `<code>`{=html}[pattern]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;\{x\}&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
@@ -23294,6 +23324,15 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 
 :   An optional locale identifier that can be used for formatting values according the locale's
     rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+
+`<code>`{=html}[system]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[NumberSystem](`great_tables._formats.NumberSystem`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;intl&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+
+:   The numbering system to use for digit grouping. The international numbering system
+    (`"intl"`, the default) always separates groups of three digits (e.g., `"1,234,567"`). The
+    Indian numbering system (`"ind"`) separates the last three digits and then groups of two,
+    which correspond to thousands, lakhs, crores, and higher quantities (e.g., `"12,34,567"`).
+    The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
+    `use_seps=False`.
 :::
 
 ## Returns {.doc-returns}
@@ -24704,8 +24743,9 @@ A numbering system for grouping digits.
 
 ::: {.doc-text}
 
-The `system=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and
-[`fmt_integer()`](`great_tables.GT.fmt_integer`) takes one: `"intl"` groups every three digits and
+The `system=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`),
+[`fmt_integer()`](`great_tables.GT.fmt_integer`), and
+[`fmt_currency()`](`great_tables.GT.fmt_currency`) takes one: `"intl"` groups every three digits and
 `"ind"` (Indian) the last three, then every two.
 :::
 
@@ -28235,9 +28275,9 @@ locale is set and follows it, while the share was formatted before and doesn't.
 A `locale=` given to a formatter takes precedence over the table's locale, wherever it was set.
 
 Digits can also be grouped with the Indian numbering system by using `system="ind"` in
-`~~GT.fmt_number()` and `~~GT.fmt_integer()`. Here, the last three digits are separated and then
-groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large
-values are then expressed in lakhs (`Lac`) and crores (`Cr`).
+`~~GT.fmt_number()`, `~~GT.fmt_integer()`, and `~~GT.fmt_currency()`. Here, the last three digits
+are separated and then groups of two follow, which corresponds to thousands, lakhs, and crores. With
+`compact=True`, large values are then expressed in lakhs (`Lac`) and crores (`Cr`).
 
 ```{python}
 fmt_number_ind_1 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind")

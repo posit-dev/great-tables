@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2924-L3140)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2925-L3170)
 
 ```python
 GT.fmt_currency(
@@ -26,6 +26,7 @@ GT.fmt_currency(
     placement="left",
     incl_space=False,
     locale=None,
+    system="intl",
 )
 ```
 
@@ -53,7 +54,9 @@ thousands). The `sep_mark=`, `dec_mark=`, `use_seps=`, and `pattern=` arguments 
 in [`fmt_number()`](GT.fmt_number.md#great_tables.GT.fmt_number) (e.g., `pattern="{x}/unit"` gives `"€12/unit"`
 for `12` in euros with `decimals=0`). A `locale=` value applies the number conventions of a
 language and region, and it also supplies the currency of the locale's territory when
-`currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`.
+`currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`. With `system="ind"`, digits
+are grouped in the Indian numbering system, so `12345678` in rupees becomes
+`"₹1,23,45,678.00"` (or `"₹1.23 Cr"` with `compact=True`).
 
 The number formatting options are shared with
 [`fmt_number()`](GT.fmt_number.md#great_tables.GT.fmt_number), and more examples are found in the
@@ -113,7 +116,8 @@ The number formatting options are shared with
 * `compact: bool = False`
   - Whether to use compact formatting. This is a boolean value that, when set to `True`, will
     format large numbers in a more compact form (e.g., `1,000,000` becomes `1M`). This is
-    `False` by default.
+    `False` by default. With `system="ind"`, values are expressed in lakhs and crores instead
+    (e.g., `1234567` becomes `12.35 Lac`).
 * `pattern: str = "{x}"`
   - A formatting pattern that allows for decoration of the formatted value. The formatted value
     is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -139,6 +143,13 @@ The number formatting options are shared with
 * `locale: str | None = None`
   - An optional locale identifier that can be used for formatting values according the locale's
     rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+* `system: NumberSystem = "intl"`
+  - The numbering system to use for digit grouping. The international numbering system
+    (`"intl"`, the default) always separates groups of three digits (e.g., `"1,234,567"`). The
+    Indian numbering system (`"ind"`) separates the last three digits and then groups of two,
+    which correspond to thousands, lakhs, crores, and higher quantities (e.g., `"12,34,567"`).
+    The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
+    `use_seps=False`.
 
 :::
 
@@ -182,7 +193,8 @@ allows **Great Tables** to obtain the currency code from the locale's territory.
 given, only the number conventions come from the locale, so `currency="EUR"` with `locale="fr"`
 gives `"€1 234,50"`. The locale doesn't change the placement of the symbol or add a space after
 it, and these are set with `placement=` and `incl_space=` (e.g., `placement="right"` and
-`incl_space=True` give the French-style `"1 234,50 €"`).
+`incl_space=True` give the French-style `"1 234,50 €"`). It doesn't change the numbering system
+either, which is only set by `system=`.
 
 Note that a `locale` value provided here will override any global locale setting performed in
 [`GT()`](GT.md#great_tables.GT)\'s own `locale` argument (it is settable there as a value received by
@@ -205,6 +217,24 @@ from great_tables import GT, exibble
         decimals=3,
         use_seps=False
     )
+)
+```
+
+*\[Rich HTML output --- view on the documentation site\]*
+
+Amounts in rupees are often grouped according to the Indian numbering system, which is done with
+`system="ind"`. With `compact=True`, they're expressed in lakhs and crores.
+
+```{.python .cell-code}
+import polars as pl
+
+amounts = [12345.0, 123456.0, 1234567.0, 123456789.0]
+df = pl.DataFrame({"amount": amounts, "compact": amounts})
+
+(
+    GT(df)
+    .fmt_currency(columns="amount", currency="INR", system="ind")
+    .fmt_currency(columns="compact", currency="INR", system="ind", compact=True)
 )
 ```
 

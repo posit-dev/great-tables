@@ -8,7 +8,7 @@
 <link rel="canonical" href="https://posit-dev.github.io/great-tables/reference/vals.fmt_currency.html">
 <title>vals.fmt_currency() | Great Tables</title>
 <link rel="stylesheet" href="../site_libs/bootstrap/bootstrap-icons.css?v=01253947f506e030">
-<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-c2ea9854d8ebcf7c.css?v=c2ea9854d8ebcf7c">
+<link rel="stylesheet" href="../site_libs/quarto/quarto-theme-84e7b51123d7d4fa.css?v=84e7b51123d7d4fa">
 <meta name="quarto:offset" content="../">
 <script id="quarto-search-options" type="application/json">{"bundle":"site_libs/quarto-search/pagefind/","collapse-after":3,"copy-button":false,"federate":[],"keyboard-shortcut":["f","/","s"],"language":{"search-clear-button-title":"Clear","search-copy-link-title":"Copy link to search","search-detached-cancel-button-title":"Cancel","search-hide-matches-text":"Hide additional matches","search-label":"Search","search-matching-documents-text":"matching documents","search-more-match-text":"more match in this document","search-more-matches-text":"more matches in this document","search-no-results-text":"No results","search-submit-button-title":"Submit","search-text-placeholder":""},"limit":50,"location":"navbar","panel-placement":"end","show-item-context":false,"type":"overlay"}</script>
 <script src="../site_libs/anchor/anchor.min.js?v=69098e105d990f83"></script>
@@ -37,6 +37,7 @@
 <script src="../theme-init.js"></script>
 <script src="https://cdn.jsdelivr.net/gh/posit-dev/supported-by-posit/js/badge.min.js"></script>
 <meta name="gd-scale-to-fit" data-selectors="[&quot;.gt_table:not(gt-table .gt_table):not([style*=&#x27;width: 100%&#x27;])&quot;]">
+<meta name="gd-logo-tooltip" content="&lt;code&gt;v1.3.0&lt;/code&gt;&lt;br&gt;Released 2026-12-08">
 <style>:root{--gd-nav-prefix-api:"API";--gd-nav-prefix-cli:"CLI";--gd-nav-prefix-mcp:"MCP";}</style>
 <style>html:not(.theme-loaded){visibility:hidden}html:not(.theme-loaded) body{visibility:hidden;opacity:0}</style>
 <noscript><style>html:not(.theme-loaded),html:not(.theme-loaded) body{visibility:visible!important;opacity:1!important}</style></noscript>
@@ -69,9 +70,10 @@
     <li class="nav-item"><a href="../examples/index.html" class="nav-link"><span class="menu-text">Examples</span></a></li>
     <li class="nav-item"><a href="../blog/index.html" class="nav-link"><span class="menu-text">Blog</span></a></li>
     <li class="nav-item"><a href="index.html" class="nav-link active" aria-current="page"><span class="menu-text">Reference</span></a></li>
+    <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2946" data-forks="191"></span></span></a></li>
       </ul>
     </div>
     <div id="quarto-search" class="" title="Search"></div>
@@ -145,7 +147,7 @@ Examples
 </div>
 <div class="doc-usage-source">
 <p>Usage</p>
-<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1199-L1362" target="_blank" rel="noopener">Source</a></p>
+<p><a href="https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1199-L1372" target="_blank" rel="noopener">Source</a></p>
 </div>
 <div class="doc-signature doc-function">
 <div class="sourceCode"><pre class="sourceCode pythonsignature"><code class="sourceCode pythonsignature"><span class="hl-signature-line"><span class="hl-type">vals</span><span class="hl-operator">.</span><span class="hl-function">fmt_currency</span>(</span>
@@ -166,6 +168,7 @@ Examples
 <span class="hl-signature-line">    <span class="hl-variable">placement</span><span class="hl-operator">=</span><span class="hl-string">&quot;left&quot;</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">incl_space</span><span class="hl-operator">=</span><span class="hl-boolean">False</span>,</span>
 <span class="hl-signature-line">    <span class="hl-variable">locale</span><span class="hl-operator">=</span><span class="hl-constant">None</span>,</span>
+<span class="hl-signature-line">    <span class="hl-variable">system</span><span class="hl-operator">=</span><span class="hl-string">&quot;intl&quot;</span>,</span>
 <span class="hl-signature-line">)</span></code></pre></div>
 </div>
 <div class="doc-text">
@@ -183,7 +186,7 @@ currency symbol and number of currency subunits</li>
 <li>decimals/subunits: choice of the number of decimal places, and a choice of the decimal symbol,
 and an option on whether to include or exclude the currency subunits (the decimal portion)</li>
 <li>digit grouping separators: options to enable/disable digit separators and provide a choice of
-separator symbol</li>
+separator symbol, with the grouping of either the international or the Indian numbering system</li>
 <li>scaling: we can choose to scale targeted values by a multiplier value</li>
 <li>pattern: option to use a text pattern for decoration of the formatted currency values</li>
 <li>locale-based formatting: providing a locale ID will result in currency formatting specific to
@@ -264,7 +267,8 @@ value is supplied.
 <dd>
 Whether to use compact formatting. This is a boolean value that, when set to <code>True</code>, will
 format large numbers in a more compact form (e.g., <code>1,000,000</code> becomes <code>1M</code>). This is
-<code>False</code> by default.
+<code>False</code> by default. With <code>system=&quot;ind&quot;</code>, values are expressed in lakhs and crores instead
+(e.g., <code>1234567</code> becomes <code>12.35 Lac</code>).
 </dd>
 <dt><code><span class="doc-parameter-name">pattern</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation">str</span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;{x}&quot;</span></span></code></dt>
 <dd>
@@ -304,6 +308,15 @@ default is to not introduce a space character.
 <dd>
 An optional locale identifier that can be used for formatting values according the locale’s
 rules. Examples include <code>&quot;en&quot;</code> for English (United States) and <code>&quot;fr&quot;</code> for French (France).
+</dd>
+<dt><code><span class="doc-parameter-name">system</span><span class="doc-parameter-annotation-sep">:</span> <span class="doc-parameter-annotation"><a href="types.NumberSystem.html#great_tables.types.NumberSystem" class="gdls-link gd-type-link">NumberSystem</a></span> <span class="doc-parameter-default-sep op">=</span> <span class="doc-parameter-default"><span class="st">&quot;intl&quot;</span></span></code></dt>
+<dd>
+The numbering system to use for digit grouping. The international numbering system
+(<code>&quot;intl&quot;</code>, the default) always separates groups of three digits (e.g., <code>&quot;1,234,567&quot;</code>). The
+Indian numbering system (<code>&quot;ind&quot;</code>) separates the last three digits and then groups of two,
+which correspond to thousands, lakhs, crores, and higher quantities (e.g., <code>&quot;12,34,567&quot;</code>).
+The separator itself is still set by <code>sep_mark=</code> (or the locale) and can be turned off with
+<code>use_seps=False</code>.
 </dd>
 </dl>
 </div>

@@ -362,9 +362,9 @@ locale is set and follows it, while the share was formatted before and doesn't.
 A `locale=` given to a formatter takes precedence over the table's locale, wherever it was set.
 
 Digits can also be grouped with the Indian numbering system by using `system="ind"` in
-[fmt\_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number) and [fmt\_integer()](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer). Here, the last three digits are separated and then
-groups of two follow, which corresponds to thousands, lakhs, and crores. With `compact=True`, large
-values are then expressed in lakhs (`Lac`) and crores (`Cr`).
+[fmt\_number()](../reference/GT.fmt_number.md#great_tables.GT.fmt_number), [fmt\_integer()](../reference/GT.fmt_integer.md#great_tables.GT.fmt_integer), and [fmt\_currency()](../reference/GT.fmt_currency.md#great_tables.GT.fmt_currency). Here, the last three digits
+are separated and then groups of two follow, which corresponds to thousands, lakhs, and crores. With
+`compact=True`, large values are then expressed in lakhs (`Lac`) and crores (`Cr`).
 
 ```{.python .cell-code}
 fmt_number_ind_1 = vals.fmt_number([3000.63, 236742.37, 12345678.9], system="ind")

@@ -156,5 +156,5 @@ print(len(json.dumps(small)) / len(json.dumps(schema)))
 ```
 
 ```
-0.06716515616589808
+0.0671148744412545
 ```

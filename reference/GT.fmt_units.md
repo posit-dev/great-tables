@@ -4,7 +4,7 @@ Format measurement units.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7951-L8135)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7987-L8171)
 
 ```python
 GT.fmt_units(

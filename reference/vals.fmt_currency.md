@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1199-L1362)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1199-L1372)
 
 ```python
 vals.fmt_currency(
@@ -25,6 +25,7 @@ vals.fmt_currency(
     placement="left",
     incl_space=False,
     locale=None,
+    system="intl",
 )
 ```
 
@@ -43,7 +44,7 @@ advantage of the following options:
 * decimals/subunits: choice of the number of decimal places, and a choice of the decimal symbol,
   and an option on whether to include or exclude the currency subunits (the decimal portion)
 * digit grouping separators: options to enable/disable digit separators and provide a choice of
-  separator symbol
+  separator symbol, with the grouping of either the international or the Indian numbering system
 * scaling: we can choose to scale targeted values by a multiplier value
 * pattern: option to use a text pattern for decoration of the formatted currency values
 * locale-based formatting: providing a locale ID will result in currency formatting specific to
@@ -106,7 +107,8 @@ Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 * `compact: bool = False`
   - Whether to use compact formatting. This is a boolean value that, when set to `True`, will
     format large numbers in a more compact form (e.g., `1,000,000` becomes `1M`). This is
-    `False` by default.
+    `False` by default. With `system="ind"`, values are expressed in lakhs and crores instead
+    (e.g., `1234567` becomes `12.35 Lac`).
 * `pattern: str = "{x}"`
   - A formatting pattern that allows for decoration of the formatted value. The formatted value
     is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -132,6 +134,13 @@ Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 * `locale: str | None = None`
   - An optional locale identifier that can be used for formatting values according the locale's
     rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+* `system: NumberSystem = "intl"`
+  - The numbering system to use for digit grouping. The international numbering system
+    (`"intl"`, the default) always separates groups of three digits (e.g., `"1,234,567"`). The
+    Indian numbering system (`"ind"`) separates the last three digits and then groups of two,
+    which correspond to thousands, lakhs, crores, and higher quantities (e.g., `"12,34,567"`).
+    The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
+    `use_seps=False`.
 
 :::
 

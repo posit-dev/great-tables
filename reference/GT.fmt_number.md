@@ -4,7 +4,7 @@ Format numeric values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L325-L547)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L326-L548)
 
 ```python
 GT.fmt_number(
