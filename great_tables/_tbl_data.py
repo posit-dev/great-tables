@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from contextlib import suppress
 from functools import singledispatch
 from pathlib import Path
@@ -1253,13 +1253,19 @@ def _(df: NwDataFrame, x: Any) -> bool:
 
 
 @singledispatch
-def validate_frame(df: DataFrameLike) -> DataFrameLike:
+def validate_frame(df: DataFrameLike | NwLazyFrame) -> DataFrameLike:
     """Raises an error if a DataFrame is not supported by Great Tables.
 
     Note that this is only relevant for pandas, which allows duplicate names
     on DataFrames, and multi-index columns (and probably other things).
     """
+    from narwhals import LazyFrame as _NwLazyFrame
     from narwhals.exceptions import DuplicateError
+
+    if isinstance(df, _NwLazyFrame):
+        raise TypeError(
+            "A Narwhals LazyFrame isn't supported: call `.collect()` on it, and pass the DataFrame."
+        )
 
     try:
         _to_nw(df)
@@ -1278,13 +1284,6 @@ def _(df: NwDataFrame) -> NwDataFrame:
 
 
 @validate_frame.register
-def _(df: NwLazyFrame) -> NoReturn:
-    raise TypeError(
-        "A Narwhals LazyFrame isn't supported: call `.collect()` on it, and pass the DataFrame."
-    )
-
-
-@validate_frame.register
 def _(df: PdDataFrame) -> PdDataFrame:
     import pandas as pd
 
@@ -1297,13 +1296,15 @@ def _(df: PdDataFrame) -> PdDataFrame:
         )
 
     # case 2: duplicate column names ----
-    dupes = df.columns[df.columns.duplicated()]
-    if len(dupes):
+    # (The stubs type column names as strings, but they can be any hashable)
+    columns: list[Hashable] = list(df.columns)
+    duplicates = [name for name, is_dupe in zip(columns, df.columns.duplicated()) if is_dupe]
+    if duplicates:
         raise ValueError(
-            f"Column names must be unique. Detected duplicate columns:\n\n {list(dupes)}"
+            f"Column names must be unique. Detected duplicate columns:\n\n {duplicates}"
         )
 
-    non_str_cols = [(ii, el) for ii, el in enumerate(df.columns) if not isinstance(el, str)]
+    non_str_cols = [(ii, el) for ii, el in enumerate(columns) if not isinstance(el, str)]
 
     if non_str_cols:
         _col_msg = "\n".join(f"  * Position {ii}: {col}" for ii, col in non_str_cols[:3])
@@ -1313,9 +1314,9 @@ def _(df: PdDataFrame) -> PdDataFrame:
             f"{_col_msg}",
             category=UserWarning,
         )
-        new_df = df.copy()
-        new_df.columns = [str(el) for el in df.columns]
-        return new_df
+        renamed: pd.DataFrame = df.copy()
+        renamed.columns = [str(el) for el in columns]
+        return renamed
 
     return df
 
@@ -1348,7 +1349,8 @@ def frame_from_dict(data: dict[str, list[Any]]) -> DataFrameLike:
     with suppress(ImportError):
         import pandas as pd
 
-        return pd.DataFrame(data)
+        frame: PdDataFrame = pd.DataFrame(data)
+        return frame
 
     with suppress(ImportError):
         import pyarrow as pa
