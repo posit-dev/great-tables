@@ -990,7 +990,10 @@ def _(df: NwDataFrame) -> NwDataFrame:
 def _(df: PdDataFrame) -> PdDataFrame:
     import pandas as pd
 
-    return pd.DataFrame(pd.NA, index=df.index, columns=df.columns, dtype="string")
+    # (pandas takes `pd.NA` here, but its stubs don't)
+    missing = cast("str", pd.NA)
+    empty: PdDataFrame = pd.DataFrame(missing, index=df.index, columns=df.columns, dtype="string")
+    return empty
 
 
 # null_to_none ----
@@ -1013,8 +1016,8 @@ def _(df: NwDataFrame) -> NwDataFrame:
 # pandas: a pd.NA cell would render as "<NA>". The object dtype keeps None, which the "string"
 # dtype would turn back into pd.NA
 @null_to_none.register(PdDataFrame)
-def _(df: PdDataFrame) -> PdDataFrame:
-    return df.astype(object).where(df.notna(), None)
+def _(df: Any) -> PdDataFrame:
+    return cast("PdDataFrame", df.astype(object).where(df.notna(), None))
 
 
 @singledispatch
@@ -1481,4 +1484,4 @@ def _(ser: Any, indexes: list[int]) -> PyArrowArray | PyArrowChunkedArray:
     if _is_arrow_string_view(ser.type):
         # (PyArrow has no `take` for a string_view)
         ser = ser.cast(pa.large_string())
-    return ser.take(pa.array(indexes, type=pa.int64()))
+    return cast("PyArrowArray | PyArrowChunkedArray", ser.take(pa.array(indexes, type=pa.int64())))
