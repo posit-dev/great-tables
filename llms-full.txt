@@ -24530,6 +24530,137 @@ imgs = vals.fmt_image(
 ```
 
 
+## Information Tables
+
+The `info.*()` functions make tables of the values that some arguments take: the currency codes for `fmt_currency()`, the locales for the `locale=` argument of the formatting methods, and the flags (with their country codes) for `fmt_flag()`. Each one returns a GT table.
+
+
+
+currencies(begins_with: str | None = None) -> GT
+
+View a table of the currencies that can be used in `fmt_currency()`.
+
+::: {.doc-text}
+
+The `currency=` argument of [`fmt_currency()`](`great_tables.GT.fmt_currency`) takes a
+three-letter currency code, like `"USD"` or `"EUR"`, and a code that isn't one of the supported
+ones raises a `ValueError`. The `info.currencies()` function shows them all in a table: the
+name of each currency, its three-letter code, its numeric code, its number of subunits (the
+number of decimal places it's given by default) and the value `49.95` formatted in it.
+
+There are 176 currencies, which makes for a long table. To find one, give the first letters of
+its code to `begins_with=`.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[begins\_with]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Show only the currencies whose code begins with these letters (case doesn't matter), so
+    `begins_with="e"` shows `EGP`, `ERN`, `ETB` and `EUR`. The default shows all of them. Letters
+    that no code begins with raise a `ValueError`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GT](`great_tables.gt.GT`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A GT table of the currencies.
+:::
+
+## Examples {.doc-examples}
+
+Let's get a table of the currencies whose code begins with `"h"`.
+
+```{python}
+from great_tables import info
+
+info.currencies(begins_with="h")
+```
+
+locales(begins_with: str | None = None) -> GT
+
+View a table of the locales that can be used in formatting.
+
+::: {.doc-text}
+
+Many of the `fmt_*()` methods, like [`fmt_number()`](`great_tables.GT.fmt_number`) and
+[`fmt_currency()`](`great_tables.GT.fmt_currency`), have a `locale=` argument that formats
+values the way they're written in a language and region, and `GT(locale=)` sets one for the
+whole table. The `info.locales()` function shows all of the supported locales in a table: each
+locale's identifier and name, its group (thousands) separator and decimal mark, and the value
+`11027` formatted with `fmt_number()` in it. A separator that's a space (a no-break space or a
+narrow one) is shown as `␠`.
+
+A language's locale can also be given with its default region, as `"en-US"`, `"de-DE"` or
+`"fr-FR"`: these are the same as `"en"`, `"de"` and `"fr"`, whose names in the table show that
+region.
+
+There are 574 locales, which makes for a long table. To find one, give the first letters of its
+identifier to `begins_with=`.
+:::
+
+## Parameters {.doc-parameters}
+
+::: {.doc-definition-items}
+`<code>`{=html}[begins\_with]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   Show only the locales whose identifier begins with these letters (case doesn't matter), so
+    `begins_with="de"` shows `de` and its regional variants, like `de-AT` and `de-CH`. The
+    default shows all of them. Letters that no identifier begins with raise a `ValueError`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GT](`great_tables.gt.GT`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A GT table of the locales.
+:::
+
+## Examples {.doc-examples}
+
+Let's get a table of the locales whose identifier begins with `"fr"`.
+
+```{python}
+from great_tables import info
+
+info.locales(begins_with="fr")
+```
+
+flags() -> GT
+
+View a table of the flags that can be used in `fmt_flag()`.
+
+::: {.doc-text}
+
+The [`fmt_flag()`](`great_tables.GT.fmt_flag`) method replaces country codes with flag icons.
+The `info.flags()` function shows every flag it has in a table, with the name of the country
+(or other entity, like the European Union) and its two-letter and three-letter codes. Either
+code can be used in `fmt_flag()`.
+:::
+
+## Returns {.doc-returns}
+
+::: {.doc-definition-items}
+`<code>`{=html} [[GT](`great_tables.gt.GT`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+
+:   A GT table of the flags.
+:::
+
+## Examples {.doc-examples}
+
+Let's get the table of flags.
+
+```{python}
+from great_tables import info
+
+info.flags()
+```
+
+
 ## Types
 
 The `great_tables.types` module has the types that the methods' signatures use, for annotating a function that wraps a method, or a package that extends Great Tables. A `Literal` type (like `DateStyle`) can gain values in a minor release, as its method gains options.

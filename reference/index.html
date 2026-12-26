@@ -73,7 +73,7 @@
     <li class="nav-item"><a href="../changelog.html" class="nav-link"><span class="menu-text">Changelog</span></a></li>
       </ul>
       <ul class="navbar-nav ms-auto">
-    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2945" data-forks="186"></span></span></a></li>
+    <li class="nav-item"><a href="https://github.com/posit-dev/great-tables" class="nav-link"><span class="menu-text"><span id="repository-widget" data-provider="github" data-label="GitHub" data-url="https://github.com/posit-dev/great-tables" data-issues-url="https://github.com/posit-dev/great-tables/issues" data-requests-url="https://github.com/posit-dev/great-tables/pulls" data-releases-url="https://github.com/posit-dev/great-tables/releases" data-fork-url="https://github.com/posit-dev/great-tables/fork" data-public-api="https://api.github.com/repos/posit-dev/great-tables" data-stars="2945" data-forks="187"></span></span></a></li>
       </ul>
     </div>
     <div id="quarto-search" class="" title="Search"></div>
@@ -192,6 +192,11 @@ Table Specs
 <li>
 <a href="#value-formatting-functions" class="nav-link" data-scroll-target="#value-formatting-functions">
 Value Formatting Functions
+</a>
+</li>
+<li>
+<a href="#information-tables" class="nav-link" data-scroll-target="#information-tables">
+Information Tables
 </a>
 </li>
 <li>
@@ -1173,6 +1178,26 @@ Format Markdown text.
 <dt><a href="vals.fmt_image.html#great_tables.vals.fmt_image" class="doc-function doc-label doc-label-function">vals.fmt_image()</a></dt>
 <dd>
 Format image paths to generate images in cells.
+</dd>
+</dl>
+</section>
+<section id="information-tables" class="section level2 doc-group">
+<h2 class="doc-group anchored" data-anchor-id="information-tables">Information Tables</h2>
+<div class="doc-description">
+<p>The <code>info.*()</code> functions make tables of the values that some arguments take: the currency codes for <code>fmt_currency()</code>, the locales for the <code>locale=</code> argument of the formatting methods, and the flags (with their country codes) for <a href="GT.fmt_flag.html#great_tables.GT.fmt_flag" class="gdls-link gdls-code">fmt_flag()</a>. Each one returns a GT table.</p>
+</div>
+<dl>
+<dt><a href="info.currencies.html#great_tables.info.currencies" class="doc-function doc-label doc-label-function">info.currencies()</a></dt>
+<dd>
+View a table of the currencies that can be used in <code>fmt_currency()</code>.
+</dd>
+<dt><a href="info.locales.html#great_tables.info.locales" class="doc-function doc-label doc-label-function">info.locales()</a></dt>
+<dd>
+View a table of the locales that can be used in formatting.
+</dd>
+<dt><a href="info.flags.html#great_tables.info.flags" class="doc-function doc-label doc-label-function">info.flags()</a></dt>
+<dd>
+View a table of the flags that can be used in <a href="GT.fmt_flag.html#great_tables.GT.fmt_flag" class="gdls-link gdls-code">fmt_flag()</a>.
 </dd>
 </dl>
 </section>

@@ -563,6 +563,21 @@ If you have single values (or lists of them) in need of formatting, we have a se
 
 :::
 
+## Information Tables
+
+The `info.*()` functions make tables of the values that some arguments take: the currency codes for `fmt_currency()`, the locales for the `locale=` argument of the formatting methods, and the flags (with their country codes) for [fmt\_flag()](GT.fmt_flag.md#great_tables.GT.fmt_flag). Each one returns a GT table.
+
+::: {.definition-list}
+
+* [info.currencies()](info.currencies.md#great_tables.info.currencies)
+  - View a table of the currencies that can be used in `fmt_currency()`.
+* [info.locales()](info.locales.md#great_tables.info.locales)
+  - View a table of the locales that can be used in formatting.
+* [info.flags()](info.flags.md#great_tables.info.flags)
+  - View a table of the flags that can be used in [fmt\_flag()](GT.fmt_flag.md#great_tables.GT.fmt_flag).
+
+:::
+
 ## Types
 
 The `great_tables.types` module has the types that the methods\' signatures use, for annotating a function that wraps a method, or a package that extends Great Tables. A `Literal` type (like [DateStyle](types.DateStyle.md#great_tables.types.DateStyle)) can gain values in a minor release, as its method gains options.
