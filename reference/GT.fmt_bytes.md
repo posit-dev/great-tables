@@ -4,7 +4,7 @@ Format values as bytes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5234-L5419)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5233-L5418)
 
 ```python
 GT.fmt_bytes(
