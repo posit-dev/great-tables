@@ -8976,7 +8976,8 @@ def _validate_locale(locale: str | None = None) -> None:
     # Stop if the `locale` provided isn't a valid one
     if supplied_locale not in locales_list and supplied_locale not in default_locales_list:
         raise ValueError(
-            f"The normalized locale name `{supplied_locale}` is not in the list of locales."
+            f"The normalized locale name `{supplied_locale}` is not in the list of locales. "
+            "`info.locales()` shows them all."
         )
 
 
@@ -9155,10 +9156,10 @@ def _validate_currency(currency: str) -> None:
     codes = [entry["curr_code"] for entry in _get_currencies_data()]
 
     # Stop if the `currency` provided isn't a valid one
-    # TODO: how do users know what currencies are supported?
     if currency not in codes:
         raise ValueError(
-            f"The supplied currency `{currency}` is not in the list of supported currencies."
+            f"The supplied currency `{currency}` is not in the list of supported currencies. "
+            "`info.currencies()` shows them all."
         )
 
 
