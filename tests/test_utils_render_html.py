@@ -4,6 +4,7 @@ import pandas as pd
 import polars as pl
 import pytest
 from great_tables import GT, _utils_render_html, exibble, html, loc, md, style
+from great_tables._gt_data import Boxhead
 from great_tables._utils_render_html import (
     create_body_component_h,
     create_columns_component_h,
@@ -1149,3 +1150,27 @@ def test_body_styles_apply_in_order_when_indexed_by_row():
         "font-size: 1px; font-size: 2px;",
         "font-size: 1px;",
     ]
+
+
+def test_group_heading_width_is_worked_out_once(monkeypatch):
+    """Rendering time shouldn't grow with the square of the number of row groups."""
+    n_calls = []
+    for n_groups in (3, 30):
+        calls = []
+        count_columns = Boxhead._get_effective_number_of_columns
+
+        def spy(self, *args, calls=calls, count_columns=count_columns, **kwargs):
+            calls.append(1)
+            return count_columns(self, *args, **kwargs)
+
+        with monkeypatch.context() as m:
+            m.setattr(Boxhead, "_get_effective_number_of_columns", spy)
+            df = pl.DataFrame(
+                {"g": [f"g{i}" for i in range(n_groups)], "row": "r", "x": range(n_groups)}
+            )
+            rendered = GT(df, rowname_col="row", groupname_col="g").as_raw_html()
+        # (the headings span the stub and the one data column)
+        assert rendered.count('<th class="gt_group_heading" colspan="2"') == n_groups
+        n_calls.append(len(calls))
+
+    assert n_calls[0] == n_calls[1]

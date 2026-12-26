@@ -1150,6 +1150,11 @@ def create_body_rows_h(
     styles_cells_by_row = _styles_by_row(styles_cells)
     styles_row_label_by_row = _styles_by_row(styles_row_label)
 
+    # Each group heading spans all of the table's columns
+    n_cols_total = data._boxhead._get_effective_number_of_columns(
+        stub=data._stub, has_summary_rows=has_summary_rows, options=data._options
+    )
+
     # iterate over rows (ordered by groupings)
     prev_group_info = None
 
@@ -1236,17 +1241,13 @@ def create_body_rows_h(
 
             # Append a table row for the group heading
             else:
-                colspan_value = data._boxhead._get_effective_number_of_columns(
-                    stub=data._stub, has_summary_rows=has_summary_rows, options=data._options
-                )
-
                 group_class = (
                     "gt_empty_group_heading" if group_label == "" else "gt_group_heading_row"
                 )
-                group_scope = "colgroup" if colspan_value > 1 else "col"
+                group_scope = "colgroup" if n_cols_total > 1 else "col"
 
                 group_row = f"""  <tr class="{group_class}">
-    <th class="gt_group_heading" colspan="{colspan_value}" scope="{group_scope}"{group_id_attr}{group_styles}>{group_label}</th>
+    <th class="gt_group_heading" colspan="{n_cols_total}" scope="{group_scope}"{group_id_attr}{group_styles}>{group_label}</th>
   </tr>"""
 
                 body_rows.append(group_row)
