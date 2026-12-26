@@ -7842,9 +7842,9 @@ def fmt_markdown(
     writing that formatting into the cells of a DataFrame. The
     [`fmt_markdown()`](`great_tables.GT.fmt_markdown`) method renders the Markdown text in the
     targeted cells when the table is rendered. The text is read as CommonMark (with GitHub-style
-    tables), so `"**bold** and *italic*"` gives **bold** and *italic* text, a backtick-quoted
-    `` "`code`" `` gives code in a monospace font, and `"[docs](https://posit.co)"` gives a link
-    with the text "docs".
+    tables and strikethrough), so `"**bold** and *italic*"` gives **bold** and *italic* text,
+    `"~~old~~"` gives text that is struck through, a backtick-quoted `` "`code`" `` gives code in a
+    monospace font, and `"[docs](https://posit.co)"` gives a link with the text "docs".
 
     The block elements of Markdown are rendered too, so a cell can hold headings, paragraphs,
     bulleted and numbered lists, and even a small table, which makes the method useful for cells

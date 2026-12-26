@@ -8,7 +8,7 @@ from html.parser import HTMLParser
 from typing import TYPE_CHECKING
 
 from latex2mathml.converter import convert as _tex_to_mathml
-from multimark import markdown_to_html, markdown_to_latex
+from multimark import Options, markdown_to_html, markdown_to_latex
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -84,6 +84,10 @@ class Html(Text):
         return _latex_escape(html.unescape(stripped))
 
 
+# Only `~~text~~` is struck through: single tildes are left as they are, as in "5~10 and 6~12"
+_STRIKETHROUGH = Options.STRIKETHROUGH_DOUBLE_TILDE
+
+
 def _md_html(x: str, safe: bool = False) -> str:
     """Markdown text as HTML.
 
@@ -105,7 +109,8 @@ def _md_html(x: str, safe: bool = False) -> str:
     str_result = markdown_to_html(
         _encode_space_link_dests(processed_text),
         unsafe=not safe,
-        extensions=["table", "math"],
+        extensions=["table", "strikethrough", "math"],
+        options=_STRIKETHROUGH,
         math_renderer=_safe_math_html if safe else _math_html,
     )
     if safe:
@@ -413,7 +418,9 @@ def _md_latex(x: str) -> str:
     if "{{" in x and "}}" in x:
         x, units = _units_as_placeholders(x, "latex")
     result = markdown_to_latex(
-        _br_as_placeholders(_encode_space_link_dests(x)), extensions=["strikethrough", "math"]
+        _br_as_placeholders(_encode_space_link_dests(x)),
+        extensions=["strikethrough", "math"],
+        options=_STRIKETHROUGH,
     )
     # Display math is set inline, in display style, as `\[...\]` can't be in a table cell
     result = _LATEX_DISPLAY_MATH.sub(lambda m: f"\\(\\displaystyle {m.group(1)}\\)", result)
