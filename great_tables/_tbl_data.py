@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import suppress
 from functools import singledispatch
 from pathlib import Path
@@ -13,6 +13,7 @@ from typing import (
     ClassVar,
     Literal,
     NoReturn,
+    Protocol,
     TypeAlias,
     TypeGuard,
     TypeVar,
@@ -26,8 +27,6 @@ from ._databackend import AbstractBackend
 # or imported directly during type checking.
 
 if TYPE_CHECKING:
-    from functools import _SingleDispatchCallable
-
     import narwhals
     import narwhals.stable.v2 as nw
     import numpy as np
@@ -65,6 +64,17 @@ if TYPE_CHECKING:
     DataFrameLike = PdDataFrame | PlDataFrame | PyArrowTable | NwDataFrame
     SeriesLike = PdSeries | PlSeries | PyArrowArray | PyArrowChunkedArray | NwSeries
     TblData = DataFrameLike
+
+    R_co = TypeVar("R_co", covariant=True)
+
+    # (pyrefly can't infer the type argument of `functools._SingleDispatchCallable`)
+    class _SingleDispatchGeneric(Protocol[R_co]):
+        """A `singledispatch` generic whose registrations return `R_co`."""
+
+        @property
+        def registry(self) -> Mapping[Any, Callable[..., R_co]]: ...
+
+        def dispatch(self, cls: Any) -> Callable[..., R_co]: ...
 
 else:
     from abc import ABC
@@ -180,7 +190,7 @@ R = TypeVar("R")
 
 
 def _native_registration(
-    generic: _SingleDispatchCallable[R], data: NwDataFrame | NwSeries
+    generic: _SingleDispatchGeneric[R], data: NwDataFrame | NwSeries
 ) -> Callable[..., R] | None:
     """The generic's registration for the type of the native frame (or series) that `data` wraps,
     if it has one: Narwhals input then gives the same output as the native data."""
