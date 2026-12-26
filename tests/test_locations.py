@@ -1190,3 +1190,21 @@ def test_data_color_default_columns_exclude_stub():
     # As in R gt, `data_color()` with no `columns=` colors the body cells only
     gt = _stub_gt().data_color()
     assert sorted({x.colname for x in gt._styles}) == ["n1", "n2"]
+
+
+def test_column_position_out_of_range_message():
+    # Such as a year, which pandas' pivot() makes into an integer column name
+    gt = GT(pd.DataFrame({"g": ["A"], 2025: [1]}))
+
+    with pytest.raises(IndexError, match="no column at position 2025.*use a string: '2025'"):
+        gt.fmt_number(2025)
+
+
+def test_column_position_out_of_range_message_without_name():
+    # With no column named "5", there's no string to suggest
+    gt = GT(pd.DataFrame({"a": [1]}))
+
+    with pytest.raises(
+        IndexError, match=r"^The table has no column at position 5 \(it has 1 column\)\.$"
+    ):
+        gt.fmt_number(5)
