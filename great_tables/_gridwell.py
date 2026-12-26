@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import _locations
 from ._gt_data import _NO_GROUP, Options
+from ._helpers import _SUB_SUPER_SPAN
 from ._scss import font_color
 from ._spanners import spanners_print_matrix
 from ._tbl_data import (
@@ -1518,6 +1519,12 @@ _LENGTH = re.compile(r"(\d+\.?\d*|\.\d+)(px|pt|rem|em|in|cm|mm|%)", re.IGNORECAS
 # Math typeset from TeX as MathML (`md()`'s `$...$`), with its TeX in `alttext`. The IR
 # has no math, so it's drawn as its TeX.
 _TEX_MATH = re.compile(r'<math\b[^>]*?\salttext="([^"]*)"[^>]*>.*?</math>', re.DOTALL)
+# A superscript stacked over a subscript (an isotope's numbers in `fmt_chem()`, units like
+# `h[_0^3]`). The IR can't stack them, so they're drawn one after the other; an isotope
+# without an atomic number has a space for its subscript.
+_STACKED_SCRIPTS = re.compile(
+    re.escape(_SUB_SUPER_SPAN) + r"(.*?)<br>(?:&nbsp;|(.*?))</span>", re.DOTALL
+)
 
 # A line of lowered HTML: (text, style) runs and content nodes (images, raw SVG).
 _Line = list[Any]
@@ -1694,6 +1701,9 @@ def _lower_html(markup: str) -> list[_Line]:
     trimmed, empty lines at the start and end dropped. A content node keeps the
     spaces around it, as an inline image does."""
     markup = _TEX_MATH.sub(lambda m: m.group(1), markup)
+    markup = _STACKED_SCRIPTS.sub(
+        lambda m: f"<sup>{m[1]}</sup>" + (f"<sub>{m[2]}</sub>" if m[2] else ""), markup
+    )
     lowerer = _Lowerer(markup)
     lowerer.feed(markup)
     lowerer.close()

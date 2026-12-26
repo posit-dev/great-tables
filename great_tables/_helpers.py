@@ -1326,14 +1326,12 @@ def _units_to_superscript(content: str) -> str:
     )
 
 
+# The tag of a superscript stacked over a subscript (`_gridwell.py` finds the two by it)
+_SUB_SUPER_SPAN = '<span style="display:inline-block;line-height:1em;text-align:left;font-size:60%;vertical-align:-0.25em;margin-left:0.1em;">'
+
+
 def _units_html_sub_super(content_sub: str, content_sup: str) -> str:
-    return (
-        '<span style="display:inline-block;line-height:1em;text-align:left;font-size:60%;vertical-align:-0.25em;margin-left:0.1em;">'
-        + content_sup
-        + "<br>"
-        + content_sub
-        + "</span>"
-    )
+    return _SUB_SUPER_SPAN + content_sup + "<br>" + content_sub + "</span>"
 
 
 def _replace_units_symbol(text: str, detect: str, pattern: str, replace: str) -> str:

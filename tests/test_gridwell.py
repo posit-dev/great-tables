@@ -1406,6 +1406,15 @@ def test_superscripts_and_subscripts_are_their_characters(tag: str):
     assert _lower_html(f"<{tag}>{source}</{tag}>") == [[("".join(chars.values()), {})]]
 
 
+def test_stacked_scripts_are_on_one_line():
+    # The mass number of ^{14}C isn't read as a coefficient (as in 14C, fourteen carbon atoms)
+    df = pd.DataFrame({"x": ["^{235}_{92}U", "^{14}C", "14C", "^{0}_{-1}n^{-}"]})
+    rows = ir_of(GT(df).fmt_chem("x"))["table"]["tbody"][0]["rows"]
+    assert [r["cells"][0]["content"] for r in rows] == [
+        [{"type": "text", "value": text}] for text in ["²³⁵₉₂U", "¹⁴C", "14\u2009C", "⁰₋₁n⁻"]
+    ]
+
+
 def test_math_is_its_tex():
     # The IR has no math: `md()`'s math (MathML with its TeX in `alttext`) is drawn as its TeX
     gt = GT(pd.DataFrame({"x": ["Area: $x^2 < \\alpha$ **$y$**"]})).fmt_markdown("x")
