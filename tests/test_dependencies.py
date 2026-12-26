@@ -53,3 +53,13 @@ def test_no_pandas_narwhals_frame_renders():
     from great_tables import GT
 
     assert ">1<" in GT(nw.from_native(pl.DataFrame({"x": [1]}))).as_raw_html()
+
+
+def test_no_pandas_info_tables():
+    import polars as pl
+
+    from great_tables import info
+
+    gt = info.currencies(begins_with="h")
+    assert isinstance(gt._tbl_data, pl.DataFrame)
+    assert "HK$49.95" in gt.as_raw_html()
