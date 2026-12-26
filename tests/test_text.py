@@ -10,6 +10,7 @@ from great_tables._text import (
     _latex_escape,
     escape_pattern_str_latex,
     _process_text,
+    _md_html,
     _md_latex,
 )
 
@@ -138,6 +139,18 @@ def test_md_html():
     assert Md("**bold** and *italic*").to_html() == "<strong>bold</strong> and <em>italic</em>"
     # unsafe=True: raw HTML passes through
     assert Md("<b>raw</b>").to_html() == "<b>raw</b>"
+
+
+def test_md_strikethrough():
+    assert _md_html("~~old~~ new") == "<del>old</del> new"
+    assert _md_html("~~old~~ new", safe=True) == "<del>old</del> new"
+    assert _md_latex("~~old~~ new") == "\\sout{old} new"
+
+
+@pytest.mark.parametrize("text", ["5~10 and 6~12", "~5", "H~2~O"])
+def test_md_single_tildes_left_as_written(text: str):
+    assert _md_html(text) == text
+    assert _md_latex(text) == text.replace("~", "\\textasciitilde{}")
 
 
 def test_md_html_table():
