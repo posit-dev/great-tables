@@ -867,7 +867,7 @@ def test_set_options_survive_deepcopy_and_pickle():
 def test_opt_footnote_marks_invalid_keyword():
     gt = GT(pd.DataFrame({"x": [1]}))
 
-    with pytest.raises(ValueError, match="should be one of"):
+    with pytest.raises(ValueError, match="is not an allowed option"):
         gt.opt_footnote_marks(marks="bogus")
 
 
