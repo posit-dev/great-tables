@@ -617,15 +617,30 @@ def _kind(owner: str, key: str, annotation: str) -> str:
     return "value"
 
 
+def _is_none(value: Any, annotation: str, item: bool = False) -> bool:
+    """Whether a value is `None` where a parameter (or an item of its list) takes `None`."""
+    branches = _branches(annotation)
+    if item:
+        branches = [b for part in branches if part[:5] == "list[" for b in _branches(part[5:-1])]
+    return value is None and "None" in branches
+
+
 def _convert(
     gt: GT, owner: str, key: str, annotation: str, value: Any, at: str, ctx: _Context
 ) -> Any:
+    if _is_none(value, annotation):
+        return None
     kind = _kind(owner, key, annotation)
     if kind in ("locations", "names or locations"):
         kinds = kind == "names or locations"
         if isinstance(value, list):
             items = cast(list[Any], value)
-            return [_place(gt, v, f"{at}[{k}]", ctx, kinds) for k, v in enumerate(items)]
+            return [
+                None
+                if _is_none(v, annotation, item=True)
+                else _place(gt, v, f"{at}[{k}]", ctx, kinds)
+                for k, v in enumerate(items)
+            ]
         return _place(gt, value, at, ctx, kinds)
     if kind == "styles":
         if isinstance(value, list):
@@ -1396,6 +1411,8 @@ class _Python:
         return "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
 
     def convert(self, owner: str, key: str, annotation: str, value: Any, at: str) -> str:
+        if _is_none(value, annotation):
+            return "None"
         kind = _kind(owner, key, annotation)
         if kind in ("locations", "names or locations", "styles"):
             module = "style" if kind == "styles" else "loc"
@@ -1403,7 +1420,10 @@ class _Python:
             if isinstance(value, list):
                 items = cast(list[Any], value)
                 return _list(
-                    self.named(module, v, f"{at}[{k}]", kinds) for k, v in enumerate(items)
+                    "None"
+                    if _is_none(v, annotation, item=True)
+                    else self.named(module, v, f"{at}[{k}]", kinds)
+                    for k, v in enumerate(items)
                 )
             return self.named(module, value, at, kinds)
         if kind == "rows" and isinstance(value, dict):
