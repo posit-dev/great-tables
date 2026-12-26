@@ -51,8 +51,8 @@ def row_group_order(self: GTSelf, groups: str | RowGroups) -> GTSelf:
     ----------
     groups
         A list of row group IDs (the values of the `groupname_col=` column), in the order they
-        should appear. Groups that aren't in the list follow the listed ones, in the order they had
-        before.
+        should appear, or a single ID to move that group to the top. Groups that aren't in the list
+        follow the listed ones, in the order they had before.
 
     Returns
     -------
