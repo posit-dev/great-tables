@@ -647,6 +647,9 @@ def create_columns_component_h(data: GTData) -> str:
     styles_spanner_label = [x for x in data._styles if _is_loc(x.locname, loc.LocSpannerLabels)]
     styles_column_label = [x for x in data._styles if _is_loc(x.locname, loc.LocColumnLabels)]
 
+    # Number the footnotes once for all of the labels
+    mark_numbers = _get_footnote_mark_numbers(data)
+
     # If columns are present in the stub, then replace with a set stubhead label or nothing
     if stub_layout and stubh is not None:
         stub_label = _resolve_stubhead_label(stubh, stub_layout=stub_layout)
@@ -698,7 +701,10 @@ def create_columns_component_h(data: GTData) -> str:
 
             # Add footnote marks to column label if any
             column_label_with_footnotes = _apply_footnotes_to_text(
-                footnotes=footnotes_i, data=data, text=_process_text(info.column_label)
+                footnotes=footnotes_i,
+                data=data,
+                text=_process_text(info.column_label),
+                mark_numbers=mark_numbers,
             )
 
             table_col_headings.append(
@@ -794,7 +800,7 @@ def create_columns_component_h(data: GTData) -> str:
 
                 # Add footnote marks to column label if any
                 column_label_with_footnotes = _apply_footnotes_to_text(
-                    footnotes_i, data, _process_text(h_info.column_label)
+                    footnotes_i, data, _process_text(h_info.column_label), mark_numbers
                 )
 
                 # Creation of <th> tags for column labels with no spanners above them
@@ -839,6 +845,7 @@ def create_columns_component_h(data: GTData) -> str:
                                     footnotes_i,
                                     data,
                                     _process_text(spanner_ids_level_1_index[ii]),
+                                    mark_numbers,
                                 )
                             ),
                             class_="gt_column_spanner",
@@ -886,6 +893,7 @@ def create_columns_component_h(data: GTData) -> str:
                     footnotes_i,
                     data,
                     _process_text(remaining_headings_label),
+                    mark_numbers,
                 )
 
                 spanned_column_labels.append(
@@ -955,6 +963,7 @@ def create_columns_component_h(data: GTData) -> str:
                                     footnotes_i,
                                     data,
                                     _process_text(span_label),
+                                    mark_numbers,
                                 )
                             ),
                             class_="gt_column_spanner",
@@ -1123,6 +1132,16 @@ def create_body_rows_h(
     # The ids of the header cells, which each body cell lists in its `headers` attribute
     header_ids = _get_header_ids(data)
 
+    # Number the footnotes once, and index those of the data rows by row, so that each row only
+    # looks through its own
+    mark_numbers = _get_footnote_mark_numbers(data)
+    row_footnotes = [
+        x for x in data._footnotes if isinstance(x.locname, (loc.LocBody, loc.LocStub))
+    ]
+    row_footnotes_by_row: dict[int | None, list[FootnoteInfo]] = {}
+    for footnote in row_footnotes:
+        row_footnotes_by_row.setdefault(footnote.rownum, []).append(footnote)
+
     # Is the stub to be striped?
     table_stub_striped = data._options.row_striping_include_stub.value
 
@@ -1146,6 +1165,7 @@ def create_body_rows_h(
             styles_labels=styles_grand_summary_label,
             row_index=i,
             summary_row=summary_row,
+            mark_numbers=mark_numbers,
             css_class="gt_last_grand_summary_row_top" if i == len(top_g_summary_rows) - 1 else None,
             data=data,
         )
@@ -1216,7 +1236,7 @@ def create_body_rows_h(
                 for x in data._footnotes
                 if isinstance(x.locname, loc.LocRowGroups) and x.grpname == group_info.group_id
             ]
-            group_label = _apply_footnotes_to_text(footnotes_group, data, group_label)
+            group_label = _apply_footnotes_to_text(footnotes_group, data, group_label, mark_numbers)
 
             # Get top summary rows for this group (needed for rowspan calculation)
             top_summary_rows_for_group = (
@@ -1276,6 +1296,7 @@ def create_body_rows_h(
                         styles_labels=styles_summary_label,
                         row_index=si,
                         summary_row=summary_row,
+                        mark_numbers=mark_numbers,
                         css_class="gt_last_summary_row_top"
                         if si == len(top_summary_rows_for_group) - 1
                         else None,
@@ -1324,6 +1345,9 @@ def create_body_rows_h(
             stub_col_rowspans=row_stub_rowspans,
             stub_col_rows=row_stub_rows,
             cell_classes=cell_classes.get(j) if cell_classes else None,
+            # (A merged stub cell takes the footnotes of every row that it covers)
+            row_footnotes=row_footnotes if stub_rows_by_col else row_footnotes_by_row.get(i, []),
+            mark_numbers=mark_numbers,
         )
         body_rows.append(row_html)
 
@@ -1361,6 +1385,7 @@ def create_body_rows_h(
                         styles_labels=styles_summary_label,
                         row_index=n_top_summary_rows + si,
                         summary_row=summary_row,
+                        mark_numbers=mark_numbers,
                         css_class="gt_first_summary_row" if si == 0 else None,
                         data=data,
                         summary_group_id=group_id,
@@ -1382,6 +1407,7 @@ def create_body_rows_h(
             styles_labels=styles_grand_summary_label,
             row_index=i + len(top_g_summary_rows),
             summary_row=summary_row,
+            mark_numbers=mark_numbers,
             css_class="gt_first_grand_summary_row_bottom" if i == 0 else None,
             data=data,
         )
@@ -1420,6 +1446,8 @@ def _create_row_component_h(
     stub_col_rows: list[list[int]] | None = None,  # Data rows covered by each stub cell
     header_ids: _HeaderIds | None = None,  # Ids of the header cells, for `headers` attributes
     cell_classes: dict[str, str] | None = None,  # Classes to add to cells, by column
+    row_footnotes: list[FootnoteInfo] | None = None,  # Footnotes to look through for a data row
+    mark_numbers: dict[str, int] | None = None,  # Numbers of the footnotes' marks
 ) -> str:
     """Create a single table row (either data row or summary row)"""
 
@@ -1474,7 +1502,7 @@ def _create_row_component_h(
                     for x in data._footnotes
                     if isinstance(x.locname, loc.LocGrandSummaryStub) and x.rownum == row_index
                 ]
-            stub_label = _apply_footnotes_to_text(footnotes_i, data, stub_label)
+            stub_label = _apply_footnotes_to_text(footnotes_i, data, stub_label, mark_numbers)
 
         # Count row stub columns (may be >1 for multi-col stubs)
         n_row_stub_cols = sum(1 for c in column_vars if c.is_stub)
@@ -1547,29 +1575,30 @@ def _create_row_component_h(
 
         # Apply footnotes to cell content if data is provided
         if data is not None and not is_summary_row:
+            footnotes = data._footnotes if row_footnotes is None else row_footnotes
             if colinfo.is_stub:
                 # Stub footnotes without a column (colname=None) are marked on the primary stub
                 # column; those from `loc.stub(columns=)` are marked on the targeted column
                 is_primary = row_stub_var is None or colinfo == row_stub_var
                 footnotes_i = [
                     x
-                    for x in data._footnotes
+                    for x in footnotes
                     if isinstance(x.locname, loc.LocStub)
                     and (
                         (x.colname is None and is_primary and x.rownum == row_index)
                         or (x.colname == colinfo.var and x.rownum in covered_rows)
                     )
                 ]
-                cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str)
+                cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
             else:
                 footnotes_i = [
                     x
-                    for x in data._footnotes
+                    for x in footnotes
                     if isinstance(x.locname, loc.LocBody)
                     and x.colname == colinfo.var
                     and x.rownum == row_index
                 ]
-                cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str)
+                cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
         elif data is not None and is_summary_row:
             if is_group_summary:
                 if colinfo.is_stub:
@@ -1580,7 +1609,7 @@ def _create_row_component_h(
                         and x.rownum == row_index
                         and x.grpname == summary_group_id
                     ]
-                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str)
+                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
                 else:
                     footnotes_i = [
                         x
@@ -1590,7 +1619,7 @@ def _create_row_component_h(
                         and x.rownum == row_index
                         and x.grpname == summary_group_id
                     ]
-                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str)
+                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
             else:
                 if colinfo.is_stub:
                     footnotes_i = [
@@ -1598,7 +1627,7 @@ def _create_row_component_h(
                         for x in data._footnotes
                         if isinstance(x.locname, loc.LocGrandSummaryStub) and x.rownum == row_index
                     ]
-                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str)
+                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
                 else:
                     footnotes_i = [
                         x
@@ -1607,7 +1636,7 @@ def _create_row_component_h(
                         and x.colname == colinfo.var
                         and x.rownum == row_index
                     ]
-                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str)
+                    cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
 
         # Get styles
         _body_styles = [
@@ -1969,12 +1998,13 @@ def _process_footnotes_for_display(
     # Group footnotes by their text to avoid duplicates and get their marks
     footnote_data: dict[str, str] = {}  # text -> mark_string
     footnote_order: list[str] = []
+    mark_numbers = _get_footnote_mark_numbers(data)
 
     for footnote in sorted_footnotes:
         if footnote.footnotes:
             footnote_text = footnote.footnotes[0] if footnote.footnotes else ""
             if footnote_text not in footnote_data:
-                mark_string = _get_footnote_mark_string(data, footnote)
+                mark_string = _get_footnote_mark_string(data, footnote, mark_numbers)
                 footnote_data[footnote_text] = mark_string
                 footnote_order.append(footnote_text)
 
@@ -2145,25 +2175,23 @@ def _create_footnote_mark_html(mark: str, spec: FootnoteMarkSpec | None = None) 
     return f'<span class="gt_footnote_marks" style="{style}">{mark}</span>'
 
 
-def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
-    if not data._footnotes or not footnote_info.footnotes:
-        mark_type = _get_footnote_marks_option(data)
-        return _generate_footnote_mark(1, mark_type)
+def _get_footnote_mark_numbers(data: GTData) -> dict[str, int]:
+    """The number (from 1) of each footnote's mark, by the footnote's processed text"""
+    if not data._footnotes:
+        return {}
 
     order_option = cast("str", data._options.footnotes_order.value)
 
-    # Build unique footnote texts in the appropriate order
+    # Get the footnote texts in the appropriate order
     if order_option == "preserve_order":
         # Insertion order: walk data._footnotes as-is
-        unique_footnotes: list[str] = []
+        footnote_texts: list[str] = []
         for fn_info in data._footnotes:
             if not fn_info.footnotes or fn_info.locname is None:
                 continue
             if not _should_display_footnote(data, fn_info):
                 continue
-            footnote_text = _process_text(fn_info.footnotes[0])
-            if footnote_text not in unique_footnotes:
-                unique_footnotes.append(footnote_text)
+            footnote_texts.append(_process_text(fn_info.footnotes[0]))
     else:
         # Visual reading order (default): sort by (locnum, rownum, colnum)
         footnote_positions: list[tuple[tuple[int | float, int, int], str]] = []
@@ -2196,24 +2224,26 @@ def _get_footnote_mark_string(data: GTData, footnote_info: FootnoteInfo) -> str:
 
         footnote_positions.sort(key=lambda x: x[0])
 
-        unique_footnotes = []
-        for _, text in footnote_positions:
-            if text not in unique_footnotes:
-                unique_footnotes.append(text)
+        footnote_texts = [text for _, text in footnote_positions]
 
-    # Find the mark index for this footnote's text
-    if footnote_info.footnotes:
-        footnote_text = _process_text(footnote_info.footnotes[0])
-        try:
-            mark_index = unique_footnotes.index(footnote_text) + 1  # Use 1-based indexing
-            mark_type = _get_footnote_marks_option(data)
-            return _generate_footnote_mark(mark_index, mark_type)
-        except ValueError:  # pragma: no cover
-            mark_type = _get_footnote_marks_option(data)
-            return _generate_footnote_mark(1, mark_type)
+    # Footnotes with the same text share a mark
+    return {text: i for i, text in enumerate(dict.fromkeys(footnote_texts), start=1)}
 
-    mark_type = _get_footnote_marks_option(data)  # pragma: no cover
-    return _generate_footnote_mark(1, mark_type)  # pragma: no cover
+
+def _get_footnote_mark_string(
+    data: GTData, footnote_info: FootnoteInfo, mark_numbers: dict[str, int] | None = None
+) -> str:
+    # (`mark_numbers` are the table's `_get_footnote_mark_numbers()`, given where many marks are
+    # made, as numbering the footnotes goes through all of them)
+    mark_type = _get_footnote_marks_option(data)
+    if not data._footnotes or not footnote_info.footnotes:
+        return _generate_footnote_mark(1, mark_type)
+
+    if mark_numbers is None:
+        mark_numbers = _get_footnote_mark_numbers(data)
+
+    footnote_text = _process_text(footnote_info.footnotes[0])
+    return _generate_footnote_mark(mark_numbers.get(footnote_text, 1), mark_type)
 
 
 def _get_column_index(data: GTData, colname: str | None) -> int:
@@ -2248,7 +2278,12 @@ def _get_spanner_leftmost_column_index(data: GTData, spanner_grpname: str | None
     return 0
 
 
-def _apply_footnotes_to_text(footnotes: list[FootnoteInfo], data: GTData, text: str) -> str:
+def _apply_footnotes_to_text(
+    footnotes: list[FootnoteInfo],
+    data: GTData,
+    text: str,
+    mark_numbers: dict[str, int] | None = None,
+) -> str:
     if not footnotes:
         return text
 
@@ -2256,7 +2291,7 @@ def _apply_footnotes_to_text(footnotes: list[FootnoteInfo], data: GTData, text: 
     mark_strings: list[str] = []
     footnote_placements: list[FootnoteInfo] = []
     for footnote in footnotes:
-        mark_string = _get_footnote_mark_string(data, footnote)
+        mark_string = _get_footnote_mark_string(data, footnote, mark_numbers)
         if mark_string not in mark_strings:
             mark_strings.append(mark_string)
             footnote_placements.append(footnote)

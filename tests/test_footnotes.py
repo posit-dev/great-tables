@@ -3,7 +3,7 @@ import pandas as pd
 import re
 import pytest
 
-from great_tables import GT, loc, md, html, style
+from great_tables import GT, _utils_render_html, loc, md, html, style
 from great_tables._gt_data import FootnotePlacement, FootnoteInfo
 from great_tables._text import Text
 from great_tables._utils_render_html import (
@@ -2413,3 +2413,70 @@ def test_loc_footnotes_with_no_source_notes():
     assert len(_source_note_cells(rendered)) == 0
     for cell in _footnote_cells(rendered):
         assert "lightyellow" in cell
+
+
+def test_footnotes_are_numbered_once_for_all_body_rows(monkeypatch):
+    """Rendering time shouldn't grow with the square of the number of marked cells."""
+    n_calls = []
+    for n_rows in (5, 50):
+        calls = []
+        number_footnotes = _utils_render_html._get_footnote_mark_numbers
+
+        def spy(data, calls=calls, number_footnotes=number_footnotes):
+            calls.append(1)
+            return number_footnotes(data)
+
+        with monkeypatch.context() as m:
+            m.setattr(_utils_render_html, "_get_footnote_mark_numbers", spy)
+            df = pl.DataFrame({"row": [f"r{i}" for i in range(n_rows)], "x": range(n_rows)})
+            rendered = (
+                GT(df, rowname_col="row")
+                .tab_footnote("in the body", loc.body("x"))
+                .tab_footnote("in the stub", loc.stub())
+                .as_raw_html()
+            )
+        # (a mark in each cell, and one for each footnote in the footer)
+        assert rendered.count('class="gt_footnote_marks"') == 2 * n_rows + 2
+        n_calls.append(len(calls))
+
+    assert n_calls[0] == n_calls[1]
+
+
+def test_merged_stub_cell_keeps_footnotes_of_covered_rows():
+    df = pl.DataFrame({"g": ["a", "a", "b"], "row": ["r1", "r2", "r3"], "x": [1, 2, 3]})
+    rendered = (
+        GT(df, rowname_col=["g", "row"])
+        .tab_footnote("second row", loc.stub(rows=[1], columns=["g"]))
+        .as_raw_html()
+    )
+    cell = re.search(r'<th[^>]*rowspan="2"[^>]*>(.*?)</th>', rendered)
+    assert cell is not None
+    assert "gt_footnote_marks" in cell.group(1)
+
+
+def test_footnotes_are_numbered_once_for_all_column_labels(monkeypatch):
+    n_calls = []
+    for n_cols in (4, 40):
+        calls = []
+        number_footnotes = _utils_render_html._get_footnote_mark_numbers
+
+        def spy(data, calls=calls, number_footnotes=number_footnotes):
+            calls.append(1)
+            return number_footnotes(data)
+
+        with monkeypatch.context() as m:
+            m.setattr(_utils_render_html, "_get_footnote_mark_numbers", spy)
+            df = pl.DataFrame({f"c{i}": [1] for i in range(n_cols)})
+            rendered = (
+                GT(df)
+                .tab_spanner("first", ["c0", "c1"])
+                .tab_spanner("second", ["c2", "c3"])
+                .tab_footnote("on the labels", loc.column_labels())
+                .tab_footnote("on the spanners", loc.spanner_labels(["first", "second"]))
+                .as_raw_html()
+            )
+        # (a mark on each label and spanner, and one for each footnote in the footer)
+        assert rendered.count('class="gt_footnote_marks"') == n_cols + 2 + 2
+        n_calls.append(len(calls))
+
+    assert n_calls[0] == n_calls[1]

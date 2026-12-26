@@ -1720,6 +1720,31 @@ def test_symbol_marks_are_in_the_order_great_tables_gives():
     assert [t for t, _ in ours["body"]] == [["0.1111"], ["apricot"], ["2.222"], ["banana", "^†,‡"]]
 
 
+def test_footnotes_are_numbered_once_for_all_marks(monkeypatch: pytest.MonkeyPatch):
+    # (Numbering goes through all of the footnotes, so doing it for each mark took time that
+    # grew with the square of the marked cells)
+    from great_tables import _utils_render_html
+
+    n_calls = []
+    for n_rows in (5, 50):
+        calls = []
+        number_footnotes = _utils_render_html._get_footnote_mark_numbers
+
+        def spy(data, calls=calls, number_footnotes=number_footnotes):
+            calls.append(1)
+            return number_footnotes(data)
+
+        with monkeypatch.context() as m:
+            m.setattr(_utils_render_html, "_get_footnote_mark_numbers", spy)
+            df = pd.DataFrame({"x": range(n_rows)})
+            ir = ir_of(GT(df).tab_footnote("A note.", loc.body("x")))
+        rows = ir["table"]["tbody"][0]["rows"]
+        assert [r["cells"][0]["content"][0].get("mark_text") for r in rows] == ["1"] * n_rows
+        n_calls.append(len(calls))
+
+    assert n_calls[0] == n_calls[1]
+
+
 @pytest.mark.parametrize("as_column", [False, True])
 def test_merged_stub_cells_are_styled_and_marked_as_great_tables_draws_them(as_column: bool):
     gt = (

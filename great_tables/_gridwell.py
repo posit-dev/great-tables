@@ -47,6 +47,7 @@ from ._tbl_data import (
 )
 from ._text import _process_text
 from ._utils_render_html import (
+    _get_footnote_mark_numbers,
     _get_footnote_mark_string,
     _get_footnote_marks_option,
     _is_numeric_content,
@@ -1769,6 +1770,8 @@ class _Decor:
         self._refs = {
             fn["mark"]: f"fn{i + 1}" for i, fn in enumerate(shown_footnotes) if fn["mark"]
         }
+        # (Numbered once, as numbering goes through all of the footnotes)
+        self._mark_numbers = _get_footnote_mark_numbers(built)
         self.options = _OptionStyles(built, registry)
 
     def styles(self, loc_name: str, pred: Any = None) -> list:
@@ -1805,7 +1808,7 @@ class _Decor:
         marks: list[str] = []
         first = None
         for fn in notes:
-            mark = _get_footnote_mark_string(self.built, fn)
+            mark = _get_footnote_mark_string(self.built, fn, self._mark_numbers)
             if mark not in marks:
                 marks.append(mark)
                 if first is None:
