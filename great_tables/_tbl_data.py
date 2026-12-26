@@ -197,13 +197,15 @@ def _wrap_native_result(data: NwDataFrame, result: DataFrameLike | None) -> NwDa
 def _re_version(raw_version: str) -> tuple[int, int, int]:
     """Return a semver-like version string as a 3-tuple of integers.
 
-    Note two important caveats: (1) separators like dev are dropped (e.g. "3.2.1dev3" -> (3, 2, 1)),
-    and (2) it simply integer converts parts (e.g. "3.2.0001" -> (3,2,1)).
+    Suffixes are dropped ("3.2.1dev3" -> (3, 2, 1)), and so are leading zeros ("3.2.0001" ->
+    (3, 2, 1)).
     """
 
-    # Note two major caveats
     regex = r"(?P<major>\d+)\.(?P<minor>\d+).(?P<patch>\d+)"
-    return tuple(map(int, re.match(regex, raw_version).groups()))
+    if (match := re.match(regex, raw_version)) is None:
+        raise ValueError(f"Expected a version like '1.2.3', but got {raw_version!r}.")
+    major, minor, patch = match.groups()
+    return int(major), int(minor), int(patch)
 
 
 class Agnostic:
