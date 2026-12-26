@@ -134,6 +134,8 @@ bounds.
 
 *\[Rich HTML output --- view on the documentation site\]*
 
+Without `sep=`, the separator is the one ranges are written with in the locale (from `locale=`, or
+the locale of `GT(locale=...)`), so `locale="ja"` gives `10～15` and `locale="es"` gives `10-15`.
 You can customize the separator with `sep=`. The special values `"--"` and `"---"` are automatically
 rendered as an en dash and em dash, respectively. Any other string is used literally.
 

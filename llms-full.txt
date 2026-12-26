@@ -12071,8 +12071,9 @@ and highway fuel economy of a car, but it reads best as a single value such as `
 pattern for [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its missing values
 yourself.
 
-The merged text goes into the `col_begin=` column, with the `col_end=` value after it and an
-en dash (`–`) between them, so `28` and `35` become `"28–35"`. Use `sep="---"` for an em dash
+The merged text goes into the `col_begin=` column, with the `col_end=` value after it and the
+range separator of the locale between them, so `28` and `35` become `"28–35"` with the en dash
+of the default `"en"` locale and `"28～35"` with `locale="ja"`. Use `sep="---"` for an em dash
 (`"28—35"`), or any other text, like `sep=" to "` (`"28 to 35"`). Formatting is kept, so format
 both columns first to control how the values look. When one side of the range is missing, the
 other value is shown on its own, without a separator; when both are missing, the cell is empty.
@@ -12108,8 +12109,9 @@ its uncertainty or a count with a percentage, see
 
 `<code>`{=html}[sep]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   The separator text that indicates the values are ranged. If not provided, an en dash
-    (`"–"`) will be used. You can use `"--"` for an en dash or `"---"` for an em dash.
+:   The separator text that indicates the values are ranged. If not provided, the separator
+    of the locale's range pattern is used, which is an en dash (`"–"`) for the default `"en"`
+    locale. You can use `"--"` for an en dash or `"---"` for an em dash.
 
 `<code>`{=html}[autohide]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[True]{.va}]{.doc-parameter-default}`</code>`{=html}
 
@@ -12120,7 +12122,8 @@ its uncertainty or a count with a percentage, see
 `<code>`{=html}[locale]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   An optional locale identifier that can be used for applying a separator pattern specific to
-    a locale's rules. Currently reserved for future use.
+    a locale's rules (e.g., `"～"` for the `"ja"` locale). It's used only when `sep=` isn't
+    provided, and if not set, the locale set in `GT(locale=...)` is used.
 :::
 
 ## Returns {.doc-returns}
@@ -27253,6 +27256,8 @@ bounds.
 )
 ```
 
+Without `sep=`, the separator is the one ranges are written with in the locale (from `locale=`, or
+the locale of `GT(locale=...)`), so `locale="ja"` gives `10～15` and `locale="es"` gives `10-15`.
 You can customize the separator with `sep=`. The special values `"--"` and `"---"` are automatically
 rendered as an en dash and em dash, respectively. Any other string is used literally.
 
