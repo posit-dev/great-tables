@@ -1284,6 +1284,10 @@ class DataColorInfo:
 # separate data structure for grand summary row infos
 
 
+class SummaryMissingText(str):
+    """The `missing_text` of a summary cell that has no aggregate."""
+
+
 @dataclass(frozen=True)
 class SummaryRowInfo:
     """Information about a single summary row"""
@@ -1313,7 +1317,7 @@ class SummaryRows(Mapping[Any, list[SummaryRowInfo]]):
         - There is at most 1 row for each group and id pairing
         - If a summary row is added and no row exists for that group and id, add it
         - If a summary row is added and a row exists for that group and id pairing,
-            then replace all cells (in values) that are numeric in the new version
+            then replace the cells that have an aggregate in the new version
     """
 
     _d: dict[Any, list[SummaryRowInfo]]
@@ -1380,21 +1384,30 @@ class SummaryRows(Mapping[Any, list[SummaryRowInfo]]):
                 # No existing row for this group and id, add it
                 new_rows.append(summary_row)
             else:
-                # Replace existing row, but merge numeric values from new version
+                # Replace existing row, but merge the aggregates from the new version
                 existing_row = new_rows[existing_index]
 
-                # Start with existing values
-                merged_values = existing_row.values.copy()
-
-                # Replace with numeric values from new row
-                for key, new_value in summary_row.values.items():
-                    merged_values[key] = new_value
+                # A cell that only shows `missing_text` doesn't replace an existing aggregate
+                kept = {
+                    key
+                    for key, new_value in summary_row.values.items()
+                    if isinstance(new_value, SummaryMissingText)
+                    and not isinstance(existing_row.values.get(key, new_value), SummaryMissingText)
+                }
+                merged_values = {
+                    **existing_row.values,
+                    **{k: v for k, v in summary_row.values.items() if k not in kept},
+                }
 
                 merged_values_latex = None
                 if existing_row.values_latex is not None or summary_row.values_latex is not None:
                     merged_values_latex = {
                         **(existing_row.values_latex or {}),
-                        **(summary_row.values_latex or {}),
+                        **{
+                            k: v
+                            for k, v in (summary_row.values_latex or {}).items()
+                            if k not in kept
+                        },
                     }
 
                 # Create merged row with new row's properties but merged values
