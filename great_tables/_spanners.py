@@ -1830,8 +1830,9 @@ def cols_merge_range(
     pattern for [`cols_merge()`](`great_tables.GT.cols_merge`) or handle its missing values
     yourself.
 
-    The merged text goes into the `col_begin=` column, with the `col_end=` value after it and an
-    en dash (`–`) between them, so `28` and `35` become `"28–35"`. Use `sep="---"` for an em dash
+    The merged text goes into the `col_begin=` column, with the `col_end=` value after it and the
+    range separator of the locale between them, so `28` and `35` become `"28–35"` with the en dash
+    of the default `"en"` locale and `"28～35"` with `locale="ja"`. Use `sep="---"` for an em dash
     (`"28—35"`), or any other text, like `sep=" to "` (`"28 to 35"`). Formatting is kept, so format
     both columns first to control how the values look. When one side of the range is missing, the
     other value is shown on its own, without a separator; when both are missing, the cell is empty.
@@ -1858,15 +1859,17 @@ def cols_merge_range(
         indices, a Narwhals expression such as `nw.col("x") > 0`, or (for Polars DataFrames) a
         Polars expression such as `pl.col("x") > 0`.
     sep
-        The separator text that indicates the values are ranged. If not provided, an en dash
-        (`"–"`) will be used. You can use `"--"` for an en dash or `"---"` for an em dash.
+        The separator text that indicates the values are ranged. If not provided, the separator
+        of the locale's range pattern is used, which is an en dash (`"–"`) for the default `"en"`
+        locale. You can use `"--"` for an en dash or `"---"` for an em dash.
     autohide
         An option to automatically hide the column specified as `col_end`. Any columns with their
         state changed to hidden will behave the same as before, they just won't be displayed in
         the finalized table. Defaults to `True`.
     locale
         An optional locale identifier that can be used for applying a separator pattern specific to
-        a locale's rules. Currently reserved for future use.
+        a locale's rules (e.g., `"～"` for the `"ja"` locale). It's used only when `sep=` isn't
+        provided, and if not set, the locale set in `GT(locale=...)` is used.
 
     Returns
     -------
@@ -1925,6 +1928,8 @@ def cols_merge_range(
     )
     ```
     """
+    from ._formats import _get_locale_range_sep, _resolve_locale
+
     # Resolve the col_begin column
     col_begin_resolved = resolve_cols_c(data=self, expr=col_begin, excl_stub=False)
     if len(col_begin_resolved) != 1:
@@ -1946,8 +1951,10 @@ def cols_merge_range(
     row_res = resolve_rows_i(self, rows)
     row_pos = [name_pos[1] for name_pos in row_res]
 
-    # Process separator
-    if sep is None or sep == "--":
+    # Process separator; without one, the locale's range pattern gives it (as in R gt)
+    if sep is None:
+        display_sep = _get_locale_range_sep(locale=_resolve_locale(self, locale=locale))
+    elif sep == "--":
         display_sep = "\u2013"
     elif sep == "---":
         display_sep = "\u2014"
