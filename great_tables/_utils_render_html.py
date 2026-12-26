@@ -69,7 +69,8 @@ def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
     each row group as shown, its label, its top summary rows, its data rows and its bottom summary
     rows, and then the bottom grand summary rows. The keys are `("grand", i)` and
     `("summary", group_id, i)` (`i` being the place in `get_summary_rows()`), `("group", group_id)`
-    and `("row", i)` (`i` being the row in the data)."""
+    and `("row", i)` (`i` being the row in the data). Spanners are rows of the column headings, so
+    `("spanner", spanner_id)` is the negated level of a spanner (the top level is read first)."""
     places: dict[tuple[Any, ...], int] = {}
 
     # (a group column without row labels has the group's label on its first data row)
@@ -110,6 +111,8 @@ def _get_row_places(data: GTData) -> dict[tuple[Any, ...], int]:
         add_summary_rows(prev_group, "bottom")
     add_summary_rows(None, "bottom")
 
+    places.update({("spanner", s.spanner_id): -s.spanner_level for s in data._spanners})
+
     return places
 
 
@@ -130,6 +133,8 @@ def _get_footnote_place(
         key = ("summary", fn_info.grpname, rownum)
     elif isinstance(locname, (loc.LocGrandSummary, loc.LocGrandSummaryStub)):
         key = ("grand", rownum)
+    elif isinstance(locname, loc.LocSpannerLabels):
+        return _get_locnum_for_footnote_location(locname), row_places[("spanner", fn_info.grpname)]
     elif isinstance(locname, loc.LocColumnLabels):
         return _get_locnum_for_footnote_location(locname), 0
     else:
