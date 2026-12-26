@@ -1198,3 +1198,13 @@ def test_column_position_out_of_range_message():
 
     with pytest.raises(IndexError, match="no column at position 2025.*use a string: '2025'"):
         gt.fmt_number(2025)
+
+
+def test_column_position_out_of_range_message_without_name():
+    # With no column named "5", there's no string to suggest
+    gt = GT(pd.DataFrame({"a": [1]}))
+
+    with pytest.raises(
+        IndexError, match=r"^The table has no column at position 5 \(it has 1 column\)\.$"
+    ):
+        gt.fmt_number(5)
