@@ -1314,7 +1314,7 @@ def _(df: PdDataFrame) -> PdDataFrame:
             f"{_col_msg}",
             category=UserWarning,
         )
-        renamed: pd.DataFrame = df.copy()
+        renamed = cast("PdDataFrame", cast("Any", df).copy())
         renamed.columns = [str(el) for el in columns]
         return renamed
 
