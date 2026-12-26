@@ -550,10 +550,9 @@ def stack_css(data: GTData, spec: Spec, table_html: str) -> str:
     css = css.replace(STACK_ROOT, root)
 
     header_ids = _get_header_ids(data)
+    labels = {span.spanner_id: _label(span.spanner_label) for span in data._spanners}
     spanner_labels = {
-        header_ids.spanners[span.spanner_id]: _label(span.spanner_label)
-        for span in data._spanners
-        if span.spanner_id in header_ids.spanners
+        cell_id: labels[spanner_id] for (spanner_id, _), cell_id in header_ids.spanner_cells.items()
     }
     rules = []
     for info in data._boxhead._get_default_columns():

@@ -333,8 +333,10 @@ class _HeaderIds:
     The stubhead, column label, spanner, title and subtitle ids are made first (in that order, so
     that they're the same in the heading, the column labels and the body); group heading, stub and
     summary label ids are made as the body is rendered, where `group` and `stub` hold the ids of
-    the headers of the current row (a stub cell merged across rows heads all of them). The title
-    and subtitle ids name and describe the table (`aria-labelledby` / `aria-describedby`).
+    the headers of the current row (a stub cell merged across rows heads all of them). A spanner
+    over columns that aren't adjacent has a cell for each run of them: `spanners` holds the id of
+    its first cell, and `spanner_cells` that of the cell over a column, by spanner and column. The
+    title and subtitle ids name and describe the table (`aria-labelledby` / `aria-describedby`).
     """
 
     registry: _IdRegistry
@@ -342,6 +344,7 @@ class _HeaderIds:
     columns: dict[str, str]
     spanners: dict[str, str]
     column_spanners: dict[str, list[str]]
+    spanner_cells: dict[tuple[str, str], str] = field(default_factory=dict)
     title: str | None = None
     subtitle: str | None = None
     group: str | None = None
@@ -381,6 +384,7 @@ def _get_header_ids(data: GTData) -> _HeaderIds:
 
     spanners: dict[str, str] = {}
     column_spanners: dict[str, list[str]] = {var: [] for var in columns}
+    spanner_cells: dict[tuple[str, str], str] = {}
 
     if _get_spanners_matrix_height(data=data, omit_columns_row=True) > 0:
         spanner_labels, _ = spanners_print_matrix(
@@ -392,14 +396,19 @@ def _get_header_ids(data: GTData) -> _HeaderIds:
 
         # Rows are ordered from the top spanner level down, with the column labels last
         for label_row, id_row in zip(spanner_labels[:-1], spanner_id_matrix[:-1]):
+            previous_id = cell_id = None
             for var, spanner_id in id_row.items():
-                if not spanner_id or not label_row.get(var):
-                    continue
-                if spanner_id not in spanners:
-                    spanners[spanner_id] = registry.make(label_row[var], fallback="spanner")
-                column_spanners.setdefault(var, []).append(spanners[spanner_id])
+                if spanner_id and label_row.get(var):
+                    if cell_id is None or spanner_id != previous_id:
+                        cell_id = registry.make(label_row[var], fallback="spanner")
+                    spanners.setdefault(spanner_id, cell_id)
+                    spanner_cells[spanner_id, var] = cell_id
+                    column_spanners.setdefault(var, []).append(cell_id)
+                previous_id = spanner_id
 
-    header_ids = _HeaderIds(registry, stubhead, columns, spanners, column_spanners)
+    header_ids = _HeaderIds(
+        registry, stubhead, columns, spanners, column_spanners, spanner_cells=spanner_cells
+    )
     return _add_heading_ids(header_ids, data)
 
 
@@ -834,7 +843,7 @@ def create_columns_component_h(data: GTData) -> str:
                         colspan=colspans[ii],
                         style=_flatten_styles(styles_column_labels + styles_i),
                         scope="colgroup" if colspans[ii] > 1 else "col",
-                        id=header_ids.spanners.get(spanner_id_level_1_index[ii]),
+                        id=header_ids.spanner_cells.get((spanner_id_level_1_index[ii], span_key)),
                     )
                 )
 
@@ -916,8 +925,8 @@ def create_columns_component_h(data: GTData) -> str:
             colspans = list(chain.from_iterable(group_spans))
             level_i_spanners = []
 
-            for colspan, span_label, span_id in zip(
-                colspans, spanners_row.values(), spanner_id_row.values()
+            for colspan, span_label, (var, span_id) in zip(
+                colspans, spanners_row.values(), spanner_id_row.items()
             ):
                 if colspan > 0:
                     # Filter by spanner id (styles/footnotes are stored by ID, which
@@ -957,7 +966,7 @@ def create_columns_component_h(data: GTData) -> str:
                             colspan=colspan,
                             style=_flatten_styles(styles_column_labels + styles_i),
                             scope="colgroup" if colspan > 1 else "col",
-                            id=header_ids.spanners.get(span_id) if span_label else None,
+                            id=header_ids.spanner_cells.get((span_id, var)),
                         )
                     )
 

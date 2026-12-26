@@ -1037,6 +1037,22 @@ def test_header_ids_are_sanitized_and_deduplicated():
     assert set(ids) == {"t-1-num", "t-1-n2", "t-1-num-2", "t-1-A-B"}
 
 
+def test_split_spanner_cells_have_their_own_ids():
+    df = pl.DataFrame({"a": [1], "b": [2], "c": [3]})
+
+    # A column moved into a spanner splits it into two cells
+    gt = GT(df).tab_spanner("S", ["a", "b"]).cols_move("c", after="a")
+    ids, headers = _header_attrs(gt.as_raw_html())
+    assert sorted(ids) == ["S", "S-2", "a", "b", "c"]
+    assert headers == [["S", "a"], ["c"], ["S-2", "b"]]
+
+    # The same goes for a spanner that's above other spanners
+    gt = GT(df).tab_spanner("In", ["a", "b"]).tab_spanner("Out", ["a", "c"], gather=False)
+    ids, headers = _header_attrs(gt.as_raw_html())
+    assert sorted(ids) == ["In", "Out", "Out-2", "a", "b", "c"]
+    assert headers == [["Out", "In", "a"], ["In", "b"], ["Out-2", "c"]]
+
+
 def test_numeric_group_ids(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"g": [0, 0, 1], "n": [1, 2, 3]})
     ids, headers = _header_attrs(GT(df, groupname_col="g").as_raw_html())
