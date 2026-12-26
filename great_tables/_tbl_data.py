@@ -911,10 +911,17 @@ def _eval_select_from_list(columns: list[str], expr: Sequence[object]) -> _NameP
             res.append((col, col_pos[col]))
         elif isinstance(col, int):
             if not -n_cols <= col < n_cols:
-                raise IndexError(
-                    f"The table has no column at position {col} (it has {n_cols} columns). Integers"
-                    f" select by position; to select a column by name, use a string: '{col}'."
+                msg = (
+                    f"The table has no column at position {col} (it has {n_cols} "
+                    f"{'column' if n_cols == 1 else 'columns'})."
                 )
+                # Such as a year, which pandas' pivot() makes into a column name
+                if str(col) in col_pos:
+                    msg += (
+                        " Integers select by position; to select a column by name, use a string:"
+                        f" '{col}'."
+                    )
+                raise IndexError(msg)
             _pos = col if col >= 0 else n_cols + col
             res.append((columns[col], _pos))
         else:
