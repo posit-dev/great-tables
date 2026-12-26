@@ -180,6 +180,11 @@ def _recorder(calls: list[Any], returns: Callable[[Any], Any]) -> Callable[[Any]
     return record
 
 
+def test_re_version_raises_for_a_version_it_cannot_read():
+    with pytest.raises(ValueError, match="'not a version'"):
+        _re_version("not a version")
+
+
 @pytest.fixture
 def df(frame_constructor: DataFrameConstructor) -> DataFrameLike:
     return frame_constructor({"col1": [1, 2, 3], "col2": ["a", "b", "c"], "col3": [4.0, 5.0, 6.0]})
