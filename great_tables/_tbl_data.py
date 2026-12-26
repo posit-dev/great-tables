@@ -816,6 +816,7 @@ a Polars DataFrame), a function that takes a column name and returns whether to 
 (every column, for the `fmt_*()` methods).
 """
 
+_SelectEntry: TypeAlias = str | int | PlExpr | NwExpr
 _NamePos: TypeAlias = list[tuple[str, int]]
 
 
@@ -854,20 +855,11 @@ def _(
 
 # polars keeps its own registration: it expands polars selectors and expressions
 @eval_select.register
-def _(
-    data: PlDataFrame,
-    expr: str
-    | int
-    | PlSelectExpr
-    | NwExpr
-    | list[str | int | PlSelectExpr | NwExpr]
-    | Callable[[str], bool],
-    strict: bool = True,
-) -> _NamePos:
+def _(data: PlDataFrame, expr: SelectExpr, strict: bool = True) -> _NamePos:
     import polars.selectors as cs
-    from polars import Expr
 
-    from ._utils import OrderedSet
+    if callable(expr):
+        return [(col, ii) for ii, col in enumerate(data.columns) if expr(col)]
 
     # (A list mixing Polars and Narwhals selectors raises there on its Polars entries)
     if isinstance(expr, NwExpr) or (
@@ -875,52 +867,47 @@ def _(
     ):
         return eval_select(_to_nw(data), expr, strict=strict)
 
-    if isinstance(expr, (str, int)):
-        expr = [expr]
+    if isinstance(expr, PlExpr):
+        names = cs.expand_selector(data, expr, strict=False)
+    elif isinstance(expr, (str, int, list)):
+        entries = expr if isinstance(expr, list) else [expr]
+        _check_names_are_columns(data.columns, entries)
 
-    if isinstance(expr, list):
-        _check_names_are_columns(data.columns, expr)
+        selectors = _validate_selector_list(
+            [
+                cs.by_name(x) if isinstance(x, str) else cs.by_index(x) if isinstance(x, int) else x
+                for x in entries
+            ]
+        )
 
-        # convert str and int entries to selectors ----
-        all_selectors = [
-            cs.by_name(x) if isinstance(x, str) else cs.by_index(x) if isinstance(x, int) else x
-            for x in expr
-        ]
-
-        # validate all entries ----
-        _validate_selector_list(all_selectors)
-
-        # this should be equivalent to reducing selectors using an "or" operator,
-        # which isn't possible when there are selectors mixed with expressions
-        # like pl.col("some_col")
-        final_columns = OrderedSet(
-            col_name
-            for sel in all_selectors
-            for col_name in cs.expand_selector(data, sel, strict=False)
-        ).as_list()
-    elif isinstance(expr, (PlSelectExpr, Expr)):
-        final_columns = cs.expand_selector(data, expr, strict=False)
-    elif callable(expr):
-        final_columns = [col for col in data.columns if expr(col)]
+        # Expand one by one: "or" can't combine selectors with expressions like pl.col("a")
+        names = tuple(
+            dict.fromkeys(
+                name
+                for selector in selectors
+                for name in cs.expand_selector(data, selector, strict=False)
+            )
+        )
     else:
         raise TypeError(f"Unsupported selection expr type: {type(expr)}")
 
-    col_pos = {k: ii for ii, k in enumerate(data.columns)}
-
-    # I don't think there's a way to get the columns w/o running the selection
-    return [(col, col_pos[col]) for col in final_columns]
+    col_pos = {name: ii for ii, name in enumerate(data.columns)}
+    return [(name, col_pos[name]) for name in names]
 
 
-def _validate_selector_list(selectors: list) -> None:
+def _validate_selector_list(entries: Sequence[_SelectEntry]) -> list[PlExpr]:
+    """Return `entries`, or raise if any isn't a Polars expression (a selector is one)."""
     from polars import Expr
-    from polars.selectors import is_selector
 
-    for ii, sel in enumerate(selectors):
-        if not isinstance(sel, Expr) and not is_selector(sel):
-            raise TypeError(f"Expected a list of selectors, but entry {ii} is type: {type(sel)}.")
+    selectors: list[PlExpr] = []
+    for ii, entry in enumerate(entries):
+        if not isinstance(entry, Expr):
+            raise TypeError(f"Expected a list of selectors, but entry {ii} is type: {type(entry)}.")
+        selectors.append(entry)
+    return selectors
 
 
-def _check_names_are_columns(columns: list[str], expr: Sequence[object]) -> None:
+def _check_names_are_columns(columns: list[str], expr: Sequence[_SelectEntry]) -> None:
     # (So that every backend raises on a name that isn't a column, as polars would)
     names = set(columns)
     missing = [x for x in expr if isinstance(x, str) and x not in names]
@@ -928,7 +915,7 @@ def _check_names_are_columns(columns: list[str], expr: Sequence[object]) -> None
         raise ValueError(f"The table has no column named {', '.join(map(repr, missing))}.")
 
 
-def _eval_select_from_list(columns: list[str], expr: Sequence[object]) -> _NamePos:
+def _eval_select_from_list(columns: list[str], expr: Sequence[_SelectEntry]) -> _NamePos:
     col_pos = {k: ii for ii, k in enumerate(columns)}
     _check_names_are_columns(columns, expr)
 
