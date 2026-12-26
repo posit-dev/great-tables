@@ -862,3 +862,16 @@ def test_set_options_survive_deepcopy_and_pickle():
     for clone in (copy.deepcopy(gt), pickle.loads(pickle.dumps(gt))):
         assert clone._options.data_row_padding.is_set is True
         assert clone._options.heading_padding.is_set is False
+
+
+def test_opt_footnote_marks_invalid_keyword():
+    gt = GT(pd.DataFrame({"x": [1]}))
+
+    with pytest.raises(ValueError, match="should be one of"):
+        gt.opt_footnote_marks(marks="bogus")
+
+
+def test_opt_footnote_marks_partial_keyword():
+    gt = GT(pd.DataFrame({"x": [1]})).opt_footnote_marks(marks="stand")
+
+    assert gt._options.footnotes_marks.value == "standard"
