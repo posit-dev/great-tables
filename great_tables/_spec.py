@@ -385,7 +385,11 @@ def _alike(values: list[Any]) -> list[Any]:
         fields = {name: iter(_alike([x[name] for x in present if name in x])) for name in names}
         return [None if x is None else {name: next(fields[name]) for name in x} for x in values]
     if {type(x) for x in present} == {int, float}:
-        return [None if x is None else float(x) for x in values]
+        try:
+            return [None if x is None else float(x) for x in values]
+        except OverflowError:
+            # (a whole number too large for a float is left for Polars to refuse)
+            return values
     return values
 
 
@@ -1455,15 +1459,20 @@ class _Python:
             col = f"pl.col({_text(column)})"
             kind = kinds.get(column)
             if op in ("in", "not in"):
-                items = _alike(cast(list[Any], target))
-                if kind == "number" and all(type(t) is int for t in items):
-                    # (`is_in()` takes only floats for a column of floats)
+                items = list(enumerate(_alike(cast(list[Any], target))))
+                if kind == "number":
+                    # (`is_in()` takes only floats for a column of floats, and only whole numbers
+                    # for a column of them, which no fraction can match)
                     values = _get_column_values(self.frame, column)
                     if any(isinstance(x, float) for x in values):
-                        items = [float(t) for t in items]
-                found = _list(
-                    self.target(t, kind, column, f"{where}[2][{k}]") for k, t in enumerate(items)
-                )
+                        items = [(k, float(t) if type(t) is int else t) for k, t in items]
+                    elif any(type(t) is float for _, t in items):
+                        items = [
+                            (k, int(t) if type(t) is float else t)
+                            for k, t in items
+                            if type(t) is not float or t.is_integer()
+                        ]
+                found = _list(self.target(t, kind, column, f"{where}[2][{k}]") for k, t in items)
                 parts.append(f"{'~' if op == 'not in' else ''}{col}.is_in({found})")
             else:
                 parts.append(f"{col} {op} {self.target(target, kind, column, f'{where}[2]')}")
