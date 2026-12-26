@@ -4,7 +4,7 @@ Set the default locale of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L212-L277)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L213-L278)
 
 ```python
 GT.with_locale(locale=None)
