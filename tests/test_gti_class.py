@@ -380,6 +380,18 @@ def test_i_responsive_stack_css_labels_the_cells():
     assert 'th[id="t-fctr"]' not in css
 
 
+def test_i_responsive_stack_css_labels_the_cells_of_a_split_spanner():
+    gti = (
+        GTI(exibble[["num", "char", "fctr"]], id="t")
+        .tab_spanner("Sp", columns=["num", "fctr"], gather=False)
+        .i_responsive("stack")
+    )
+    css = stack_style(gti)
+    assert '#t [headers~="t-num"]{--gt-i-label:"Sp – num"}' in css
+    assert '#t [headers~="t-char"]{--gt-i-label:"char"}' in css
+    assert '#t [headers~="t-fctr"]{--gt-i-label:"Sp – fctr"}' in css
+
+
 def test_i_responsive_stack_css_labels_are_text():
     gti = GTI(DF, id="t").cols_label(y=html("<b>Big</b> &amp; y")).i_responsive("stack")
     assert '#t [headers~="t-y"]{--gt-i-label:"Big & y"}' in stack_style(gti)
