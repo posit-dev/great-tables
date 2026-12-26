@@ -351,30 +351,29 @@ def _(data: NwDataFrame, row: int, column: str, value: Any) -> NwDataFrame:
 
 # pandas: newer Narwhals' scatter raises for a NaN in a "string" column; this sets it missing
 @_set_cell.register(PdDataFrame)
-def _(data, row: int, column: str, value: Any) -> None:
+def _(data: Any, row: int, column: str, value: Any) -> None:
     # TODO: This assumes column names are unique
     # if this is violated, get_loc will return a mask
-    col_indx = data.columns.get_loc(column)
-    data.iloc[row, col_indx] = value
+    column_index = data.columns.get_loc(column)
+    data.iloc[row, column_index] = value
 
 
 # polars: native, as wrapping each cell in Narwhals made renders 2x slower
 @_set_cell.register(PlDataFrame)
-def _(data, row: int, column: str, value: Any) -> None:
+def _(data: PlDataFrame, row: int, column: str, value: Any) -> None:
     data[row, column] = value
 
 
-# pyarrow: Narwhals' scatter raises for None, which this sets as a null
+# pyarrow: Narwhals' scatter raises for None, which this sets as a null. (`Any`, as a precise type
+# needs a cast for each cell)
 @_set_cell.register(PyArrowTable)
-def _(data: PyArrowTable, row: int, column: str, value: Any) -> PyArrowTable:
+def _(data: Any, row: int, column: str, value: Any) -> Any:
     import pyarrow as pa
 
-    colindex = data.column_names.index(column)
-    col = data.column(column)
-    pylist = col.to_pylist()
-    pylist[row] = value
-    data = data.set_column(colindex, column, pa.array(pylist))
-    return data
+    column_index = data.column_names.index(column)
+    cells = data.column(column).to_pylist()
+    cells[row] = value
+    return data.set_column(column_index, column, pa.array(cells))
 
 
 # _set_cells ----
@@ -401,7 +400,7 @@ def _(data: NwDataFrame, column: str, values: dict[int, Any]) -> NwDataFrame:
         return data
 
     if not _are_strings(values):
-        return cast("NwDataFrame", _set_cells_one_by_one(data, column, values))
+        return _set_cells_one_by_one(data, column, values)
 
     # (Polars before 1.37 raises for indices that aren't sorted, as they aren't when a later
     # formatter covers earlier rows)
@@ -412,9 +411,15 @@ def _(data: NwDataFrame, column: str, values: dict[int, Any]) -> NwDataFrame:
     return data.with_columns(data.get_column(column).scatter(rows, new_cells))
 
 
-def _set_cells_one_by_one(data: DataFrameLike, column: str, values: dict[int, Any]):
+# (Not for the `singledispatch` generics: pyright would type their calls as `Any`)
+DataFrameT = TypeVar("DataFrameT", bound=DataFrameLike)
+
+
+def _set_cells_one_by_one(data: DataFrameT, column: str, values: dict[int, Any]) -> DataFrameT:
+    # (Each registration returns the type of frame it's given. Cast once, not for each cell)
+    set_cell = cast("Callable[[DataFrameT, int, str, Any], DataFrameT | None]", _set_cell)
     for row, value in values.items():
-        result = _set_cell(data, row, column, value)
+        result = set_cell(data, row, column, value)
         if result is not None:
             data = result
 
@@ -429,18 +434,18 @@ def _are_strings(values: dict[int, Any]) -> TypeGuard[dict[int, str | None]]:
 
 # pandas: sets strings in place, as a frame copy per column made 300-column renders 6x slower
 @_set_cells.register(PdDataFrame)
-def _(data, column: str, values: dict[int, Any]):
-    col_indx = data.columns.get_loc(column)
+def _(data: PdDataFrame, column: str, values: dict[int, Any]) -> PdDataFrame:
+    column_index = data.columns.get_loc(column)
 
     if (
         not values
-        or not isinstance(col_indx, int)
-        or data.dtypes.iloc[col_indx] != "string"
+        or not isinstance(column_index, int)
+        or data.dtypes.iloc[column_index] != "string"
         or not _are_strings(values)
     ):
         return _set_cells_one_by_one(data, column, values)
 
-    data.iloc[list(values), col_indx] = list(values.values())
+    cast("Any", data).iloc[list(values), column_index] = list(values.values())
     return data
 
 
@@ -452,17 +457,17 @@ def _(data: PyArrowTable, column: str, values: dict[int, Any]) -> PyArrowTable:
     if not values:
         return data
 
-    colindex = data.column_names.index(column)
-    column_type = data.schema.field(colindex).type
+    column_index = data.column_names.index(column)
+    column_type = data.schema.field(column_index).type
     is_string = pa.types.is_string(column_type) or pa.types.is_large_string(column_type)
-    pylist = data.column(column).to_pylist()
+    cells = data.column(column).to_pylist()
     for row, value in values.items():
         if is_string and isinstance(value, float) and math.isnan(value):
             # A formatter passes a NaN through unchanged, and pa.array() cannot mix it with strings.
             # Show it as polars does.
             value = "NaN"
-        pylist[row] = value
-    return data.set_column(colindex, column, pa.array(pylist))
+        cells[row] = value
+    return cast("PyArrowTable", cast("Any", data).set_column(column_index, column, pa.array(cells)))
 
 
 # _get_column_dtype ----
