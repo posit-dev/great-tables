@@ -1485,10 +1485,13 @@ def _(ser: NwSeries, indexes: list[int]) -> NwSeries:
 # pyarrow: Narwhals rejects a pa.Array, and has no `take` for a string_view
 @get_rows.register(PyArrowArray)
 @get_rows.register(PyArrowChunkedArray)
-def _(ser: Any, indexes: list[int]) -> PyArrowArray | PyArrowChunkedArray:
+def _(
+    ser: PyArrowArray | PyArrowChunkedArray, indexes: list[int]
+) -> PyArrowArray | PyArrowChunkedArray:
     import pyarrow as pa
+    import pyarrow.compute as pc
 
     if _is_arrow_string_view(ser.type):
         # (PyArrow has no `take` for a string_view)
-        ser = ser.cast(pa.large_string())
-    return cast("PyArrowArray | PyArrowChunkedArray", ser.take(pa.array(indexes, type=pa.int64())))
+        ser = cast("Any", ser).cast(pa.large_string())
+    return pc.take(ser, pa.array(indexes, type=pa.int64()))
