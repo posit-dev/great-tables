@@ -410,6 +410,22 @@ def test_tab_footnote_spanner_marks_follow_column_order(ids, marks, expected):
     assert footer == [f"{expected[0]} Left note", f"{expected[1]} Right note"]
 
 
+@pytest.mark.parametrize("ids", [["low", "top"], ["top", "low"]])
+def test_tab_footnote_spanner_marks_go_from_the_top_level_down(ids):
+    # The top spanner row is read before the one under it, even where the lower spanner starts
+    # further left, so the order of the `tab_footnote()` calls doesn't matter
+    df = pl.DataFrame({"a": [1], "b": [2], "c": [3]})
+    gt_table = (
+        GT(df)
+        .tab_spanner(label="low", columns=["a", "b"])
+        .tab_spanner(label="top", columns=["b", "c"], level=1)
+    )
+    for id in ids:
+        gt_table = gt_table.tab_footnote(footnote=f"{id} note", locations=loc.spanner_labels([id]))
+
+    assert _footer_notes(gt_table.as_raw_html()) == [("1", "top note"), ("2", "low note")]
+
+
 def test_get_spanner_leftmost_column_index_uses_spanner_id():
     df = pl.DataFrame({"a": [1], "b": [2], "c": [3]})
     gt_table = GT(df).tab_spanner(label="Shown Label", id="spanner_id", columns=["b", "c"])
