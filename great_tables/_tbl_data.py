@@ -170,7 +170,8 @@ def _to_nw(data: Any) -> NwDataFrame:
     import narwhals.stable.v2 as nw
 
     try:
-        return nw.from_native(data, eager_only=True)
+        frame: NwDataFrame = nw.from_native(data, eager_only=True)
+        return frame
     # Only TypeError means "unsupported": an error from a broken Narwhals plugin must surface
     except TypeError:
         _raise_not_implemented(data)
@@ -180,10 +181,18 @@ def _to_nw_series(ser: Any) -> NwSeries:
     import narwhals.stable.v2 as nw
 
     try:
-        return nw.from_native(ser, series_only=True)
+        series: NwSeries = nw.from_native(ser, series_only=True)
+        return series
     # Only TypeError means "unsupported": an error from a broken Narwhals plugin must surface
     except TypeError:
         _raise_not_implemented(ser)
+
+
+def _to_native_frame(data: DataFrameLike) -> DataFrameLike:
+    """The native frame that `data` wraps. `data` is a Narwhals frame, though generics type what they
+    return as any frame."""
+    native: DataFrameLike = cast("NwDataFrame", data).to_native()
+    return native
 
 
 R = TypeVar("R")
@@ -232,7 +241,7 @@ class Agnostic:
 @singledispatch
 def copy_data(data: DataFrameLike) -> DataFrameLike:
     """Copy the stored table data"""
-    return cast("NwDataFrame", copy_data(_to_nw(data))).to_native()
+    return _to_native_frame(copy_data(_to_nw(data)))
 
 
 @copy_data.register(NwDataFrame)
@@ -327,7 +336,7 @@ def _(data: PyArrowTable, row: int, column: str) -> Any:
 @singledispatch
 def _set_cell(data: DataFrameLike, row: int, column: str, value: Any) -> DataFrameLike | None:
     """Set one cell, returning a new table (or `None` if the table was modified in place)."""
-    return cast("NwDataFrame", _set_cell(_to_nw(data), row, column, value)).to_native()
+    return _to_native_frame(cast("NwDataFrame", _set_cell(_to_nw(data), row, column, value)))
 
 
 @_set_cell.register(NwDataFrame)
@@ -377,7 +386,7 @@ def _set_cells(data: DataFrameLike, column: str, values: dict[int, Any]) -> Data
     Set the cells of one column (a dict of row index to value) and return the table. pandas sets
     them in place, and so does polars for values that aren't strings.
     """
-    return cast("NwDataFrame", _set_cells(_to_nw(data), column, values)).to_native()
+    return _to_native_frame(_set_cells(_to_nw(data), column, values))
 
 
 @_set_cells.register(NwDataFrame)
@@ -743,7 +752,7 @@ def _get_column_dtype_name(data: DataFrameLike, column: str) -> str:
 @singledispatch
 def reorder(data: DataFrameLike, rows: list[int], columns: list[str]) -> DataFrameLike:
     """Select `rows` (by position) and `columns`, in the order given. pandas keeps its index."""
-    return cast("NwDataFrame", reorder(_to_nw(data), rows, columns)).to_native()
+    return _to_native_frame(reorder(_to_nw(data), rows, columns))
 
 
 @reorder.register(NwDataFrame)
@@ -950,7 +959,7 @@ def _eval_select_from_list(columns: list[str], expr: Sequence[object]) -> _NameP
 @singledispatch
 def create_empty_frame(df: DataFrameLike) -> DataFrameLike:
     """Return a frame of the same shape whose columns are all-null strings."""
-    return cast("NwDataFrame", create_empty_frame(_to_nw(df))).to_native()
+    return _to_native_frame(create_empty_frame(_to_nw(df)))
 
 
 @create_empty_frame.register(NwDataFrame)
@@ -1443,7 +1452,8 @@ def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwDataFrame]) -> d
 @singledispatch
 def get_rows(ser: SeriesLike, indexes: list[int]) -> SeriesLike:
     """Return the values of the series at the `indexes` positions."""
-    return cast("NwSeries", get_rows(_to_nw_series(ser), indexes)).to_native()
+    native: SeriesLike = cast("NwSeries", get_rows(_to_nw_series(ser), indexes)).to_native()
+    return native
 
 
 @get_rows.register(NwSeries)
