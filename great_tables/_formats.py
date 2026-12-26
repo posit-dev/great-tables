@@ -10589,6 +10589,9 @@ class FmtIcon:
 
         icon_list = re.split(r",\s*", val) if "," in val else [val]
 
+        # An empty name (as in "" or "star,") has no icon to draw
+        icon_list = [icon for icon in icon_list if icon.strip()]
+
         height = "1em" if self.height is None else self.height
 
         if self.stroke_width is None:

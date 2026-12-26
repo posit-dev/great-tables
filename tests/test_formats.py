@@ -6567,3 +6567,14 @@ def test_fmt_image_empty_reference(val: str, srcs: list[str]):
     html = GT(pl.DataFrame({"x": [val]})).fmt_image("x").as_raw_html()
 
     assert re.findall(r'<img src="([^"]*)"', html) == srcs
+
+
+@pytest.mark.parametrize(
+    "val, n_icons",
+    [("", 0), (" ", 0), ("star,", 1), ("star,,heart", 2), (",star", 1)],
+)
+def test_fmt_icon_empty_name(val: str, n_icons: int):
+    # An empty string, such as the one after a trailing comma, isn't an icon
+    html = GT(pl.DataFrame({"x": [val]})).fmt_icon("x").as_raw_html()
+
+    assert html.count("<svg") == n_icons
