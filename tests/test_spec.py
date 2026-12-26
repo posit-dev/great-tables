@@ -283,6 +283,26 @@ def test_whole_numbers_among_the_values_of_a_condition(op, targets):
     assert html_of(names["gt_tbl"]) == html_of(GT.from_spec(found))
 
 
+@pytest.mark.parametrize("op", ["in", "not in"])
+@pytest.mark.parametrize("targets", [[85, 120.5], [85.0], [120.5], [85, 120.0, "x"]])
+def test_floats_among_the_values_of_a_condition_on_whole_numbers(op, targets):
+    found = spec(["fmt_integer", {"columns": "units", "rows": {"where": ["units", op, targets]}}])
+    if "x" in targets:
+        # (the error names the value where it was given)
+        with pytest.raises(ValueError, match=r"where\[2\]\[2\]"):
+            spec_to_python(found)
+        return
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    assert html_of(names["gt_tbl"]) == html_of(GT.from_spec(found))
+
+
+def test_a_whole_number_too_large_for_a_float():
+    found = spec(data={"columns": {"v": [10**400, 1.5]}})
+    with pytest.raises(ValueError, match=r"`data.columns` can't be made a DataFrame"):
+        GT.from_spec(found)
+
+
 def test_files_are_read_only_with_paths(tmp_path):
     path = tmp_path / "sales.csv"
     pl.DataFrame(SALES).write_csv(path)
