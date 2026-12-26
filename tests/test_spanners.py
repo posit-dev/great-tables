@@ -326,6 +326,23 @@ def test_cols_width_html_colgroup_stub():
     )
 
 
+@pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
+def test_cols_width_html_colgroup_summary_labels(method: str):
+    # The column added for the summary labels comes first and has no width
+    df = pd.DataFrame({"g": ["x", "x"], "a": [1, 2], "b": [3, 4]})
+    gt_tbl = GT(df, groupname_col="g").cols_width({"a": "10px", "b": "20px"})
+    gt_tbl = getattr(gt_tbl, method)(fns={"Total": lambda d: d[["a", "b"]].sum()})
+
+    table_defs = _get_table_defs(gt_tbl._build_data(context="html"))
+
+    assert (
+        str(table_defs["table_colgroups"])
+        == '<colgroup>\n  <col/>\n  <col style="width:10px;"/>\n  <col style="width:20px;"/>\n</colgroup>'
+    )
+    # The widths don't add up to the table's width, as one column has none
+    assert "width: 0px" not in table_defs["table_style"]
+
+
 def test_cols_width_stub_key():
     # `stub` sentinel resolves to the stub column's variable name
     from great_tables import stub
