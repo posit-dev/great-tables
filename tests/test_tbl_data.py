@@ -1623,6 +1623,21 @@ def test_eval_transform_narwhals_expr_of_either_namespace(df: DataFrameLike):
     assert eval_transform(df, narwhals.col("col1") > 1) == eval_transform(df, nw.col("col1") > 1)
 
 
+@pytest.mark.parametrize("frame_constructor", narwhals_frame_constructors)
+def test_eval_narwhals_function_result_of_the_main_namespace(
+    frame_constructor: DataFrameConstructor,
+):
+    df = frame_constructor({"a": [1, 2, 3]})
+
+    def to_main(frame: nw.DataFrame) -> nw_main.DataFrame:
+        return nw_main.from_native(frame.to_native(), eager_only=True)
+
+    assert eval_transform(df, lambda frame: to_main(frame)["a"]) == [1, 2, 3]
+    assert eval_aggregate(df, lambda frame: to_main(frame).select(nw_main.col("a").sum())) == {
+        "a": 6
+    }
+
+
 @pytest.mark.parametrize(
     ("expr", "error"),
     [

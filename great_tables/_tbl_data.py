@@ -1053,7 +1053,9 @@ def _(ser: SeriesLike) -> TypeGuard[SeriesLike]:
 
 
 @singledispatch
-def eval_transform(df: DataFrameLike, expr: Any) -> list[Any]:
+def eval_transform(
+    df: DataFrameLike, expr: PlExpr | NwExpr | Callable[[DataFrameLike], SeriesLike | PlExpr]
+) -> list[Any]:
     # (A frame with no registration, like modin's)
     if isinstance(expr, NwExpr):
         return eval_transform(_to_nw(df), expr)
@@ -1065,9 +1067,11 @@ def _(df: PdDataFrame, expr: NwExpr | Callable[[PdDataFrame], PdSeries]) -> list
     if isinstance(expr, NwExpr):
         return eval_transform(_to_nw(df), expr)
 
+    import pandas as pd
+
     res = expr(df)
 
-    if not isinstance(res, PdSeries):
+    if not isinstance(res, pd.Series):
         raise ValueError(f"Result must be a pandas Series. Received {type(res)}")
     elif not len(res) == len(df):
         raise ValueError(
@@ -1118,9 +1122,11 @@ def _(
     if isinstance(expr, NwExpr):
         return eval_transform(_to_nw(df), expr)
 
+    import pyarrow as pa
+
     res = expr(df)
 
-    if not isinstance(res, (PyArrowArray, PyArrowChunkedArray)):
+    if not isinstance(res, (pa.Array, pa.ChunkedArray)):
         raise ValueError(f"Result must be an Arrow Array or ChunkedArray. Received {type(res)}")
     elif not len(res) == len(df):
         raise ValueError(
@@ -1133,6 +1139,8 @@ def _(
 
 @eval_transform.register
 def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list[Any]:
+    from narwhals import Series as _NwSeries
+
     if isinstance(expr, NwExpr):
         df_res = df.select(expr)
         if len(df_res.columns) != 1:
@@ -1143,7 +1151,8 @@ def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list
     else:
         res = expr(df)
 
-    if not isinstance(res, NwSeries):
+    # (Not `stable.v2`'s class: a main namespace series isn't an instance of it)
+    if not isinstance(res, _NwSeries):
         raise ValueError(f"Result must be a Narwhals Series. Received {type(res)}")
     elif not len(res) == len(df):
         raise ValueError(
@@ -1378,7 +1387,9 @@ def frame_from_file(path: str) -> DataFrameLike:
 
 
 @singledispatch
-def eval_aggregate(df: DataFrameLike, expr: Any) -> dict[str, Any]:
+def eval_aggregate(
+    df: DataFrameLike, expr: PlExpr | NwExpr | Callable[[DataFrameLike], DataFrameLike | PdSeries]
+) -> dict[str, Any]:
     """The one row that the aggregation `expr` (an expression or a function) gives, by column."""
     # (A frame with no registration, like modin's)
     if isinstance(expr, NwExpr):
@@ -1391,12 +1402,15 @@ def _(df: PdDataFrame, expr: NwExpr | Callable[[PdDataFrame], PdSeries]) -> dict
     if isinstance(expr, NwExpr):
         return eval_aggregate(_to_nw(df), expr)
 
+    import pandas as pd
+
     res = expr(df)
 
-    if not isinstance(res, PdSeries):
+    if not isinstance(res, pd.Series):
         raise ValueError(f"Result must be a pandas Series. Received {type(res)}")
 
-    return res.to_dict()
+    # (The labels are column names, which pandas types as any hashable)
+    return cast("dict[str, Any]", res.to_dict())
 
 
 @eval_aggregate.register
@@ -1434,9 +1448,12 @@ def _(df: PyArrowTable, expr: NwExpr | Callable[[PyArrowTable], PyArrowTable]) -
 
 @eval_aggregate.register
 def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwDataFrame]) -> dict[str, Any]:
+    from narwhals import DataFrame as _NwDataFrame
+
     res = df.select(expr) if isinstance(expr, NwExpr) else expr(df)
 
-    if not isinstance(res, NwDataFrame):
+    # (Not `stable.v2`'s class: a main namespace frame isn't an instance of it)
+    if not isinstance(res, _NwDataFrame):
         raise ValueError(f"Result must be a Narwhals DataFrame. Received {type(res)}")
 
     if len(res) != 1:
