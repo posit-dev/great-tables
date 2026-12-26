@@ -2424,8 +2424,14 @@ def _get_table_defs(data: GTData) -> dict[str, Any]:
     # Get finalized names of the columns (this includes the stub column)
     final_columns = data._boxhead.final_columns(options=data._options)
 
-    # Get the widths of the columns
-    widths = [col.column_width for col in final_columns]
+    # Get the widths of the columns; the column that's added for the labels of the summary rows (in
+    # a table without a stub) isn't one of the final columns, and has no width
+    n_columns = data._boxhead._get_effective_number_of_columns(
+        stub=data._stub,
+        has_summary_rows=bool(data._summary_rows or data._summary_rows_grand),
+        options=data._options,
+    )
+    widths = [None] * (n_columns - len(final_columns)) + [col.column_width for col in final_columns]
 
     # If all of the widths are defined as px values for all columns, then ensure that the width
     # values are strictly respected as absolute width values (even if table width already set)
