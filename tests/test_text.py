@@ -49,6 +49,13 @@ def test_latex_escape_backslash_tilde_and_circumflex():
     assert _latex_escape("a^b") == "a\\textasciicircum{}b"
 
 
+def test_latex_escape_vertical_bar():
+    # Prints as an em dash under the OT1 font encoding if it isn't escaped
+    assert _latex_escape("a|b") == "a\\textbar{}b"
+    # The same as in Markdown text
+    assert _md_latex("a|b") == "a\\textbar{}b"
+
+
 def test_latex_escape_prefixed_characters_are_unchanged():
     assert _latex_escape("&%$#_{}") == "\\&\\%\\$\\#\\_\\{\\}"
 
