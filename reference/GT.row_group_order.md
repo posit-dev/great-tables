@@ -4,7 +4,7 @@ Set the order of the row groups.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L29-L87)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L29-L91)
 
 ```python
 GT.row_group_order(groups)
@@ -32,10 +32,10 @@ Row group labels can be styled with [`tab_style()`](GT.tab_style.md#great_tables
 
 ::: {.definition-list}
 
-* `groups: RowGroups`
+* `groups: str | RowGroups`
   - A list of row group IDs (the values of the `groupname_col=` column), in the order they
-    should appear. Groups that aren't in the list follow the listed ones, in the order they had
-    before.
+    should appear, or a single ID to move that group to the top. Groups that aren't in the list
+    follow the listed ones, in the order they had before.
 
 :::
 

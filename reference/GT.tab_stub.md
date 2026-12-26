@@ -4,7 +4,7 @@ Add a table stub, to emphasize row and group information.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L107-L205)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L111-L209)
 
 ```python
 GT.tab_stub(
