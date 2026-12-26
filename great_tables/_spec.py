@@ -1176,7 +1176,8 @@ def _json(value: Any, at: str) -> Any:
         args: dict[str, Any] = {}
         for field in dataclasses.fields(value):
             found = getattr(value, field.name)
-            if field.default is dataclasses.MISSING or found != field.default:
+            # (types first, since comparing an expression makes another expression, not a bool)
+            if type(found) is not type(field.default) or found != field.default:
                 args[field.name] = _json(found, at)
         return {named.split(".")[1]: args}
     if isinstance(value, (list, tuple)):
