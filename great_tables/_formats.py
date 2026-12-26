@@ -169,8 +169,9 @@ The `plot_type=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot`) 
 NumberSystem: TypeAlias = Literal["intl", "ind"]
 """A numbering system for grouping digits.
 
-The `system=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and
-[`fmt_integer()`](`great_tables.GT.fmt_integer`) takes one: `"intl"` groups every three digits and
+The `system=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`),
+[`fmt_integer()`](`great_tables.GT.fmt_integer`), and
+[`fmt_currency()`](`great_tables.GT.fmt_currency`) takes one: `"intl"` groups every three digits and
 `"ind"` (Indian) the last three, then every two.
 """
 
@@ -2941,6 +2942,7 @@ def fmt_currency(
     placement: str = "left",
     incl_space: bool = False,
     locale: str | None = None,
+    system: NumberSystem = "intl",
 ) -> GTSelf:
     """
     Format values as currencies.
@@ -2969,7 +2971,9 @@ def fmt_currency(
     in [`fmt_number()`](`great_tables.GT.fmt_number`) (e.g., `pattern="{x}/unit"` gives `"€12/unit"`
     for `12` in euros with `decimals=0`). A `locale=` value applies the number conventions of a
     language and region, and it also supplies the currency of the locale's territory when
-    `currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`.
+    `currency=` isn't given, so `locale="pt-BR"` gives `"R$1.234,50"`. With `system="ind"`, digits
+    are grouped in the Indian numbering system, so `12345678` in rupees becomes
+    `"₹1,23,45,678.00"` (or `"₹1.23 Cr"` with `compact=True`).
 
     The number formatting options are shared with
     [`fmt_number()`](`great_tables.GT.fmt_number`), and more examples are found in the
@@ -3027,7 +3031,8 @@ def fmt_currency(
     compact
         Whether to use compact formatting. This is a boolean value that, when set to `True`, will
         format large numbers in a more compact form (e.g., `1,000,000` becomes `1M`). This is
-        `False` by default.
+        `False` by default. With `system="ind"`, values are expressed in lakhs and crores instead
+        (e.g., `1234567` becomes `12.35 Lac`).
     pattern
         A formatting pattern that allows for decoration of the formatted value. The formatted value
         is represented by the `{x}` (which can be used multiple times, if needed) and all other
@@ -3053,6 +3058,13 @@ def fmt_currency(
     locale
         An optional locale identifier that can be used for formatting values according the locale's
         rules. Examples include `"en"` for English (United States) and `"fr"` for French (France).
+    system
+        The numbering system to use for digit grouping. The international numbering system
+        (`"intl"`, the default) always separates groups of three digits (e.g., `"1,234,567"`). The
+        Indian numbering system (`"ind"`) separates the last three digits and then groups of two,
+        which correspond to thousands, lakhs, crores, and higher quantities (e.g., `"12,34,567"`).
+        The separator itself is still set by `sep_mark=` (or the locale) and can be turned off with
+        `use_seps=False`.
 
     Returns
     -------
@@ -3090,7 +3102,8 @@ def fmt_currency(
     given, only the number conventions come from the locale, so `currency="EUR"` with `locale="fr"`
     gives `"€1 234,50"`. The locale doesn't change the placement of the symbol or add a space after
     it, and these are set with `placement=` and `incl_space=` (e.g., `placement="right"` and
-    `incl_space=True` give the French-style `"1 234,50 €"`).
+    `incl_space=True` give the French-style `"1 234,50 €"`). It doesn't change the numbering system
+    either, which is only set by `system=`.
 
     Note that a `locale` value provided here will override any global locale setting performed in
     [`GT()`](`great_tables.GT`)'s own `locale` argument (it is settable there as a value received by
@@ -3115,6 +3128,22 @@ def fmt_currency(
         )
     )
     ```
+
+    Amounts in rupees are often grouped according to the Indian numbering system, which is done with
+    `system="ind"`. With `compact=True`, they're expressed in lakhs and crores.
+
+    ```{python}
+    import polars as pl
+
+    amounts = [12345.0, 123456.0, 1234567.0, 123456789.0]
+    df = pl.DataFrame({"amount": amounts, "compact": amounts})
+
+    (
+        GT(df)
+        .fmt_currency(columns="amount", currency="INR", system="ind")
+        .fmt_currency(columns="compact", currency="INR", system="ind", compact=True)
+    )
+    ```
     """
 
     pf_format = _fmt_currency_formatter(
@@ -3135,6 +3164,7 @@ def fmt_currency(
         placement=placement,
         incl_space=incl_space,
         locale=locale,
+        system=system,
     )
 
     return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
@@ -3159,11 +3189,14 @@ def _fmt_currency_formatter(
     placement: str,
     incl_space: bool,
     locale: str | None,
+    system: NumberSystem,
 ) -> Callable[..., Any]:
     """
     The function that `fmt_currency()` and `vals.fmt_currency()` format each value with (given
     the value and the output context).
     """
+    _validate_number_system(system)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
@@ -3204,6 +3237,7 @@ def _fmt_currency_formatter(
         placement=placement,
         incl_space=incl_space,
         pattern=pattern,
+        system=system,
     )
 
     return pf_format
@@ -3227,6 +3261,7 @@ def fmt_currency_context(
     incl_space: bool,
     pattern: str,
     context: str,
+    system: NumberSystem = "intl",
 ) -> str:
     if is_na(data._tbl_data, x):
         return x
@@ -3263,6 +3298,7 @@ def fmt_currency_context(
         min_sep_threshold=min_sep_threshold,
         dec_mark=dec_mark,
         force_sign=force_sign,
+        system=system,
     )
 
     # Create a currency pattern for affixing the currency symbol
