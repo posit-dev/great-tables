@@ -205,6 +205,18 @@ def test_a_spec_reads_back_as_it_was():
             r"`rows` of `fmt_number\(\)` \(call 0\) is a Narwhals expression",
         ),
         (
+            lambda gt: gt.tab_style(style.fill("red"), loc.body(rows=pl.col("num") > 1)),
+            r"`locations` of `tab_style\(\)` \(call 0\) is a Polars expression",
+        ),
+        (
+            lambda gt: gt.tab_style(style.fill("red"), loc.body(rows=nw.col("num") > 1)),
+            r"`locations` of `tab_style\(\)` \(call 0\) is a Narwhals expression",
+        ),
+        (
+            lambda gt: gt.tab_footnote("a", loc.column_labels(columns=cs.numeric())),
+            r"`locations` of `tab_footnote\(\)` \(call 0\) is a Polars selector",
+        ),
+        (
             lambda gt: gt.tab_style(
                 style=style.fill(color=from_column("fctr", fn=str.upper)), locations=loc.body()
             ),
