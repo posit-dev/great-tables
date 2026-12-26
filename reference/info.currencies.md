@@ -16,7 +16,7 @@ ones raises a `ValueError`. The [info.currencies()](info.currencies.md#great_tab
 name of each currency, its three-letter code, its numeric code, its number of subunits (the
 number of decimal places it's given by default) and the value `49.95` formatted in it.
 
-There are 176 currencies, which makes for a long table. To find one, give the first letters of
+There are 179 currencies, which makes for a long table. To find one, give the first letters of
 its code to `begins_with=`.
 
 ## Parameters
