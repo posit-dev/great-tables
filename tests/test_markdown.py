@@ -379,6 +379,19 @@ def test_labels_with_units_and_wide_characters():
     )
 
 
+def test_isotopes_and_stacked_units():
+    data = pl.DataFrame(
+        {"x": ["^{235}_{92}U", "^{14}C", "2 ^{14}C -> ^{14}_{7}N"], "u": ["h[_0^3]"] * 3}
+    )
+    lines = GT(data).fmt_chem("x").fmt_units("u").as_markdown().splitlines()
+    assert [line.split(" | ")[0].strip("| ") for line in lines[2:]] == [
+        "²³⁵₉₂U",
+        "¹⁴C",
+        "2\u2009¹⁴C → ¹⁴₇N",
+    ]
+    assert lines[2].endswith("| h³₀ |")
+
+
 def test_options_are_checked():
     tbl = GT(DF)
     for kwargs, match in [
