@@ -479,7 +479,8 @@ def _get_column_dtype(data: DataFrameLike, column: str) -> Any:
 
     Returns the native dtype; use the predicates for decisions.
     """
-    return data[column].dtype
+    # (Not pyarrow, whose columns have a `type` instead: it has its own registration)
+    return cast("PdDataFrame | PlDataFrame | NwDataFrame", data)[column].dtype
 
 
 @_get_column_dtype.register(PyArrowTable)
@@ -504,7 +505,9 @@ def _is_arrow_string_view(dtype: pa.DataType) -> bool:
     import pyarrow as pa
 
     # PyArrow 16 added `is_string_view()` along with the type
-    is_string_view = getattr(pa.types, "is_string_view", None)
+    is_string_view = cast(
+        "Callable[[pa.DataType], bool] | None", getattr(pa.types, "is_string_view", None)
+    )
     return is_string_view is not None and is_string_view(dtype)
 
 
@@ -538,8 +541,10 @@ def _(data: PyArrowTable, column: str) -> list[Any] | None:
 
     if pa.types.is_dictionary(col.type) and col.type.ordered:
         # Chunks can carry different dictionaries, and a null entry is not a level
-        dictionaries = [chunk.dictionary for chunk in col.chunks]
-        return pa.chunked_array(dictionaries, col.type.value_type).unique().drop_null().to_pylist()
+        chunks: list[Any] = col.chunks
+        dictionaries = [chunk.dictionary for chunk in chunks]
+        levels: Any = pa.chunked_array(dictionaries, col.type.value_type).unique()
+        return cast("list[Any]", levels.drop_null().to_pylist())
 
     return None
 
@@ -602,7 +607,7 @@ def _dtype_name(dtype: nw.dtypes.DType) -> str:
 
 def _is_object_column(ser: NwSeries) -> bool:
     # (Narwhals reads a pandas object column by its first 100 values, and as text if all missing)
-    return ser.implementation.is_pandas() and ser.to_native().dtype == object
+    return cast("bool", ser.implementation.is_pandas() and ser.to_native().dtype == object)
 
 
 def _series_kind(ser: NwSeries) -> ColumnKind:
@@ -708,7 +713,7 @@ def _(data: NwDataFrame, column: str) -> list[int]:
         return impl(data.to_native(), column)
     ser = data.get_column(column)
     missing = ser.is_null() | ser.is_nan() if ser.dtype.is_float() else ser.is_null()
-    return missing.arg_true().to_list()
+    return cast("list[int]", missing.arg_true().to_list())
 
 
 # pandas: `isna()` leaves out a NaN in a pyarrow-backed float column (and, on pandas 2, in a
@@ -730,10 +735,8 @@ def _(data: PlDataFrame, column: str) -> list[int]:
 # pyarrow: Narwhals leaves out a NaN in a dictionary-encoded float column
 @_get_column_missing.register(PyArrowTable)
 def _(data: PyArrowTable, column: str) -> list[int]:
-    import pyarrow.compute as pc
-
     # (`nan_is_null=` is for a column of floats)
-    missing = pc.is_null(data.column(column), nan_is_null=True).to_pylist()
+    missing = cast("list[bool]", data.column(column).is_null(nan_is_null=True).to_pylist())
     return [i for i, is_missing in enumerate(missing) if is_missing]
 
 
