@@ -1220,6 +1220,27 @@ def test_float_column_decimal_scale_by(frame_constructor: DataFrameConstructor):
     assert _get_column_of_values(gt, column_name="x", context="html") == ["0.3125", "3.7500", "inf"]
 
 
+def test_fmt_percent_float32_column_not_rounded_twice():
+    # A pandas `float32` cell is a NumPy `float32`, so scaling it in `float32` would round the
+    # product to about 7 digits before it is rounded again for display (issue #1481). The same
+    # values in a Polars `Float32` column (whose cells are Python floats) give these digits.
+    df = pd.DataFrame({"x": pd.Series([0.81585, 0.76405, 1234567.0], dtype="float32")})
+
+    gt = GT(df).fmt_percent(columns="x")
+    assert _get_column_of_values(gt, column_name="x", context="html") == [
+        "81.59%",
+        "76.41%",
+        "123,456,700.00%",
+    ]
+
+    gt = GT(df).fmt_number(columns="x", scale_by=100)
+    assert _get_column_of_values(gt, column_name="x", context="html") == [
+        "81.59",
+        "76.41",
+        "123,456,700.00",
+    ]
+
+
 @pytest.mark.parametrize(
     "x,x_out",
     [

@@ -8720,11 +8720,21 @@ def _scale_value(value: float, scale_by: float) -> float:
     A `Decimal` can't be multiplied by a float, so a float `scale_by` for a `Decimal` value (e.g., a
     cell of a polars `Decimal` column) is turned into the `Decimal` of its shortest repr (`2.5` stays
     exactly `2.5`), and a `Decimal` `scale_by` for a float value is turned into a float.
+
+    A narrower float (e.g., a NumPy `float32` cell of a pandas `float32` column) is turned into a
+    Python float first, when that is exact: multiplying in `float32` would round the product to
+    about 7 digits, and it would then be rounded again when formatted, giving wrong digits.
     """
     if isinstance(value, numbers.Integral):
         value = int(value)
+    elif isinstance(value, numbers.Real) and not isinstance(value, float):
+        if float(value) == value:
+            value = float(value)
     if isinstance(scale_by, numbers.Integral):
         scale_by = int(scale_by)
+    elif isinstance(scale_by, numbers.Real) and not isinstance(scale_by, float):
+        if float(scale_by) == scale_by:
+            scale_by = float(scale_by)
     if isinstance(value, Decimal) and not isinstance(scale_by, (int, Decimal)):
         scale_by = Decimal(repr(float(scale_by)))
     elif isinstance(scale_by, Decimal) and not isinstance(value, (int, Decimal)):
