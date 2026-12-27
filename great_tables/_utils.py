@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import importlib
-import itertools
 import re
 from collections.abc import Generator, Iterable, Iterator
 from collections.abc import Set as AbstractSet
@@ -183,36 +182,24 @@ def pairwise(iterable: Iterable[Any]) -> Generator[tuple[Any, Any], None, None]:
 def seq_groups(seq: Iterable[Any]) -> Generator[tuple[Any, int], None, None]:
     iterator = iter(seq)
 
-    # TODO: 0-length sequence
-    a = next(iterator)  # will raise StopIteration if `seq` is empty
-
     try:
-        b = next(iterator)
+        crnt_el = next(iterator)
     except StopIteration:
-        yield a, 1
         return
-
-    # We can confirm that we have two elements and both are not `None`,
-    # so we can chain them back together as the original seq.
-    seq = itertools.chain([a, b], iterator)
-
     crnt_ttl = 1
-    for crnt_el, next_el in pairwise(seq):
+    for next_el in iterator:
         if is_equal(crnt_el, next_el):
             crnt_ttl += 1
         else:
             yield crnt_el, crnt_ttl
             crnt_ttl = 1
+        crnt_el = next_el
 
-    # final step has same elements, so we need to yield one last time
-    if is_equal(crnt_el, next_el):
-        yield crnt_el, crnt_ttl
-    else:
-        yield next_el, 1
+    yield crnt_el, crnt_ttl
 
 
 def is_equal(x: Any, y: Any) -> bool:
-    return x is not None and x == y
+    return x is not None and bool(x == y)
 
 
 def _flatten_list(x: Any) -> list[Any]:
@@ -327,7 +314,8 @@ def _condensed_float(value: float) -> str:
     text = str(value)
     if len(text) > CONDENSED_FLOAT_LENGTH:
         whole = f"{value:.0f}"
-        if value.is_integer() and len(whole) <= CONDENSED_FLOAT_LENGTH:
+        # ty reads `float` as `int | float`, and `int` has no `is_integer()` before Python 3.12
+        if float(value).is_integer() and len(whole) <= CONDENSED_FLOAT_LENGTH:
             return whole
         return format(value, ".6G")
     return text.replace("e", "E")
