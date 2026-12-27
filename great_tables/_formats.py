@@ -6886,11 +6886,13 @@ def fmt_time(
     without a time (like `"2026-03-15"`), which [`fmt_date()`](`great_tables.GT.fmt_date`) can
     format instead. Any other types of body cells are ignored during formatting. This is to say that
     cells of incompatible data types may be targeted, but there will be no attempt to format them,
-    so a number like `1435` is left as it is.
+    so a number like `1435` is left as it is. So is a `date` value (one without a time), which
+    [`fmt_date()`](`great_tables.GT.fmt_date`) can format.
 
     An ignored cell keeps the output of any formatter applied to it earlier, which means that a
-    column with mixed types can be formatted by several formatters in turn. Missing values are left
-    unformatted as well, and they can be replaced with
+    column with mixed types can be formatted by several formatters in turn (a column of `date` and
+    `time` values by [`fmt_date()`](`great_tables.GT.fmt_date`) and then `fmt_time()`, say). Missing
+    values are left unformatted as well, and they can be replaced with
     [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Formatting with the `time_style=` argument
