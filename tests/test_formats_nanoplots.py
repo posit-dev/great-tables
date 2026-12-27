@@ -246,6 +246,61 @@ def test_fmt_nanoplot_infinite_list_values_are_missing(
     assert draw([[2.0, 3.0, 4.0], [1.5, inf_val, 2.5]]) == draw([[2.0, 3.0, 4.0], [1.5, None, 2.5]])
 
 
+def _nanoplot_frame(frame: str, vals: list[Any]) -> Any:
+    if frame == "polars":
+        return pl.DataFrame({"v": vals})
+    if frame == "pandas":
+        return pytest.importorskip("pandas").DataFrame({"v": vals})
+    return pytest.importorskip("pyarrow").table({"v": vals})
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+@pytest.mark.parametrize("missing_vals", ["marker", "gap", "zero", "remove"])
+def test_fmt_nanoplot_all_infinite_cells_are_missing(frame: str, plot_type: str, missing_vals: str):
+    inf, nan = float("inf"), float("nan")
+
+    def draw(vals: list[Any]) -> str:
+        gt = GT(_nanoplot_frame(frame, vals), id="t", auto_align=False)
+        return gt.fmt_nanoplot(
+            "v", plot_type=plot_type, missing_vals=missing_vals, autoscale=True
+        ).as_raw_html()
+
+    # The cells without a finite value get no plot; the others keep theirs, on the same scale
+    # (a list of zeros is still plotted)
+    finite = [[2.0, 3.0, 4.0], [0.0, 0.0]]
+    html = draw([*finite, [inf, -inf], [inf, None], [nan, -inf]])
+    assert html.count("<svg") == 2
+    assert html == draw([*finite, [None, None], [None, None], [None, None]])
+
+    html = draw(["2 3 4", "inf, -inf"])
+    assert html.count("<svg") == 1
+    assert html == draw(["2 3 4", "NA, NA"])
+
+    html = draw([{"x": [1.0, 2.0], "y": [inf, -inf]}])
+    assert "<svg" not in html
+    assert html == draw([{"x": [1.0, 2.0], "y": [nan, nan]}])
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("missing_vals", ["marker", "gap", "zero", "remove"])
+@pytest.mark.parametrize("missing", [float("nan"), float("inf")])
+def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missing: float):
+    def draw(cells: list[Any], plot_type: str = "line") -> str:
+        gt = GT(_nanoplot_frame(frame, cells), id="t", auto_align=False)
+        return gt.fmt_nanoplot("v", plot_type=plot_type, missing_vals=missing_vals).as_raw_html()
+
+    all_missing_x = {"x": [missing, missing], "y": [1.0, 2.0]}
+    disjoint = {"x": [missing, 2.0], "y": [1.0, missing]}
+    partial = {"x": [missing, 2.0, 3.0], "y": [1.0, missing, 4.0]}
+
+    # Only the last cell has a position with both an `x` and a `y` value
+    assert draw([all_missing_x, disjoint, partial]).count("<svg") == 1
+
+    # Bar plots don't support `x` values, but there is nothing to plot here
+    assert "<svg" not in draw([all_missing_x, disjoint], plot_type="bar")
+
+
 @pytest.mark.parametrize("frame", ["polars", "pandas"])
 @pytest.mark.parametrize("inf_val", [float("inf"), float("-inf")])
 def test_fmt_nanoplot_infinite_number_column_uses_finite_scale(frame: str, inf_val: float):
