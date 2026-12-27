@@ -277,6 +277,16 @@ def test_define_units_inline_slash_matches_spaced_slash(units: str, spaced: str)
             "\\textless{}a/b\\textgreater{}",
         ),
         (
+            "_m/s_",
+            "<em>m/s</em>",
+            "\\emph{m/s}",
+        ),
+        (
+            "kg m / s^2",
+            'kg m/s<span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>',
+            "kg m/s\\textsuperscript{2}",
+        ),
+        (
             "g/L %C6H12O6%",
             'g/L C<span style="white-space:nowrap;"><sub style="line-height:0;">6</sub></span>H<span style="white-space:nowrap;"><sub style="line-height:0;">12</sub></span>O<span style="white-space:nowrap;"><sub style="line-height:0;">6</sub></span>',
             "g/L C\\textsubscript{6}H\\textsubscript{12}O\\textsubscript{6}",
