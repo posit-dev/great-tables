@@ -35,7 +35,7 @@ from ._tbl_data_align import (
     classify_dtype_for_alignment,
     number_like_columns,
 )
-from ._utils import OrderedSet
+from ._utils import OrderedSet, is_list
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -281,7 +281,7 @@ def _summarize_gt_field(name: str, val: Any) -> str:
         return f"<Options ({n_set} set of {len(opt_fields)})>"
     if isinstance(val, GoogleFontImports):
         return f"<GoogleFontImports ({_plural(len(val.imports), 'item', 'items')})>"
-    if isinstance(val, list):
+    if is_list(val):
         if not val:
             return "[]"
         return f"<list ({_plural(len(val), 'item', 'items')})>"
@@ -1555,7 +1555,7 @@ class OptionsInfo:
                 )
             return value
         elif self.type == "values":
-            if not isinstance(value, (str, list)):
+            if not (isinstance(value, str) or is_list(value)):
                 raise TypeError(
                     f"Option `{option_name}` expects a string or list, "
                     f"but received type `{type(value).__name__}`."

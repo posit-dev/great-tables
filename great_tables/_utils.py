@@ -5,7 +5,7 @@ import re
 from collections.abc import Generator, Iterable, Iterator
 from collections.abc import Set as AbstractSet
 from numbers import Real
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, TypeGuard
 
 from ._tbl_data import _get_cell, _set_cells, _to_nw, get_column_names, is_na, n_rows
 from ._text import BaseText, _process_text
@@ -196,6 +196,11 @@ def seq_groups(seq: Iterable[Any]) -> Generator[tuple[Any, int], None, None]:
         crnt_el = next_el
 
     yield crnt_el, crnt_ttl
+
+
+def is_list(x: Any) -> TypeGuard[list[Any]]:
+    # (On an `Any` value, a plain `isinstance()` narrows to `list[Unknown]` in pyright)
+    return isinstance(x, list)
 
 
 def is_equal(x: Any, y: Any) -> bool:
