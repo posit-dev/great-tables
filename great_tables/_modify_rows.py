@@ -52,8 +52,9 @@ def row_group_order(self: GTSelf, groups: str | RowGroups) -> GTSelf:
     ----------
     groups
         A list of row group IDs (the values of the `groupname_col=` column), in the order they
-        should appear, or a single ID to move that group to the top. Groups that aren't in the list
-        follow the listed ones, in the order they had before.
+        should appear, or a single ID to move that group to the top. A group of numbers, booleans
+        or dates can also be given by its text, as in its heading (`"2022"` for `2022`). Groups that
+        aren't in the list follow the listed ones, in the order they had before.
 
     Returns
     -------
@@ -385,8 +386,9 @@ def summary_rows(
         which columns to summarize, select them within the aggregations given to `fns=`, as in the
         examples below.
     groups
-        The groups to target for summary row insertion, as a group ID or a list of them. By default
-        (`None`), summary rows are generated for all groups.
+        The groups to target for summary row insertion, as a group ID or a list of them. A group of
+        numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+        `2022`). By default (`None`), summary rows are generated for all groups.
     side
         Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
         group?
