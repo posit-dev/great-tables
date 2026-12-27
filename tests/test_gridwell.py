@@ -858,7 +858,7 @@ def test_a_table_width_set_is_the_tables_width(width: Any, expected: str | None)
     assert config.get("table_width") == expected
 
 
-def make_labelled_gt(stub: bool):
+def make_labeled_gt(stub: bool):
     data = pd.DataFrame(
         {
             "group": ["Group A", "Group B"],
@@ -873,7 +873,7 @@ def make_labelled_gt(stub: bool):
 
 @pytest.mark.parametrize("stub", [False, True])
 def test_hidden_column_labels_are_in_the_config(stub: bool):
-    gt = make_labelled_gt(stub)
+    gt = make_labeled_gt(stub)
     shown = ir_of(gt)
     hidden = ir_of(gt.tab_options(column_labels_hidden=True))
     assert shown["config"]["column_labels_hidden"] is False
@@ -887,7 +887,7 @@ def test_hidden_column_labels_are_in_the_config(stub: bool):
 @pytest.mark.parametrize("stub", [False, True])
 def test_hidden_column_labels_are_not_in_the_text(stub: bool):
     pytest.importorskip("gridwell")
-    gt = make_labelled_gt(stub)
+    gt = make_labeled_gt(stub)
     shown = gt.as_text(width=80, color=False)
     hidden = gt.tab_options(column_labels_hidden=True).as_text(width=80, color=False)
     for label in ["Spanner", "Label x", "Label y"] + ["Stubhead"] * stub:
