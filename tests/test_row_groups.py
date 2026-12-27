@@ -1,3 +1,8 @@
+from decimal import Decimal
+from enum import Enum
+from typing import Any
+
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -84,3 +89,34 @@ def test_markdown_link_in_group_label_renders_as_anchor():
 
     assert '<a href="https://google.com">Google</a>' in html
     assert '<a href="https://github.com">GitHub</a>' in html
+
+
+class _Grade(str, Enum):
+    A = "a"
+
+
+@pytest.mark.parametrize(
+    "ids, groups, expected",
+    [
+        ([1, Decimal("2.50")], ["2.50", "1"], [Decimal("2.50"), 1]),
+        ([np.False_, np.True_], "True", [np.True_]),
+        # An ID that is exactly the text comes before a number's text
+        ([1, "1"], ["1", 1], ["1", 1]),
+        # The text of two IDs is neither of them, but each is still found by its value
+        ([Decimal("0.1"), 0.1], ["0.1", 0.1, Decimal("0.1")], ["0.1", 0.1, Decimal("0.1")]),
+        ([Decimal("0.1"), 0.1, "0.1"], ["0.1"], ["0.1"]),
+        # A string enum is found by its value only
+        ([_Grade.A], ["a", "_Grade.A"], [_Grade.A, "_Grade.A"]),
+    ],
+)
+def test_group_rows_match_ids(ids: list[Any], groups: Any, expected: list[Any]):
+    group_rows = GroupRows([GroupRowInfo(x) for x in ids])
+    assert group_rows.match_ids(groups) == expected
+
+
+def test_group_rows_match_ids_missing():
+    missing = [None, float("nan"), np.float32("nan"), Decimal("NaN"), pd.NA, pd.NaT]
+    group_rows = GroupRows([GroupRowInfo(x) for x in missing])
+
+    text = ["None", "nan", "NaN", "<NA>", "NaT", "missing"]
+    assert group_rows.match_ids(text) == text

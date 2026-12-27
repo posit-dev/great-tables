@@ -694,8 +694,9 @@ class LocSummaryStub(Loc):
     Parameters
     ----------
     groups
-        The groups to target. Can be a list of group IDs or a single group ID string.
-        If `None`, all groups with summary rows are targeted.
+        The groups to target. Can be a list of group IDs or a single group ID string. A group of
+        numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+        `2022`). If `None`, all groups with summary rows are targeted.
     rows
         The rows to target within the summary stub. Can either be a single row name or a
         series of row names provided in a list. If no rows are specified, all summary rows
@@ -935,8 +936,9 @@ class LocSummary(Loc):
     Parameters
     ----------
     groups
-        The groups to target. Can be a list of group IDs or a single group ID string.
-        If `None`, all groups with summary rows are targeted.
+        The groups to target. Can be a list of group IDs or a single group ID string. A group of
+        numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+        `2022`). If `None`, all groups with summary rows are targeted.
     columns
         The columns to target. Can either be a single column name or a series of column names
         provided in a list. If no columns are specified, all columns are targeted.
@@ -1694,10 +1696,8 @@ def _(loc: LocSummaryStub, data: GTData) -> list[tuple[str, int]]:
     groups = loc.groups
     if groups is None:
         target_groups = list(data._summary_rows._d.keys())
-    elif isinstance(groups, str):
-        target_groups = [groups]
     else:
-        target_groups = list(groups)
+        target_groups = data._stub.group_rows.match_ids(groups)
 
     result: list[tuple[str, int]] = []
     for group_id in target_groups:
@@ -1805,10 +1805,8 @@ def _(loc: LocSummary, data: GTData) -> list[tuple[str, CellPos]]:
     groups = loc.groups
     if groups is None:
         target_groups = list(data._summary_rows._d.keys())
-    elif isinstance(groups, str):
-        target_groups = [groups]
     else:
-        target_groups = list(groups)
+        target_groups = data._stub.group_rows.match_ids(groups)
 
     cols = resolve_cols_i(data=data, expr=loc.columns)
 

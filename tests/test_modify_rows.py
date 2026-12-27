@@ -1,8 +1,9 @@
 import re
 from datetime import date
-from typing import Callable
+from typing import Any, Callable
 
 import narwhals.stable.v2 as nw
+import numpy as np
 import pandas as pd
 import polars as pl
 import pyarrow as pa
@@ -701,3 +702,122 @@ def test_row_group_order_single_group_name():
     gt = GT(df, groupname_col="g").row_group_order("Audi")
 
     assert gt._stub.group_ids == ["Audi", "Ford"]
+
+
+def _group_sums(df: Any) -> dict[str, Any]:
+    total = by_backend(
+        df,
+        pandas=lambda df: df[["x"]].sum(),
+        polars=pl.col("x").sum(),
+        pyarrow=pyarrow_summary(pc.sum, ["x"]),
+        narwhals=lambda df: df.select(nw.col("x").sum()),
+    )
+    return {"Sum": total}
+
+
+def _target_groups(df: Any, method: str, groups: Any) -> list[Any]:
+    """Return the ids of the groups that `groups=` targets in a method or location."""
+    gt = GT(df, groupname_col="g")
+    if method == "row_group_order":
+        n_groups = 1 if isinstance(groups, str) else len(groups)
+        return gt.row_group_order(groups)._stub.group_ids[:n_groups]
+    if method == "summary_rows":
+        return list(gt.summary_rows(fns=_group_sums(df), groups=groups)._summary_rows._d)
+
+    location = getattr(loc, method)(groups=groups)
+    gt = gt.summary_rows(fns=_group_sums(df)).tab_style(style.fill("red"), location)
+    return list(dict.fromkeys(info.grpname for info in gt._styles))
+
+
+GROUP_LOCATIONS = ["summary", "summary_stub"]
+GROUP_METHODS = ["row_group_order", "summary_rows", *GROUP_LOCATIONS]
+
+
+@pytest.mark.parametrize("method", GROUP_METHODS)
+@pytest.mark.parametrize(
+    "keys, text",
+    [
+        ([2021, 2022], "2022"),
+        ([1.5, 2.5], "2.5"),
+        ([False, True], "True"),
+        ([date(2026, 1, 1), date(2026, 1, 2)], "2026-01-02"),
+    ],
+    ids=["int", "float", "bool", "date"],
+)
+def test_group_ids_as_text(
+    frame_constructor: DataFrameConstructor, method: str, keys: list[Any], text: str
+):
+    df = frame_constructor({"g": keys, "x": [1, 2]})
+
+    for groups in (text, [text], [keys[1]]):
+        assert _target_groups(df, method, groups) == [keys[1]]
+
+
+@pytest.mark.parametrize("method", GROUP_METHODS)
+@pytest.mark.parametrize(
+    "keys, text, expected",
+    [
+        # An id that is exactly the text comes before a number's text
+        ([1, "1"], "1", "1"),
+        ([np.False_, np.True_], "True", np.True_),
+    ],
+    ids=["mixed", "np.bool"],
+)
+def test_group_ids_as_text_in_object_column(method: str, keys: list[Any], text: str, expected: Any):
+    df = pd.DataFrame({"g": pd.Series(keys, dtype=object), "x": [1, 2]})
+
+    assert _target_groups(df, method, text) == [expected]
+
+
+@pytest.mark.parametrize("method", GROUP_METHODS)
+@pytest.mark.parametrize("text", ["missing", "None"])
+def test_group_ids_as_text_unknown(method: str, text: str):
+    df = pl.DataFrame({"g": [1, None], "x": [1, 2]})
+
+    if method == "row_group_order":
+        with pytest.raises(KeyError, match=text):
+            _target_groups(df, method, text)
+    else:
+        assert _target_groups(df, method, text) == []
+
+
+@pytest.mark.parametrize("location", GROUP_LOCATIONS)
+def test_summary_loc_group_without_summary_rows(location: str):
+    # Group "1" has no summary rows, so nothing is styled, not even those of group 1
+    df = pd.DataFrame({"g": pd.Series([1, "1"], dtype=object), "x": [1, 2]})
+    gt = (
+        GT(df, groupname_col="g")
+        .summary_rows(fns=_group_sums(df), groups=[1])
+        .tab_style(style.fill("red"), getattr(loc, location)(groups="1"))
+    )
+    assert gt._styles == []
+
+
+def test_summary_rows_group_near_equal_float():
+    # Compared with `==`, NumPy rounds the second group to float32, where it equals the first
+    df = pd.DataFrame({"g": pd.Series([np.float32(1.0), 1.00000001], dtype=object), "x": [10, 90]})
+    gt = GT(df, groupname_col="g").summary_rows(
+        fns={"Sum": lambda df: df[["x"]].sum()}, groups="1.0"
+    )
+    rows = re.findall(r"<tr>.*?</tr>", render_only_body(gt), re.S)
+    summary = "".join(row for row in rows if "gt_summary_row" in row)
+
+    assert ">10</td>" in summary
+    assert ">90</td>" not in summary
+
+
+@pytest.mark.parametrize("output", ["as_raw_html", "as_gridwell", "as_text"])
+def test_group_ids_as_text_render(output: str):
+    df = pl.DataFrame({"g": [2021, 2022, 2021], "x": [1, 2, 4]})
+
+    def render(group: Any) -> str:
+        gt = (
+            GT(df, groupname_col="g", id="tbl")
+            .row_group_order([group])
+            .summary_rows(fns=_group_sums(df), groups=[group])
+            .tab_style(style.fill("red"), loc.summary(groups=[group]))
+            .tab_style(style.fill("blue"), loc.summary_stub(groups=[group]))
+        )
+        return getattr(gt, output)()
+
+    assert render("2022") == render(2022)

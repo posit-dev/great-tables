@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
+from datetime import date
 from enum import Enum, auto
 from itertools import chain, product
+from numbers import Number
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
 
 from ._cols_merge import ColMergeInfo  # noqa: F401 (re-exported)
@@ -14,6 +16,7 @@ from ._helpers import GoogleFontImports
 from ._tbl_data import (
     Agnostic,
     DataFrameLike,
+    NpBool,
     TblData,
     _get_cell,
     _set_cells,
@@ -1011,8 +1014,31 @@ class GroupRows(_Sequence[GroupRowInfo]):
                 for group_id, ind in group_splits(data, group_key=group_key).items()
             ]
 
+    def match_ids(self, groups: Iterable[Any]) -> list[Any]:
+        """Return `groups` with the text of a number or date replaced by the group ID it stands for.
+
+        An ID that is exactly the text comes first. What matches no group, or is the text of more
+        than one, is kept as it is.
+        """
+        # A lone string is one group ID, not a sequence of single characters
+        if isinstance(groups, str):
+            groups = [groups]
+
+        ids_by_text: dict[str, list[Any]] = {}
+        for grp in self:
+            gid = grp.group_id
+            # (NaN isn't equal to itself, and has no text to match)
+            if isinstance(gid, (Number, NpBool, date)) and gid == gid:
+                ids_by_text.setdefault(str(gid), []).append(gid)
+
+        ids: dict[Any, Any] = {text: x[0] for text, x in ids_by_text.items() if len(x) == 1}
+        ids.update((grp.group_id, grp.group_id) for grp in self)
+
+        return [ids.get(g, g) for g in groups]
+
     def reorder(self, group_ids: list[str | MISSING_GROUP]) -> Self:
         # TODO: validate all group_ids are in data
+        group_ids = self.match_ids(group_ids)
         non_missing = (g for g in group_ids if not isinstance(g, MISSING_GROUP))
         crnt_order = {grp.group_id: ii for ii, grp in enumerate(self)}
 
