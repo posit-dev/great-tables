@@ -36,7 +36,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     0,
@@ -108,7 +109,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": false
    },
    "keep": [
     1,
@@ -169,7 +171,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     0,
@@ -227,7 +230,8 @@
     "alpha": "",
     "midpoint": 0,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     0,
@@ -287,7 +291,8 @@
     "alpha": "",
     "midpoint": 0,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": false
    },
    "keep": [
     0,
@@ -339,7 +344,8 @@
     "alpha": "99",
     "midpoint": null,
     "text": "wcag",
-    "fixed": []
+    "fixed": [],
+    "in_order": false
    },
    "keep": [
     1,
@@ -389,7 +395,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     1
@@ -443,7 +450,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     0,
@@ -457,7 +465,7 @@
      "#000000"
     ],
     "2": [
-     "#cdb490",
+     "#fc8d62",
      "#000000"
     ],
     "3": [
@@ -465,8 +473,8 @@
      "#000000"
     ],
     "5": [
-     "#b3b3b3",
-     "#000000"
+     "#8da0cb",
+     "#FFFFFF"
     ]
    }
   },
@@ -509,7 +517,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     2,
@@ -522,12 +531,12 @@
      "#FFFFFF"
     ],
     "3": [
-     "#2fbce6",
-     "#000000"
+     "#df536b",
+     "#FFFFFF"
     ],
     "4": [
-     "#9e9e9e",
-     "#FFFFFF"
+     "#61d04f",
+     "#000000"
     ]
    }
   },
@@ -565,7 +574,8 @@
     "alpha": "",
     "midpoint": null,
     "text": "apca",
-    "fixed": []
+    "fixed": [],
+    "in_order": true
    },
    "keep": [
     0,
@@ -578,6 +588,122 @@
     ],
     "3": [
      "#000000",
+     "#FFFFFF"
+    ]
+   }
+  },
+  {
+   "name": "text, fewer levels than colors",
+   "spec": {
+    "column": "x",
+    "rows": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "values": [
+     0,
+     1,
+     2,
+     0,
+     3
+    ],
+    "levels": [
+     "b",
+     "a",
+     "c",
+     "d"
+    ],
+    "palette": [
+     "#FF0000",
+     "#008000",
+     "#0000FF",
+     "#FFFF00"
+    ],
+    "alpha": "",
+    "midpoint": null,
+    "text": "apca",
+    "fixed": [],
+    "in_order": true
+   },
+   "keep": [
+    0,
+    1,
+    3
+   ],
+   "expected": {
+    "0": [
+     "#ff0000",
+     "#FFFFFF"
+    ],
+    "1": [
+     "#008000",
+     "#FFFFFF"
+    ],
+    "3": [
+     "#ff0000",
+     "#FFFFFF"
+    ]
+   }
+  },
+  {
+   "name": "text, more levels than colors",
+   "spec": {
+    "column": "x",
+    "rows": [
+     0,
+     1,
+     2,
+     3,
+     4
+    ],
+    "values": [
+     0,
+     1,
+     2,
+     0,
+     3
+    ],
+    "levels": [
+     "b",
+     "a",
+     "c",
+     "d"
+    ],
+    "palette": [
+     "#FF0000",
+     "#FFFFFF",
+     "#008000"
+    ],
+    "alpha": "",
+    "midpoint": null,
+    "text": "apca",
+    "fixed": [],
+    "in_order": true
+   },
+   "keep": [
+    0,
+    1,
+    2,
+    4
+   ],
+   "expected": {
+    "0": [
+     "#ff0000",
+     "#FFFFFF"
+    ],
+    "1": [
+     "#ffbfaa",
+     "#000000"
+    ],
+    "2": [
+     "#b7d5ac",
+     "#000000"
+    ],
+    "4": [
+     "#008000",
      "#FFFFFF"
     ]
    }
@@ -620,7 +746,8 @@
     "alpha": "",
     "midpoint": null,
     "text": null,
-    "fixed": []
+    "fixed": [],
+    "in_order": false
    },
    "keep": [
     1,
