@@ -207,7 +207,7 @@ def _build_config(
         "row_striping": False,
         "row_striping_include_stub": False,
         "row_striping_include_body": False,
-        "column_labels_hidden": False,
+        "column_labels_hidden": bool(built._options.column_labels_hidden.value),
         "table_width": None,
         "container_width": None,
         "container_height": None,

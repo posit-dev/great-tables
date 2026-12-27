@@ -860,6 +860,45 @@ def test_a_table_width_set_is_the_tables_width(width: Any, expected: str | None)
     assert config.get("table_width") == expected
 
 
+def make_labeled_gt(stub: bool):
+    data = pd.DataFrame(
+        {
+            "group": ["Group A", "Group B"],
+            "row": ["Row 1", "Row 2"],
+            "Label x": [1111, 2222],
+            "Label y": [3333, 4444],
+        }
+    )
+    gt = GT(data, rowname_col="row", groupname_col="group") if stub else GT(data)
+    return gt.tab_spanner("Spanner", ["Label x", "Label y"]).tab_stubhead("Stubhead")
+
+
+@pytest.mark.parametrize("stub", [False, True])
+def test_hidden_column_labels_are_in_the_config(stub: bool):
+    gt = make_labeled_gt(stub)
+    shown = ir_of(gt)
+    hidden = ir_of(gt.tab_options(column_labels_hidden=True))
+    assert shown["config"]["column_labels_hidden"] is False
+    assert hidden["config"]["column_labels_hidden"] is True
+    # The head stays in the IR (gridwell leaves it out), and nothing else changes
+    assert len(hidden["table"]["thead"]["rows"]) == 2
+    shown["config"]["column_labels_hidden"] = True
+    assert hidden == shown
+
+
+@pytest.mark.parametrize("stub", [False, True])
+def test_hidden_column_labels_are_not_in_the_text(stub: bool):
+    pytest.importorskip("gridwell")
+    gt = make_labeled_gt(stub)
+    shown = gt.as_text(width=80, color=False)
+    hidden = gt.tab_options(column_labels_hidden=True).as_text(width=80, color=False)
+    for label in ["Spanner", "Label x", "Label y"] + ["Stubhead"] * stub:
+        assert label in shown
+        assert label not in hidden
+    for value in ["Group A", "Group B", "Row 1", "Row 2", "1111", "2222", "3333", "4444"]:
+        assert value in hidden
+
+
 def test_column_widths_are_the_columns_not_the_tables():
     # Great Tables gives a table whose columns all have a width in pixels their sum as its width;
     # the IR has the columns' widths only, and gridwell sizes the table.
