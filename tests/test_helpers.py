@@ -226,6 +226,9 @@ def test_define_units_slashed_unit_with_exponent():
         ("h_0/s", "h_0 / s"),
         ("h[_0^3]/s", "h[_0^3] / s"),
         ("m^(1/2)/s", "m^(1/2) / s"),
+        ("m^1/2/s", "m^1/2 / s"),
+        ("m^0.5/s", "m^0.5 / s"),
+        ("t_1/2/d", "t_1/2 / d"),
     ],
 )
 def test_define_units_inline_slash_matches_spaced_slash(units: str, spaced: str):
@@ -255,6 +258,11 @@ def test_define_units_inline_slash_matches_spaced_slash(units: str, spaced: str)
             "m^(1/2)",
             'm<span style="white-space:nowrap;"><sup style="line-height:0;">(1/2)</sup></span>',
             "m\\textsuperscript{(1/2)}",
+        ),
+        (
+            "t_1/2",
+            't<span style="white-space:nowrap;"><sub style="line-height:0;">1/2</sub></span>',
+            "t\\textsubscript{1/2}",
         ),
         (
             "*m/s*",
@@ -296,6 +304,25 @@ def test_define_units_inline_slash_matches_spaced_slash(units: str, spaced: str)
 def test_define_units_inline_slash_rendering(units: str, html: str, latex: str):
     assert define_units(units).to_html() == html
     assert define_units(units).to_latex() == latex
+
+
+@pytest.mark.parametrize(
+    "units, script",
+    [
+        ("m^1/2", "1/2"),
+        ("V Hz^-1/2", "-1/2"),
+        ("t_1/2", "1/2"),
+        ("m^2/2", "2/2"),
+        ("e^x/y", "x/y"),
+        ("m^x/s", "x/s"),
+    ],
+)
+def test_generate_tokens_list_keeps_fraction_in_script(units: str, script: str):
+    # A slash between two numbers, or after an exponent or subscript that isn't a number, is part
+    # of the exponent or subscript
+    tokens = _generate_tokens_list(units_notation=units)
+    assert "/" not in tokens
+    assert tokens[-1].endswith(script)
 
 
 @pytest.mark.parametrize(
