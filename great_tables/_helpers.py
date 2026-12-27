@@ -901,12 +901,80 @@ def _generate_tokens_list(units_notation: str) -> list[str]:
     # Remove any surrounding double braces before splitting the string into a list of tokens
     tokens_list = re.sub(r"^\{\{\s*|\s*\}\}$", "", units_notation).split()
 
-    # Replace any instances of `/<text>` with `<text>^-1`
-    tokens_list = [
-        _invert_slashed_unit(x) if re.match(r"^/", x) and len(x) > 1 else x for x in tokens_list
-    ]
+    # Replace any instances of `/<text>` with `<text>^-1`, and split inline slashes
+    # (e.g., `x10^9/L` -> `["x10^9", "/", "L"]`) so a slash after an exponent or subscript
+    # starts a new unit rather than becoming part of the exponent or subscript
+    expanded_tokens: list[str] = []
+    for token in tokens_list:
+        if re.match(r"^/", token) and len(token) > 1:
+            expanded_tokens.append(_invert_slashed_unit(token))
+        else:
+            expanded_tokens.extend(_split_inline_slashes(token))
 
-    return tokens_list
+    return expanded_tokens
+
+
+def _split_inline_slashes(token: str) -> list[str]:
+    if (
+        "/" not in token
+        or "://" in token
+        or len(token) < 3
+        or (re.match(r"^%.*%$", token) and len(token) > 2)
+    ):
+        return [token]
+
+    parts: list[str] = []
+    start = 0
+    bracket_depth = 0
+    angle_depth = 0
+    paren_depth = 0
+    in_double_star = False
+    in_single_star = False
+    i = 0
+    n = len(token)
+
+    while i < n:
+        ch = token[i]
+        if ch == "*" and i + 1 < n and token[i + 1] == "*":
+            in_double_star = not in_double_star
+            i += 2
+            continue
+        if ch == "*":
+            in_single_star = not in_single_star
+        elif ch == "[":
+            bracket_depth += 1
+        elif ch == "]" and bracket_depth > 0:
+            bracket_depth -= 1
+        elif ch == "<":
+            angle_depth += 1
+        elif ch == ">" and angle_depth > 0:
+            angle_depth -= 1
+        elif ch == "(" and (i > 0 or paren_depth > 0):
+            paren_depth += 1
+        elif ch == ")" and paren_depth > 0:
+            paren_depth -= 1
+        elif (
+            ch == "/"
+            and i > start
+            and i + 1 < n
+            and token[i - 1] != "/"
+            and token[i + 1] != "/"
+            and bracket_depth == 0
+            and angle_depth == 0
+            and paren_depth == 0
+            and not in_double_star
+            and not in_single_star
+        ):
+            parts.append(token[start:i])
+            parts.append("/")
+            start = i + 1
+        i += 1
+
+    if not parts:
+        return [token]
+
+    parts.append(token[start:])
+    return parts
 
 
 def _invert_slashed_unit(token: str) -> str:
@@ -1293,10 +1361,10 @@ class UnitDefinitionList:
     def _join_built_units(self, built_units: list[str]) -> str:
         units_str = ""
 
-        common_condition = len(self) == 3 and self[1].unit == "/"
-        for unit_add in built_units:
+        for i, unit_add in enumerate(built_units):
             if (
-                common_condition
+                self[i].unit == "/"
+                or (i > 0 and self[i - 1].unit == "/")
                 or re.search("\\($|\\[$", units_str)
                 or re.search("^\\)|^\\]", unit_add)
             ):
