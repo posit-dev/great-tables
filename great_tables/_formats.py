@@ -2202,17 +2202,19 @@ def fmt_number_si_context(
     if _rounds_to_zero(x_formatted):
         is_negative = False
 
+    # Implement minus sign replacement (in the number only, as the unit can have a hyphen)
+    if is_negative:
+        minus_mark = _context_minus_mark(context=context)
+        x_formatted = _replace_minus(x_formatted, minus_mark=minus_mark)
+
     # Build the suffix string (space + prefix + unit)
     space_character = " " if incl_space else ""
+    if unit is not None and context == "latex":
+        unit = _latex_escape(unit)
     suffix = si_symbol + (unit if unit is not None else "")
 
     if suffix:
         x_formatted = f"{x_formatted}{space_character}{suffix}"
-
-    # Implement minus sign replacement
-    if is_negative:
-        minus_mark = _context_minus_mark(context=context)
-        x_formatted = _replace_minus(x_formatted, minus_mark=minus_mark)
 
     # Use a supplied pattern specification to decorate the formatted value
     x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)
@@ -2895,7 +2897,7 @@ def fmt_partsper_context(
         elif symbol == "\u2031":
             display_symbol = "\\textpertenthousand{}"
         else:
-            display_symbol = symbol
+            display_symbol = _latex_escape(symbol)
     else:
         display_symbol = symbol
 
@@ -2906,18 +2908,14 @@ def fmt_partsper_context(
     if is_negative:
         x_formatted = x_formatted.replace("-", "")
         x_formatted = symbol_pattern.replace("{x}", x_formatted)
-        x_formatted = "-" + x_formatted
+        # (only the number gets the minus mark, as the symbol can have a hyphen)
+        x_formatted = _context_minus_mark(context=context) + x_formatted
     elif is_positive and force_sign:
         x_formatted = x_formatted.replace("+", "")
         x_formatted = symbol_pattern.replace("{x}", x_formatted)
         x_formatted = "+" + x_formatted
     else:
         x_formatted = symbol_pattern.replace("{x}", x_formatted)
-
-    # Implement minus sign replacement for `x_formatted`
-    if is_negative:
-        minus_mark = _context_minus_mark(context=context)
-        x_formatted = _replace_minus(x_formatted, minus_mark=minus_mark)
 
     # Use a supplied pattern specification to decorate the formatted value
     x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)

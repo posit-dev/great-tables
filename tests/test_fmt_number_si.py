@@ -1,6 +1,7 @@
 import pytest
 import polars as pl
 from great_tables import GT, vals
+from great_tables.gt import _get_column_of_values
 
 
 @pytest.fixture
@@ -106,3 +107,15 @@ class TestFmtNumberSi:
     def test_na_handling(self):
         result = vals.fmt_number_si([float("nan")])
         assert result == ["NaN"]
+
+    def test_unit_latex(self):
+        gt = GT(pl.DataFrame({"x": [1500.0, -0.5]})).fmt_number_si(columns="x", unit="m^2_%")
+        x = _get_column_of_values(gt, column_name="x", context="latex")
+        assert x == [
+            "1.50 km\\textasciicircum{}2\\_\\%",
+            "-500.00 mm\\textasciicircum{}2\\_\\%",
+        ]
+
+    def test_unit_hyphen(self):
+        result = vals.fmt_number_si([1500, -1500], unit="W-h")
+        assert result == ["1.50 kW-h", "\u22121.50 kW-h"]
