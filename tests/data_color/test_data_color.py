@@ -10,6 +10,7 @@ import pytest
 from syrupy.assertion import SnapshotAssertion
 
 from great_tables import GT, loc, style
+from great_tables._data_color.base import _resolve_palette
 from great_tables._gt_data import StyleInfo
 from great_tables._styles import CellStyle
 from great_tables._tbl_data import DataFrameLike
@@ -399,6 +400,36 @@ def test_data_color_factor_uses_first_palette_colors(frame_constructor: DataFram
 
     colors = [get_first_style(s, style.fill).color.lower() for s in new_gt._styles]
     assert colors == ["#ff0000", "#008000", "#0000ff"]
+
+
+@pytest.mark.parametrize(
+    "palette, expected",
+    [
+        # (A single category takes the palette's first color)
+        (["red", "green", "blue"], ["#ff0000", "#ff0000"]),
+        ("Set2", ["#66c2a5", "#66c2a5"]),
+    ],
+)
+def test_data_color_factor_one_category(palette: Any, expected: list[str]):
+    new_gt = GT(pd.DataFrame({"x": ["a", "a"]})).data_color(columns="x", palette=palette)
+
+    assert [get_first_style(s, style.fill).color.lower() for s in new_gt._styles] == expected
+
+
+@pytest.mark.parametrize(
+    "palette, in_order",
+    [("Set2", True), ("Dark2", True), ("Blues", False), ("RdBu", False), ("viridis", False)],
+)
+def test_data_color_factor_named_palettes(palette: str, in_order: bool):
+    """Qualitative palettes give their colors in order, and the others are spread along."""
+    new_gt = GT(pd.DataFrame({"x": ["a", "b", "c"]})).data_color(columns="x", palette=palette)
+
+    colors = [get_first_style(s, style.fill).color.lower() for s in new_gt._styles]
+    resolved = [color.lower() for color in _resolve_palette(palette)]
+    if in_order:
+        assert colors == resolved[:3]
+    else:
+        assert (colors[0], colors[-1]) == (resolved[0], resolved[-1])
 
 
 def test_data_color_alpha_na_color_not_double_applied(frame_constructor: DataFrameConstructor):
