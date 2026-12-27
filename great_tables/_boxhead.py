@@ -273,7 +273,9 @@ def cols_label_with(
     return self._replace(_boxhead=boxhead)
 
 
-def cols_align(self: GTSelf, align: str = "left", columns: SelectExpr = None) -> GTSelf:
+def cols_align(
+    self: GTSelf, align: Literal["left", "center", "right"] = "left", columns: SelectExpr = None
+) -> GTSelf:
     """
     Set the alignment of one or more columns.
 

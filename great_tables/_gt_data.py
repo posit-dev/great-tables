@@ -610,7 +610,7 @@ class Boxhead(_Sequence[ColInfo]):
         return self.__class__(out_cols)
 
     # Set column alignments
-    def _set_column_aligns(self, columns: list[str], align: str) -> Self:
+    def _set_column_aligns(self, columns: list[str], align: ColumnAlignment) -> Self:
         set_cols = set(columns)
         out_cols: list[ColInfo] = [
             replace(x, column_align=align) if x.var in set_cols else x for x in self._d
