@@ -1212,7 +1212,7 @@ def _(df: NwDataFrame, expr: PlExpr | NwExpr) -> dict[str, list[Any]]:
 
 
 @singledispatch
-def is_na(df: DataFrameLike, x: Any) -> bool:
+def is_na(df: DataFrameLike | Agnostic, x: Any) -> bool:
     from math import isnan
 
     # Covers pandas-like frames with no registration (e.g. modin) without importing pandas, and
