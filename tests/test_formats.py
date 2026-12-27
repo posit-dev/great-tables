@@ -37,6 +37,7 @@ from great_tables._formats import (
     _divide_by_power,
     _round_rhu,
     _rounds_up_to,
+    _scale_value,
     _shift_decimal_point,
     _split_cldr_pattern,
     _SI_PREFIXES_DECIMAL,
@@ -1239,6 +1240,32 @@ def test_fmt_percent_float32_column_not_rounded_twice():
         "76.41",
         "123,456,700.00",
     ]
+
+
+@pytest.mark.parametrize(
+    "scale_by", [np.float32(0.1), np.float16(0.1)], ids=["np.float32", "np.float16"]
+)
+def test_narrow_float_scale_by_is_its_shortest_repr(
+    frame_constructor: DataFrameConstructor, scale_by
+):
+    # `np.float32(0.1)` is meant as 0.1, not its binary value (0.10000000149011612)
+    df = frame_constructor({"x": [123456789.0, 0.5]})
+
+    gt = GT(df).fmt_number(columns="x", decimals=6, scale_by=scale_by)
+    assert _get_column_of_values(gt, column_name="x", context="html") == [
+        "12,345,678.900000",
+        "0.050000",
+    ]
+
+    df = frame_constructor({"x": [Decimal("0.125")]})
+    gt = GT(df).fmt_number(columns="x", decimals=10, scale_by=scale_by)
+    assert _get_column_of_values(gt, column_name="x", context="html") == ["0.0125000000"]
+
+
+@pytest.mark.parametrize("scale_by", [Fraction(1, 4), 1], ids=["Fraction", "int"])
+def test_scale_by_exact_non_float(scale_by):
+    assert _scale_value(np.float32(0.5), scale_by) == 0.5 * scale_by
+    assert type(_scale_value(np.float32(0.5), scale_by)) is float
 
 
 @pytest.mark.parametrize(
