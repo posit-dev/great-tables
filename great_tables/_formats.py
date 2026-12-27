@@ -1234,6 +1234,9 @@ def fmt_scientific_context(
         m_part = m_part.rstrip("0")
     if drop_trailing_dec_mark and dec_mark:
         m_part = m_part.rstrip(dec_mark)
+    elif dec_mark not in m_part:
+        # Add the decimal mark if it is to be kept and there are no decimals
+        m_part = m_part + dec_mark
 
     # Force the positive sign to be present if the `force_sign_m` option is taken
     if is_positive and force_sign_m:

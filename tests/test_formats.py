@@ -4313,6 +4313,24 @@ def test_fmt_scientific_n_sigfig_keeps_trailing_zeros():
         assert _get_column_of_values(gt, column_name="x", context="html") == x_out
 
 
+# `drop_trailing_dec_mark=False` adds the decimal mark when there are no decimals, as in
+# `fmt_number()` and `fmt_engineering()`
+@pytest.mark.parametrize(
+    "kwargs,x_out",
+    [
+        ({"decimals": 0}, ["0.E00", "5.E00", "2.E03", "−3.E−07"]),
+        ({"n_sigfig": 1}, ["0.E00", "5.E00", "2.E03", "−3.E−07"]),
+        ({"decimals": 0, "dec_mark": ","}, ["0,E00", "5,E00", "2,E03", "−3,E−07"]),
+        ({"decimals": 0, "force_sign_m": True}, ["0.E00", "+5.E00", "+2.E03", "−3.E−07"]),
+        ({"decimals": 1}, ["0.0E00", "5.0E00", "2.0E03", "−3.0E−07"]),
+    ],
+)
+def test_fmt_scientific_keeps_trailing_dec_mark(kwargs: dict[str, Any], x_out: list[str]):
+    x = [0, 5, 2000, -3e-7]
+
+    assert vals.fmt_scientific(x, exp_style="E", drop_trailing_dec_mark=False, **kwargs) == x_out
+
+
 # `drop_trailing_zeros=` must only strip zeros from the decimal part, never from the integer part
 # (with `decimals=0` there is no decimal part at all)
 @pytest.mark.parametrize(
