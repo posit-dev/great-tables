@@ -12,6 +12,7 @@ import importlib.util
 import json
 import re
 import sys
+from collections import Counter
 from decimal import Decimal
 from html.parser import HTMLParser
 from pathlib import Path
@@ -31,6 +32,7 @@ from great_tables._gridwell import (
     _typed_value,
     build_ir,
 )
+from great_tables._gt_data import FootnoteInfo, StyleInfo
 from tests.utils import INT_UPCAST, DataFrameConstructor, assert_parity
 
 KIT = Path(__file__).parent / "gridwell_kit"
@@ -1743,6 +1745,62 @@ def test_footnotes_are_numbered_once_for_all_marks(monkeypatch: pytest.MonkeyPat
         n_calls.append(len(calls))
 
     assert n_calls[0] == n_calls[1]
+
+
+def test_a_cell_only_goes_through_its_own_styles_and_footnotes(monkeypatch: pytest.MonkeyPatch):
+    n_reads: Counter[int] = Counter()
+
+    def count_reads(self: StyleInfo | FootnoteInfo, name: str) -> Any:
+        n_reads[id(self)] += 1
+        return object.__getattribute__(self, name)
+
+    monkeypatch.setattr(StyleInfo, "__getattribute__", count_reads)
+    monkeypatch.setattr(FootnoteInfo, "__getattribute__", count_reads)
+
+    def most_reads_of_an_entry(n_rows: int) -> int:
+        names = [f"r{i}" for i in range(n_rows)]
+        df = pd.DataFrame({"g": names, "r": names, "x": range(n_rows)})
+        cells = [loc.body(), loc.stub(), loc.summary(), loc.summary_stub()]
+        gt = (
+            GT(df, rowname_col="r", groupname_col="g")
+            .summary_rows(fns={"Sum": lambda x: x[["x"]].sum()})
+            .tab_style(style.fill("red"), cells)
+            .tab_footnote("A note.", cells)
+        )
+        n_reads.clear()
+        ir_of(gt)
+        reads = [n_reads[id(x)] for x in [*gt._styles, *gt._footnotes]]
+        assert min(reads) > 0
+        return max(reads)
+
+    assert most_reads_of_an_entry(5) == most_reads_of_an_entry(50)
+
+
+def test_later_styles_win_on_a_merged_stub_cell():
+    # (In the order given, not that of the rows the cell covers)
+    df = pd.DataFrame({"o": ["x", "x"], "i": ["a", "b"], "v": [1, 2]})
+    gt = (
+        GT(df, rowname_col=["o", "i"])
+        .tab_style(style.text(color="#000001"), loc.stub(rows=[1], columns="o"))
+        .tab_style(style.text(color="#000002"), loc.stub(rows=[0], columns="o"))
+    )
+    ours, theirs = emitted(gt)[1]["body"], drawn(gt)["body"]
+    assert ours == theirs
+    assert ours[0] == (["x"], {"color": "#000002"})
+
+
+def test_the_stub_style_wins_on_a_summary_label():
+    # (`tab_stub()` comes last, as `loc.grand_summary()` leaves out stub columns)
+    gt = (
+        GT(pd.DataFrame({"i": ["a", "b"], "v": [1, 2]}))
+        .grand_summary_rows(fns={"Sum": lambda x: x[["v"]].sum()})
+        .tab_style(style.text(color="#000002"), loc.grand_summary_stub())
+        .tab_style(style.text(color="#000001"), loc.grand_summary(columns="i"))
+        .tab_stub(rowname_col="i")
+    )
+    ours, theirs = emitted(gt)[1]["body"], drawn(gt)["body"]
+    assert ours == theirs
+    assert (["Sum"], {"color": "#000002"}) in ours
 
 
 @pytest.mark.parametrize("as_column", [False, True])

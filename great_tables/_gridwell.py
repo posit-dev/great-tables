@@ -29,10 +29,10 @@ import re
 import unicodedata
 from html.parser import HTMLParser
 from types import SimpleNamespace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Generic, Literal, TypeAlias, TypeVar
 
 from . import _locations
-from ._gt_data import _NO_GROUP, Options
+from ._gt_data import _NO_GROUP, FootnoteInfo, Options, StyleInfo
 from ._helpers import _SUB_SUPER_SPAN
 from ._scss import font_color
 from ._spanners import spanners_print_matrix
@@ -55,6 +55,9 @@ from ._utils_render_html import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from ._gt_data import GTData
     from .gt import GT
 
 
@@ -851,10 +854,10 @@ def _summary_rows(
     if not summaries:
         return []
     grand = group_id is _NO_GROUP
+    group = None if grand else group_id
     found = summaries.get_summary_rows(group_id=group_id)
-    cell_loc, stub_loc = (
-        ("LocGrandSummary", "LocGrandSummaryStub") if grand else ("LocSummary", "LocSummaryStub")
-    )
+    cell_loc: _CellLocName = "LocGrandSummary" if grand else "LocSummary"
+    stub_loc: _CellLocName = "LocGrandSummaryStub" if grand else "LocSummaryStub"
     row_style = decor.options.grand_summary_row if grand else decor.options.summary_row
     # The table has a stub (one is added for summary rows when it has none).
     n_stub = len(stub.cols)
@@ -862,10 +865,6 @@ def _summary_rows(
     label_var = all_cols[first].var
     rows = []
     for index, summary in enumerate(found):
-
-        def in_group(x: Any) -> bool:
-            return grand or x.grpname == group_id
-
         cells = []
         if first and index == 0 and group_lead is not None:
             cells.append(group_lead)
@@ -881,30 +880,16 @@ def _summary_rows(
                     "scope": None,
                 }
             )
-        if stub.group is not None:
-            styles = decor.styles(
-                stub_loc, lambda x, index=index: x.rownum == index and in_group(x)
-            )
-        else:
-            styles = decor.styles(
-                cell_loc,
-                lambda x, index=index: x.rownum == index and x.colname == label_var and in_group(x),
-            ) + decor.styles(
-                stub_loc,
-                lambda x, index=index: (
-                    (x.colname is None or x.colname == label_var)
-                    and x.rownum == index
-                    and in_group(x)
-                ),
-            )
+        styles = decor.cell_styles(stub_loc, (index, None), group=group)
+        if stub.group is None:
+            styles = decor.cell_styles(cell_loc, (index, label_var), group=group) + styles
         stub_opts = decor.options.stub
         under = [stub_opts, decor.registry.get(row_style)] if stub_opts else []
         span = n_stub - first
         cells.append(
             {
                 "content": decor.with_marks(
-                    summary.id,
-                    decor.notes(stub_loc, lambda x, index=index: x.rownum == index and in_group(x)),
+                    summary.id, decor.cell_notes(stub_loc, (index, None), group=group)
                 ),
                 "colspan": span,
                 "rowspan": 1,
@@ -918,24 +903,14 @@ def _summary_rows(
         for col in all_cols[n_stub:]:
             var = col.var
             # Formatted text, which Great Tables puts in its HTML as it is.
-            notes = decor.notes(
-                cell_loc,
-                lambda x, index=index, var=var: (
-                    x.colname == var and x.rownum == index and in_group(x)
-                ),
-            )
+            notes = decor.cell_notes(cell_loc, (index, var), group=group)
             cells.append(
                 {
                     "content": decor.with_marks(_HtmlLabel(str(summary.values.get(var))), notes),
                     "colspan": 1,
                     "rowspan": 1,
                     "style_id": decor.style_id(
-                        decor.styles(
-                            cell_loc,
-                            lambda x, index=index, var=var: (
-                                x.rownum == index and x.colname == var and in_group(x)
-                            ),
-                        )
+                        decor.cell_styles(cell_loc, (index, var), group=group)
                     ),
                     "is_stub": False,
                     "is_placeholder": False,
@@ -977,9 +952,7 @@ def _build_row(
             continue
         is_stub = i < n_stub
         var = col.var
-        styles = decor.styles(
-            "LocBody", lambda x, var=var: x.rownum == row_idx and x.colname == var
-        )
+        styles = decor.cell_styles("LocBody", (row_idx, var))
         rowspan = 1
         primary = is_stub and col is stub.primary
         if is_stub:
@@ -987,28 +960,17 @@ def _build_row(
             if rowspan == 0:
                 cells.append(_body_placeholder(is_stub=True))
                 continue
-            notes = decor.notes(
-                "LocStub",
-                lambda x, var=var, primary=primary, covered=covered: (
-                    (x.colname is None and primary and x.rownum == row_idx)
-                    or (x.colname == var and x.rownum in covered)
-                ),
+            covered_cells = [(row, var) for row in covered]
+            whole_stub_row = (row_idx, None)
+            notes = decor.cell_notes(
+                "LocStub", *covered_cells, *([whole_stub_row] if primary else [])
             )
-            labels = decor.styles(
-                "LocStub",
-                lambda x, var=var, covered=covered: (
-                    (x.colname is None and x.rownum == row_idx)
-                    or (x.colname == var and x.rownum in covered)
-                ),
-            )
+            stub_styles = decor.cell_styles("LocStub", *covered_cells, whole_stub_row)
             if len(covered) > 1:
-                labels = list({id(x.styles): x for x in labels}.values())
-            styles += labels
+                stub_styles = list({id(x.styles): x for x in stub_styles}.values())
+            styles += stub_styles
         else:
-            notes = decor.notes(
-                "LocBody",
-                lambda x, var=var: x.colname == var and x.rownum == row_idx,
-            )
+            notes = decor.cell_notes("LocBody", (row_idx, var))
         style_id = decor.style_id(
             styles, decor.options.data_cell(is_stub, shown), indent if primary else {}
         )
@@ -1752,20 +1714,70 @@ def _lower_html(markup: str) -> list[_Line]:
 # and adds the table options' styles (`_OptionStyles`).
 
 
-def _loc_class(name: str) -> type:
+def _loc_class(name: str) -> type[_locations.Loc]:
     """Great Tables' location class `name` (e.g., `LocBody`)."""
     return getattr(_locations, name)
+
+
+# The kinds of location whose styles and footnotes are on single cells
+_CellLocName: TypeAlias = Literal[
+    "LocBody",
+    "LocStub",
+    "LocSummary",
+    "LocSummaryStub",
+    "LocGrandSummary",
+    "LocGrandSummaryStub",
+]
+
+# A row's index and a column's name (`None` for the row's whole stub)
+_Cell: TypeAlias = tuple[int, str | None]
+
+_InfoT = TypeVar("_InfoT", StyleInfo, FootnoteInfo)
+
+
+class _LocationIndex(Generic[_InfoT]):
+    """Styles or footnotes, by kind of location and by cell."""
+
+    def __init__(self, infos: Iterable[_InfoT]):
+        self._by_loc: dict[type, list[_InfoT]] = {}
+        # Each with its position in `infos`, since later styles win
+        self._by_cell: dict[tuple[type, int, str | None, object], list[tuple[int, _InfoT]]] = {}
+        for position, info in enumerate(infos):
+            loc_class = type(info.locname)
+            self._by_loc.setdefault(loc_class, []).append(info)
+            if info.rownum is not None:
+                key = (loc_class, info.rownum, info.colname, info.grpname)
+                self._by_cell.setdefault(key, []).append((position, info))
+
+    def at_location(self, loc_name: str, pred: Callable[..., bool] | None = None) -> list[_InfoT]:
+        found = self._by_loc.get(_loc_class(loc_name), [])
+        return [info for info in found if pred is None or pred(info)]
+
+    def on_cells(
+        self, loc_name: _CellLocName, cells: Iterable[_Cell], group: object
+    ) -> list[_InfoT]:
+        loc_class = _loc_class(loc_name)
+        found = [
+            placed
+            for rownum, colname in cells
+            for placed in self._by_cell.get((loc_class, rownum, colname, group), [])
+        ]
+        return [info for _, info in sorted(found, key=lambda placed: placed[0])]
 
 
 class _Decor:
     """The styles and footnote marks of each part of the table."""
 
-    def __init__(self, built: Any, shown_footnotes: list[dict[str, Any]], registry: _StyleRegistry):
+    def __init__(
+        self, built: GTData, shown_footnotes: list[dict[str, Any]], registry: _StyleRegistry
+    ):
         self.built = built
         self.registry = registry
-        self._styles = list(built._styles)
+        self._styles = _LocationIndex(built._styles)
         # Footnotes placed somewhere (one without a location is listed, not marked).
-        self._notes = [f for f in built._footnotes if f.locname is not None and f.footnotes]
+        self._notes = _LocationIndex(
+            [f for f in built._footnotes if f.locname is not None and f.footnotes]
+        )
         # The footer's footnote of each mark.
         self._refs = {
             fn["mark"]: f"fn{i + 1}" for i, fn in enumerate(shown_footnotes) if fn["mark"]
@@ -1774,17 +1786,27 @@ class _Decor:
         self._mark_numbers = _get_footnote_mark_numbers(built)
         self.options = _OptionStyles(built, registry)
 
-    def styles(self, loc_name: str, pred: Any = None) -> list:
+    def styles(self, loc_name: str, pred: Callable[..., bool] | None = None) -> list[StyleInfo]:
         """The `tab_style()` entries at a kind of location (and matching `pred`)."""
-        cls = _loc_class(loc_name)
-        return [x for x in self._styles if isinstance(x.locname, cls) and (pred is None or pred(x))]
+        return self._styles.at_location(loc_name, pred)
 
-    def notes(self, loc_name: str, pred: Any = None) -> list:
+    def notes(self, loc_name: str, pred: Callable[..., bool] | None = None) -> list[FootnoteInfo]:
         """The footnotes at a kind of location (and matching `pred`)."""
-        cls = _loc_class(loc_name)
-        return [x for x in self._notes if isinstance(x.locname, cls) and (pred is None or pred(x))]
+        return self._notes.at_location(loc_name, pred)
 
-    def style_id(self, styles: list, *under: dict[str, Any]) -> str | None:
+    def cell_styles(
+        self, loc_name: _CellLocName, *cells: _Cell, group: object = None
+    ) -> list[StyleInfo]:
+        """The `tab_style()` entries on any of `cells`, in order (`group`: a summary row's)."""
+        return self._styles.on_cells(loc_name, cells, group)
+
+    def cell_notes(
+        self, loc_name: _CellLocName, *cells: _Cell, group: object = None
+    ) -> list[FootnoteInfo]:
+        """The footnotes on any of `cells`, as in `cell_styles()`."""
+        return self._notes.on_cells(loc_name, cells, group)
+
+    def style_id(self, styles: list[StyleInfo], *under: dict[str, Any]) -> str | None:
         """The id of the definitions `under` (each over the ones before it), overlaid
         by `styles` as the CSS Great Tables writes for them in the cell's `style`
         attribute (in order, later declarations winning); None if all are empty."""
@@ -1794,7 +1816,9 @@ class _Decor:
             merged = _merge_style(merged, part)
         return self.registry.id(merged) if merged else None
 
-    def with_marks(self, label: Any, notes: list, nodes: list[dict] | None = None) -> list[dict]:
+    def with_marks(
+        self, label: Any, notes: list[FootnoteInfo], nodes: list[dict] | None = None
+    ) -> list[dict]:
         """A label's content nodes (`nodes`, if given) with the marks of `notes`, as
         Great Tables places them: each mark once, numbers in order, before the text
         for `placement="left"` and after it for "right"; for "auto" (the default)
