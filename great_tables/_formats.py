@@ -8082,10 +8082,12 @@ def fmt_units(
     | Emphasis          | `"*m*"`, `"**m**"`, `"m_*e*"`           | *m*, **m**, mₑ (italic ₑ)  |
 
     A space separates one unit from the next, so it matters where spaces go: `"m /s"` gives a
-    negative exponent to the `"s"` while `"m/s"` and `"m / s"` keep the slash, and the micro prefix
-    is only converted in a unit that stands on its own (`"ug / L"` gives "µg/L", but `"ug/L"` is
-    left as it is). Greek letters are named in lowercase (like `":sigma:"`) for the lowercase
-    letters and with an initial capital (like `":Alpha:"`) for the uppercase ones.
+    negative exponent to the `"s"` while `"m/s"` and `"m / s"` keep the slash. A slash is written
+    without spaces around it (`"kg m / s^2"` gives "kg m/s²"), and it ends an exponent or a
+    subscript, so `"x10^9/L"` gives "×10⁹/L" and `"t_1/2"` gives "t₁/2". An exponent or subscript
+    with a slash in it is put in parentheses, as in `"m^(1/2)"` and `"t_(1/2)"`. Greek letters are
+    named in lowercase (like `":sigma:"`) for the lowercase letters and with an initial capital
+    (like `":Alpha:"`) for the uppercase ones.
 
     Examples
     --------
