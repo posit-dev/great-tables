@@ -1273,6 +1273,8 @@ class DataColorInfo:
     contrast_algo: Literal["apca", "wcag"] | None
     # (The last of the styles it added to `_styles`, after which a style of the same cell wins)
     last: StyleInfo
+    # (Whether text's levels take the palette's colors in order, rather than spread along it)
+    in_order: bool = True
 
 
 # Column Merge ----
