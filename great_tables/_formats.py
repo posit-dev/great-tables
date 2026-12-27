@@ -8164,20 +8164,29 @@ def fmt_units(
         x_formatted = units.to_latex() if context == "latex" else units.to_html()
 
         # Use a supplied pattern specification to decorate the formatted value
-        x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)
+        x_formatted = _apply_value_pattern(
+            x_formatted, pattern=pattern, context=context, raw_latex=True
+        )
 
         return x_formatted
 
     return fmt_by_context(self, pf_format=fmt_units_fn, columns=columns, rows=rows, compat=_is_str)
 
 
-def _apply_value_pattern(x_formatted: str, pattern: str, context: str) -> str:
+def _apply_value_pattern(
+    x_formatted: str, pattern: str, context: str, raw_latex: bool = False
+) -> str:
     """
     Decorate a formatted value with a `pattern=` specification (e.g., `"({x})"`).
 
     In LaTeX, special characters in the pattern's literals are escaped (the `{x}` placeholder is
-    left as is).
+    left as is). Many locales have a narrow no-break space in numbers or times. It's written as
+    `\\,`, as with `_latex_escape()`, unless the value is already LaTeX (`raw_latex=True`).
     """
+
+    # (`fmt_tf()` can also pass on a value that isn't a string)
+    if context == "latex" and not raw_latex and isinstance(x_formatted, str):
+        x_formatted = x_formatted.replace("\u202f", "\\,")
 
     if pattern == "{x}":
         return x_formatted
@@ -11748,7 +11757,9 @@ def fmt_passthrough_context(
         elif context == "latex":
             x_formatted = _latex_escape(x_formatted)
 
-    x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)
+    x_formatted = _apply_value_pattern(
+        x_formatted, pattern=pattern, context=context, raw_latex=not escape
+    )
 
     return x_formatted
 
