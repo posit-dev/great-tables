@@ -354,7 +354,8 @@ export interface LinkSpec {
  * data rows colored (`rows`, with a value) and their `values` (numbers, `"Infinity"` or
  * `"-Infinity"`; or for text, indexes of its `levels`, in the order they first come). The fill is
  * the `palette`'s color (mixed in CIELAB) at the value's place in the range of those of the rows
- * kept (made even around the `midpoint`, if there is one), or at its level's among theirs, with
+ * kept (made even around the `midpoint`, if there is one), or at its level's among theirs (with
+ * `in_order`, the palette's colors in order, when there are no more levels than colors), with
  * `alpha` (hex) after it; and the text is black or white, by `text`'s contrast (unless it's
  * `null`). The `fixed` rows keep their colors, but count for the range.
  */
@@ -368,6 +369,8 @@ export interface ColorSpec {
   midpoint: number | null;
   text: "apca" | "wcag" | null;
   fixed: number[];
+  // (Left out by producers that spread the levels along the palette)
+  in_order?: boolean;
 }
 
 /**
@@ -787,10 +790,11 @@ export function parseSpec(text: string): Spec {
         !(color.midpoint === null || (typeof color.midpoint === "number" && Number.isFinite(color.midpoint))) ||
         !(color.text === null || color.text === "apca" || color.text === "wcag") ||
         !Array.isArray(color.fixed) ||
-        !color.fixed.every((row) => isIndex(row, nrows as number))
+        !color.fixed.every((row) => isIndex(row, nrows as number)) ||
+        !(color.in_order === undefined || typeof color.in_order === "boolean")
       ) {
         throw new SpecError(
-          `\`colors[${i}]\` must name a data column, with its \`rows\` and their \`values\` (numbers, or indexes of its \`levels\`), a \`palette\` of two or more #RRGGBB colors, an \`alpha\`, a \`midpoint\`, a \`text\` contrast, and the rows \`fixed\``,
+          `\`colors[${i}]\` must name a data column, with its \`rows\` and their \`values\` (numbers, or indexes of its \`levels\`), a \`palette\` of two or more #RRGGBB colors, an \`alpha\`, a \`midpoint\`, a \`text\` contrast, the rows \`fixed\`, and \`in_order\` (true or false), if given`,
         );
       }
     });
