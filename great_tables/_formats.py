@@ -6840,6 +6840,11 @@ def fmt_time(
     be decorated with other text through `pattern=`, so `pattern="{x} ET"` with the `"h_m_p"` style
     gives `"2:35 PM ET"`.
 
+    Values of other types, such as a `date` column, are left as they are: every `fmt_*()` method
+    leaves the values it does not handle unchanged, so a column of mixed `date` and `time` values
+    can be formatted by `fmt_date()` and `fmt_time()` in turn. A date-only *string* is a type this
+    method does handle, so it is parsed and raises rather than passing through.
+
     The [*Formatting Times*](../user-guide/formatting-dates-and-times.qmd#formatting-times) section
     of the **User Guide** shows the time styles in use. For dates, there is
     [`fmt_date()`](`great_tables.GT.fmt_date`), and both a date and a time can be formatted
@@ -7110,6 +7115,10 @@ def fmt_datetime(
     is taken to be at midnight. The preset styles and the CLDR patterns adapt to a locale, and the
     result can be decorated with other text through `pattern=`, so `pattern="Updated {x}"` gives
     `"Updated Mar 15, 2026 2:35 PM"` with the styles above.
+
+    A `date` column is left as it is, unlike the date-only string above, which is taken to be at
+    midnight: every `fmt_*()` method leaves the values it does not handle unchanged, so a column of
+    mixed `date` and `datetime` values can be formatted by `fmt_date()` and `fmt_datetime()` in turn.
 
     The [*Date-Times*](../user-guide/formatting-dates-and-times.qmd#date-times) and
     [*Date-Time Patterns*](../user-guide/formatting-dates-and-times.qmd#date-time-patterns) sections
