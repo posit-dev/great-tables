@@ -4,7 +4,7 @@ Format values as parts-per quantities.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2554-L2773)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2557-L2776)
 
 ```python
 GT.fmt_partsper(
