@@ -1815,9 +1815,6 @@ class Options:
     def __getitem__(self, k: str) -> Any:
         return getattr(self, k).value
 
-    def _get_all_options_keys(self) -> list[str | None]:
-        return [x.parameter for x in self._options.values()]
-
     # def _get_option_type(self, option: str) -> Any | list[str]:
     #    return self._options[option].type
 
