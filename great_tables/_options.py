@@ -1529,16 +1529,10 @@ def opt_all_caps(
             raise ValueError(f"Invalid location string: {invalid[0]!r}")
     selected = [_str_to_loc[x] if isinstance(x, str) else x for x in given]
 
-    # Ensure that all values within `selected` are valid
-    # A `try-except` block is needed here because the first argument of `issubclass()` must be a
-    # class.
-    for location in selected:
-        try:
-            issubclass(location, Loc)
-        except TypeError as exc:
-            raise AssertionError(
-                "Only `loc.column_labels`, `loc.stub` and `loc.row_groups` are allowed in the locations."
-            ) from exc
+    if any(x not in (LocColumnLabels, LocStub, LocRowGroups) for x in selected):
+        raise AssertionError(
+            "Only `loc.column_labels`, `loc.stub` and `loc.row_groups` are allowed in the locations."
+        )
 
     info: list[tuple[type[Loc], dict[str, Any]]] = [
         (

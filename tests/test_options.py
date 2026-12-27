@@ -834,10 +834,11 @@ def test_opt_all_caps_false_resets_only_the_given_locations(gt_tbl: GT):
             assert getattr(options, option) == getattr(all_caps._options, option)
 
 
-def test_opt_all_caps_invalid_location_type_raises(gt_tbl: GT):
-    # TypeError from issubclass when location is not a class
+@pytest.mark.parametrize("all_caps", [True, False])
+@pytest.mark.parametrize("locations", [[42], loc.body, [loc.stub, loc.body], loc.stub()])
+def test_opt_all_caps_unsupported_location_raises(gt_tbl: GT, locations, all_caps: bool):
     with pytest.raises(AssertionError, match="Only `loc.column_labels`"):
-        gt_tbl.opt_all_caps(locations=[42])
+        gt_tbl.opt_all_caps(all_caps=all_caps, locations=locations)
 
 
 def test_opt_stylize_invalid_style_raises(gt_tbl: GT):
