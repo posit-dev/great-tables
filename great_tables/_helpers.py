@@ -932,6 +932,8 @@ def _split_inline_slashes(token: str) -> list[str]:
     paren_depth = 0
     in_double_star = False
     in_single_star = False
+    # Start of the exponent or subscript that the current part ends with, if any
+    script_start: int | None = None
     i = 0
     n = len(token)
 
@@ -941,7 +943,16 @@ def _split_inline_slashes(token: str) -> list[str]:
             in_double_star = not in_double_star
             i += 2
             continue
-        if ch == "*":
+        at_top_level = (
+            bracket_depth == 0
+            and angle_depth == 0
+            and paren_depth == 0
+            and not in_double_star
+            and not in_single_star
+        )
+        if ch in "^_" and at_top_level:
+            script_start = i + 1
+        elif ch == "*":
             in_single_star = not in_single_star
         elif ch == "[":
             bracket_depth += 1
@@ -961,15 +972,13 @@ def _split_inline_slashes(token: str) -> list[str]:
             and i + 1 < n
             and token[i - 1] != "/"
             and token[i + 1] != "/"
-            and bracket_depth == 0
-            and angle_depth == 0
-            and paren_depth == 0
-            and not in_double_star
-            and not in_single_star
+            and at_top_level
+            and _slash_ends_script(token, script_start, i)
         ):
             parts.append(token[start:i])
             parts.append("/")
             start = i + 1
+            script_start = None
         i += 1
 
     if not parts:
@@ -977,6 +986,24 @@ def _split_inline_slashes(token: str) -> list[str]:
 
     parts.append(token[start:])
     return parts
+
+
+def _slash_ends_script(token: str, script_start: int | None, slash_pos: int) -> bool:
+    # A slash after a numeric exponent or subscript starts a new unit (`x10^9/L`) unless a number
+    # follows it, since then it's a fraction (`m^1/2`, `t_1/2`). A slash after any other exponent
+    # or subscript (`e^x/y`) is part of it, and one after a parenthesized group always ends it
+    if script_start is None:
+        return True
+
+    script = token[script_start:slash_pos]
+
+    if re.fullmatch(r"\(.*\)", script):
+        return True
+
+    if re.fullmatch(r"[+-]?\d+(?:\.\d+)?(?:/\d+)?", script):
+        return not re.match(r"\d", token[slash_pos + 1])
+
+    return False
 
 
 def _invert_slashed_unit(token: str) -> str:
