@@ -10,6 +10,8 @@ from . import _utils
 from ._helpers import FontStackName, GoogleFont, _scaled_px, px, system_fonts
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from ._gt_data import Options
     from ._locations import LocColumnLabels, LocRowGroups, LocStub
     from ._types import GTSelf
@@ -867,7 +869,7 @@ def opt_footnote_marks(self: GTSelf, marks: str | list[str] = "numbers") -> GTSe
     # Validate the marks keyword passed in as a string
     if isinstance(marks, str):
         marks = _utils._match_arg(
-            x=cast("str", marks),
+            x=marks,
             lst=["numbers", "letters", "LETTERS", "standard", "extended"],
         )
 
@@ -981,13 +983,7 @@ def opt_footnote_spec(
                 f"Valid characters are: ^, b, i, (, ), [, ], ., x"
             )
 
-    kwargs: dict[str, str] = {}
-    if spec_ref is not None:
-        kwargs["footnotes_spec_ref"] = spec_ref
-    if spec_ftr is not None:
-        kwargs["footnotes_spec_ftr"] = spec_ftr
-
-    return tab_options(self, **kwargs)
+    return tab_options(self, footnotes_spec_ref=spec_ref, footnotes_spec_ftr=spec_ftr)
 
 
 def opt_footnote_order(
@@ -1286,30 +1282,21 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     if scale < 0 or scale > 3:
         raise ValueError("`scale` must be a value between `0` and `3`.")
 
-    # Get the parameters from the options that relate to vertical padding
-    vertical_padding_params = (
-        "heading_padding",
-        "column_labels_padding",
-        "data_row_padding",
-        "row_group_padding",
-        "source_notes_padding",
-    )
-
-    # Get the current values for the vertical padding parameters
-    vertical_padding_vals = (
-        self._options.heading_padding.value,
-        self._options.column_labels_padding.value,
-        self._options.data_row_padding.value,
-        self._options.row_group_padding.value,
-        self._options.source_notes_padding.value,
-    )
-
-    # Multiply each of the padding values by the `scale` factor but strip off the units first
-    # then reattach the units after the multiplication
+    # Multiply a padding value by the `scale` factor but strip off the units first then reattach the
+    # units after the multiplication
     # TODO: a current limitation is that the padding values must be in pixels and not percentages
-    new_vertical_padding_vals = [px(_scaled_px(v, scale)) for v in vertical_padding_vals]
+    def scaled(value: str) -> str:
+        return px(_scaled_px(value, scale))
 
-    return tab_options(self, **dict(zip(vertical_padding_params, new_vertical_padding_vals)))
+    options = self._options
+    return tab_options(
+        self,
+        heading_padding=scaled(options.heading_padding.value),
+        column_labels_padding=scaled(options.column_labels_padding.value),
+        data_row_padding=scaled(options.data_row_padding.value),
+        row_group_padding=scaled(options.row_group_padding.value),
+        source_notes_padding=scaled(options.source_notes_padding.value),
+    )
 
 
 def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
@@ -1398,30 +1385,21 @@ def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     if scale < 0 or scale > 3:
         raise ValueError("`scale` must be a value between `0` and `3`.")
 
-    # Get the parameters from the options that relate to horizontal padding
-    horizontal_padding_params = (
-        "heading_padding_horizontal",
-        "column_labels_padding_horizontal",
-        "data_row_padding_horizontal",
-        "row_group_padding_horizontal",
-        "source_notes_padding_horizontal",
-    )
-
-    # Get the current values for the horizontal padding parameters
-    horizontal_padding_vals = (
-        self._options.heading_padding_horizontal.value,
-        self._options.column_labels_padding_horizontal.value,
-        self._options.data_row_padding_horizontal.value,
-        self._options.row_group_padding_horizontal.value,
-        self._options.source_notes_padding_horizontal.value,
-    )
-
-    # Multiply each of the padding values by the `scale` factor but strip off the units first
-    # then reattach the units after the multiplication
+    # Multiply a padding value by the `scale` factor but strip off the units first then reattach the
+    # units after the multiplication
     # TODO: a current limitation is that the padding values must be in pixels and not percentages
-    new_horizontal_padding_vals = [px(_scaled_px(v, scale)) for v in horizontal_padding_vals]
+    def scaled(value: str) -> str:
+        return px(_scaled_px(value, scale))
 
-    return tab_options(self, **dict(zip(horizontal_padding_params, new_horizontal_padding_vals)))
+    options = self._options
+    return tab_options(
+        self,
+        heading_padding_horizontal=scaled(options.heading_padding_horizontal.value),
+        column_labels_padding_horizontal=scaled(options.column_labels_padding_horizontal.value),
+        data_row_padding_horizontal=scaled(options.data_row_padding_horizontal.value),
+        row_group_padding_horizontal=scaled(options.row_group_padding_horizontal.value),
+        source_notes_padding_horizontal=scaled(options.source_notes_padding_horizontal.value),
+    )
 
 
 def opt_all_caps(
@@ -1445,9 +1423,9 @@ def opt_all_caps(
     this applies to the column labels, the stub and the row group labels, and `locations=` picks
     some of them, given as the classes [`loc.column_labels`](`great_tables.loc.column_labels`),
     [`loc.stub`](`great_tables.loc.stub`) and [`loc.row_groups`](`great_tables.loc.row_groups`)
-    (not called, so `loc.stub` rather than `loc.stub()`). With `all_caps=False`, the three
-    locations go back to their regular look, whatever `locations=` says. The location names as
-    strings (like `"stub"`) still work but are deprecated.
+    (not called, so `loc.stub` rather than `loc.stub()`). With `all_caps=False`, the chosen
+    locations go back to their regular look. The location names as strings (like `"stub"`) still
+    work but are deprecated.
 
     This method is a shortcut for setting the `*_text_transform=`, `*_font_size=` and
     `*_font_weight=` options of [`tab_options()`](`great_tables.GT.tab_options`) for the chosen
@@ -1460,13 +1438,12 @@ def opt_all_caps(
     ----------
     all_caps
         Indicates whether the text transformation to all caps should be performed (`True`, the
-        default) or reset to default values (`False`). The reset applies to all three locations,
-        whatever is given in `locations=`.
+        default) or reset to default values (`False`).
 
     locations
-        Which locations should undergo this text transformation? By default it includes all of
-        the `loc.column_labels`, the `loc.stub`, and the `loc.row_groups` locations. However, we
-        could just choose one or two of those.
+        Which locations should undergo this text transformation, or be reset? By default it includes
+        all of the `loc.column_labels`, the `loc.stub`, and the `loc.row_groups` locations. However,
+        we could just choose one or two of those.
 
     Returns
     -------
@@ -1521,14 +1498,17 @@ def opt_all_caps(
     ```
     """
     # Importing `great_tables._locations` at the top will cause a circular import error.
+    from great_tables._gt_data import Options
     from great_tables._locations import Loc, LocColumnLabels, LocRowGroups, LocStub
 
-    if locations is None:
-        locations = [LocColumnLabels, LocStub, LocRowGroups]
-
     # If providing a single value, normalize it to be in a list
-    if not isinstance(locations, list):
-        locations = [locations]
+    given: Sequence[type[Loc] | str]
+    if locations is None:
+        given = [LocColumnLabels, LocStub, LocRowGroups]
+    elif isinstance(locations, list):
+        given = locations
+    else:
+        given = [locations]
 
     # Support legacy string-based locations for backward compatibility
     _str_to_loc: dict[str, type[Loc]] = {
@@ -1537,46 +1517,24 @@ def opt_all_caps(
         "row_groups": LocRowGroups,
     }
 
-    if any(isinstance(x, str) for x in locations):
+    if any(isinstance(x, str) for x in given):
         warnings.warn(
             "Using string-based locations in `opt_all_caps()` is deprecated and support will be "
             "removed in a future release. Please use the location classes from `great_tables.loc` "
             "instead (e.g., `loc.column_labels`, `loc.stub`, and `loc.row_groups`).",
             DeprecationWarning,
         )
-        invalid = [x for x in locations if isinstance(x, str) and x not in _str_to_loc]
+        invalid = [x for x in given if isinstance(x, str) and x not in _str_to_loc]
         if invalid:
             raise ValueError(f"Invalid location string: {invalid[0]!r}")
-        locations = [_str_to_loc[x] for x in locations]
+    selected = [_str_to_loc[x] if isinstance(x, str) else x for x in given]
 
-    # Ensure that all values within `locations` are valid
-    # A `try-except` block is needed here because the first argument of `issubclass()` must be a
-    # class.
-    for location in locations:
-        try:
-            issubclass(location, Loc)
-        except TypeError as exc:
-            raise AssertionError(
-                "Only `loc.column_labels`, `loc.stub` and `loc.row_groups` are allowed in the locations."
-            ) from exc
-
-    # if `all_caps` is False, reset options to default, or, set new options
-    # for `locations` selected
-    if not all_caps:
-        return tab_options(
-            self,
-            column_labels_font_size="100%",
-            column_labels_font_weight="normal",
-            column_labels_text_transform="inherit",
-            stub_font_size="100%",
-            stub_font_weight="initial",
-            stub_text_transform="inherit",
-            row_group_font_size="100%",
-            row_group_font_weight="initial",
-            row_group_text_transform="inherit",
+    if any(x not in (LocColumnLabels, LocStub, LocRowGroups) for x in selected):
+        raise AssertionError(
+            "Only `loc.column_labels`, `loc.stub` and `loc.row_groups` are allowed in the locations."
         )
 
-    info = [
+    info: list[tuple[type[Loc], dict[str, Any]]] = [
         (
             LocColumnLabels,
             {
@@ -1602,12 +1560,18 @@ def opt_all_caps(
             },
         ),
     ]
-    d = {}
-    for location, params in info:
-        if location in locations:
-            d |= params
+    params: dict[str, Any] = {
+        name: value
+        for location, options in info
+        if location in selected
+        for name, value in options.items()
+    }
 
-    return tab_options(self, **d)
+    if not all_caps:
+        defaults = Options()
+        params = {name: getattr(defaults, name).value for name in params}
+
+    return tab_options(self, **params)
 
 
 def opt_table_outline(
@@ -1682,26 +1646,21 @@ def opt_table_outline(
     # Validate the `style` argument
     style = _utils._match_arg(x=style, lst=["solid", "dashed", "dotted", "none"])
 
-    # Create a dictionary of parameters to pass to the `tab_options()` method
-    params = {
-        "table_border_top_style": style,
-        "table_border_bottom_style": style,
-        "table_border_left_style": style,
-        "table_border_right_style": style,
-        "table_border_top_width": width,
-        "table_border_bottom_width": width,
-        "table_border_left_width": width,
-        "table_border_right_width": width,
-        "table_border_top_color": color,
-        "table_border_bottom_color": color,
-        "table_border_left_color": color,
-        "table_border_right_color": color,
-    }
-
-    # Set the table outline options
-    res = tab_options(self=self, **params)
-
-    return res
+    return tab_options(
+        self=self,
+        table_border_top_style=style,
+        table_border_bottom_style=style,
+        table_border_left_style=style,
+        table_border_right_style=style,
+        table_border_top_width=width,
+        table_border_bottom_width=width,
+        table_border_left_width=width,
+        table_border_right_width=width,
+        table_border_top_color=color,
+        table_border_bottom_color=color,
+        table_border_left_color=color,
+        table_border_right_color=color,
+    )
 
 
 def opt_table_font(
@@ -1859,23 +1818,21 @@ def opt_table_font(
         raise ValueError("The value from `_options.table_font_names` must be a list.")
 
     res = self
+    new_font_list: list[str] = []
 
     if font is not None:
         # If font is a string or GoogleFont object, convert to a list
-        if isinstance(font, (str, GoogleFont)):
-            font: list[str | GoogleFont] = [font]
+        items = [font] if isinstance(font, (str, GoogleFont)) else font
 
-        if not isinstance(font, Iterable):
+        if not isinstance(items, Iterable):
             # We need to raise an exception here. Otherwise, if the provided `font` is not iterable,
-            # the `for item in font` loop will raise a `TypeError` with a message stating that the
+            # the `for item in items` loop will raise a `TypeError` with a message stating that the
             # object is not iterable.
             raise TypeError(
                 "`font=` must be a string/GoogleFont object or a list of strings/GoogleFont objects."
             )
 
-        new_font_list: list[str] = []
-
-        for item in font:
+        for item in items:
             if isinstance(item, str):
                 # Case where list item is a string; here, it's converted to a list
                 new_font_list.append(item)
@@ -1893,23 +1850,18 @@ def opt_table_font(
                     "`font=` must be a string/GoogleFont object or a list of strings/GoogleFont objects."
                 )
 
-        font: list[str] = new_font_list
-
-    else:
-        font = []
-
     if stack is not None:
         # Case where value is given to `stack=` and this is a keyword that returns a
         # list of fonts (i.e., the font stack); in this case we combine with `font=` values
         # (if provided) and we *always* replace the existing fonts (`add=` is ignored)
         font_stack = system_fonts(name=stack)
-        combined_fonts = font + font_stack
+        combined_fonts = new_font_list + font_stack
     elif add:
         # Case where `font=` is prepended to existing fonts
-        combined_fonts = font + existing_fonts
+        combined_fonts = new_font_list + existing_fonts
     else:
         # Case where  `font=` replacing existing fonts
-        combined_fonts = font
+        combined_fonts = new_font_list
 
     res = tab_options(res, table_font_names=combined_fonts)
 
@@ -2034,7 +1986,7 @@ def opt_stylize(
 
     params = dict_omit_keys(dict=params, omit_keys=omit_keys)
 
-    mapped_params = StyleMapper(**params).map_all()
+    mapped_params: dict[str, Any] = StyleMapper(**params).map_all()
 
     # Add the `add_row_striping` parameter to the `mapped_params` dictionary
     if add_row_striping:
@@ -2144,7 +2096,7 @@ def opt_css(
     """
 
     # Get the current additional CSS from `_options.table_additional_css`
-    existing_additional_css: list[str] = self._options.table_additional_css.value or []
+    existing_additional_css = cast("list[str]", self._options.table_additional_css.value or [])
 
     # Convert CSS to a consistent format by stripping any leading or trailing whitespace
     css = css.strip()
@@ -2365,11 +2317,12 @@ class StyleMapper:
         # "summary_row_background_color": ["summary_row_background_color"],
     }
 
-    def map_entry(self, name: str) -> dict[str, list[str]]:
-        return {k: getattr(self, name) for k in self.mappings[name]}
+    def map_entry(self, name: str) -> dict[str, str]:
+        value = getattr(self, name)
+        return {k: value for k in self.mappings[name]}
 
-    def map_all(self) -> dict[str, list[str]]:
-        items: dict[str, list[str]] = {}
+    def map_all(self) -> dict[str, str]:
+        items: dict[str, str] = {}
         for field in fields(self):
             items.update(self.map_entry(field.name))
         return items
