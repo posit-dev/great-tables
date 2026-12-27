@@ -2114,7 +2114,7 @@ def opt_css(
     """
 
     # Get the current additional CSS from `_options.table_additional_css`
-    existing_additional_css: list[str] = self._options.table_additional_css.value or []
+    existing_additional_css = cast("list[str]", self._options.table_additional_css.value or [])
 
     # Convert CSS to a consistent format by stripping any leading or trailing whitespace
     css = css.strip()
@@ -2336,7 +2336,8 @@ class StyleMapper:
     }
 
     def map_entry(self, name: str) -> dict[str, str]:
-        return {k: getattr(self, name) for k in self.mappings[name]}
+        value = getattr(self, name)
+        return {k: value for k in self.mappings[name]}
 
     def map_all(self) -> dict[str, str]:
         items: dict[str, str] = {}
