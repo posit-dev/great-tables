@@ -1298,8 +1298,9 @@ Row group labels can be styled with [`tab_style()`](`great_tables.GT.tab_style`)
 `<code>`{=html}[groups]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [RowGroups](`great_tables._gt_data.RowGroups`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
 :   A list of row group IDs (the values of the `groupname_col=` column), in the order they
-    should appear, or a single ID to move that group to the top. Groups that aren't in the list
-    follow the listed ones, in the order they had before.
+    should appear, or a single ID to move that group to the top. A group of numbers, booleans
+    or dates can also be given by its text, as in its heading (`"2022"` for `2022`). Groups that
+    aren't in the list follow the listed ones, in the order they had before.
 :::
 
 ## Returns {.doc-returns}
@@ -12389,8 +12390,9 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary
 
 `<code>`{=html}[groups]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   The groups to target for summary row insertion, as a group ID or a list of them. By default
-    (`None`), summary rows are generated for all groups.
+:   The groups to target for summary row insertion, as a group ID or a list of them. A group of
+    numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+    `2022`). By default (`None`), summary rows are generated for all groups.
 
 `<code>`{=html}[side]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Literal](`typing.Literal`){.gd-type-link}\[[&quot;bottom&quot;]{.st}, [&quot;top&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;bottom&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
@@ -13280,8 +13282,9 @@ Table](../user-guide/styling-the-whole-table.qmd#group-summary-rows).
 ::: {.doc-definition-items}
 `<code>`{=html}[groups]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   The groups to target. Can be a list of group IDs or a single group ID string.
-    If `None`, all groups with summary rows are targeted.
+:   The groups to target. Can be a list of group IDs or a single group ID string. A group of
+    numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+    `2022`). If `None`, all groups with summary rows are targeted.
 
 `<code>`{=html}[rows]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[RowLiteralSelectExpr](`great_tables._locations.RowLiteralSelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -13616,8 +13619,9 @@ The labels of the summary rows are targeted with
 ::: {.doc-definition-items}
 `<code>`{=html}[groups]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | [str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   The groups to target. Can be a list of group IDs or a single group ID string.
-    If `None`, all groups with summary rows are targeted.
+:   The groups to target. Can be a list of group IDs or a single group ID string. A group of
+    numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+    `2022`). If `None`, all groups with summary rows are targeted.
 
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 

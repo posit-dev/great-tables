@@ -4,7 +4,7 @@ Add group-wise summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L324-L629)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L325-L627)
 
 ```python
 GT.summary_rows(
@@ -72,8 +72,9 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.md#group-level-summary-
     which columns to summarize, select them within the aggregations given to `fns=`, as in the
     examples below.
 * `groups: str | list[str] | None = None`
-  - The groups to target for summary row insertion, as a group ID or a list of them. By default
-    (`None`), summary rows are generated for all groups.
+  - The groups to target for summary row insertion, as a group ID or a list of them. A group of
+    numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+    `2022`). By default (`None`), summary rows are generated for all groups.
 * `side: Literal["bottom", "top"] = "bottom"`
   - Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
     group?

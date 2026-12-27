@@ -4,7 +4,7 @@ Target the data cells in group summary rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L914-L988)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L915-L990)
 
 ```python
 loc.summary(
@@ -36,8 +36,9 @@ The labels of the summary rows are targeted with
 ::: {.definition-list}
 
 * `groups: list[str] | str | None = None`
-  - The groups to target. Can be a list of group IDs or a single group ID string.
-    If `None`, all groups with summary rows are targeted.
+  - The groups to target. Can be a list of group IDs or a single group ID string. A group of
+    numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+    `2022`). If `None`, all groups with summary rows are targeted.
 * `columns: SelectExpr = None`
   - The columns to target. Can either be a single column name or a series of column names
     provided in a list. If no columns are specified, all columns are targeted.

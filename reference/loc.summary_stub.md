@@ -4,7 +4,7 @@ Target the group summary stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L672-L744)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L672-L745)
 
 ```python
 loc.summary_stub(
@@ -36,8 +36,9 @@ Table](../user-guide/styling-the-whole-table.md#group-summary-rows).
 ::: {.definition-list}
 
 * `groups: list[str] | str | None = None`
-  - The groups to target. Can be a list of group IDs or a single group ID string.
-    If `None`, all groups with summary rows are targeted.
+  - The groups to target. Can be a list of group IDs or a single group ID string. A group of
+    numbers, booleans or dates can also be given by its text, as in its heading (`"2022"` for
+    `2022`). If `None`, all groups with summary rows are targeted.
 * `rows: RowLiteralSelectExpr = None`
   - The rows to target within the summary stub. Can either be a single row name or a
     series of row names provided in a list. If no rows are specified, all summary rows
