@@ -32,7 +32,7 @@ def _is_na(x: Any) -> bool:
 
 
 def _map_is_na(x: list[Any]) -> list[bool]:
-    return [is_na(Agnostic(), val) for val in x]
+    return [_is_na(val) for val in x]
 
 
 def _val_is_numeric(x: Any) -> bool:
@@ -790,6 +790,9 @@ def _prepare_vals(
             )
 
         x_vals, y_vals = _drop_missing_x_vals(x_vals, y_vals)
+
+        if _has_no_data(y_vals):
+            return None
 
     return _handle_missing_y_vals(y_vals, x_vals, missing_vals)
 

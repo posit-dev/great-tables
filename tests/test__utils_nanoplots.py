@@ -2800,6 +2800,21 @@ def test_nanoplot_x_vals_all_na():
     assert result == ""
 
 
+@pytest.mark.parametrize("missing", [None, float("nan"), float("inf")])
+@pytest.mark.parametrize("missing_vals", ["marker", "gap", "zero", "remove"])
+def test_nanoplot_no_complete_x_y_pairs(missing: Any, missing_vals: str):
+    # Dropping the position with a missing `x` value leaves only a missing `y` value
+    result = _generate_nanoplot(
+        y_vals=[1.0, missing], x_vals=[missing, 2.0], missing_vals=missing_vals
+    )
+    assert result == ""
+
+
+def test_nanoplot_x_y_length_mismatch_raises():
+    with pytest.raises(ValueError, match="`x` and `y` values must match"):
+        _generate_nanoplot(y_vals=[1.0, float("inf")], x_vals=[2.0])
+
+
 def test_nanoplot_large_21_to_30_points():
     result = _generate_nanoplot(y_vals=list(range(25)))
     assert "<svg" in result
