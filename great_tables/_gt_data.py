@@ -135,10 +135,10 @@ class GTData:
     _formats: Formats
     _substitutions: Formats
     _col_merge: ColMerges
-    _transforms: list  # list[TextTransformInfo]
+    _transforms: list[TextTransformInfo]
     _options: Options
     _google_font_imports: GoogleFontImports = field(default_factory=GoogleFontImports)
-    _data_colors: list = field(default_factory=list)  # list[DataColorInfo]
+    _data_colors: list[DataColorInfo] = field(default_factory=list["DataColorInfo"])
     _has_built: bool = False
     _theme: Theme | None = None
     _theme_mode: str = "auto"
@@ -975,7 +975,7 @@ RowGroups: TypeAlias = list[str]
 class GroupRowInfo:
     group_id: str
     group_label: str | None = None
-    indices: list[int] = field(default_factory=list)
+    indices: list[int] = field(default_factory=list[int])
     # row_start: int | None = None
     # row_end: int | None = None
     # has_summary_rows: bool = False  # TODO: remove
@@ -1073,7 +1073,7 @@ class SpannerInfo:
     spanner_label: str | BaseText | UnitStr | None = None
     spanner_units: str | None = None
     spanner_pattern: str | None = None
-    vars: list[str] = field(default_factory=list)
+    vars: list[str] = field(default_factory=list[str])
     built: str | None = None
 
     def built_label(self) -> str | BaseText | UnitStr:
@@ -1178,11 +1178,11 @@ Footnotes: TypeAlias = list[FootnoteInfo]
 @dataclass(frozen=True)
 class StyleInfo:
     locname: Loc
-    grpname: str | None = None
+    grpname: str | list[str] | set[str] | None = None
     colname: str | None = None
     rownum: int | None = None
     colnum: int | None = None
-    styles: list[CellStyle] = field(default_factory=list)
+    styles: list[CellStyle] = field(default_factory=list["CellStyle"])
 
 
 Styles: TypeAlias = list[StyleInfo]
@@ -1259,7 +1259,7 @@ class FormatInfo:
 # class Formats:
 #     def __init__(self):
 #         pass
-Formats = list
+Formats: TypeAlias = list[FormatInfo]
 
 
 # Text Transforms ----
@@ -1273,7 +1273,7 @@ class TextTransformInfo:
     # takes and returns a single cell value, or with `per_column=True`, the list of values of a
     # whole column and the output context (`fn(values, context=...)`; used by
     # `cols_align_decimal()`)
-    fn: Callable[[str], str] | Callable[[list[str]], list[str]]
+    fn: Callable[..., Any]
     per_column: bool = False
 
 
