@@ -4,7 +4,7 @@ Option to align the table header.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1137-L1199)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1133-L1195)
 
 ```python
 GT.opt_align_table_header(align="center")

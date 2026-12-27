@@ -4,7 +4,7 @@ Option to modify the set of footnote marks.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L800-L874)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L802-L876)
 
 ```python
 GT.opt_footnote_marks(marks="numbers")

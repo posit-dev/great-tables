@@ -4,7 +4,7 @@ Modify the table output options.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L26-L729)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L28-L731)
 
 ```python
 GT.tab_options(

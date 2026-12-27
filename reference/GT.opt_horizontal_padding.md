@@ -4,7 +4,7 @@ Option to scale the horizontal padding of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1315-L1424)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1302-L1402)
 
 ```python
 GT.opt_horizontal_padding(scale=1.0)

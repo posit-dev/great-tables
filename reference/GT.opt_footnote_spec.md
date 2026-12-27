@@ -4,7 +4,7 @@ Option to modify the formatting of footnote marks.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L877-L990)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L879-L986)
 
 ```python
 GT.opt_footnote_spec(

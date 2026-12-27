@@ -4,7 +4,7 @@ Option to use all caps in select table locations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1427-L1610)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1405-L1574)
 
 ```python
 GT.opt_all_caps(
@@ -22,9 +22,9 @@ itself isn't changed, so the column names used to select columns stay the same. 
 this applies to the column labels, the stub and the row group labels, and `locations=` picks
 some of them, given as the classes [`loc.column_labels`](loc.column_labels.md#great_tables.loc.column_labels),
 [`loc.stub`](loc.stub.md#great_tables.loc.stub) and [`loc.row_groups`](loc.row_groups.md#great_tables.loc.row_groups)
-(not called, so [loc.stub](loc.stub.md#great_tables.loc.stub) rather than [loc.stub()](loc.stub.md#great_tables.loc.stub)). With `all_caps=False`, the three
-locations go back to their regular look, whatever `locations=` says. The location names as
-strings (like `"stub"`) still work but are deprecated.
+(not called, so [loc.stub](loc.stub.md#great_tables.loc.stub) rather than [loc.stub()](loc.stub.md#great_tables.loc.stub)). With `all_caps=False`, the chosen
+locations go back to their regular look. The location names as strings (like `"stub"`) still
+work but are deprecated.
 
 This method is a shortcut for setting the `*_text_transform=`, `*_font_size=` and
 `*_font_weight=` options of [`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options) for the chosen
@@ -39,12 +39,11 @@ CAPS](../user-guide/table-options.md#make-text-all-caps).
 
 * `all_caps: bool = True`
   - Indicates whether the text transformation to all caps should be performed (`True`, the
-    default) or reset to default values (`False`). The reset applies to all three locations,
-    whatever is given in `locations=`.
+    default) or reset to default values (`False`).
 * `locations: (     type[LocColumnLabels | LocRowGroups | LocStub]     | list[type[LocColumnLabels | LocRowGroups | LocStub]]     | str     | list[str]     | None ) = None`
-  - Which locations should undergo this text transformation? By default it includes all of
-    the [loc.column\_labels](loc.column_labels.md#great_tables.loc.column_labels), the [loc.stub](loc.stub.md#great_tables.loc.stub), and the [loc.row\_groups](loc.row_groups.md#great_tables.loc.row_groups) locations. However, we
-    could just choose one or two of those.
+  - Which locations should undergo this text transformation, or be reset? By default it includes
+    all of the [loc.column\_labels](loc.column_labels.md#great_tables.loc.column_labels), the [loc.stub](loc.stub.md#great_tables.loc.stub), and the [loc.row\_groups](loc.row_groups.md#great_tables.loc.row_groups) locations. However,
+    we could just choose one or two of those.
 
 :::
 
