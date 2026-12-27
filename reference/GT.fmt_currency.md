@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2928-L3173)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2926-L3171)
 
 ```python
 GT.fmt_currency(
