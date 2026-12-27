@@ -1694,10 +1694,8 @@ def _(loc: LocSummaryStub, data: GTData) -> list[tuple[str, int]]:
     groups = loc.groups
     if groups is None:
         target_groups = list(data._summary_rows._d.keys())
-    elif isinstance(groups, str):
-        target_groups = [groups]
     else:
-        target_groups = list(groups)
+        target_groups = data._stub.group_rows.match_ids(groups)
 
     result: list[tuple[str, int]] = []
     for group_id in target_groups:
@@ -1805,10 +1803,8 @@ def _(loc: LocSummary, data: GTData) -> list[tuple[str, CellPos]]:
     groups = loc.groups
     if groups is None:
         target_groups = list(data._summary_rows._d.keys())
-    elif isinstance(groups, str):
-        target_groups = [groups]
     else:
-        target_groups = list(groups)
+        target_groups = data._stub.group_rows.match_ids(groups)
 
     cols = resolve_cols_i(data=data, expr=loc.columns)
 

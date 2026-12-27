@@ -587,14 +587,10 @@ def summary_rows(
         )
 
     # Determine which groups to target
-    all_group_ids = [g.group_id for g in group_rows]
-    if isinstance(groups, str):
-        groups = [groups]
-
     if groups is not None:
-        target_group_ids = [gid for gid in groups if gid in all_group_ids]
+        target_group_ids = set(group_rows.match_ids(groups))
     else:
-        target_group_ids = all_group_ids
+        target_group_ids = [g.group_id for g in group_rows]
 
     # Get column names for subsetting
     all_columns = [col.var for col in self._boxhead]
