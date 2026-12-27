@@ -1423,9 +1423,9 @@ def opt_all_caps(
     this applies to the column labels, the stub and the row group labels, and `locations=` picks
     some of them, given as the classes [`loc.column_labels`](`great_tables.loc.column_labels`),
     [`loc.stub`](`great_tables.loc.stub`) and [`loc.row_groups`](`great_tables.loc.row_groups`)
-    (not called, so `loc.stub` rather than `loc.stub()`). With `all_caps=False`, the three
-    locations go back to their regular look, whatever `locations=` says. The location names as
-    strings (like `"stub"`) still work but are deprecated.
+    (not called, so `loc.stub` rather than `loc.stub()`). With `all_caps=False`, the chosen
+    locations go back to their regular look. The location names as strings (like `"stub"`) still
+    work but are deprecated.
 
     This method is a shortcut for setting the `*_text_transform=`, `*_font_size=` and
     `*_font_weight=` options of [`tab_options()`](`great_tables.GT.tab_options`) for the chosen
@@ -1438,13 +1438,12 @@ def opt_all_caps(
     ----------
     all_caps
         Indicates whether the text transformation to all caps should be performed (`True`, the
-        default) or reset to default values (`False`). The reset applies to all three locations,
-        whatever is given in `locations=`.
+        default) or reset to default values (`False`).
 
     locations
-        Which locations should undergo this text transformation? By default it includes all of
-        the `loc.column_labels`, the `loc.stub`, and the `loc.row_groups` locations. However, we
-        could just choose one or two of those.
+        Which locations should undergo this text transformation, or be reset? By default it includes
+        all of the `loc.column_labels`, the `loc.stub`, and the `loc.row_groups` locations. However,
+        we could just choose one or two of those.
 
     Returns
     -------
@@ -1499,6 +1498,7 @@ def opt_all_caps(
     ```
     """
     # Importing `great_tables._locations` at the top will cause a circular import error.
+    from great_tables._gt_data import Options
     from great_tables._locations import Loc, LocColumnLabels, LocRowGroups, LocStub
 
     # If providing a single value, normalize it to be in a list
@@ -1540,22 +1540,6 @@ def opt_all_caps(
                 "Only `loc.column_labels`, `loc.stub` and `loc.row_groups` are allowed in the locations."
             ) from exc
 
-    # if `all_caps` is False, reset options to default, or, set new options
-    # for `locations` selected
-    if not all_caps:
-        return tab_options(
-            self,
-            column_labels_font_size="100%",
-            column_labels_font_weight="normal",
-            column_labels_text_transform="inherit",
-            stub_font_size="100%",
-            stub_font_weight="initial",
-            stub_text_transform="inherit",
-            row_group_font_size="100%",
-            row_group_font_weight="initial",
-            row_group_text_transform="inherit",
-        )
-
     info: list[tuple[type[Loc], dict[str, Any]]] = [
         (
             LocColumnLabels,
@@ -1588,6 +1572,10 @@ def opt_all_caps(
         if location in selected
         for name, value in options.items()
     }
+
+    if not all_caps:
+        defaults = Options()
+        params = {name: getattr(defaults, name).value for name in params}
 
     return tab_options(self, **params)
 

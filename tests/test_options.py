@@ -820,6 +820,20 @@ def test_opt_all_caps_string_and_class_locations(gt_tbl: GT):
     assert tbl._options.row_group_text_transform == gt_tbl._options.row_group_text_transform
 
 
+def test_opt_all_caps_false_resets_only_the_given_locations(gt_tbl: GT):
+    all_caps = gt_tbl.opt_all_caps()
+    options = all_caps.opt_all_caps(all_caps=False, locations=loc.stub)._options
+
+    assert options.stub_font_size.value == "100%"
+    assert options.stub_font_weight.value == "initial"
+    assert options.stub_text_transform.value == "inherit"
+
+    for location in ("column_labels", "row_group"):
+        for name in ("font_size", "font_weight", "text_transform"):
+            option = f"{location}_{name}"
+            assert getattr(options, option) == getattr(all_caps._options, option)
+
+
 def test_opt_all_caps_invalid_location_type_raises(gt_tbl: GT):
     # TypeError from issubclass when location is not a class
     with pytest.raises(AssertionError, match="Only `loc.column_labels`"):
