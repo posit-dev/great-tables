@@ -915,11 +915,13 @@ def _generate_tokens_list(units_notation: str) -> list[str]:
 
 
 def _split_inline_slashes(token: str) -> list[str]:
+    # URLs, chemical formulas, and units in italics with underscores (`_m/s_`) are kept whole
     if (
         "/" not in token
         or "://" in token
         or len(token) < 3
         or (re.match(r"^%.*%$", token) and len(token) > 2)
+        or re.fullmatch(r"_[^_].*_", token)
     ):
         return [token]
 
