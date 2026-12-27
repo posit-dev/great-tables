@@ -1,5 +1,6 @@
 import re
 import math
+from decimal import Decimal
 from typing import Any
 
 import polars as pl
@@ -299,6 +300,53 @@ def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missi
 
     # Bar plots don't support `x` values, but there is nothing to plot here
     assert "<svg" not in draw([all_missing_x, disjoint], plot_type="bar")
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+@pytest.mark.parametrize(
+    "vals, n_plots",
+    [
+        ([1.0, 2.0, 3.0], 3),
+        ([0.0, 0.0], 2),
+        ([1, None, 3], 2),
+        ([Decimal("1.5"), None, Decimal("-3")], 2),
+        ([1.0, None, 2.0], 2),
+        ([1.0, float("nan"), 2.0], 2),
+        ([1.0, float("inf"), 2.0], 2),
+        ([1.0, float("-inf"), 2.0], 2),
+        ([None, float("nan"), float("inf"), float("-inf")], 0),
+    ],
+)
+def test_fmt_nanoplot_number_column_missing_vals(
+    frame: str, plot_type: str, vals: list[Any], n_plots: int
+):
+    def draw(missing_vals: str) -> str:
+        gt = GT(_nanoplot_frame(frame, vals), id="t")
+        return gt.fmt_nanoplot("v", plot_type=plot_type, missing_vals=missing_vals).as_raw_html()
+
+    html = draw("gap")
+
+    # Each number gets a plot and a missing cell gets none, whichever option is used
+    assert html.count("<svg") == n_plots
+    for missing_vals in ["marker", "zero", "remove"]:
+        assert draw(missing_vals) == html
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+def test_fmt_nanoplot_pandas_nullable_integer_missing_vals(plot_type: str):
+    pd = pytest.importorskip("pandas")
+    df = pd.DataFrame({"v": pd.array([1, None, 3], dtype="Int64")})
+
+    def draw(missing_vals: str) -> str:
+        gt = GT(df, id="t")
+        return gt.fmt_nanoplot("v", plot_type=plot_type, missing_vals=missing_vals).as_raw_html()
+
+    html = draw("gap")
+
+    assert html.count("<svg") == 2
+    for missing_vals in ["marker", "zero", "remove"]:
+        assert draw(missing_vals) == html
 
 
 @pytest.mark.parametrize("frame", ["polars", "pandas"])
