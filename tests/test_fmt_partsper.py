@@ -191,6 +191,12 @@ class TestFmtPartsperLatex:
         x = _get_column_of_values(gt, column_name="x", context="latex")
         assert x == ["1.00 ppm"]
 
+    def test_symbol_latex(self):
+        df = pd.DataFrame({"x": [0.5, -0.5]})
+        gt = GT(df).fmt_partsper(columns="x", to_units="per-mille", symbol="a_b%")
+        x = _get_column_of_values(gt, column_name="x", context="latex")
+        assert x == ["500.00a\\_b\\%", "-500.00a\\_b\\%"]
+
 
 class TestValFmtPartsper:
     """Test the vals.fmt_partsper function."""
@@ -210,3 +216,7 @@ class TestValFmtPartsper:
     def test_negative_values(self):
         result = vals.fmt_partsper([-0.001, -0.01], to_units="per-mille")
         assert result == ["\u22121.00\u2030", "\u221210.00\u2030"]
+
+    def test_symbol_hyphen(self):
+        result = vals.fmt_partsper([0.5, -0.5], to_units="per-mille", symbol=" per-mille")
+        assert result == ["500.00 per-mille", "\u2212500.00 per-mille"]
