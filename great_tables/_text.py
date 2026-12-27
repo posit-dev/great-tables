@@ -457,7 +457,8 @@ def _html_escape(x: str) -> str:
 # A backslash, a tilde and a circumflex have no prefixed form in LaTeX: a doubled backslash is a
 # line break, and a prefixed tilde or circumflex is an accent that takes the next character. `<`,
 # `>` and `|` print as `¡`, `¿` and `—` under pdflatex's default (OT1) font encoding, so they're
-# written as macros too.
+# written as macros too. pdflatex stops at a narrow no-break space (U+202F), and the default fonts of
+# xelatex and lualatex don't have it.
 _LATEX_MACRO_CHARS = {
     "\\": "\\textbackslash{}",
     "~": "\\textasciitilde{}",
@@ -465,11 +466,12 @@ _LATEX_MACRO_CHARS = {
     "<": "\\textless{}",
     ">": "\\textgreater{}",
     "|": "\\textbar{}",
+    "\u202f": "\\,",
 }
 
 
 def _latex_escape(text: str) -> str:
-    latex_escape_regex = "[\\\\&%$#_{}~^<>|]"
+    latex_escape_regex = "[\\\\&%$#_{}~^<>|\u202f]"
     text = re.sub(
         latex_escape_regex,
         lambda match: _LATEX_MACRO_CHARS.get(match.group(), "\\" + match.group()),

@@ -1225,3 +1225,42 @@ def test_render_latex_column_labels_hidden():
     assert "stubhead" not in latex
     assert "spanner" not in latex
     assert "\\toprule\nrow & 1 & 2 \\\\" in latex
+
+
+def test_render_latex_narrow_no_break_space():
+    # French locales group digits with U+202F, and French text has it before `:` or `?`
+    df = pl.DataFrame({"x": [1234567.5]})
+    gt = GT(df, locale="fr").fmt_number("x", pattern="{x}\u202f€").cols_label(x="Prix\u202f:")
+    latex = gt.as_latex()
+
+    assert "\nPrix\\,: \\\\" in latex
+    assert "\n1\\,234\\,567,50\\,€ \\\\" in latex
+
+
+def test_render_latex_narrow_no_break_space_in_time():
+    df = pl.DataFrame({"x": ["14:35"]})
+    latex = GT(df, locale="de").fmt_time("x", time_style="hm").as_latex()
+
+    assert "\n2:35\\,PM \\\\" in latex
+
+
+def test_render_latex_narrow_no_break_space_in_link():
+    # The address keeps the character, as `\,` would change it
+    df = pl.DataFrame({"x": ["https://example.com/a\u202fb"]})
+    latex = GT(df).fmt_url("x").as_latex()
+
+    assert "\\href{https://example.com/a\u202fb}{https://example.com/a\\,b}" in latex
+
+    df = pl.DataFrame({"x": ["[m](https://example.com/a&#8239;b)"]})
+    latex = GT(df).fmt_units("x").as_latex()
+
+    assert "\\href{https://example.com/a\u202fb}{m}" in latex
+
+
+def test_render_latex_narrow_no_break_space_in_raw_latex():
+    # LaTeX from the user is kept as it is (macOS writes the time like this in names of screenshots)
+    x = "\\includegraphics{at 2.35\u202fPM.png}"
+    gt = GT(pl.DataFrame({"x": [x]}))
+
+    assert x in gt.fmt_passthrough("x", escape=False).as_latex()
+    assert x in gt.fmt(lambda x: x, columns="x").as_latex()
