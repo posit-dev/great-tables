@@ -19,7 +19,7 @@ from great_tables._tbl_data import (
 from great_tables.loc import body
 from great_tables.style import fill, text
 
-from .constants import ALL_PALETTES, DEFAULT_PALETTE
+from .constants import ALL_PALETTES, COLORBREWER_PALETTE_KINDS, DEFAULT_PALETTE
 from .palettes import GradientPalette
 from .utils import (
     RGBColor,
@@ -200,7 +200,10 @@ def data_color(
     - numeric values (integers, floats, and `Decimal` values) are spread along the palette as a
     continuous gradient, from the lowest value in the domain to the highest
     - string values (including categorical columns) are treated as categories, with each one
-    taking its own position along the palette
+    taking its own color from the palette: the palette's colors in order, when there are no more
+    categories than colors and the palette is a list of colors, the default palette or a
+    qualitative ColorBrewer palette (like `"Set2"`), and otherwise colors spread evenly along the
+    palette (so a sequential, diverging or viridis palette, like `"Blues"`, is used from end to end)
 
     Columns of any other type (e.g., dates) or with a mix of types will raise an error. To color
     these, supply a color-mapping function to `fn=` (see the *Custom color-mapping functions*
@@ -508,6 +511,10 @@ def data_color(
     # If no color is provided to `na_color`, use a light gray color as a default
     na_color = "#808080" if na_color is None else _html_color(colors=[na_color], alpha=alpha)[0]
 
+    # Categories take the palette's colors in order, unless it's a named palette made to be spread
+    # (a sequential, diverging or viridis one), as in R gt
+    in_order = _palette_in_order(palette)
+
     # Resolve the palette to a list of hexadecimal color values
     palette = _resolve_palette(palette=palette, reverse=reverse, alpha=alpha)
 
@@ -541,6 +548,7 @@ def data_color(
             alpha=alpha,
             truncate=truncate,
             fn=fn,
+            in_order=in_order,
         )
 
     if direction == "column":
@@ -589,6 +597,7 @@ def data_color(
             midpoint=midpoint,
             contrast_algo=contrast_algo if autocolor_text else None,
             last=gt_obj._styles[-1],
+            in_order=in_order,
         )
         gt_obj = gt_obj._replace(_data_colors=[*gt_obj._data_colors, info])
 
@@ -607,9 +616,13 @@ def _map_data_colors(
     fn: Callable[[list[Any]], list[str | None]] | None,
     column: str | None = None,
     row: int | None = None,
+    in_order: bool = True,
 ) -> list[str]:
     """
     Map the values of a column (given by `column=`) or of a row (given by `row=`) to colors.
+
+    With `in_order=True`, categories take the palette's colors in order (when there are no more
+    of them than colors), and otherwise they're spread along the whole palette.
     """
 
     # Name the values in error messages
@@ -676,9 +689,10 @@ def _map_data_colors(
             domain = levels or _get_domain_factor(df=data_table, vals=vals)
 
         # Clip the palette to the number of categories so that each category takes its own
-        # color from the palette, as `col_factor()` does
-        if domain and len(palette) > len(domain):
-            palette = palette[: len(domain)]
+        # color from the palette, as `col_factor()` does (a single category takes the first
+        # color, and the gradient needs two)
+        if in_order and domain and len(palette) > len(domain):
+            palette = palette[: max(len(domain), 2)]
 
         # Rescale only the non-NA values in `vals` to the range [0, 1]
         scaled_vals = _rescale_factor(df=data_table, vals=vals, domain=domain, palette=palette)
@@ -716,6 +730,17 @@ def _map_data_colors(
 
     # Replace 'None' values in `color_vals` with the `na_color=` color
     return [na_color if x is None else x for x in color_vals]
+
+
+def _palette_in_order(palette: str | list[str] | None) -> bool:
+    """
+    Whether categories take the colors of `palette` in order: they do for a list of colors, the
+    default palette and the qualitative ColorBrewer palettes, and are spread along the sequential,
+    diverging and viridis palettes (as R gt has them, from `brewer.pal(n)` and `viridis(n)`).
+    """
+    if not isinstance(palette, str) or palette not in ALL_PALETTES:
+        return True
+    return COLORBREWER_PALETTE_KINDS.get(palette, ("Sequential", True))[0] == "Qualitative"
 
 
 def _resolve_palette(
