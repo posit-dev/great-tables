@@ -4,7 +4,7 @@ Perform data cell colorization.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L66-L595)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L66-L604)
 
 ```python
 GT.data_color(
@@ -149,7 +149,10 @@ values it contains (missing values are set aside first):
 * numeric values (integers, floats, and `Decimal` values) are spread along the palette as a
   continuous gradient, from the lowest value in the domain to the highest
 * string values (including categorical columns) are treated as categories, with each one
-  taking its own position along the palette
+  taking its own color from the palette: the palette's colors in order, when there are no more
+  categories than colors and the palette is a list of colors, the default palette or a
+  qualitative ColorBrewer palette (like `"Set2"`), and otherwise colors spread evenly along the
+  palette (so a sequential, diverging or viridis palette, like `"Blues"`, is used from end to end)
 
 Columns of any other type (e.g., dates) or with a mix of types will raise an error. To color
 these, supply a color-mapping function to `fn=` (see the *Custom color-mapping functions*
