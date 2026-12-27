@@ -107,11 +107,13 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   they first come), the index of its value. The fill is the palette's color (`palette`, the colors
   spread evenly from 0 to 1, mixed in CIELAB) at the value's place in the range of the rows' values
   kept (with a `midpoint` in the middle, the range made even around it, if there is one), or at
-  the index of its level among those of the rows kept, with `alpha` (hex) after it; and the text
-  is black or white, whichever contrasts with it more (by `text`: `"apca"` or `"wcag"`), unless
-  `text` is `null`. The rows in `fixed` keep their colors (a later style colors their cells), but
-  count for the range. With every row kept, the cells have their colors as the table's HTML gives
-  them. Producers that leave `colors` out have none.
+  the index of its level among those of the rows kept (with `in_order` true, the palette's colors
+  in order, when there are no more levels than colors; producers that leave it out spread them),
+  with `alpha` (hex) after it; and the text is black or white, whichever contrasts with it more
+  (by `text`: `"apca"` or `"wcag"`), unless `text` is `null`. The rows in `fixed` keep their
+  colors (a later style colors their cells), but count for the range. With every row kept, the
+  cells have their colors as the table's HTML gives them. Producers that leave `colors` out have
+  none.
 - `remote`: for a table whose rows are kept elsewhere (as a widget's, in Python, with
   `i_scale()`), which the runtime asks for a page at a time (from its `source`): how many rows
   the view (as `view` has it) keeps (`count`), and those in `body` (its first page). Its `ranks`
@@ -374,6 +376,7 @@ class ColorSpec(TypedDict):
     midpoint: int | float | None
     text: Literal["apca", "wcag"] | None  # how the text is colored, if it is
     fixed: list[int]  # the rows whose cells a later style colors
+    in_order: bool  # whether text's levels take the palette's colors in order
 
 
 class RemoteSpec(TypedDict):
@@ -806,6 +809,7 @@ def _color_specs(data: GTData, recolored: list[str]) -> list[ColorSpec]:
                     midpoint=info.midpoint,
                     text=info.contrast_algo,
                     fixed=[row for row in rows if (column, row) in later],
+                    in_order=info.in_order,
                 )
             )
     return specs

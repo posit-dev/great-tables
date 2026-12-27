@@ -246,7 +246,7 @@ describe("parseSpec()", () => {
   });
 
   it("takes the columns colored from the rows kept, or their absence", () => {
-    const text = { ...COLOR, values: [1, 0], levels: ["a", "b"], alpha: "7F", midpoint: 0, text: null, fixed: [1] };
+    const text = { ...COLOR, values: [1, 0], levels: ["a", "b"], alpha: "7F", midpoint: 0, text: null, fixed: [1], in_order: true };
     expect(parse({ ...valid, colors: [COLOR, text] }).colors).toEqual([COLOR, text]);
     expect(parse({ ...valid, colors: [] }).colors).toEqual([]);
     expect(parse(valid).colors).toBeUndefined();
@@ -469,6 +469,7 @@ describe("parseSpec()", () => {
     ["has colors with a midpoint that isn't a number", color({ midpoint: "0" }), /`colors\[0\]`/],
     ["has colors with an unknown contrast", color({ text: "auto" }), /`colors\[0\]`/],
     ["has colors fixed for a row it doesn't have", color({ fixed: [5] }), /`colors\[0\]`/],
+    ["has colors with an in_order that isn't true or false", color({ in_order: 1 }), /`colors\[0\]`/],
   ])("rejects a spec that %s", (_, text, message) => {
     expect(() => parseSpec(text)).toThrow(SpecError);
     expect(() => parseSpec(text)).toThrow(message);

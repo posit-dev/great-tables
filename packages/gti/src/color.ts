@@ -122,8 +122,11 @@ export function places(spec: ColorSpec, kept: (row: number) => boolean): (number
         index.set(value as number, index.size);
       }
     }
+    // (Levels taking the palette's colors in order are at the places of those colors, while there
+    // are no more of them than colors)
+    const span = spec.in_order === true ? Math.max(index.size, spec.palette.length) : index.size;
     return spec.values.map((value, k) =>
-      keep[k] === true ? (index.size === 1 ? 0 : (index.get(value as number) as number) / (index.size - 1)) : null,
+      keep[k] === true ? (span === 1 ? 0 : (index.get(value as number) as number) / (span - 1)) : null,
     );
   }
   const numbers = spec.values.map(Number);

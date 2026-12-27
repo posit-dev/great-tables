@@ -2067,6 +2067,7 @@ def test_data_color_recompute():
         "midpoint": None,
         "text": "apca",
         "fixed": [],
+        "in_order": True,
     }
     # (Text by its levels, in the order they first come)
     assert (colors["s"]["values"], colors["s"]["levels"]) == ([0, 1, 0, 2], ["x", "y", "z"])
@@ -2075,6 +2076,8 @@ def test_data_color_recompute():
         0,
         "wcag",
     )
+    # (A diverging palette spreads text's levels along it)
+    assert colors["m"]["in_order"] is False
     assert colors["m"]["palette"][0] == "#67001F"
 
 

@@ -73,6 +73,19 @@ def make() -> dict[str, Any]:
         # (The levels in the order they first come in the rows kept)
         _case("text, in a new order", ["b", "a", "c", "a", "b", "d"], [2, 3, 4]),
         _case("text, one level", ["b", "a", "c", "b"], [0, 3]),
+        # (The colors of a list in order, and spread along it when there are more levels)
+        _case(
+            "text, fewer levels than colors",
+            ["b", "a", "c", "b", "d"],
+            [0, 1, 3],
+            palette=["red", "green", "blue", "yellow"],
+        ),
+        _case(
+            "text, more levels than colors",
+            ["b", "a", "c", "b", "d"],
+            [0, 1, 2, 4],
+            palette=["red", "white", "green"],
+        ),
         _case(
             "text, without text colors",
             ["b", "a", "c", "b", "d"],
