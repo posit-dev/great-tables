@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Mapping, Sequence
 from contextlib import suppress
 from functools import singledispatch
 from pathlib import Path
@@ -816,6 +816,7 @@ a Polars DataFrame), a function that takes a column name and returns whether to 
 (every column, for the `fmt_*()` methods).
 """
 
+_SelectEntry: TypeAlias = str | int | PlExpr | NwExpr
 _NamePos: TypeAlias = list[tuple[str, int]]
 
 
@@ -854,20 +855,11 @@ def _(
 
 # polars keeps its own registration: it expands polars selectors and expressions
 @eval_select.register
-def _(
-    data: PlDataFrame,
-    expr: str
-    | int
-    | PlSelectExpr
-    | NwExpr
-    | list[str | int | PlSelectExpr | NwExpr]
-    | Callable[[str], bool],
-    strict: bool = True,
-) -> _NamePos:
+def _(data: PlDataFrame, expr: SelectExpr, strict: bool = True) -> _NamePos:
     import polars.selectors as cs
-    from polars import Expr
 
-    from ._utils import OrderedSet
+    if callable(expr):
+        return [(col, ii) for ii, col in enumerate(data.columns) if expr(col)]
 
     # (A list mixing Polars and Narwhals selectors raises there on its Polars entries)
     if isinstance(expr, NwExpr) or (
@@ -875,52 +867,47 @@ def _(
     ):
         return eval_select(_to_nw(data), expr, strict=strict)
 
-    if isinstance(expr, (str, int)):
-        expr = [expr]
+    if isinstance(expr, PlExpr):
+        names = cs.expand_selector(data, expr, strict=False)
+    elif isinstance(expr, (str, int, list)):
+        entries = expr if isinstance(expr, list) else [expr]
+        _check_names_are_columns(data.columns, entries)
 
-    if isinstance(expr, list):
-        _check_names_are_columns(data.columns, expr)
+        selectors = _validate_selector_list(
+            [
+                cs.by_name(x) if isinstance(x, str) else cs.by_index(x) if isinstance(x, int) else x
+                for x in entries
+            ]
+        )
 
-        # convert str and int entries to selectors ----
-        all_selectors = [
-            cs.by_name(x) if isinstance(x, str) else cs.by_index(x) if isinstance(x, int) else x
-            for x in expr
-        ]
-
-        # validate all entries ----
-        _validate_selector_list(all_selectors)
-
-        # this should be equivalent to reducing selectors using an "or" operator,
-        # which isn't possible when there are selectors mixed with expressions
-        # like pl.col("some_col")
-        final_columns = OrderedSet(
-            col_name
-            for sel in all_selectors
-            for col_name in cs.expand_selector(data, sel, strict=False)
-        ).as_list()
-    elif isinstance(expr, (PlSelectExpr, Expr)):
-        final_columns = cs.expand_selector(data, expr, strict=False)
-    elif callable(expr):
-        final_columns = [col for col in data.columns if expr(col)]
+        # Expand one by one: "or" can't combine selectors with expressions like pl.col("a")
+        names = tuple(
+            dict.fromkeys(
+                name
+                for selector in selectors
+                for name in cs.expand_selector(data, selector, strict=False)
+            )
+        )
     else:
         raise TypeError(f"Unsupported selection expr type: {type(expr)}")
 
-    col_pos = {k: ii for ii, k in enumerate(data.columns)}
-
-    # I don't think there's a way to get the columns w/o running the selection
-    return [(col, col_pos[col]) for col in final_columns]
+    col_pos = {name: ii for ii, name in enumerate(data.columns)}
+    return [(name, col_pos[name]) for name in names]
 
 
-def _validate_selector_list(selectors: list) -> None:
+def _validate_selector_list(entries: Sequence[_SelectEntry]) -> list[PlExpr]:
+    """Return `entries`, or raise if any isn't a Polars expression (a selector is one)."""
     from polars import Expr
-    from polars.selectors import is_selector
 
-    for ii, sel in enumerate(selectors):
-        if not isinstance(sel, Expr) and not is_selector(sel):
-            raise TypeError(f"Expected a list of selectors, but entry {ii} is type: {type(sel)}.")
+    selectors: list[PlExpr] = []
+    for ii, entry in enumerate(entries):
+        if not isinstance(entry, Expr):
+            raise TypeError(f"Expected a list of selectors, but entry {ii} is type: {type(entry)}.")
+        selectors.append(entry)
+    return selectors
 
 
-def _check_names_are_columns(columns: list[str], expr: Sequence[object]) -> None:
+def _check_names_are_columns(columns: list[str], expr: Sequence[_SelectEntry]) -> None:
     # (So that every backend raises on a name that isn't a column, as polars would)
     names = set(columns)
     missing = [x for x in expr if isinstance(x, str) and x not in names]
@@ -928,7 +915,7 @@ def _check_names_are_columns(columns: list[str], expr: Sequence[object]) -> None
         raise ValueError(f"The table has no column named {', '.join(map(repr, missing))}.")
 
 
-def _eval_select_from_list(columns: list[str], expr: Sequence[object]) -> _NamePos:
+def _eval_select_from_list(columns: list[str], expr: Sequence[_SelectEntry]) -> _NamePos:
     col_pos = {k: ii for ii, k in enumerate(columns)}
     _check_names_are_columns(columns, expr)
 
@@ -1066,7 +1053,9 @@ def _(ser: SeriesLike) -> TypeGuard[SeriesLike]:
 
 
 @singledispatch
-def eval_transform(df: DataFrameLike, expr: Any) -> list[Any]:
+def eval_transform(
+    df: DataFrameLike, expr: PlExpr | NwExpr | Callable[[DataFrameLike], SeriesLike | PlExpr]
+) -> list[Any]:
     # (A frame with no registration, like modin's)
     if isinstance(expr, NwExpr):
         return eval_transform(_to_nw(df), expr)
@@ -1078,9 +1067,11 @@ def _(df: PdDataFrame, expr: NwExpr | Callable[[PdDataFrame], PdSeries]) -> list
     if isinstance(expr, NwExpr):
         return eval_transform(_to_nw(df), expr)
 
+    import pandas as pd
+
     res = expr(df)
 
-    if not isinstance(res, PdSeries):
+    if not isinstance(res, pd.Series):
         raise ValueError(f"Result must be a pandas Series. Received {type(res)}")
     elif not len(res) == len(df):
         raise ValueError(
@@ -1131,9 +1122,11 @@ def _(
     if isinstance(expr, NwExpr):
         return eval_transform(_to_nw(df), expr)
 
+    import pyarrow as pa
+
     res = expr(df)
 
-    if not isinstance(res, (PyArrowArray, PyArrowChunkedArray)):
+    if not isinstance(res, (pa.Array, pa.ChunkedArray)):
         raise ValueError(f"Result must be an Arrow Array or ChunkedArray. Received {type(res)}")
     elif not len(res) == len(df):
         raise ValueError(
@@ -1146,6 +1139,8 @@ def _(
 
 @eval_transform.register
 def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list[Any]:
+    from narwhals import Series as _NwSeries
+
     if isinstance(expr, NwExpr):
         df_res = df.select(expr)
         if len(df_res.columns) != 1:
@@ -1156,7 +1151,8 @@ def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list
     else:
         res = expr(df)
 
-    if not isinstance(res, NwSeries):
+    # (Not `stable.v2`'s class: a main namespace series isn't an instance of it)
+    if not isinstance(res, _NwSeries):
         raise ValueError(f"Result must be a Narwhals Series. Received {type(res)}")
     elif not len(res) == len(df):
         raise ValueError(
@@ -1170,7 +1166,7 @@ def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwSeries]) -> list
 # eval_filter, eval_mask ----
 
 
-def _raise_polars_expr_needs_polars(df: Any) -> NoReturn:
+def _raise_polars_expr_needs_polars(df: DataFrameLike) -> NoReturn:
     raise ValueError(
         "A Polars expression selects from a Polars DataFrame, and this table's data is a "
         f"{type(df).__name__}: pass a Narwhals expression (like `nw.col(...)`) or a function of "
@@ -1179,18 +1175,19 @@ def _raise_polars_expr_needs_polars(df: Any) -> NoReturn:
 
 
 @singledispatch
-def eval_filter(df: DataFrameLike, expr: Any) -> list[int]:
+def eval_filter(df: DataFrameLike, expr: PlExpr) -> list[int]:
     """The positions of the rows that `expr` keeps."""
     _raise_polars_expr_needs_polars(df)
 
 
 @eval_filter.register
 def _(df: PlDataFrame, expr: PlExpr) -> list[int]:
-    return df.with_row_index(name="__row_number__").filter(expr)["__row_number__"].to_list()
+    row_numbers = df.with_row_index(name="__row_number__").filter(expr)["__row_number__"]
+    return cast("list[int]", row_numbers.to_list())
 
 
 @singledispatch
-def eval_mask(df: DataFrameLike, expr: Any) -> dict[str, list[Any]]:
+def eval_mask(df: DataFrameLike, expr: PlExpr | NwExpr) -> dict[str, list[Any]]:
     """The values of each column that `expr` outputs, by name, in output order."""
     return eval_mask(_to_nw(df), expr)
 
@@ -1225,7 +1222,7 @@ def is_na(df: DataFrameLike, x: Any) -> bool:
 
 
 @is_na.register
-def _(df: PdDataFrame, x: Any) -> bool:
+def _(df: PdDataFrame, x: object) -> bool:
     import pandas as pd
 
     # `pd.isna()` checks each element of an array-like cell (e.g., a NumPy array in an object
@@ -1256,13 +1253,19 @@ def _(df: NwDataFrame, x: Any) -> bool:
 
 
 @singledispatch
-def validate_frame(df: DataFrameLike) -> DataFrameLike:
+def validate_frame(df: DataFrameLike | NwLazyFrame) -> DataFrameLike:
     """Raises an error if a DataFrame is not supported by Great Tables.
 
     Note that this is only relevant for pandas, which allows duplicate names
     on DataFrames, and multi-index columns (and probably other things).
     """
+    from narwhals import LazyFrame as _NwLazyFrame
     from narwhals.exceptions import DuplicateError
+
+    if isinstance(df, _NwLazyFrame):
+        raise TypeError(
+            "A Narwhals LazyFrame isn't supported: call `.collect()` on it, and pass the DataFrame."
+        )
 
     try:
         _to_nw(df)
@@ -1281,13 +1284,6 @@ def _(df: NwDataFrame) -> NwDataFrame:
 
 
 @validate_frame.register
-def _(df: NwLazyFrame) -> NoReturn:
-    raise TypeError(
-        "A Narwhals LazyFrame isn't supported: call `.collect()` on it, and pass the DataFrame."
-    )
-
-
-@validate_frame.register
 def _(df: PdDataFrame) -> PdDataFrame:
     import pandas as pd
 
@@ -1300,13 +1296,15 @@ def _(df: PdDataFrame) -> PdDataFrame:
         )
 
     # case 2: duplicate column names ----
-    dupes = df.columns[df.columns.duplicated()]
-    if len(dupes):
+    # (The stubs type column names as strings, but they can be any hashable)
+    columns: list[Hashable] = list(df.columns)
+    duplicates = [name for name, is_dupe in zip(columns, df.columns.duplicated()) if is_dupe]
+    if duplicates:
         raise ValueError(
-            f"Column names must be unique. Detected duplicate columns:\n\n {list(dupes)}"
+            f"Column names must be unique. Detected duplicate columns:\n\n {duplicates}"
         )
 
-    non_str_cols = [(ii, el) for ii, el in enumerate(df.columns) if not isinstance(el, str)]
+    non_str_cols = [(ii, el) for ii, el in enumerate(columns) if not isinstance(el, str)]
 
     if non_str_cols:
         _col_msg = "\n".join(f"  * Position {ii}: {col}" for ii, col in non_str_cols[:3])
@@ -1316,9 +1314,9 @@ def _(df: PdDataFrame) -> PdDataFrame:
             f"{_col_msg}",
             category=UserWarning,
         )
-        new_df = df.copy()
-        new_df.columns = [str(el) for el in df.columns]
-        return new_df
+        renamed = cast("PdDataFrame", cast("Any", df).copy())
+        renamed.columns = [str(el) for el in columns]
+        return renamed
 
     return df
 
@@ -1351,7 +1349,8 @@ def frame_from_dict(data: dict[str, list[Any]]) -> DataFrameLike:
     with suppress(ImportError):
         import pandas as pd
 
-        return pd.DataFrame(data)
+        frame: PdDataFrame = pd.DataFrame(data)
+        return frame
 
     with suppress(ImportError):
         import pyarrow as pa
@@ -1391,7 +1390,9 @@ def frame_from_file(path: str) -> DataFrameLike:
 
 
 @singledispatch
-def eval_aggregate(df: DataFrameLike, expr: Any) -> dict[str, Any]:
+def eval_aggregate(
+    df: DataFrameLike, expr: PlExpr | NwExpr | Callable[[DataFrameLike], DataFrameLike | PdSeries]
+) -> dict[str, Any]:
     """The one row that the aggregation `expr` (an expression or a function) gives, by column."""
     # (A frame with no registration, like modin's)
     if isinstance(expr, NwExpr):
@@ -1404,12 +1405,15 @@ def _(df: PdDataFrame, expr: NwExpr | Callable[[PdDataFrame], PdSeries]) -> dict
     if isinstance(expr, NwExpr):
         return eval_aggregate(_to_nw(df), expr)
 
+    import pandas as pd
+
     res = expr(df)
 
-    if not isinstance(res, PdSeries):
+    if not isinstance(res, pd.Series):
         raise ValueError(f"Result must be a pandas Series. Received {type(res)}")
 
-    return res.to_dict()
+    # (The labels are column names, which pandas types as any hashable)
+    return cast("dict[str, Any]", res.to_dict())
 
 
 @eval_aggregate.register
@@ -1447,9 +1451,12 @@ def _(df: PyArrowTable, expr: NwExpr | Callable[[PyArrowTable], PyArrowTable]) -
 
 @eval_aggregate.register
 def _(df: NwDataFrame, expr: NwExpr | Callable[[NwDataFrame], NwDataFrame]) -> dict[str, Any]:
+    from narwhals import DataFrame as _NwDataFrame
+
     res = df.select(expr) if isinstance(expr, NwExpr) else expr(df)
 
-    if not isinstance(res, NwDataFrame):
+    # (Not `stable.v2`'s class: a main namespace frame isn't an instance of it)
+    if not isinstance(res, _NwDataFrame):
         raise ValueError(f"Result must be a Narwhals DataFrame. Received {type(res)}")
 
     if len(res) != 1:
@@ -1478,10 +1485,13 @@ def _(ser: NwSeries, indexes: list[int]) -> NwSeries:
 # pyarrow: Narwhals rejects a pa.Array, and has no `take` for a string_view
 @get_rows.register(PyArrowArray)
 @get_rows.register(PyArrowChunkedArray)
-def _(ser: Any, indexes: list[int]) -> PyArrowArray | PyArrowChunkedArray:
+def _(
+    ser: PyArrowArray | PyArrowChunkedArray, indexes: list[int]
+) -> PyArrowArray | PyArrowChunkedArray:
     import pyarrow as pa
+    import pyarrow.compute as pc
 
     if _is_arrow_string_view(ser.type):
         # (PyArrow has no `take` for a string_view)
-        ser = ser.cast(pa.large_string())
-    return cast("PyArrowArray | PyArrowChunkedArray", ser.take(pa.array(indexes, type=pa.int64())))
+        ser = cast("Any", ser).cast(pa.large_string())
+    return pc.take(ser, pa.array(indexes, type=pa.int64()))
