@@ -1087,7 +1087,10 @@ _NUMBER = re.compile(
 _SIGNS = "-\u2212+"
 # What a mark after the number scales it by (a power of ten).
 _PER = {"%": -2, "\u2030": -3, "\u2031": -4}
-_COMPACT = {"K": 3, "M": 6, "B": 9, "T": 12}
+_COMPACT = {"K": 3, "M": 6, "B": 9, "T": 12, "Q": 15, " Lac": 5, " Cr": 7}
+# A compact suffix comes right after the number, and a currency or a unit can follow it (`1.23M €`,
+# but not the `M` of `1.23MB`).
+_COMPACT_SUFFIX = re.compile(rf"({'|'.join(_COMPACT)})(?![^\W\d_])")
 
 
 def _grouped(int_part: str, mark: str) -> str | None:
@@ -1167,8 +1170,8 @@ def _shown_number(text: str, raw: Any) -> tuple[str, int, bool] | None:
 
     The display is read in any marks (a locale's `1.234,50`, `1 234,5`), with a
     sign or parentheses, a currency or unit around it, `%` (a hundredth), `‰`,
-    an exponent (`1.23 × 10⁻⁴`) or a `K`, `M`, `B` or `T` (thousands, millions,
-    …); the reading the data's value `raw` rounds to wins (so `1,234` is a
+    an exponent (`1.23 × 10⁻⁴`) or the suffix of a compact number (`K`, `M`,
+    ` Lac`, …); the reading the data's value `raw` rounds to wins (so `1,234` is a
     thousand and more, or a little more than one). With none, a display only
     one reading fits is still read as it shows (a value scaled before being
     shown: `scale_by=`), and one that fits several isn't.
@@ -1193,8 +1196,9 @@ def _shown_number(text: str, raw: Any) -> tuple[str, int, bool] | None:
     for mark, power in _PER.items():
         if mark in after:
             scales = [power]
-    if after in _COMPACT:
-        scales = [_COMPACT[after], 0]
+    compact = _COMPACT_SUFFIX.match(after)
+    if compact is not None:
+        scales = [_COMPACT[compact[1]], 0]
 
     readings = []
     for digits, decimals in _readings(m["digits"]):

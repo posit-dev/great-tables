@@ -1098,6 +1098,14 @@ def test_typed_values_are_the_numbers_any_display_shows():
         ("12,34,567", 1234567, 1234567.0),
         ("1.5K", 1.5, 1.5),
         ("1.5K", 1500, 1500.0),
+        ("1.00Q", 1e15, 1e15),
+        ("12.35 Lac", 1234567, 1235000.0),
+        ("₹2.50 Cr", 25000000, 25000000.0),
+        # A currency or a unit can follow the suffix
+        ("1.23M €", 1234567, 1230000.0),
+        ("1.23K€", 1234, 1230.0),
+        ("1.23M kg", 1.23, 1.23),
+        ("1.23MB", 1234567, 1.23),
         ("451.20‰", 0.4512, 0.4512),
         ("1.23 × 10^-4", 0.000123, 0.000123),
         ("1.23\xa0×\xa010⁻⁴", 0.000123, 0.000123),
@@ -1137,6 +1145,23 @@ def test_typed_numbers_are_read_off_their_display(shown: str, raw: Any, value: f
         assert typed == {"type": "number", "value": value}
         # (`-0` is 0.0, not -0.0)
         assert str(typed["value"]) == str(value)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {},
+        {"system": "ind"},
+        {"placement": "right"},
+        {"placement": "right", "incl_space": True, "locale": "de"},
+        {"placement": "right", "accounting": True},
+    ],
+)
+def test_typed_values_of_compact_currency(kwargs: dict[str, Any]):
+    values = [1234.0, -250000.0, 2500000.0, 1.5e9, 3e13, 1e15]
+    gt = GT(pd.DataFrame({"x": values})).fmt_currency("x", compact=True, decimals=3, **kwargs)
+    rows = ir_of(gt)["table"]["tbody"][0]["rows"]
+    assert [r["cells"][0]["typed_value"]["value"] for r in rows] == values
 
 
 def test_typed_integers_are_plain_integers_shown():
