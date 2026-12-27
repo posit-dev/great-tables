@@ -216,6 +216,116 @@ def test_define_units_slashed_unit_with_exponent():
 
 
 @pytest.mark.parametrize(
+    "units, spaced",
+    [
+        ("x10^9/L", "x10^9 / L"),
+        ("10^3/uL", "10^3 / uL"),
+        ("m^2/s", "m^2 / s"),
+        ("W/m^2/K", "W / m^2 / K"),
+        ("kg m^-2/s", "kg m^-2 / s"),
+        ("h_0/s", "h_0 / s"),
+        ("h[_0^3]/s", "h[_0^3] / s"),
+        ("m^(1/2)/s", "m^(1/2) / s"),
+        ("m^1/2/s", "m^1/2 / s"),
+        ("m^0.5/s", "m^0.5 / s"),
+        ("t_1/2/d", "t_1/2 / d"),
+    ],
+)
+def test_define_units_inline_slash_matches_spaced_slash(units: str, spaced: str):
+    assert define_units(units).to_html() == define_units(spaced).to_html()
+    assert define_units(units).to_latex() == define_units(spaced).to_latex()
+
+
+@pytest.mark.parametrize(
+    "units, html, latex",
+    [
+        (
+            "x10^9/L",
+            '&times;10<span style="white-space:nowrap;"><sup style="line-height:0;">9</sup></span>/L',
+            "\\ensuremath{\\times}10\\textsuperscript{9}/L",
+        ),
+        (
+            "10^3/uL",
+            '10<span style="white-space:nowrap;"><sup style="line-height:0;">3</sup></span>/µL',
+            "10\\textsuperscript{3}/\\ensuremath{\\mu}L",
+        ),
+        (
+            "W/m^2/K",
+            'W/m<span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>/K',
+            "W/m\\textsuperscript{2}/K",
+        ),
+        (
+            "m^(1/2)",
+            'm<span style="white-space:nowrap;"><sup style="line-height:0;">(1/2)</sup></span>',
+            "m\\textsuperscript{(1/2)}",
+        ),
+        (
+            "t_1/2",
+            't<span style="white-space:nowrap;"><sub style="line-height:0;">1/2</sub></span>',
+            "t\\textsubscript{1/2}",
+        ),
+        (
+            "*m/s*",
+            "<em>m/s</em>",
+            "\\emph{m/s}",
+        ),
+        (
+            "**m/s**",
+            "<strong>m/s</strong>",
+            "\\textbf{m/s}",
+        ),
+        (
+            "**m**^2/s",
+            '<strong>m</strong><span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>/s',
+            "\\textbf{m}\\textsuperscript{2}/s",
+        ),
+        (
+            "<a/b>",
+            "&lt;a/b&gt;",
+            "\\textless{}a/b\\textgreater{}",
+        ),
+        (
+            "_m/s_",
+            "<em>m/s</em>",
+            "\\emph{m/s}",
+        ),
+        (
+            "kg m / s^2",
+            'kg m/s<span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>',
+            "kg m/s\\textsuperscript{2}",
+        ),
+        (
+            "g/L %C6H12O6%",
+            'g/L C<span style="white-space:nowrap;"><sub style="line-height:0;">6</sub></span>H<span style="white-space:nowrap;"><sub style="line-height:0;">12</sub></span>O<span style="white-space:nowrap;"><sub style="line-height:0;">6</sub></span>',
+            "g/L C\\textsubscript{6}H\\textsubscript{12}O\\textsubscript{6}",
+        ),
+    ],
+)
+def test_define_units_inline_slash_rendering(units: str, html: str, latex: str):
+    assert define_units(units).to_html() == html
+    assert define_units(units).to_latex() == latex
+
+
+@pytest.mark.parametrize(
+    "units, script",
+    [
+        ("m^1/2", "1/2"),
+        ("V Hz^-1/2", "-1/2"),
+        ("t_1/2", "1/2"),
+        ("m^2/2", "2/2"),
+        ("e^x/y", "x/y"),
+        ("m^x/s", "x/s"),
+    ],
+)
+def test_generate_tokens_list_keeps_fraction_in_script(units: str, script: str):
+    # A slash between two numbers, or after an exponent or subscript that isn't a number, is part
+    # of the exponent or subscript
+    tokens = _generate_tokens_list(units_notation=units)
+    assert "/" not in tokens
+    assert tokens[-1].endswith(script)
+
+
+@pytest.mark.parametrize(
     "content, x_out",
     [
         ("2"),
