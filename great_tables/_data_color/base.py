@@ -675,6 +675,11 @@ def _map_data_colors(
             levels = _get_column_levels(data_table, column) if column is not None else None
             domain = levels or _get_domain_factor(df=data_table, vals=vals)
 
+        # Clip the palette to the number of categories so that each category takes its own
+        # color from the palette, as `col_factor()` does
+        if domain and len(palette) > len(domain):
+            palette = palette[: len(domain)]
+
         # Rescale only the non-NA values in `vals` to the range [0, 1]
         scaled_vals = _rescale_factor(df=data_table, vals=vals, domain=domain, palette=palette)
 

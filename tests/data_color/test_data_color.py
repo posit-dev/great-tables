@@ -392,6 +392,15 @@ def test_data_color_alpha_factor_palette():
     assert all(len(c) == 9 and c.lower().endswith("7f") for c in colors)
 
 
+def test_data_color_factor_uses_first_palette_colors(frame_constructor: DataFrameConstructor):
+    """A string column with fewer categories than palette colors takes the first colors."""
+    df = frame_constructor({"x": ["a", "b", "c"]})
+    new_gt = GT(df).data_color(columns="x", palette=["red", "green", "blue", "yellow"])
+
+    colors = [get_first_style(s, style.fill).color.lower() for s in new_gt._styles]
+    assert colors == ["#ff0000", "#008000", "#0000ff"]
+
+
 def test_data_color_alpha_na_color_not_double_applied(frame_constructor: DataFrameConstructor):
     """`alpha=` is applied once to `na_color=`, not compounded by the gradient-palette fix."""
     # whole floats would become ints on the nullable and pyarrow-backed pandas constructors
