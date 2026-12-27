@@ -199,7 +199,7 @@ def seq_groups(seq: Iterable[Any]) -> Generator[tuple[Any, int], None, None]:
 
 
 def is_equal(x: Any, y: Any) -> bool:
-    return x is not None and x == y
+    return x is not None and bool(x == y)
 
 
 def _flatten_list(x: Any) -> list[Any]:
@@ -314,7 +314,8 @@ def _condensed_float(value: float) -> str:
     text = str(value)
     if len(text) > CONDENSED_FLOAT_LENGTH:
         whole = f"{value:.0f}"
-        if value.is_integer() and len(whole) <= CONDENSED_FLOAT_LENGTH:
+        # ty reads `float` as `int | float`, and `int` has no `is_integer()` before Python 3.12
+        if float(value).is_integer() and len(whole) <= CONDENSED_FLOAT_LENGTH:
             return whole
         return format(value, ".6G")
     return text.replace("e", "E")
