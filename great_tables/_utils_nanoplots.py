@@ -1435,7 +1435,8 @@ def _render_y_axis_guide(spec: _NanoplotSpec) -> str:
     max_label = spec.opts.format(y_max, as_integer=as_integer, fn=spec.opts.y_axis_fmt_fn)
     min_label = spec.opts.format(y_min, as_integer=as_integer, fn=spec.opts.y_axis_fmt_fn)
 
-    if spec.y_vals_all_intlike:
+    # The output of a custom formatting function is shown as is
+    if spec.y_vals_all_intlike and spec.opts.y_axis_fmt_fn is None:
         max_label = _remove_exponent(max_label)
         min_label = _remove_exponent(min_label)
 
@@ -1506,7 +1507,8 @@ def _render_vertical_guides(spec: _NanoplotSpec) -> str:
         if label == "NA":
             x_text = x_text + 2
 
-        if spec.y_vals_all_intlike:
+        # The output of a custom formatting function is shown as is
+        if spec.y_vals_all_intlike and opts.y_val_fmt_fn is None:
             label = _remove_exponent(label)
 
         text = _hidden_text_tag(x_text, _SAFE_Y_D + 5, label)
