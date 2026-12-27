@@ -107,6 +107,8 @@ def test_insert_into_list():
 @pytest.mark.parametrize(
     "seq, grouped",
     [
+        ("", []),
+        (iter([]), []),
         ("a", [("a", 1)]),
         ("abc", [("a", 1), ("b", 1), ("c", 1)]),
         ("aabbcc", [("a", 2), ("b", 2), ("c", 2)]),
@@ -127,15 +129,6 @@ def test_seq_groups(seq, grouped):
     g = seq_groups(seq)
     assert isinstance(g, Generator)
     assert list(g) == grouped
-
-
-def test_seq_groups_raises():
-    """
-    https://stackoverflow.com/questions/66566960/pytest-raises-does-not-catch-stopiteration-error
-    """
-    with pytest.raises(RuntimeError) as exc_info:
-        next(seq_groups([]))
-    assert "StopIteration" in str(exc_info.value)
 
 
 def test_migrate_unformatted_to_output_latex():
