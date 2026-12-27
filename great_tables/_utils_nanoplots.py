@@ -775,6 +775,10 @@ def _prepare_vals(
     if _has_no_data(y_vals):
         return None
 
+    # A single value that isn't missing has nothing to replace or remove
+    if x_vals is None and isinstance(y_vals, (int, float)):
+        return y_vals, None
+
     if x_vals is not None:
         if _has_no_data(x_vals):
             return None
