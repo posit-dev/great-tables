@@ -43,7 +43,7 @@ random_id(), random_id(n=5)
 ```
 
 ```
-('lfjrkpgaar', 'onhrg')
+('gkhwfrdoaw', 'rxkmu')
 ```
 
 Here, the table gets a random ID, which its CSS is then scoped to.
