@@ -68,3 +68,14 @@ def test_cols_move_nested_spanner():
 
     with pytest.raises(ValueError, match="enclosing spanner"):
         gt.cols_move_to_end(by_spanners_id="sales")
+
+
+def test_cols_move_overlapping_spanners():
+    gt = (
+        GT(pd.DataFrame({"a": [1], "b": [2], "c": [3]}))
+        .tab_spanner(label="Child", columns=["a", "b"], id="child")
+        .tab_spanner(label="Parent", spanners=["child"], id="parent")
+    )
+
+    with pytest.raises(ValueError, match="Selected spanners must not overlap"):
+        gt.cols_move_to_start(by_spanners_id=["parent", "child"])
