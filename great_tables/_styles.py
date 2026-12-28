@@ -168,7 +168,7 @@ class CellStyle:
 
         return replace(self, **new_fields)
 
-    def _raise_if_requires_data(self, loc: Loc):
+    def _raise_if_requires_data(self, loc: Loc) -> None:
         for field in fields(self):
             attr = getattr(self, field.name)
             if isinstance(attr, FromColumn):
@@ -234,7 +234,7 @@ class CellStyleCss(CellStyle):
 
     rule: str
 
-    def _to_html_style(self):
+    def _to_html_style(self) -> str:
         return self.rule
 
 
