@@ -285,8 +285,8 @@ def test_fmt_nanoplot_all_infinite_cells_are_missing(frame: str, plot_type: str,
 
 @pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
 @pytest.mark.parametrize("missing_vals", ["marker", "gap", "zero", "remove"])
-@pytest.mark.parametrize("missing", [float("nan"), float("inf")])
-def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missing: float):
+@pytest.mark.parametrize("missing", [None, float("nan"), float("inf")])
+def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missing: float | None):
     def draw(cells: list[Any], plot_type: str = "line") -> str:
         gt = GT(_nanoplot_frame(frame, cells), id="t", auto_align=False)
         return gt.fmt_nanoplot("v", plot_type=plot_type, missing_vals=missing_vals).as_raw_html()
@@ -300,6 +300,54 @@ def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missi
 
     # Bar plots don't support `x` values, but there is nothing to plot here
     assert "<svg" not in draw([all_missing_x, disjoint], plot_type="bar")
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize("missing_vals", ["marker", "gap", "zero", "remove"])
+@pytest.mark.parametrize("autoscale", [False, True])
+@pytest.mark.parametrize(
+    "x, x_present",
+    [
+        ([None, 1.0, float("nan"), 2.0, float("inf"), 4.0], [1.0, 2.0, 4.0]),
+        (
+            [None, "2024-01-01", None, "2024-01-03", None, "2024-01-08"],
+            ["2024-01-01", "2024-01-03", "2024-01-08"],
+        ),
+    ],
+    ids=["numbers", "dates"],
+)
+def test_fmt_nanoplot_missing_x_removes_pair(
+    frame: str, missing_vals: str, autoscale: bool, x: list[Any], x_present: list[Any]
+):
+    def draw(cells: list[Any]) -> str:
+        gt = GT(_nanoplot_frame(frame, cells), id="t", auto_align=False)
+        return gt.fmt_nanoplot("v", missing_vals=missing_vals, autoscale=autoscale).as_raw_html()
+
+    # The missing `y` value has an `x` value, so it's still handled by `missing_vals=`; the `y`
+    # values to be removed are within the range of the others, so they don't affect the autoscaling
+    other = {"x": x_present, "y": [1.0, 9.0, 5.0]}
+    html = draw([{"x": x, "y": [3.0, 2.0, 4.0, None, 5.0, 6.0]}, other])
+
+    assert html.count("<svg") == 2
+    assert html == draw([{"x": x_present, "y": [2.0, None, 6.0]}, other])
+
+    # Without any `x` values, there is nothing to plot
+    html = draw([{"x": [None], "y": [2.0]}, {"x": [None, None], "y": [2.0, 3.0]}, other])
+    assert html.count("<svg") == 1
+
+
+@pytest.mark.parametrize(
+    "x, y, match",
+    [
+        ([None, "a"], [1.0, 2.0], "must be numeric"),
+        ([None, 1.0, "2024-01-01"], [1.0, 2.0, 3.0], "must be numeric"),
+        ([1.0, 2.0], [None, "2024-01-01"], "must be numeric"),
+        ([None, 1.0], [1.0], "lengths of the 'x' and 'y' values must be the same"),
+    ],
+)
+def test_generate_data_vals_fails_invalid_with_missing(x: list[Any], y: list[Any], match: str):
+    with pytest.raises(ValueError, match=match):
+        _generate_data_vals({"x": x, "y": y})
 
 
 @pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
