@@ -300,7 +300,8 @@ def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missi
     assert draw([partial, all_missing_x, disjoint]).count("<svg") == 1
 
     # Bar plots don't support `x` values, but there is nothing to plot here
-    assert "<svg" not in draw([all_missing_x, disjoint], plot_type="bar")
+    # (`disjoint` first so Polars 0.20 does not infer struct field `x` as `List(Null)`)
+    assert "<svg" not in draw([disjoint, all_missing_x], plot_type="bar")
 
 
 @pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
