@@ -2985,6 +2985,13 @@ def test_calc_ref_value_unsupported_string_raises():
         calc_ref_value("unknown_keyword", [1, 2, 3])
 
 
+def test_calc_ref_value_unsupported_type_raises():
+    from great_tables._utils_nanoplots import calc_ref_value
+
+    with pytest.raises(TypeError, match="bool values can't be reference lines"):
+        calc_ref_value(True, [1, 2, 3])
+
+
 def test_normalize_to_dict_fewer_than_two_raises():
     from great_tables._utils_nanoplots import _normalize_to_dict
 
@@ -3009,6 +3016,10 @@ def test_nanoplot_bar_with_x_vals_raises():
         _generate_nanoplot(
             y_vals=[1, 2, 3], x_vals=[1, 2, 3], plot_type="bar", data_line_type="straight"
         )
+
+
+def test_nanoplot_single_value_without_all_values_has_its_own_scale():
+    assert _generate_nanoplot(y_vals=5) == _generate_nanoplot(y_vals=5, all_single_y_vals=[5])
 
 
 def test_nanoplot_missing_single_value_is_empty():

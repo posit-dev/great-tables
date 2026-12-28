@@ -5,16 +5,20 @@ import math
 import numbers
 import warnings
 import zlib
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, fields, replace
-from typing import Any, TypeAlias, TypeGuard
+from decimal import Decimal, InvalidOperation
+from typing import Any, TypeAlias, TypeGuard, cast
 
 from ._tbl_data import Agnostic, NpInteger, PlExpr, is_na
-from ._utils import _flatten_list, _match_arg
+from ._utils import _flatten_list, _match_arg, is_list
 
 # A reference line (or a bound of a reference area): a number, a keyword (e.g., `"mean"`), a Polars
 # expression on `pl.element()`, or a function that takes a list of the values and returns a number
 RefValue: TypeAlias = "int | float | str | PlExpr | Callable[[list[float]], float]"
+
+# Numbers for code that treats only a `list` as several values (a tuple would count as one)
+NumberList: TypeAlias = "list[int] | list[float] | list[int | float]"
 
 
 def _is_na(x: Any) -> bool:
@@ -22,13 +26,7 @@ def _is_na(x: Any) -> bool:
         return True
 
     # Infinite values are treated as missing too, like NaN values are
-    if isinstance(x, numbers.Number):
-        try:
-            return not math.isfinite(x)
-        except TypeError:
-            return False
-
-    return False
+    return isinstance(x, (numbers.Real, Decimal)) and not math.isfinite(x)
 
 
 def _map_is_na(x: list[Any]) -> list[bool]:
@@ -72,12 +70,12 @@ def _is_integerlike(val_list: list[Any]) -> bool:
     return all((isinstance(val, (int, NpInteger)) or _is_na(val)) for val in val_list)
 
 
-def _remove_na_from_list(x: list[int | float]) -> list[int | float]:
+def _remove_na_from_list(x: Sequence[int | float | None]) -> list[int | float]:
     """
     Remove missing values from a list of values.
     """
 
-    return [val for val in x if not _is_na(val)]
+    return [val for val in x if val is not None and not _is_na(val)]
 
 
 def _normalize_option_list(option_list: Any | list[Any], num_y_vals: int) -> list[Any]:
@@ -86,16 +84,12 @@ def _normalize_option_list(option_list: Any | list[Any], num_y_vals: int) -> lis
     """
 
     # If `option_list` is a single value, then make it a list
-    if not isinstance(option_list, list):
-        option_list = [option_list]
+    options = option_list if is_list(option_list) else [option_list]
 
-    if len(option_list) != 1 and len(option_list) != num_y_vals:
+    if len(options) != 1 and len(options) != num_y_vals:
         raise ValueError("Every option must have either length 1 or `length(y_vals)`.")
 
-    if len(option_list) == 1:
-        option_list = [option_list[0]] * num_y_vals
-
-    return option_list
+    return options * num_y_vals if len(options) == 1 else options
 
 
 def _is_ref_number(x: Any) -> TypeGuard[int | float]:
@@ -122,7 +116,7 @@ def _check_ref_value(val: Any, arg: str) -> None:
         )
 
 
-def _check_ref_area(ref_area: Any) -> None:
+def _check_ref_area(ref_area: Sequence[Any] | None) -> None:
     """Raise an error if `ref_area` isn't `None` or two values that can be reference bounds."""
 
     if ref_area is None:
@@ -135,7 +129,7 @@ def _check_ref_area(ref_area: Any) -> None:
         _check_ref_value(val, "reference_area")
 
 
-def calc_ref_value(val_or_calc: RefValue, data: list[int | float]) -> int | float:
+def calc_ref_value(val_or_calc: RefValue, data: Sequence[int | float]) -> int | float:
     """Compute a reference line (or a bound of a reference area): a number is returned as is, and a
     keyword (e.g., `"mean"`), a Polars expression on `pl.element()`, or a function is computed from
     the non-missing values in `data`."""
@@ -147,11 +141,14 @@ def calc_ref_value(val_or_calc: RefValue, data: list[int | float]) -> int | floa
         _check_ref_keyword(val_or_calc)
         return _generate_ref_line_from_keyword(vals=data, keyword=val_or_calc)
 
-    return _calc_ref_value_from_fn(val_or_calc, data)
+    if isinstance(val_or_calc, PlExpr) or callable(val_or_calc):
+        return _calc_ref_value_from_fn(val_or_calc, data)
+
+    raise TypeError(f"{type(val_or_calc).__name__} values can't be reference lines.")
 
 
 def _calc_ref_value_from_fn(
-    fn: PlExpr | Callable[[list[float]], float], data: list[int | float]
+    fn: PlExpr | Callable[..., Any], data: Sequence[int | float]
 ) -> int | float:
     """Compute a reference line (or a bound of a reference area) with a Polars expression on
     `pl.element()` (evaluated with the values as the elements of a list) or with a function that
@@ -228,14 +225,14 @@ def _get_compact_fmt_settings(val: float, currency: str | None) -> tuple[float, 
 
         # The currency path rounds to a number of decimals, the number path to `n_sigfig=`
         if currency is not None:
-            rounding = {
-                "decimals": _get_currency_decimals(currency, decimals, use_subunits),
-                "n_sigfig": None,
-            }
+            max_decimals = _get_currency_decimals(currency, decimals, use_subunits)
+            max_sigfig = None
         else:
-            rounding = {"decimals": 0, "n_sigfig": n_sigfig}
+            max_decimals, max_sigfig = 0, n_sigfig
 
-        if not _rounds_up_to(val / scale, threshold=bound / scale, **rounding):
+        if not _rounds_up_to(
+            val / scale, threshold=bound / scale, decimals=max_decimals, n_sigfig=max_sigfig
+        ):
             return val, _COMPACT_FMT_SETTINGS[i][1], False
 
         val = math.copysign(bound, val)
@@ -259,7 +256,7 @@ def _format_number_compactly(
     if _is_na(val):
         return "NA"
 
-    if fn is not None and isinstance(fn, Callable):
+    if callable(fn):
         res = fn(val)
 
         # Check whether the result is a single string value; if not, raise an error
@@ -404,7 +401,7 @@ REFERENCE_LINE_KEYWORDS = list(_REFERENCE_LINE_FNS)
 
 
 def _get_extreme_value(
-    *args: float | list[int | float] | None,
+    *args: float | NumberList | None,
     stat: str = "max",
 ) -> int | float:
     """
@@ -416,12 +413,12 @@ def _get_extreme_value(
     _match_arg(stat, lst=["max", "min"])
 
     val_list = _flatten_list([val for val in args if val is not None])
-    val_list = [val for val in _remove_na_from_list(val_list) if val is not None]
+    val_list = _remove_na_from_list(val_list)
 
     return max(val_list) if stat == "max" else min(val_list)
 
 
-def _generate_ref_line_from_keyword(vals: list[int | float], keyword: str) -> int | float:
+def _generate_ref_line_from_keyword(vals: Sequence[int | float], keyword: str) -> int | float:
     """
     Generate a value for a reference line from a valid keyword (one of `REFERENCE_LINE_KEYWORDS`)
     using the non-missing values in `vals`.
@@ -440,7 +437,7 @@ def _generate_ref_line_from_keyword(vals: list[int | float], keyword: str) -> in
     return _REFERENCE_LINE_FNS[keyword](non_missing_vals)
 
 
-def _normalize_vals(x: list[int] | list[float] | list[int | float]) -> list[float | None]:
+def _normalize_vals(x: Sequence[int | float]) -> list[float | None]:
     """
     Normalize a list of numeric values to be between 0 and 1. Account for missing values.
     Values that are all the same are put in the middle, at 0.5.
@@ -450,18 +447,18 @@ def _normalize_vals(x: list[int] | list[float] | list[int | float]) -> list[floa
     mean_x: float = sum(val for val in x if not _is_na(val)) / sum(
         1 for val in x if not _is_na(val)
     )
-    x: list[float] = [mean_x if _is_na(val) else val for val in x]
-    min_attr: float = min(x)
-    max_attr: float = max(x)
+    vals: list[float] = [mean_x if _is_na(val) else val for val in x]
+    min_attr: float = min(vals)
+    max_attr: float = max(vals)
     if min_attr == max_attr:
-        return [None if i in x_missing else 0.5 for i in range(len(x))]
-    xmin: list[float] = [val - min_attr for val in x]
+        return [None if i in x_missing else 0.5 for i in range(len(vals))]
+    xmin: list[float] = [val - min_attr for val in vals]
     xover_diff: list[float] = [x / (max_attr - min_attr) for x in xmin]
     return [None if i in x_missing else val for i, val in enumerate(xover_diff)]
 
 
 def _normalize_to_dict(
-    **kwargs: float | list[int | float] | None,
+    **kwargs: float | NumberList | None,
 ) -> dict[str, list[float | None]]:
     """
     Normalize a collection of numeric values to be between 0 and 1. Account for missing values.
@@ -513,7 +510,7 @@ def _normalize_to_dict(
     normalized_vals = _normalize_vals(all_vals)
 
     # Split the normalized values back into the original structure of `args`
-    normalized = {}
+    normalized: dict[str, list[float | None]] = {}
     start = 0
     for key, arg_len in zip(args, arg_lens):
         normalized[key] = normalized_vals[start : start + arg_len]
@@ -530,9 +527,6 @@ def _is_intlike(n: Any, scaled_by: float = 1e17) -> bool:
     """
     https://stackoverflow.com/a/71373152
     """
-    import numbers
-    from decimal import Decimal
-
     if isinstance(n, str):
         try:
             # Replacement of minus sign (U+2212) with hyphen (necessary in some locales)
@@ -541,11 +535,10 @@ def _is_intlike(n: Any, scaled_by: float = 1e17) -> bool:
             return False
     elif isinstance(n, Decimal):
         n = float(n)
-    return (
-        isinstance(n, numbers.Real)
-        and math.isfinite(n)
-        and ((n * scaled_by - int(n) * scaled_by) == 0)
-    )
+    if not isinstance(n, numbers.Real):
+        return False
+    number = cast("Any", n)
+    return math.isfinite(number) and bool(number * scaled_by - int(number) * scaled_by == 0)
 
 
 def _get_n_intlike(nums: list[Any]) -> int:
@@ -556,8 +549,6 @@ def _remove_exponent(n: str | float) -> str:
     """
     https://docs.python.org/3/library/decimal.html#decimal-faq
     """
-    from decimal import Decimal, InvalidOperation
-
     if isinstance(n, str):
         # Replacement of minus sign (U+2212) with hyphen (necessary in some locales)
         n = n.replace("−", "-")
@@ -641,7 +632,8 @@ class _NanoplotOptions:
     def hide_layers(self) -> _NanoplotOptions:
         """Turn off every optional layer (all `show_*` options)."""
 
-        return replace(self, **{f.name: False for f in fields(self) if f.name.startswith("show_")})
+        layers: dict[str, Any] = {f.name: False for f in fields(self) if f.name.startswith("show_")}
+        return replace(self, **layers)
 
     def format(self, val: float, as_integer: bool, fn: Callable[..., str] | None) -> str:
         """Format a value for display with the `currency` option and the formatting function `fn`
@@ -744,7 +736,7 @@ def _has_no_data(vals: Any) -> bool:
     if isinstance(vals, float):
         return _is_na(vals)
 
-    return isinstance(vals, list) and (len(vals) == 0 or all(_map_is_na(vals)))
+    return is_list(vals) and (len(vals) == 0 or all(_map_is_na(vals)))
 
 
 def _drop_missing_x_vals(
@@ -781,7 +773,7 @@ def _handle_missing_y_vals(
 
 def _prepare_vals(
     y_vals: Any, x_vals: list[int | float] | None, missing_vals: str
-) -> tuple[Any, list[int | float] | None] | None:
+) -> tuple[list[int | float] | float, list[int | float] | None] | None:
     """Clean up the `y` and `x` values (as directed by `missing_vals`); `None` is returned when there
     is nothing to plot."""
 
@@ -796,7 +788,7 @@ def _prepare_vals(
         if _has_no_data(x_vals):
             return None
 
-        num_y_vals = len(y_vals) if type(y_vals) is list else 1
+        num_y_vals = len(y_vals) if is_list(y_vals) else 1
 
         if len(x_vals) != num_y_vals:
             raise ValueError(
@@ -824,8 +816,8 @@ def _is_complete_ref_area(ref_area: list[Any] | None) -> bool:
 
 
 def _expand_invariant_y(
-    y_vals: list[int | float], expand_y: list[int | float] | None
-) -> list[int | float] | None:
+    y_vals: list[int | float], expand_y: NumberList | None
+) -> NumberList | None:
     """Give `y` values that are all the same (and the same as any `expand_y`) a range to be centered
     in."""
 
@@ -864,7 +856,7 @@ class _YScale:
         y_vals: list[int | float],
         ref_line: RefValue | None,
         ref_area: list[RefValue] | None,
-        expand_y: list[int | float] | None,
+        expand_y: NumberList | None,
         include_zero: bool,
     ) -> _YScale:
         """Compute the scale from the `y` values, an optional reference line and reference area
@@ -895,7 +887,8 @@ class _YScale:
         )
 
         def y_of(key: str) -> float | None:
-            return _y_pos(proportions[key][0]) if key in proportions else None
+            proportion = proportions[key][0] if key in proportions else None
+            return None if proportion is None else _y_pos(proportion)
 
         return cls(
             y_proportions=proportions["vals"],
@@ -911,7 +904,7 @@ class _YScale:
 
 def _x_proportions(
     x_vals: list[int | float] | None,
-    expand_x: list[int | float] | None,
+    expand_x: NumberList | None,
     num_y_vals: int,
     plot_type: str,
 ) -> list[float]:
@@ -927,7 +920,10 @@ def _x_proportions(
         # TODO: support date strings by converting them to numeric values (as for `x` values)
         raise NotImplementedError("Currently, passing expand_x as a string is unsupported.")
 
-    return _normalize_to_dict(vals=x_vals, expand_x=expand_x)["vals"]
+    proportions = _normalize_to_dict(vals=x_vals, expand_x=expand_x)["vals"]
+
+    # Only missing values have no proportion, and positions with a missing `x` value were removed
+    return cast("list[float]", proportions)
 
 
 @dataclass(frozen=True)
@@ -961,8 +957,8 @@ class _NanoplotSpec:
         missing_vals: str,
         y_ref_line: RefValue | None,
         y_ref_area: list[RefValue] | None,
-        expand_x: list[int | float] | None,
-        expand_y: list[int | float] | None,
+        expand_x: NumberList | None,
+        expand_y: NumberList | None,
         opts: _NanoplotOptions,
     ) -> _NanoplotSpec:
         y_vals_integerlike = _is_integerlike(val_list=y_vals)
@@ -1253,9 +1249,10 @@ def _render_data_area(spec: _NanoplotSpec) -> str:
     bottom = _BOTTOM_Y - _SAFE_Y_D + spec.opts.data_point_radius[0]
     pattern_id = _area_pattern_id(spec.opts.data_area_fill_color)
 
-    tags = []
+    tags: list[str] = []
     for segment in spec.segments:
-        xs, ys = spec.x_points[segment], spec.y_points[segment]
+        xs = spec.x_points[segment]
+        ys = tuple(y for y in spec.y_points[segment] if y is not None)
 
         d = f"M {_polyline_points(xs, ys)} {xs[-1]},{bottom} {xs[0]},{bottom} Z"
 
@@ -1286,11 +1283,12 @@ def _render_data_line(spec: _NanoplotSpec) -> str:
         "fill": "none",
     }
 
-    tags = []
+    tags: list[str] = []
     for segment in spec.segments:
-        xs, ys = spec.x_points[segment], spec.y_points[segment]
+        xs = spec.x_points[segment]
+        ys = tuple(y for y in spec.y_points[segment] if y is not None)
 
-        if spec.data_line_type == "curved":
+        if spec.data_line_type == "curved" and spec.canvas.x_d is not None:
             tags.append(_svg_tag("path", {"d": _curved_path_d(xs, ys, spec.canvas.x_d)} | stroke))
         else:
             tags.append(_svg_tag("polyline", {"points": _polyline_points(xs, ys)} | stroke))
@@ -1316,16 +1314,15 @@ def _render_zero_line(spec: _NanoplotSpec) -> str:
 
 
 def _render_bars(spec: _NanoplotSpec) -> str:
-    if spec.plot_type != "bar":
+    opts, zero_y = spec.opts, spec.scale.zero_y
+    if spec.plot_type != "bar" or zero_y is None:
         return ""
 
     x_d = spec.canvas.x_d
     if x_d is None:
         raise NotImplementedError("Bar plots with `x` values are not supported.")
 
-    opts, zero_y = spec.opts, spec.scale.zero_y
-
-    tags = []
+    tags: list[str] = []
     for i, (x, y, val) in enumerate(zip(spec.x_points, spec.y_points, spec.y_vals)):
         if y is None:
             if spec.missing_vals == "marker":
@@ -1364,10 +1361,10 @@ def _render_bars(spec: _NanoplotSpec) -> str:
 
 
 def _render_ref_line(spec: _NanoplotSpec) -> str:
-    if not spec.opts.show_reference_line:
+    ref_line, y = spec.scale.ref_line, spec.scale.ref_line_y
+    if not spec.opts.show_reference_line or ref_line is None or y is None:
         return ""
 
-    ref_line, y = spec.scale.ref_line, spec.scale.ref_line_y
     x_first, width = spec.x_points[0], spec.canvas.data_x_width
 
     label = spec.opts.format(
@@ -1417,7 +1414,7 @@ def _render_data_points(spec: _NanoplotSpec) -> str:
 
     opts = spec.opts
 
-    tags = []
+    tags: list[str] = []
     for i, (x, y) in enumerate(zip(spec.x_points, spec.y_points)):
         if y is None:
             if spec.missing_vals == "marker":
@@ -1488,7 +1485,7 @@ def _render_vertical_guides(spec: _NanoplotSpec) -> str:
 
     opts = spec.opts
 
-    tags = []
+    tags: list[str] = []
     for x, val in zip(spec.x_points, spec.y_vals):
         if opts.interactive_data_values:
             # A hover target, highlighted by the nanoplot's style rules
@@ -1559,21 +1556,21 @@ def _render_layers(spec: _NanoplotSpec) -> list[str]:
 
 def _single_value_proportions(
     y_val: float,
-    all_vals: list[int] | list[float] | list[int | float],
+    all_vals: NumberList,
     ref_line: float | None = None,
 ) -> tuple[float, float, float | None]:
     """Scale a single `y` value, the zero line and an optional reference line to the common
     scale shared by the single-value plots of all rows."""
 
-    if all(val == 0 for val in all_vals) and not ref_line:
+    if all(val == 0 for val in all_vals) and (ref_line is None or ref_line == 0):
         # Handle case where all values across rows (and the reference line) are `0`
         return 0.5, 0.5, None if ref_line is None else 0.5
 
-    scale = {"val": [y_val], "all_vals": all_vals, "zero": 0}
-    if ref_line is not None:
-        scale["ref_line"] = ref_line
-
-    proportions = _normalize_to_dict(**scale)
+    # Only missing values have no proportion, and none of the three values is missing
+    proportions = cast(
+        "dict[str, list[float]]",
+        _normalize_to_dict(val=[y_val], all_vals=all_vals, zero=0, ref_line=ref_line),
+    )
 
     return (
         proportions["val"][0],
@@ -1604,7 +1601,7 @@ def _single_value_ref_line_tags(
 
 
 def _single_value_label_tag(
-    y_val: float, label: str, zero_x: float, all_vals: list[int | float], zero_offset: int
+    y_val: float, label: str, zero_x: float, all_vals: Sequence[int | float], zero_offset: int
 ) -> str:
     """The value label of a single-value plot, beside the zero line on the side of the bar or line.
 
@@ -1711,7 +1708,7 @@ def _single_value_guide_tag(label_tag: str, thickness: float, opts: _NanoplotOpt
 
 def _single_value_layers(
     y_val: float,
-    all_vals: list[int | float],
+    all_vals: NumberList,
     y_ref_line: RefValue | None,
     plot_type: str,
     opts: _NanoplotOptions,
@@ -1721,7 +1718,7 @@ def _single_value_layers(
     them (leaving out any missing values)."""
 
     ref_value = None
-    if opts.show_reference_line and not _is_na(y_ref_line):
+    if opts.show_reference_line and y_ref_line is not None and not _is_na(y_ref_line):
         ref_value = calc_ref_value(y_ref_line, [val for val in all_vals if not _is_na(val)])
 
     y_vals_integerlike = _is_integerlike(val_list=[y_val])
@@ -1752,7 +1749,7 @@ def _single_value_layers(
     )
 
     ref_line = ""
-    if ref_p is not None:
+    if ref_p is not None and ref_value is not None:
         ref_label = opts.format(
             ref_value,
             as_integer=y_vals_integerlike and _is_whole_number(ref_value),
@@ -1825,10 +1822,10 @@ class _BoxplotStats:
 
 def _first_option(option: Any | list[Any]) -> Any:
     """The first value of an option that can be given per data point (box plots use one value)."""
-    return option[0] if isinstance(option, list) else option
+    return option[0] if is_list(option) else option
 
 
-def _boxplot_x_scale(*args: float | list[int | float] | None) -> Callable[[float], float]:
+def _boxplot_x_scale(*args: float | NumberList | None) -> Callable[[float], float]:
     """A function mapping values to `x` positions, on a scale spanning all values in `args`
     (`None` and missing values are ignored); a single value is placed in the middle."""
 
@@ -1879,7 +1876,7 @@ def _boxplot_points_tags(
 
     if len(vals) >= _BOXPLOT_MAX_POINTS:
         points = stats.outliers
-        offsets = [0] * len(points)
+        offsets: list[float] = [0] * len(points)
         style = {
             "r": 4,
             "stroke": _first_option(opts.data_bar_stroke_color),
@@ -1904,11 +1901,11 @@ def _boxplot_points_tags(
 
 
 def _boxplot_layers(
-    y_vals: list[int | float],
-    all_y_vals: list[int | float] | None,
+    y_vals: Sequence[int | float],
+    all_y_vals: NumberList | None,
     y_ref_line: RefValue | None,
     y_ref_area: list[RefValue] | None,
-    expand_y: list[int | float] | None,
+    expand_y: NumberList | None,
     opts: _NanoplotOptions,
 ) -> list[str]:
     """The layers of a box plot (from bottom to top).
@@ -1922,11 +1919,11 @@ def _boxplot_layers(
     stats = _BoxplotStats.from_vals(vals)
 
     ref_value = None
-    if opts.show_reference_line and not _is_na(y_ref_line):
+    if opts.show_reference_line and y_ref_line is not None and not _is_na(y_ref_line):
         ref_value = calc_ref_value(y_ref_line, vals)
 
     ref_area = None
-    if opts.show_reference_area and _is_complete_ref_area(y_ref_area):
+    if opts.show_reference_area and y_ref_area is not None and _is_complete_ref_area(y_ref_area):
         ref_area = sorted(calc_ref_value(val, vals) for val in y_ref_area[:2])
 
     x_of = _boxplot_x_scale(vals, all_y_vals, expand_y, ref_value, ref_area)
@@ -1938,7 +1935,7 @@ def _boxplot_layers(
 
     mid_y = _BOTTOM_Y / 2
     box_thickness = _first_option(opts.data_point_radius) * 6
-    box_top, box_bottom = mid_y - box_thickness / 2, mid_y + box_thickness / 2
+    box_top = mid_y - box_thickness / 2
 
     # Reference lines and areas span the box and the space above and below it
     ref_y1, ref_y2 = mid_y - box_thickness, mid_y + box_thickness
@@ -2039,7 +2036,7 @@ def _boxplot_layers(
 # ---------------------------------------------------------------------------------------------
 
 
-def _nanoplot_summary(y_vals: list[int | float | None] | float, plot_type: str) -> str:
+def _nanoplot_summary(y_vals: Sequence[int | float | None] | float, plot_type: str) -> str:
     """Describe a nanoplot's values in words, for its accessible name.
 
     E.g., `"Line plot of 8 values from 12 to 47, ending at 30"`, or `"Bar of 4.1"` for a single
@@ -2048,7 +2045,7 @@ def _nanoplot_summary(y_vals: list[int | float | None] | float, plot_type: str) 
     """
 
     if plot_type == "boxplot":
-        return _boxplot_summary(y_vals)
+        return _boxplot_summary([y_vals] if isinstance(y_vals, (int, float)) else y_vals)
 
     kind = "Line" if plot_type == "line" else "Bar"
 
@@ -2072,7 +2069,7 @@ def _nanoplot_summary(y_vals: list[int | float | None] | float, plot_type: str) 
     return f"{kind} plot of {len(present)} values from {low} to {high}, ending at {last}{missing}"
 
 
-def _boxplot_summary(y_vals: list[int | float | None]) -> str:
+def _boxplot_summary(y_vals: Sequence[int | float | None]) -> str:
     """Describe a box plot by its statistics, e.g., `"Box plot of 10 values: median 5.50, quartiles
     3.25 and 7.75, whiskers from 1.00 to 9.00, 1 outlier"`."""
 
@@ -2099,15 +2096,15 @@ def _boxplot_summary(y_vals: list[int | float | None]) -> str:
 
 
 def _generate_nanoplot(
-    y_vals: list[int] | list[float] | list[int | float] | float,
+    y_vals: NumberList | float,
     y_ref_line: RefValue | None = None,
     y_ref_area: list[RefValue] | None = None,
     x_vals: list[int | float] | None = None,
-    expand_x: list[int] | list[float] | list[int | float] | None = None,
-    expand_y: list[int] | list[float] | list[int | float] | None = None,
+    expand_x: NumberList | None = None,
+    expand_y: NumberList | None = None,
     missing_vals: str = "marker",
-    all_single_y_vals: list[int] | list[float] | list[int | float] | None = None,
-    all_y_vals: list[int] | list[float] | list[int | float] | None = None,
+    all_single_y_vals: NumberList | None = None,
+    all_y_vals: NumberList | None = None,
     plot_type: str = "line",
     data_line_type: str = "curved",
     svg_height: str = "2em",
@@ -2159,7 +2156,7 @@ def _generate_nanoplot(
     summary = _nanoplot_summary(y_vals, plot_type)
     label = summary if alt is None else alt.replace("{x}", summary)
 
-    if plot_type == "boxplot":
+    if plot_type == "boxplot" and isinstance(y_vals, list):
         layers = _boxplot_layers(y_vals, all_y_vals, y_ref_line, y_ref_area, expand_y, opts)
 
         viewbox = f"0 0 {_FIXED_DATA_X_WIDTH} {_BOTTOM_Y}"
@@ -2167,7 +2164,8 @@ def _generate_nanoplot(
         return _construct_nanoplot_svg(viewbox, svg_height, opts, layers, label=label, boxplot=True)
 
     if isinstance(y_vals, (int, float)):
-        layers = _single_value_layers(y_vals, all_single_y_vals, y_ref_line, plot_type, opts)
+        row_vals = [y_vals] if all_single_y_vals is None else all_single_y_vals
+        layers = _single_value_layers(y_vals, row_vals, y_ref_line, plot_type, opts)
 
         # The viewbox leaves out the safe zones so that bars and lines span the whole width
         viewbox = f"0 0 {_FIXED_DATA_X_WIDTH} {_BOTTOM_Y}"
