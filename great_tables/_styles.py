@@ -172,11 +172,18 @@ class CellStyle:
         for field in fields(self):
             attr = getattr(self, field.name)
             if isinstance(attr, FromColumn):
-                raise TypeError(
-                    f"Location type {type(loc)} cannot use FromColumn."
-                    f"\n\nStyle type: {type(self)}"
-                    f"\nField with FromColumn: {field.name}"
-                )
+                kind = "FromColumn"
+            elif isinstance(attr, (PlExpr, NwExpr)):
+                kind = "a column expression"
+            elif callable(attr):
+                kind = "a function"
+            else:
+                continue
+            raise TypeError(
+                f"Location type {type(loc)} cannot use {kind}."
+                f"\n\nStyle type: {type(self)}"
+                f"\nField with {kind}: {field.name}"
+            )
 
 
 @dataclass

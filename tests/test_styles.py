@@ -1,9 +1,13 @@
 from dataclasses import fields
+from typing import Any
 
+import narwhals as nw
 import pandas as pd
 import polars as pl
 import pyarrow.compute as pc
 import pytest
+from great_tables import GT, from_column, loc, style
+from great_tables._locations import Loc
 from great_tables._styles import (
     CellStyleCss,
     CellStyleFill,
@@ -277,6 +281,31 @@ def test_raise_if_requires_data_no_from_column():
     location = loc_mod.body(columns=["x"])
     # Should not raise
     style_obj._raise_if_requires_data(location)
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        loc.title(),
+        loc.stubhead(),
+        loc.spanner_labels(ids=["s"]),
+        loc.column_labels(columns="a"),
+        loc.row_groups(),
+        loc.stub(),
+        loc.source_notes(),
+    ],
+    ids=lambda location: type(location).__name__,
+)
+@pytest.mark.parametrize(
+    "value",
+    [from_column("color"), pl.col("color"), nw.col("color"), lambda df: df["color"]],
+    ids=["from_column", "polars", "narwhals", "function"],
+)
+def test_tab_style_values_from_data_raise_outside_the_body(location: Loc, value: Any):
+    gt = GT(pl.DataFrame({"a": [1, 2], "color": ["red", "blue"]})).tab_spanner("s", ["a"])
+
+    with pytest.raises(TypeError, match="Field with .*: color"):
+        gt.tab_style(style=style.text(color=value), locations=location)
 
 
 def test_cell_style_text_zero_renders_rule():
