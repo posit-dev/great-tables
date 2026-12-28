@@ -1,3 +1,5 @@
+from dataclasses import fields
+
 import pandas as pd
 import polars as pl
 import pyarrow.compute as pc
@@ -172,6 +174,15 @@ def test_cell_style_text_all_properties():
     assert "white-space: nowrap;" in res
 
 
+@pytest.mark.parametrize("name", [field.name for field in fields(CellStyleText)])
+def test_cell_style_text_empty_string_renders_no_rule(name: str):
+    assert CellStyleText(**{name: ""})._to_html_style() == ""
+
+
+def test_cell_style_text_empty_font_list_renders_no_rule():
+    assert CellStyleText(font=[])._to_html_style() == ""
+
+
 def test_cell_style_text_font_list():
     # A list of fonts gives a `font-family` list, with names that have spaces quoted
     style = CellStyleText(font=["Iowan Old Style", GoogleFont("Open Sans"), "serif"])
@@ -266,3 +277,8 @@ def test_raise_if_requires_data_no_from_column():
     location = loc_mod.body(columns=["x"])
     # Should not raise
     style_obj._raise_if_requires_data(location)
+
+
+def test_cell_style_text_zero_renders_rule():
+    # `0` is a valid size, and can come from a column of numbers
+    assert CellStyleText(size=0)._to_html_style() == "font-size: 0;"  # type: ignore[arg-type]

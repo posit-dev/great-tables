@@ -373,12 +373,13 @@ class CellStyleText(CellStyle):
     ) = None
 
     def _to_html_style(self) -> str:
+        # (An empty string, like `None`, gives no rule)
         rendered = ""
 
-        if self.color:
-            rendered += f"color: {self.color};"
-        if self.font:
-            font = self.font
+        if (color := self.color) not in (None, ""):
+            rendered += f"color: {color};"
+
+        if (font := self.font) not in (None, "", []):
             if isinstance(font, (str, FromColumn)):
                 # Case where `font=` is a string or a FromColumn expression
                 font_name = font
@@ -394,23 +395,23 @@ class CellStyleText(CellStyle):
                 # Case where font is of an invalid type
                 raise ValueError(f"Invalid font type '{type(font)}' provided.")
             rendered += f"font-family: {font_name};"
-        if self.size:
+        if self.size not in (None, ""):
             rendered += f"font-size: {self.size};"
-        if self.align:
+        if self.align not in (None, ""):
             rendered += f"text-align: {self.align};"
-        if self.v_align:
+        if self.v_align not in (None, ""):
             rendered += f"vertical-align: {self.v_align};"
-        if self.style:
+        if self.style not in (None, ""):
             rendered += f"font-style: {self.style};"
-        if self.weight:
+        if self.weight not in (None, ""):
             rendered += f"font-weight: {self.weight};"
-        if self.stretch:
+        if self.stretch not in (None, ""):
             rendered += f"font-stretch: {self.stretch};"
-        if self.decorate:
+        if self.decorate not in (None, ""):
             rendered += f"text-decoration: {self.decorate};"
-        if self.transform:
+        if self.transform not in (None, ""):
             rendered += f"text-transform: {self.transform};"
-        if self.whitespace:
+        if self.whitespace not in (None, ""):
             rendered += f"white-space: {self.whitespace};"
 
         return rendered
