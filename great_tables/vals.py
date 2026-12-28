@@ -1,4 +1,4 @@
-# ruff: noqa: F401, I001
+# ruff: noqa: I001
 
 """
 Formatting for single values (or lists of them), outside of a table.
@@ -32,3 +32,27 @@ from ._formats_vals import (
     val_fmt_markdown as fmt_markdown,
     val_fmt_image as fmt_image,
 )
+
+__all__ = [
+    "fmt_bytes",
+    "fmt_chem",
+    "fmt_currency",
+    "fmt_date",
+    "fmt_datetime",
+    "fmt_duration",
+    "fmt_email",
+    "fmt_engineering",
+    "fmt_fraction",
+    "fmt_image",
+    "fmt_index",
+    "fmt_integer",
+    "fmt_markdown",
+    "fmt_number",
+    "fmt_number_si",
+    "fmt_partsper",
+    "fmt_percent",
+    "fmt_roman",
+    "fmt_scientific",
+    "fmt_time",
+    "fmt_url",
+]
