@@ -349,6 +349,23 @@ def test_fmt_nanoplot_pandas_nullable_integer_missing_vals(plot_type: str):
         assert draw(missing_vals) == html
 
 
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_single_number_in_struct_raises(plot_type: str):
+    gt = GT(pl.DataFrame({"v": [{"a": 5}, {"a": 8}]}))
+
+    with pytest.raises(TypeError, match="single number needs a numeric column"):
+        gt.fmt_nanoplot("v", plot_type=plot_type).as_raw_html()
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_single_number_among_lists_raises(plot_type: str):
+    pd = pytest.importorskip("pandas")
+    gt = GT(pd.DataFrame({"v": [5, [1, 2, 3]]}))
+
+    with pytest.raises(TypeError, match="single number needs a numeric column"):
+        gt.fmt_nanoplot("v", plot_type=plot_type).as_raw_html()
+
+
 @pytest.mark.parametrize("frame", ["polars", "pandas"])
 @pytest.mark.parametrize("inf_val", [float("inf"), float("-inf")])
 def test_fmt_nanoplot_infinite_number_column_uses_finite_scale(frame: str, inf_val: float):

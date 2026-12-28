@@ -3018,10 +3018,6 @@ def test_nanoplot_bar_with_x_vals_raises():
         )
 
 
-def test_nanoplot_single_value_without_all_values_has_its_own_scale():
-    assert _generate_nanoplot(y_vals=5) == _generate_nanoplot(y_vals=5, all_single_y_vals=[5])
-
-
 def test_nanoplot_missing_single_value_is_empty():
     assert _generate_nanoplot(y_vals=float("nan"), all_single_y_vals=[1.0, float("nan")]) == ""
 

@@ -2164,8 +2164,13 @@ def _generate_nanoplot(
         return _construct_nanoplot_svg(viewbox, svg_height, opts, layers, label=label, boxplot=True)
 
     if isinstance(y_vals, (int, float)):
-        row_vals = [y_vals] if all_single_y_vals is None else all_single_y_vals
-        layers = _single_value_layers(y_vals, row_vals, y_ref_line, plot_type, opts)
+        if all_single_y_vals is None:
+            raise TypeError(
+                "A nanoplot of a single number needs a numeric column, as its scale is shared by all "
+                "rows. Use a column with only numbers, or one with only lists of numbers."
+            )
+
+        layers = _single_value_layers(y_vals, all_single_y_vals, y_ref_line, plot_type, opts)
 
         # The viewbox leaves out the safe zones so that bars and lines span the whole width
         viewbox = f"0 0 {_FIXED_DATA_X_WIDTH} {_BOTTOM_Y}"
