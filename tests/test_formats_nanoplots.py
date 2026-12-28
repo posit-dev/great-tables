@@ -295,8 +295,9 @@ def test_fmt_nanoplot_no_complete_x_y_pairs(frame: str, missing_vals: str, missi
     disjoint = {"x": [missing, 2.0], "y": [1.0, missing]}
     partial = {"x": [missing, 2.0, 3.0], "y": [1.0, missing, 4.0]}
 
-    # Only the last cell has a position with both an `x` and a `y` value
-    assert draw([all_missing_x, disjoint, partial]).count("<svg") == 1
+    # Only the first cell has a position with both an `x` and a `y` value (placed first so
+    # Polars 0.20 does not infer the struct field `x` as `List(Null)` from `[None, None]`)
+    assert draw([partial, all_missing_x, disjoint]).count("<svg") == 1
 
     # Bar plots don't support `x` values, but there is nothing to plot here
     assert "<svg" not in draw([all_missing_x, disjoint], plot_type="bar")
@@ -331,8 +332,8 @@ def test_fmt_nanoplot_missing_x_removes_pair(
     assert html.count("<svg") == 2
     assert html == draw([{"x": x_present, "y": [2.0, None, 6.0]}, other])
 
-    # Without any `x` values, there is nothing to plot
-    html = draw([{"x": [None], "y": [2.0]}, {"x": [None, None], "y": [2.0, 3.0]}, other])
+    # Without any `x` values, there is nothing to plot (`other` first for Polars 0.20 dtype inference)
+    html = draw([other, {"x": [None], "y": [2.0]}, {"x": [None, None], "y": [2.0, 3.0]}])
     assert html.count("<svg") == 1
 
 
