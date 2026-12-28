@@ -6,7 +6,7 @@ import numbers
 import warnings
 import zlib
 from collections.abc import Callable
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, field, fields, replace
 from typing import Any, TypeAlias, TypeGuard
 
 from ._tbl_data import Agnostic, NpInteger, PlExpr, is_na
@@ -629,16 +629,14 @@ class _NanoplotOptions:
     y_axis_fmt_fn: Callable[..., str] | None = None
     y_ref_line_fmt_fn: Callable[..., str] | None = None
 
-    def per_point(self, num_y_vals: int) -> _NanoplotOptions:
+    def per_point(self, num_y_vals: int) -> _PerPointOptions:
         """Expand each option in `_PER_POINT_OPTIONS` to a list of length `num_y_vals`."""
 
-        return replace(
-            self,
-            **{
-                name: _normalize_option_list(getattr(self, name), num_y_vals=num_y_vals)
-                for name in _PER_POINT_OPTIONS
-            },
-        )
+        options = dict(vars(self))
+        for name in _PER_POINT_OPTIONS:
+            options[name] = _normalize_option_list(options[name], num_y_vals=num_y_vals)
+
+        return _PerPointOptions(**options)
 
     def hide_layers(self) -> _NanoplotOptions:
         """Turn off every optional layer (all `show_*` options)."""
@@ -650,6 +648,21 @@ class _NanoplotOptions:
         (e.g., `y_val_fmt_fn`)."""
 
         return _format_number_compactly(val, currency=self.currency, as_integer=as_integer, fn=fn)
+
+
+@dataclass(frozen=True, kw_only=True)
+class _PerPointOptions(_NanoplotOptions):
+    """The options of a nanoplot with a list for each option in `_PER_POINT_OPTIONS`, as returned by
+    `per_point()`."""
+
+    # (`field()` makes these required, in place of the defaults of `_NanoplotOptions`)
+    data_point_radius: list[int] = field()
+    data_point_stroke_color: list[str] = field()
+    data_point_stroke_width: list[int] = field()
+    data_point_fill_color: list[str] = field()
+    data_bar_stroke_color: list[str] = field()
+    data_bar_stroke_width: list[int] = field()
+    data_bar_fill_color: list[str] = field()
 
 
 # ---------------------------------------------------------------------------------------------
@@ -935,7 +948,7 @@ class _NanoplotSpec:
     scale: _YScale
     x_points: tuple[float, ...]
     y_points: tuple[float | None, ...]
-    opts: _NanoplotOptions
+    opts: _PerPointOptions
 
     @classmethod
     def from_inputs(
@@ -1073,7 +1086,7 @@ def _polyline_points(xs: tuple[float, ...], ys: tuple[float, ...]) -> str:
     return " ".join(f"{x},{y}" for x, y in zip(xs, ys))
 
 
-def _bar_style(val: float, i: int, opts: _NanoplotOptions) -> tuple[str, int, str]:
+def _bar_style(val: float, i: int, opts: _PerPointOptions) -> tuple[str, int, str]:
     """The stroke color, stroke width, and fill color of the bar for the `i`-th value `val` (with
     `opts` expanded per point); negative values and zero get their own styles."""
 
@@ -1615,7 +1628,7 @@ def _single_value_label_tag(
 
 
 def _single_value_bar_tag(
-    y_val: float, val_x: float, zero_x: float, thickness: float, opts: _NanoplotOptions
+    y_val: float, val_x: float, zero_x: float, thickness: float, opts: _PerPointOptions
 ) -> str:
     """A horizontal bar from the zero line to the value."""
 
@@ -1643,7 +1656,7 @@ def _single_value_bar_tag(
 
 
 def _single_value_line_tags(
-    y_val: float, val_x: float, zero_x: float, opts: _NanoplotOptions
+    y_val: float, val_x: float, zero_x: float, opts: _PerPointOptions
 ) -> tuple[str, str]:
     """A horizontal line from the zero line to the value, and the data point at its end."""
 
