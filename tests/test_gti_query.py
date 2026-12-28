@@ -1515,7 +1515,7 @@ def test_query_code_of_text_and_missing_values():
     assert query_code(gti, "polars") == (
         "import polars as pl\n\n"
         "df.filter(\n"
-        '    pl.col("name").str.to_lowercase().str.contains("e", literal=True),\n'
+        '    pl.col("name").str.to_lowercase().str.contains("é", literal=True),\n'
         '    pl.col("few").is_null(),\n'
         ")\n"
     )
@@ -2450,6 +2450,23 @@ def test_random_query_code(code_backend: str, backend: str, data: Any):
         hypothesis.assume(not any(key.lstrip("-") in categories for key in sort))
     code = query_code(gti, code_backend)
     assert run_code(code, gti._tbl_data) == view_rows(gti)
+
+
+@pytest.mark.parametrize("code_backend, backend", CODE_BACKENDS)
+def test_query_code_of_text_with_accents(code_backend: str, backend: str):
+    # (The code matches the column's values, so has the text with its accents, but not its case)
+    towns = ["Québec", "Quebec Street", "Montréal", None, "서울", "ガス"]
+    gti = GTI(frame(backend, {"town": ("str", towns)})).i_cols_filter(type="text")
+
+    def rows(text: str) -> list[int]:
+        view = gti.i_view(filter=query(("town", "contains", text)))
+        return run_code(query_code(view, code_backend), view._tbl_data)
+
+    assert rows("Québec") == [0]
+    assert rows(" MONTRÉAL ") == [2]
+    assert rows("quebec") == [1]
+    assert rows("서울") == [4]
+    assert rows("ガス") == [5]
 
 
 @pytest.mark.parametrize("backend", BACKENDS)

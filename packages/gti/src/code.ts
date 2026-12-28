@@ -101,10 +101,12 @@ export function viewCode(
       return [pandas ? `${text}.str.contains(${pattern}, regex=True, na=False)` : `${text}.str.contains(${pattern})`, ATOM];
     }
     if (clause.op === "contains") {
-      const needle = str(fold(clause.value.trim()));
-      if (needle === '""') {
+      const value = clause.value.trim();
+      if (fold(value) === "") {
         return null;
       }
+      // (With its accents, as the column's values are matched with theirs)
+      const needle = str(value.toLowerCase());
       return [
         pandas
           ? `${text}.str.contains(${needle}, case=False, regex=False, na=False)`
