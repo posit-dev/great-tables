@@ -4,7 +4,7 @@ Interpret input text as Markdown-formatted text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L367-L438)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L375-L446)
 
 ```python
 md(text)

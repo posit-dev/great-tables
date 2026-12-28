@@ -4,7 +4,7 @@ Helper for setting the options for a nanoplot.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1844-L2162)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L1854-L2172)
 
 ```python
 nanoplot_options(

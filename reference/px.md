@@ -4,7 +4,7 @@ Helper for providing a CSS length value in pixels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L260-L312)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L268-L320)
 
 ```python
 px(x)

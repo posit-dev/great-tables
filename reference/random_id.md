@@ -4,7 +4,7 @@ Helper for creating a random `id` for an output table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L491-L526)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L499-L534)
 
 ```python
 random_id(n=10)
@@ -43,7 +43,7 @@ random_id(), random_id(n=5)
 ```
 
 ```
-('opkrvcauon', 'jwykq')
+('pybicrrdrl', 'getcr')
 ```
 
 Here, the table gets a random ID, which its CSS is then scoped to.
