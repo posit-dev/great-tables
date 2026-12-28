@@ -801,7 +801,58 @@ def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
     return self._replace(_boxhead=new_boxhead)
 
 
-def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
+def _resolve_spanner_move_columns(
+    self: GTSelf,
+    by_spanners_id: str | list[str],
+) -> list[str]:
+    ids = [by_spanners_id] if isinstance(by_spanners_id, str) else by_spanners_id
+
+    if not ids:
+        raise ValueError("At least one spanner ID must be provided.")
+
+    if len(ids) != len(set(ids)):
+        raise ValueError("Each spanner ID can appear only once.")
+
+    spanners = {spanner.spanner_id: spanner for spanner in self._spanners}
+    col_vars = [col.var for col in self._boxhead]
+
+    selected: set[str] = set()
+    moving: list[str] = []
+
+    for spanner_id in ids:
+        if spanner_id not in spanners:
+            raise ValueError(f"Unknown spanner ID: {spanner_id!r}.")
+
+        spanner = spanners[spanner_id]
+        group = set(spanner.vars)
+
+        for other in self._spanners:
+            other_cols = set(other.vars)
+            if (
+                other.spanner_level > spanner.spanner_level
+                and group & other_cols
+                and not other_cols <= group
+            ):
+                raise ValueError(
+                    f"Moving spanner {spanner_id!r} could split an enclosing spanner. "
+                    "Move the enclosing spanner instead."
+                )
+
+        if selected & group:
+            raise ValueError("Selected spanners must not overlap.")
+
+        moving.extend(col for col in col_vars if col in group)
+        selected.update(group)
+
+    return moving
+
+
+def cols_move_to_start(
+    self: GTSelf,
+    columns: SelectExpr = None,
+    *,
+    by_spanners_id: str | list[str] | None = None,
+) -> GTSelf:
     """Move one or more columns to the start.
 
     The leftmost columns of a table are the ones a reader sees first, so they usually hold whatever
@@ -832,6 +883,14 @@ def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
     columns
         The columns to move to the start. Can either be a single column name, a list of column
         names, or a column selector.
+
+    by_spanners_id
+        A spanner ID or a list of spanner IDs to move to the start.
+        Spanners are selected by ID, not by label. The current column order
+        within each spanner is preserved, and multiple spanners are moved
+        in the order given. Cannot be combined with `columns=`.
+        Selections that overlap or would split an enclosing spanner are
+        not supported; move the enclosing spanner instead.
 
     Returns
     -------
@@ -865,6 +924,12 @@ def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
     ```
     """
 
+    if by_spanners_id is not None:
+        if columns is not None:
+            raise ValueError("Specify either columns or by_spanners_id, not both.")
+
+        columns = _resolve_spanner_move_columns(self, by_spanners_id)
+
     # If `columns` is a string, convert it to a list
     if isinstance(columns, str):
         columns = [columns]
@@ -886,7 +951,12 @@ def cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf:
     return self._replace(_boxhead=new_boxhead)
 
 
-def cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf:
+def cols_move_to_end(
+    self: GTSelf,
+    columns: SelectExpr = None,
+    *,
+    by_spanners_id: str | list[str] | None = None,
+) -> GTSelf:
     """Move one or more columns to the end.
 
     Some columns are best read last: totals, notes, or supporting values that only make sense once
@@ -917,6 +987,14 @@ def cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf:
     columns
         The columns to move to the end. Can either be a single column name, a list of column names,
         or a column selector.
+
+    by_spanners_id
+        A spanner ID or a list of spanner IDs to move to the end.
+        Spanners are selected by ID, not by label. The current column order
+        within each spanner is preserved, and multiple spanners are moved
+        in the order given. Cannot be combined with `columns=`.
+        Selections that overlap or would split an enclosing spanner are
+        not supported; move the enclosing spanner instead.
 
     Returns
     -------
@@ -949,6 +1027,12 @@ def cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf:
     GT(countrypops_mini).cols_move_to_end(columns=["year", "country_name"])
     ```
     """
+
+    if by_spanners_id is not None:
+        if columns is not None:
+            raise ValueError("Specify either columns or by_spanners_id, not both.")
+
+        columns = _resolve_spanner_move_columns(self, by_spanners_id)
 
     # If `columns` is a string, convert it to a list
     if isinstance(columns, str):
