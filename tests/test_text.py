@@ -348,6 +348,26 @@ def test_md_latex_link_with_space_in_url():
     assert _md_latex("`[a](http://x.com/a b)`") == "\\texttt{{[}a{]}(http://x.com/a b)}"
 
 
+@pytest.mark.parametrize(
+    "src,dst",
+    [
+        ("2020--2021", "2020-{}-2021"),
+        ("---", "-{}-{}-"),
+        ("--flag", "-{}-flag"),
+        ("``q''", "`{}`q'{}'"),
+        ("?` !`", "?{}` !{}`"),
+        # These don't join with anything
+        ("a-b - 'c' `d` - -1 ?!", "a-b - 'c' `d` - -1 ?!"),
+    ],
+)
+def test_latex_escape_keeps_characters_apart(src: str, dst: str):
+    assert _latex_escape(src) == dst
+
+
+def test_latex_escape_dashes_as_in_markdown():
+    assert _latex_escape("a--b---c") == Md("a--b---c").to_latex()
+
+
 def test_html_to_latex_strips_tags():
     # Tags are stripped, remaining text is LaTeX-escaped
     assert Html("<b>bold</b>").to_latex() == "bold"

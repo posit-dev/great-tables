@@ -1264,3 +1264,24 @@ def test_render_latex_narrow_no_break_space_in_raw_latex():
 
     assert x in gt.fmt_passthrough("x", escape=False).as_latex()
     assert x in gt.fmt(lambda x: x, columns="x").as_latex()
+
+
+def test_render_latex_dashes_and_quotes_print_as_written():
+    df = pl.DataFrame({"r": ["--a"], "x": ["--no-cache"], "y": ["2020--2021"], "z": ["5''"]})
+    latex = GT(df, rowname_col="r").cols_label(x="x--y").as_latex()
+
+    assert "& x-{}-y & y & z \\\\" in latex
+    assert "-{}-a & -{}-no-cache & 2020-{}-2021 & 5'{}' \\\\" in latex
+
+
+@pytest.mark.parametrize(
+    "missing_text,dst", [("---", "---"), ("--", "--"), ("----", "-{}-{}-{}-"), ("a--b", "a-{}-b")]
+)
+def test_summary_row_missing_text_dash_latex(missing_text: str, dst: str):
+    # The default `---` still prints as an em dash
+    df = pl.DataFrame({"r": ["a"], "x": [1], "y": ["b"]})
+    gt = GT(df, rowname_col="r").grand_summary_rows(
+        fns={"Sum": pl.col("x").sum()}, missing_text=missing_text
+    )
+
+    assert f"Sum & 1 & {dst} \\\\" in gt.as_latex()

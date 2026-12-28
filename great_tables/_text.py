@@ -484,6 +484,11 @@ _LATEX_MACRO_CHARS = {
     "\u202f": "\\,",
 }
 
+# LaTeX's fonts join some characters into others: `--` prints as an en dash, `---` as an em dash,
+# two backquotes or apostrophes as a curly quote, and a backquote after `?` or `!` as `¿` or `¡`. An
+# empty group between them keeps them as they are (as multimark does for dashes in Markdown).
+_LATEX_LIGATURE = re.compile(r"(?<=-)(?=-)|(?<=')(?=')|(?<=[`?!])(?=`)")
+
 
 def _latex_escape(text: str) -> str:
     latex_escape_regex = "[\\\\&%$#_{}~^<>|\u202f]"
@@ -493,7 +498,7 @@ def _latex_escape(text: str) -> str:
         text,
     )
 
-    return text
+    return _LATEX_LIGATURE.sub("{}", text)
 
 
 def escape_pattern_str_latex(pattern_str: str) -> str:

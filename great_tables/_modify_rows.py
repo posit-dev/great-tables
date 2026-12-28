@@ -667,7 +667,9 @@ def _format_summary_values(
             summary_row_latex[col] = _summary_value_latex(res, fmt)
         else:
             summary_row[col] = SummaryMissingText(missing_text)
-            summary_row_latex[col] = _latex_escape(missing_text)
+            # (`--` and `---` are the dashes they print as in LaTeX, as in `cols_merge_range()`)
+            is_dash = missing_text in ("--", "---")
+            summary_row_latex[col] = missing_text if is_dash else _latex_escape(missing_text)
 
     return summary_row, summary_row_latex
 
