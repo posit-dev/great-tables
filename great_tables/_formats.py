@@ -63,6 +63,7 @@ from ._text import (
     _md_html,
     _md_latex,
     _sandboxed,
+    _split_latex_breaks,
     escape_pattern_str_latex,
 )
 from ._utils import _str_detect, _str_replace, is_valid_http_schema
@@ -4732,7 +4733,8 @@ def _build_link_latex(href: str, label: str | BaseText) -> str:
 
     label_latex = label.to_latex() if isinstance(label, BaseText) else _latex_escape(str(label))
 
-    return f"\\href{{{href}}}{{{label_latex}}}"
+    # A line break in the label splits the link in two, as a break in a group is an error in a cell
+    return _split_latex_breaks(f"\\href{{{href}}}{{{label_latex}}}")
 
 
 def fmt_url(

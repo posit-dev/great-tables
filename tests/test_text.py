@@ -371,3 +371,27 @@ def test_html_to_latex_decodes_entities():
     assert Html("&mdash;").to_latex() == "\u2014"
     assert Html("a &amp; b").to_latex() == "a \\& b"
     assert Html("&lt;b&gt;").to_latex() == "\\textless{}b\\textgreater{}"
+
+
+@pytest.mark.parametrize(
+    "src,dst",
+    [
+        ("Price<br>(USD)", "Price\\\\\n(USD)"),
+        ("a <BR /> b", "a\\\\\nb"),
+        ('a<br class="x">b', "a\\\\\nb"),
+        # HTML doesn't show the whitespace around a break
+        ("a\n<br>\n\nb", "a\\\\\nb"),
+        ("<b>a<br>b</b> &amp; c", "a\\\\\nb \\& c"),
+        ("{{m^2}}<br>b", "m\\textsuperscript{2}\\\\\nb"),
+        # There's no line to end at the start or the end
+        ("<br>a<br>", "a"),
+        # `\\*` and `\\[` would take what follows
+        ("a<br>*b", "a\\\\\n{}*b"),
+        ("a<br>[b]", "a\\\\\n{}[b]"),
+        # Not breaks
+        ("a &lt;br&gt; b", "a \\textless{}br\\textgreater{} b"),
+        ("<!-- <br> -->a", "a"),
+    ],
+)
+def test_html_to_latex_line_breaks(src: str, dst: str):
+    assert Html(src).to_latex() == dst

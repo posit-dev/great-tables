@@ -72,16 +72,19 @@ class Html(Text):
 
     def to_latex(self) -> str:
         # html() is an HTML-only construct; for LaTeX, strip tags, decode entities and escape
-        # (and write units notation, in `{{ }}`, as LaTeX, as `to_html()` writes it as HTML)
-        stripped = re.sub(r"<[^>]+>", "", self.text)
+        # (and write units notation, in `{{ }}`, as LaTeX, as `to_html()` writes it as HTML). A `<br>`
+        # is a line break in LaTeX too, as it is in `md()`
+        stripped = re.sub(r"<[^>]+>", "", _HTML_BR.sub(_BR_PLACEHOLDER, self.text))
         if "{{" in stripped and "}}" in stripped:
             from great_tables._helpers import UnitStr
 
-            return "".join(
+            result = "".join(
                 _latex_escape(html.unescape(part)) if isinstance(part, str) else part.to_latex()
                 for part in UnitStr.from_str(stripped).units_str
             )
-        return _latex_escape(html.unescape(stripped))
+        else:
+            result = _latex_escape(html.unescape(stripped))
+        return _split_latex_breaks(result).rstrip("\n") if _BR_PLACEHOLDER in result else result
 
 
 # Only `~~text~~` is struck through: single tildes are left as they are, as in "5~10 and 6~12"
@@ -362,6 +365,9 @@ _LATEX_BREAK = "\\\\\n"
 _BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _BR_PLACEHOLDER = "\u2038\ue002\u2038"
 
+# A `<br>` in HTML text, with the whitespace around it (which HTML doesn't show)
+_HTML_BR = re.compile(r"\s*<br\b[^>]*>\s*", re.IGNORECASE)
+
 # The parts of multimark's LaTeX that matter for a line break: math and verbatim text (kept as they
 # are), a break, an escaped character, and the start and end of a group (with its command)
 _LATEX_BREAK_TOKEN = re.compile(
@@ -413,8 +419,9 @@ def _split_latex_breaks(text: str) -> str:
 
     result = re.sub(r"(\A|\n\n)(?:\\\\\n)+", r"\1", result)
     result = re.sub(r"(?:\\\\\n)+(?=\n|\Z)", "\n", result)
-    # `\\` takes an optional `*`, so one that starts a line is kept from it by an empty group
-    return re.sub(r"(\\\\\n)(?=\*)", r"\1{}", result)
+    # `\\` takes an optional `*` or `[...]`, so one that starts a line is kept from it by an empty
+    # group
+    return re.sub(r"(\\\\\n)(?=[*\[])", r"\1{}", result)
 
 
 def _has_latex_break(text: str) -> bool:

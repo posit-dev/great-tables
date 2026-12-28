@@ -5,7 +5,7 @@ import pandas as pd
 import polars as pl
 import os
 
-from great_tables import GT, exibble, loc, md
+from great_tables import GT, exibble, html, loc, md
 from great_tables.data import gtcars
 
 from great_tables._utils_render_latex import (
@@ -1202,6 +1202,35 @@ def test_render_latex_md_line_breaks_stay_in_cell(br: str):
     # Text that isn't in a cell can have line breaks as it is
     assert "{\\large title\\\\\ntitle 2}" in latex
     assert "{\\linewidth}\nnote\\\\\nnote 2\\\\\n" in latex
+
+
+def test_render_latex_html_line_breaks_as_in_md():
+    def latex(text) -> str:
+        df = pl.DataFrame({"r": ["r"], "a": [None], "b": ["https://posit.co"]})
+        return (
+            GT(df, rowname_col="r")
+            .tab_header(text("title<br>title 2"), subtitle=text("sub<br>sub 2"))
+            .tab_stubhead(text("stub<br>stub 2"))
+            .tab_spanner(text("span<br>span 2"), columns=["a", "b"])
+            .cols_label(a=text("Price<br>(USD)"))
+            .sub_missing(missing_text=text("not<br>known"))
+            .fmt_url("b", label=text("link<br>link 2"))
+            .tab_source_note(text("note<br>note 2"))
+            .as_latex()
+        )
+
+    assert "Price\\\\\n(USD)\\end{tabular}" in latex(html)
+    assert latex(html) == latex(md)
+
+
+def test_render_latex_line_break_in_link_label():
+    # A break isn't left in the link's group
+    gt = GT(pl.DataFrame({"x": ["https://posit.co"]})).fmt_url("x", label=html("a<br>b"))
+
+    assert (
+        "\\begin{tabular}[c]{@{}l@{}}\\href{https://posit.co}{a}\\\\\n"
+        "\\href{https://posit.co}{b}\\end{tabular} \\\\"
+    ) in gt.as_latex()
 
 
 def test_render_latex_line_breaks_in_math_or_group_kept():
