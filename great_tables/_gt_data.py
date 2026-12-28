@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import copy
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from datetime import date
 from enum import Enum, auto
@@ -9,7 +9,7 @@ from itertools import chain, product
 from numbers import Number
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
 
-from ._cols_merge import ColMergeInfo  # noqa: F401 (re-exported)
+from ._cols_merge import ColMergeInfo as ColMergeInfo  # noqa: PLC0414 (re-exported)
 from ._helpers import GoogleFontImports
 
 # TODO: move this class somewhere else (even gt_data could work)
@@ -35,7 +35,7 @@ from ._tbl_data_align import (
     classify_dtype_for_alignment,
     number_like_columns,
 )
-from ._utils import OrderedSet
+from ._utils import OrderedSet, is_list
 
 if TYPE_CHECKING:
     from typing_extensions import Self
@@ -103,7 +103,10 @@ def _normalize_rowname_col(
 
 
 def _prep_gt(
-    data, rowname_col: str | list[str] | None, groupname_col: str | None, auto_align: bool
+    data: TblData,
+    rowname_col: str | list[str] | None,
+    groupname_col: str | None,
+    auto_align: bool,
 ) -> tuple[Stub, Boxhead]:
     # this function is similar to Stub._set_cols, except it differs in two ways.
     #   * it supports auto-alignment (an expensive operation)
@@ -135,10 +138,10 @@ class GTData:
     _formats: Formats
     _substitutions: Formats
     _col_merge: ColMerges
-    _transforms: list  # list[TextTransformInfo]
+    _transforms: list[TextTransformInfo]
     _options: Options
     _google_font_imports: GoogleFontImports = field(default_factory=GoogleFontImports)
-    _data_colors: list = field(default_factory=list)  # list[DataColorInfo]
+    _data_colors: list[DataColorInfo] = field(default_factory=list["DataColorInfo"])
     _has_built: bool = False
     _theme: Theme | None = None
     _theme_mode: str = "auto"
@@ -173,7 +176,7 @@ class GTData:
         auto_align: bool = True,
         id: str | None = None,
         locale: str | None = None,
-    ):
+    ) -> Self:
         data = validate_frame(data)
         stub, boxhead = _prep_gt(data, rowname_col, groupname_col, auto_align)
 
@@ -281,7 +284,7 @@ def _summarize_gt_field(name: str, val: Any) -> str:
         return f"<Options ({n_set} set of {len(opt_fields)})>"
     if isinstance(val, GoogleFontImports):
         return f"<GoogleFontImports ({_plural(len(val.imports), 'item', 'items')})>"
-    if isinstance(val, list):
+    if is_list(val):
         if not val:
             return "[]"
         return f"<list ({_plural(len(val), 'item', 'items')})>"
@@ -318,7 +321,8 @@ class _Sequence(Sequence[T]):
         return f"{type(self).__name__}({self._d.__repr__()})"
 
     def __eq__(self, other: object) -> bool:
-        return (type(self) is type(other)) and (self._d == other._d)
+        # (`isinstance()` is only for the checkers: it lets them read `other._d`)
+        return isinstance(other, type(self)) and type(self) is type(other) and self._d == other._d
 
 
 # Body ----
@@ -366,7 +370,7 @@ class Body:
         return self.__class__(copy_data(self.body))
 
     @classmethod
-    def from_empty(cls, body: DataFrameLike):
+    def from_empty(cls, body: DataFrameLike) -> Self:
         empty_df = create_empty_frame(body)
 
         return cls(empty_df)
@@ -408,7 +412,7 @@ class ColInfo:
     # `column_align` = None
     # `column_width` = None
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.column_label is None:
             super().__setattr__("column_label", self.var)
 
@@ -477,7 +481,7 @@ class Boxhead(_Sequence[ColInfo]):
     ):
         pass
 
-    def __getnewargs__(self):
+    def __getnewargs__(self) -> tuple[list[ColInfo]]:
         return (self._d,)
 
     def set_stub_cols(self, rowname_col: str | list[str] | None, groupname_col: str | None) -> Self:
@@ -490,7 +494,7 @@ class Boxhead(_Sequence[ColInfo]):
                 f"Received column name: `{groupname_col}`."
             )
 
-        new_cols = []
+        new_cols: list[ColInfo] = []
         stub_or_row_group = (ColInfoTypeEnum.stub, ColInfoTypeEnum.row_group)
         for col in self:
             # either set the col to be the new stub or row_group ----
@@ -610,7 +614,7 @@ class Boxhead(_Sequence[ColInfo]):
         return self.__class__(out_cols)
 
     # Set column alignments
-    def _set_column_aligns(self, columns: list[str], align: str) -> Self:
+    def _set_column_aligns(self, columns: list[str], align: ColumnAlignment) -> Self:
         set_cols = set(columns)
         out_cols: list[ColInfo] = [
             replace(x, column_align=align) if x.var in set_cols else x for x in self._d
@@ -760,7 +764,10 @@ class Stub:
 
     @classmethod
     def from_data(
-        cls, data, rowname_col: str | list[str] | None = None, groupname_col: str | None = None
+        cls,
+        data: TblData,
+        rowname_col: str | list[str] | None = None,
+        groupname_col: str | None = None,
     ) -> Self:
         # Obtain a list of row indices from the data and initialize
         # the `_stub` from that
@@ -773,7 +780,7 @@ class Stub:
         group_rows = GroupRows(data, group_key=groupname_col)
 
         # Read each row's group id from the splits, so both agree on the missing key
-        group_id = [None] * n_rows(data)
+        group_id: list[str | None] = [None] * n_rows(data)
         for group in group_rows:
             for ii in group.indices:
                 group_id[ii] = group.group_id
@@ -816,7 +823,7 @@ class Stub:
     def group_ids(self) -> RowGroups:
         return [group.group_id for group in self.group_rows]
 
-    def reorder_rows(self, indices) -> Self:
+    def reorder_rows(self, indices: list[int]) -> Self:
         new_rows = [self.rows[ii] for ii in indices]
 
         return self.__class__(new_rows, self.group_rows)
@@ -889,13 +896,13 @@ class Stub:
         from 1)."""
         return index + 1
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[RowInfo]:
         return iter(self.rows)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self.rows)
 
-    def __getitem__(self, ii: int):
+    def __getitem__(self, ii: int) -> RowInfo:
         return self.rows[ii]
 
     def _get_stub_components(self) -> list[str]:
@@ -975,7 +982,7 @@ RowGroups: TypeAlias = list[str]
 class GroupRowInfo:
     group_id: str
     group_label: str | None = None
-    indices: list[int] = field(default_factory=list)
+    indices: list[int] = field(default_factory=list[int])
     # row_start: int | None = None
     # row_end: int | None = None
     # has_summary_rows: bool = False  # TODO: remove
@@ -1036,13 +1043,13 @@ class GroupRows(_Sequence[GroupRowInfo]):
 
         return [ids.get(g, g) for g in groups]
 
-    def reorder(self, group_ids: list[str | MISSING_GROUP]) -> Self:
+    def reorder(self, group_ids: Sequence[str | MISSING_GROUP]) -> Self:
         # TODO: validate all group_ids are in data
-        group_ids = self.match_ids(group_ids)
-        non_missing = (g for g in group_ids if not isinstance(g, MISSING_GROUP))
+        matched_ids = self.match_ids(group_ids)
+        non_missing = (g for g in matched_ids if not isinstance(g, MISSING_GROUP))
         crnt_order = {grp.group_id: ii for ii, grp in enumerate(self)}
 
-        set_gids = set(group_ids)
+        set_gids = set(matched_ids)
         missing_groups = (grp.group_id for grp in self if grp.group_id not in set_gids)
         reordered = [self[crnt_order[g]] for g in chain(non_missing, missing_groups)]
 
@@ -1073,7 +1080,7 @@ class SpannerInfo:
     spanner_label: str | BaseText | UnitStr | None = None
     spanner_units: str | None = None
     spanner_pattern: str | None = None
-    vars: list[str] = field(default_factory=list)
+    vars: list[str] = field(default_factory=list[str])
     built: str | None = None
 
     def built_label(self) -> str | BaseText | UnitStr:
@@ -1096,7 +1103,7 @@ class Spanners(_Sequence[SpannerInfo]):
     _d: list[SpannerInfo]
 
     @classmethod
-    def from_ids(cls, ids: list[str]):
+    def from_ids(cls, ids: list[str]) -> Self:
         """Construct an object from a list of spanner_ids"""
 
         return cls([SpannerInfo(id, ii) for ii, id in enumerate(ids)])
@@ -1178,11 +1185,11 @@ Footnotes: TypeAlias = list[FootnoteInfo]
 @dataclass(frozen=True)
 class StyleInfo:
     locname: Loc
-    grpname: str | None = None
+    grpname: str | list[str] | set[str] | None = None
     colname: str | None = None
     rownum: int | None = None
     colnum: int | None = None
-    styles: list[CellStyle] = field(default_factory=list)
+    styles: list[CellStyle] = field(default_factory=list["CellStyle"])
 
 
 Styles: TypeAlias = list[StyleInfo]
@@ -1259,7 +1266,7 @@ class FormatInfo:
 # class Formats:
 #     def __init__(self):
 #         pass
-Formats = list
+Formats: TypeAlias = list[FormatInfo]
 
 
 # Text Transforms ----
@@ -1273,7 +1280,7 @@ class TextTransformInfo:
     # takes and returns a single cell value, or with `per_column=True`, the list of values of a
     # whole column and the output context (`fn(values, context=...)`; used by
     # `cols_align_decimal()`)
-    fn: Callable[[str], str] | Callable[[list[str]], list[str]]
+    fn: Callable[..., Any]
     per_column: bool = False
 
 
@@ -1351,7 +1358,7 @@ class SummaryRows(Mapping[Any, list[SummaryRowInfo]]):
     _d: dict[Any, list[SummaryRowInfo]]
     _is_grand_summary: bool
 
-    LIST_CLS = list
+    LIST_CLS: type[list[SummaryRowInfo]] = list
     GRAND_SUMMARY_KEY = "grand"
 
     def __init__(
@@ -1395,7 +1402,7 @@ class SummaryRows(Mapping[Any, list[SummaryRowInfo]]):
         elif group_id is _NO_GROUP:  # pragma: no cover
             raise TypeError("group_id must be provided for group summary rows.")
 
-        existing_group = self.get(group_id)
+        existing_group = self.get(group_id, [])
 
         if not existing_group:
             return self.define({group_id: [summary_row]})
@@ -1466,21 +1473,18 @@ class SummaryRows(Mapping[Any, list[SummaryRowInfo]]):
         elif group_id is _NO_GROUP:  # pragma: no cover
             raise TypeError("group_id must be provided for group summary rows.")
 
-        summary_row_group = self.get(group_id)
-
-        if summary_row_group:
-            for summary_row in summary_row_group:
-                if side is None or summary_row.side == side:
-                    result.append(summary_row)
+        for summary_row in self.get(group_id, []):
+            if side is None or summary_row.side == side:
+                result.append(summary_row)
 
         # Sort: 'top' first, then 'bottom'
         result.sort(key=lambda r: 0 if r.side == "top" else 1)  # TODO: modify if enum for side
         return result
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[Any]:
         raise NotImplementedError  # pragma: no cover
 
-    def __len__(self):
+    def __len__(self) -> int:
         raise NotImplementedError  # pragma: no cover
 
 
@@ -1555,7 +1559,7 @@ class OptionsInfo:
                 )
             return value
         elif self.type == "values":
-            if not isinstance(value, (str, list)):
+            if not (isinstance(value, str) or is_list(value)):
                 raise TypeError(
                     f"Option `{option_name}` expects a string or list, "
                     f"but received type `{type(value).__name__}`."
@@ -1582,7 +1586,9 @@ def is_user_set(info: OptionsInfo, default: OptionsInfo) -> bool:
     Whether the user set an option: it is marked as set, or it has a value other than its default
     that a theme didn't give it (as when code outside Great Tables replaced the value).
     """
-    return info.is_set or (not isinstance(info, _ThemeOptionsInfo) and info.value != default.value)
+    return info.is_set or (
+        not isinstance(info, _ThemeOptionsInfo) and bool(info.value != default.value)
+    )
 
 
 @dataclass(frozen=True)
@@ -1815,13 +1821,10 @@ class Options:
     def __getitem__(self, k: str) -> Any:
         return getattr(self, k).value
 
-    def _get_all_options_keys(self) -> list[str | None]:
-        return [x.parameter for x in self._options.values()]
-
     # def _get_option_type(self, option: str) -> Any | list[str]:
     #    return self._options[option].type
 
-    def _set_option_value(self, option: str, value: Any):
+    def _set_option_value(self, option: str, value: Any) -> Self:
         old_info = getattr(self, option)
         validated_value = old_info._validate_value(value, option_name=option)
         new_info = replace(old_info, value=validated_value, is_set=True)

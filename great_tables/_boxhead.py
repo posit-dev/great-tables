@@ -273,7 +273,9 @@ def cols_label_with(
     return self._replace(_boxhead=boxhead)
 
 
-def cols_align(self: GTSelf, align: str = "left", columns: SelectExpr = None) -> GTSelf:
+def cols_align(
+    self: GTSelf, align: Literal["left", "center", "right"] = "left", columns: SelectExpr = None
+) -> GTSelf:
     """
     Set the alignment of one or more columns.
 
@@ -715,6 +717,8 @@ def cols_label_rotate(
     )
     ```
     """
+    from ._tab_create_modify import tab_style
+
     # Throw if `align` is not one of the four allowed values
     if align not in (None, "left", "center", "right"):
         raise ValueError("Align must be one of `None`, 'left', 'center', or 'right'.")
@@ -742,10 +746,10 @@ def cols_label_rotate(
     sel_cols = resolve_cols_c(data=self, expr=columns)
 
     boxhead = self._boxhead._set_column_label_rotate(sel_cols, dir=dir)
-    res = self._replace(_boxhead=boxhead).tab_style(
+    return tab_style(
+        self._replace(_boxhead=boxhead),
         style=CellStyleCss(
             f"text-align: center; vertical-align: {valign}; padding: {padding}px 0px;"
         ),
         locations=LocColumnLabels(columns=columns),
     )
-    return res
