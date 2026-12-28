@@ -10656,7 +10656,7 @@ The `cols_*()` methods allow for modifications that act on entire columns. This 
 
 
 
-cols_align(self: GTSelf, align: str = 'left', columns: SelectExpr = None) -> GTSelf
+cols_align(self: GTSelf, align: Literal['left', 'center', 'right'] = 'left', columns: SelectExpr = None) -> GTSelf
 
 Set the alignment of one or more columns.
 
@@ -10689,7 +10689,7 @@ Alignment*](../user-guide/column-labels.qmd#column-widths-and-alignment) section
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[align]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;left&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[align]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[Literal](`typing.Literal`){.gd-type-link}\[[&quot;left&quot;]{.st}, [&quot;center&quot;]{.st}, [&quot;right&quot;]{.st}\]]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;left&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The alignment to apply. Must be one of `"left"`, `"center"`, or `"right"`. By default,
     this is `"left"`.

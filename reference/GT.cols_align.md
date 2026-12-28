@@ -4,7 +4,7 @@ Set the alignment of one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L276-L360)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L276-L362)
 
 ```python
 GT.cols_align(
@@ -40,7 +40,7 @@ Alignment*](../user-guide/column-labels.md#column-widths-and-alignment) section 
 
 ::: {.definition-list}
 
-* `align: str = "left"`
+* `align: Literal["left", "center", "right"] = "left"`
   - The alignment to apply. Must be one of `"left"`, `"center"`, or `"right"`. By default,
     this is `"left"`.
 * `columns: SelectExpr = None`
