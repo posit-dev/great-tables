@@ -624,6 +624,74 @@ def test_units_symbols_latex_covers_html_symbols():
 
 
 @pytest.mark.parametrize(
+    "units, html, latex",
+    [
+        ("a * b", "a * b", "a * b"),
+        ("a + b", "a + b", "a + b"),
+        ("a # b", "a # b", "a \\# b"),
+        ("a ## b", "a ## b", "a \\#\\# b"),
+        ("1. a", "1. a", "1. a"),
+        ("1) a", "1) a", "1) a"),
+        ("a *** b", "a *** b", "a *** b"),
+        ("a --- b", "a −−− b", "a \\ensuremath{-}{}\\ensuremath{-}{}\\ensuremath{-} b"),
+        ("a ~~~ b", "a ~~~ b", "a \\textasciitilde{}\\textasciitilde{}\\textasciitilde{} b"),
+        ("a >> b", "a &gt;&gt; b", "a \\textgreater{}\\textgreater{} b"),
+        (
+            "m^***",
+            'm<span style="white-space:nowrap;"><sup style="line-height:0;">***</sup></span>',
+            "m\\textsuperscript{***}",
+        ),
+        (
+            "m_1.",
+            'm<span style="white-space:nowrap;"><sub style="line-height:0;">1.</sub></span>',
+            "m\\textsubscript{1.}",
+        ),
+        (
+            "m[_1.^##]",
+            (
+                '<span style="display:inline-block;line-height:1em;text-align:left;'
+                'font-size:60%;vertical-align:-0.25em;margin-left:0.1em;">'
+                "##<br>1.</span>"
+            ),
+            "m\\textsubscript{1.}\\textsuperscript{\\#\\#}",
+        ),
+        (
+            "m[_•^#]",
+            (
+                '<span style="display:inline-block;line-height:1em;text-align:left;'
+                'font-size:60%;vertical-align:-0.25em;margin-left:0.1em;">'
+                "#<br>•</span>"
+            ),
+            "m\\textsubscript{•}\\textsuperscript{\\#}",
+        ),
+        ("*m*", "<em>m</em>", "\\emph{m}"),
+        ("**m**", "<strong>m</strong>", "\\textbf{m}"),
+        ("_m_", "<em>m</em>", "\\emph{m}"),
+        (
+            "m_*e*",
+            'm<span style="white-space:nowrap;"><sub style="line-height:0;"><em>e</em></sub></span>',
+            "m\\textsubscript{\\emph{e}}",
+        ),
+        ("degC", "°C", "\\textdegree{}C"),
+        ("ug", "µg", "\\ensuremath{\\mu}g"),
+        (
+            "x10^9/L",
+            '&times;10<span style="white-space:nowrap;"><sup style="line-height:0;">9</sup></span>/L',
+            "\\ensuremath{\\times}10\\textsuperscript{9}/L",
+        ),
+    ],
+)
+def test_define_units_no_block_markdown(units: str, html: str, latex: str):
+    got_html = define_units(units_notation=units).to_html()
+    got_latex = define_units(units_notation=units).to_latex()
+    if units.startswith("m[_"):
+        assert got_html == "m" + html
+    else:
+        assert got_html == html
+    assert got_latex == latex
+
+
+@pytest.mark.parametrize(
     "value, scale, expected",
     [
         ("1px", 1, 1),

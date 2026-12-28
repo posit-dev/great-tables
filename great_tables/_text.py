@@ -121,8 +121,23 @@ def _md_html(x: str, safe: bool = False) -> str:
 # The placeholder for a unit in safe Markdown (characters from Unicode's private use area)
 _UNIT_OPEN = "\ue000"
 _UNIT_CLOSE = "\ue001"
+_INLINE_MD_GUARD = "\ue002 "
 _UNIT_OR_TAG = re.compile(r"<[^>]*>|\ue000(\d+)\ue001")
 _UNIT_PLACEHOLDER = re.compile(r"\ue000\d*\ue001?|\ue001")
+
+
+def _md_html_inline(x: str, safe: bool = False) -> str:
+    """Inline Markdown text as HTML without triggering block-level syntax (lists, headings, etc.)."""
+    if not x.strip():
+        return x
+    return _md_html(_INLINE_MD_GUARD + x, safe=safe).removeprefix(_INLINE_MD_GUARD)
+
+
+def _md_latex_inline(x: str) -> str:
+    """Inline Markdown text as LaTeX without triggering block-level syntax (lists, headings, etc.)."""
+    if not x.strip():
+        return _latex_escape(x)
+    return _md_latex(_INLINE_MD_GUARD + x).removeprefix(_INLINE_MD_GUARD)
 
 
 def _units_as_placeholders(x: str, context: str) -> tuple[str, list[str]]:
