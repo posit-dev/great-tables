@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import date
 from typing import Any, Callable
@@ -10,7 +11,8 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
 
-from great_tables import GT, loc, style, vals
+from great_tables import GT, html, loc, style, vals
+from great_tables._gti._render import render_parts
 from great_tables._utils_render_html import create_body_component_h
 from tests.utils import DataFrameConstructor, assert_parity, assert_rendered_body, by_backend
 
@@ -661,6 +663,61 @@ def test_summary_rows_same_label_keeps_other_columns(method: str):
     assert ">3,000</td>" in html
     assert ">7</td>" in html
     assert "3,000" in gt.as_latex()
+
+
+def _text_summary(method: str, text: str, fmt: Any = None) -> GT:
+    # The row "x" and the summary row "Max" show the same values
+    df = pl.DataFrame({"g": ["a"], "r": ["x"], "who": [text], "n": [3]})
+    gt = GT(df, rowname_col="r", groupname_col="g")
+    return getattr(gt, method)(fns={"Max": pl.col("who", "n").max()}, fmt=fmt)
+
+
+def _body_and_summary_cells(html: str) -> tuple[list[str], list[str]]:
+    rows = re.findall(r"<tr[ >].*?</tr>", html, re.DOTALL)
+    cells = [re.findall(r"<td[^>]*>(.*?)</td>", row, re.DOTALL) for row in rows]
+    body, summary = [row for row in cells if len(row) == 2]
+    return body, summary
+
+
+@pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
+@pytest.mark.parametrize(
+    "text, escaped",
+    [("<Ann> & co &lt;", "&lt;Ann&gt; &amp; co &amp;lt;"), ("Ann", "Ann")],
+    ids=["markup", "ordinary"],
+)
+def test_summary_rows_unformatted_text_is_escaped(method: str, text: str, escaped: str):
+    gt = _text_summary(method, text)
+
+    for rendered_html in [gt.as_raw_html(), render_parts(gt)[0]]:
+        body, summary = _body_and_summary_cells(rendered_html)
+        assert summary == body == [escaped, "3"]
+
+    body, summary = [
+        [cell.strip(" *") for cell in line.strip("|").split("|")[1:]]
+        for line in gt.as_markdown().splitlines()
+        if re.match(r"\| *\**(x|Max)\b", line)
+    ]
+    assert summary == body
+
+    groups = json.loads(gt.as_gridwell())["table"]["tbody"]
+    (summary_row,) = [row for group in groups for row in group["summary_rows"]]
+    assert "".join(node["value"] for node in summary_row["cells"][1]["content"]) == text
+
+
+@pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
+def test_summary_rows_unformatted_text_latex(method: str):
+    latex = _text_summary(method, "<Ann> & co &lt;").as_latex()
+
+    # Once in the body and once in the summary row
+    assert latex.count(r"\textless{}Ann\textgreater{} \& co \&lt; & 3") == 2
+
+
+@pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
+def test_summary_rows_formatted_html_is_kept(method: str):
+    gt = _text_summary(method, "Ann", fmt=lambda x: [html(f"<b>{x[0]}</b>").to_html()])
+
+    _, summary = _body_and_summary_cells(gt.as_raw_html())
+    assert summary == ["<b>Ann</b>", "<b>3</b>"]
 
 
 def test_summary_styles_reach_only_their_groups(frame_constructor: DataFrameConstructor):
