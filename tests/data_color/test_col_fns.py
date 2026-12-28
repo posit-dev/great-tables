@@ -245,6 +245,28 @@ def test_col_bin_n_bins_with_domain():
     assert fn([10, 60, 101]) == ["#FF0000", "#0000FF", None]
 
 
+@pytest.mark.parametrize(
+    "domain, bins, right",
+    [
+        ([0, 1], 10, False),
+        ([0, 1], 10, True),
+        ([-0.6, 0.6], 12, False),
+        ([-0.6, 0.6], 12, True),
+        ([0.5, 1.2], 7, False),
+        ([0.5, 1.2], 7, True),
+    ],
+)
+def test_col_bin_n_bins_values_on_boundaries(domain, bins, right):
+    # `0.1 * 3` is more than `0.3`, but `0.3` is still on the boundary of the third and fourth bins
+    fn = col_bin(
+        palette=[f"#{i:02X}0000" for i in range(bins)], domain=domain, bins=bins, right=right
+    )
+    boundaries = [round(domain[0] + i / 10, 1) for i in range(bins + 1)]
+
+    first = [0, *range(bins)] if right else [*range(bins), bins - 1]
+    assert fn(boundaries) == [f"#{i:02X}0000" for i in first]
+
+
 def test_col_bin_single_bin():
     assert col_bin(palette=["red", "blue"], bins=1)([1, 2]) == ["#FF0000", "#FF0000"]
 
