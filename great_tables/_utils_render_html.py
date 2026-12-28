@@ -2351,8 +2351,9 @@ def _apply_footnote_placement(
 def _is_numeric_content(text: str) -> bool:
     import re
 
-    # Strip HTML tags for analysis
-    clean_text = re.sub(r"<[^>]+>", "", text).strip()
+    # Strip HTML tags for analysis, then decode entities (a formatted currency has its symbol as
+    # one, such as `&#8364;`); in this order, an escaped tag in the text isn't taken for markup
+    clean_text = html_lib.unescape(re.sub(r"<[^>]+>", "", text)).strip()
 
     if not clean_text:
         return False
