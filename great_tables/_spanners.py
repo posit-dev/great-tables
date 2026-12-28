@@ -1184,7 +1184,7 @@ def empty_spanner_matrix(
 
 
 def cols_width(
-    self: GTSelf, cases: dict[str, str | float] | None = None, **kwargs: str | float
+    self: GTSelf, cases: dict[str, str | float] | str | float | None = None, **kwargs: str | float
 ) -> GTSelf:
     """Set the widths of columns.
 
@@ -1224,6 +1224,7 @@ def cols_width(
         [`stub`](`great_tables.stub`) sentinel as a key to set the width of the stub column without
         risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a
         hierarchical stub (counting from the right).
+        A single width, as in `cases="100px"`, applies to the column named `cases`.
 
     **kwargs
         Keyword arguments to specify column widths. Each keyword corresponds to a column name, with
@@ -1354,6 +1355,10 @@ def cols_width(
     )
     ```
     """
+    if isinstance(cases, bool):
+        raise TypeError("A column width cannot be a boolean.")
+    if isinstance(cases, (str, int, float)):
+        cases = {"cases": cases}
     cases = cases if cases is not None else {}
     new_cases = cases | kwargs
 
