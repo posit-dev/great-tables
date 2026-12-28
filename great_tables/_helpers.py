@@ -6,7 +6,15 @@ import string
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, TypeAlias, TypeVar
 
-from ._text import BaseText, Html, Md, _html_escape, _latex_escape, _md_html, _md_latex
+from ._text import (
+    BaseText,
+    Html,
+    Md,
+    _html_escape,
+    _latex_escape,
+    _md_html_inline,
+    _md_latex_inline,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -1151,7 +1159,7 @@ class UnitDefinition:
         #   * We take a simpler approach to formatting the unit when it only contains
         #     a single character (no use of `_units_symbol_replacements()` here)
         if len(units_object.unit) > 1:
-            unit = _md_html(
+            unit = _md_html_inline(
                 _escape_html_tags(
                     _units_symbol_replacements(text=units_object.unit.replace("-", "&minus;"))
                 ),
@@ -1159,7 +1167,9 @@ class UnitDefinition:
             )
 
         else:
-            unit = _md_html(_escape_html_tags(units_object.unit.replace("-", "&minus;")), safe=True)
+            unit = _md_html_inline(
+                _escape_html_tags(units_object.unit.replace("-", "&minus;")), safe=True
+            )
 
         # In the special case where the unit is 'x10', we replace the 'x' with a
         # multiplication symbol:
@@ -1178,7 +1188,7 @@ class UnitDefinition:
 
         elif len(units_object.exponent) > 2:
             exponent = _units_to_superscript(
-                _md_html(
+                _md_html_inline(
                     _escape_html_tags(
                         _units_symbol_replacements(
                             text=units_object.exponent.replace("-", "&minus;")
@@ -1204,7 +1214,7 @@ class UnitDefinition:
 
         elif len(units_object.unit_subscript) > 2:
             unit_subscript = _units_to_subscript(
-                _md_html(
+                _md_html_inline(
                     _escape_html_tags(
                         _units_symbol_replacements(
                             text=units_object.unit_subscript.replace("-", "&minus;")
@@ -1233,7 +1243,7 @@ class UnitDefinition:
             and units_object.exponent is not None
         ):
             units_str += _units_html_sub_super(
-                content_sub=_md_html(
+                content_sub=_md_html_inline(
                     _escape_html_tags(
                         _units_symbol_replacements(
                             text=units_object.unit_subscript.replace("-", "&minus;")
@@ -1241,7 +1251,7 @@ class UnitDefinition:
                     ),
                     safe=True,
                 ),
-                content_sup=_md_html(
+                content_sup=_md_html_inline(
                     _escape_html_tags(
                         _units_symbol_replacements(
                             text=units_object.exponent.replace("-", "&minus;")
@@ -1465,7 +1475,7 @@ def _escape_html_tags(text: str) -> str:
 
 def _units_text_latex(text: str) -> str:
     # Markdown (e.g., '*m*') is converted as in HTML, which also escapes LaTeX's special characters
-    text = _md_latex(text) if len(text) > 1 else _latex_escape(text)
+    text = _md_latex_inline(text) if len(text) > 1 else _latex_escape(text)
 
     # A hyphen is a minus sign
     text = text.replace("-", "\\ensuremath{-}")
