@@ -691,6 +691,16 @@ def test_define_units_no_block_markdown(units: str, html: str, latex: str):
     assert got_latex == latex
 
 
+def test_md_inline_blank_strings():
+    from great_tables._text import _md_html_inline, _md_latex_inline
+
+    assert _md_html_inline("") == ""
+    assert _md_html_inline("   ") == "   "
+    assert _md_html_inline("", safe=True) == ""
+    assert _md_latex_inline("") == ""
+    assert _md_latex_inline("   ") == "   "
+
+
 @pytest.mark.parametrize(
     "value, scale, expected",
     [
