@@ -1666,10 +1666,98 @@ def test_eval_mask_narwhals_expr_keeps_output_order(frame_constructor: DataFrame
         pytest.param(pl.col("x") > 5, [], id="none"),
         # (`filter` broadcasts a scalar to every row)
         pytest.param(pl.lit(True), [0, 1, 2], id="broadcast-scalar"),
+        pytest.param(pl.lit(False), [], id="broadcast-false"),
+        pytest.param(pl.col("x").mean() > 0, [0, 1, 2], id="broadcast-aggregate"),
     ],
 )
 def test_eval_filter_polars(expr: pl.Expr, expected: list[int]):
     assert eval_filter(pl.DataFrame({"x": [1, 2, 3]}), expr) == expected
+
+
+@pytest.mark.parametrize(
+    ("data", "expr", "expected"),
+    [
+        pytest.param({"a": [1, 6], "b": [7, 2]}, pl.nth(0) > 5, [1], id="nth"),
+        pytest.param({"a": [1, 6], "b": [7, 2]}, pl.selectors.first() > 5, [1], id="cs-first"),
+        pytest.param(
+            {"a": [5, 0, 7], "b": [1, 2, 3]}, pl.all_horizontal(pl.all() > 0), [0, 2], id="all"
+        ),
+        pytest.param(
+            {"a": [0] * 151, "b": [101] + [0] * 150},
+            pl.any_horizontal(pl.selectors.numeric() > 100),
+            [0],
+            id="any-numeric",
+        ),
+        pytest.param({"a": [1, 6, 3]}, pl.all() > 1, [1, 2], id="wildcard-of-one-column"),
+        pytest.param(
+            {"__row_number__": [9, 1, 8], "b": [1, 2, 3]},
+            pl.col("__row_number__") > 5,
+            [0, 2],
+            id="user-row-number",
+        ),
+    ],
+)
+def test_eval_filter_polars_sees_only_the_columns_of_the_data(
+    data: dict[str, list[int]], expr: pl.Expr, expected: list[int]
+):
+    df = pl.DataFrame(data)
+    assert eval_filter(df, expr) == expected
+    assert df[expected].equals(df.filter(expr))
+
+
+@pytest.mark.parametrize(
+    ("df", "expr", "expected"),
+    [
+        pytest.param(pl.DataFrame(), pl.lit(True), [], id="no-columns"),
+        pytest.param(pl.DataFrame(schema={"x": pl.Int64}), pl.col("x") > 1, [], id="no-rows"),
+        pytest.param(pl.DataFrame(schema={"x": pl.Int64}), pl.lit(True), [], id="no-rows-scalar"),
+        pytest.param(pl.DataFrame({"x": [3, None, 1]}), pl.col("x") > 1, [0], id="null"),
+    ],
+)
+def test_eval_filter_polars_empty_and_null(df: pl.DataFrame, expr: pl.Expr, expected: list[int]):
+    assert eval_filter(df, expr) == expected
+
+
+@pytest.mark.parametrize(
+    ("df", "expr"),
+    [
+        pytest.param(pl.DataFrame({"a": [1], "b": [2]}), pl.all() > 1, id="multiple-columns"),
+        pytest.param(pl.DataFrame({"a": [1]}), pl.selectors.string(), id="zero-columns"),
+        pytest.param(pl.DataFrame(), pl.all() > 1, id="wildcard-of-no-columns"),
+        pytest.param(pl.DataFrame({"a": [1]}), pl.col("a") + 1, id="not-boolean"),
+        pytest.param(pl.DataFrame({"a": [1]}), pl.col("z") > 1, id="unknown-column"),
+        pytest.param(
+            pl.DataFrame({"a": [1, 2, 3]}), pl.lit(pl.Series([True, False])), id="wrong-length"
+        ),
+    ],
+)
+def test_eval_filter_polars_raises_as_filter(df: pl.DataFrame, expr: pl.Expr):
+    # (The error class and message of a predicate that isn't boolean depend on the Polars version)
+    with pytest.raises(pl.exceptions.PolarsError) as expected:
+        df.filter(expr)
+    with pytest.raises(type(expected.value), match=f"^{re.escape(str(expected.value))}$") as actual:
+        eval_filter(df, expr)
+    # (The traceback shows no error of an internal expression)
+    assert actual.value.__context__ is None or actual.value.__suppress_context__
+
+
+def test_eval_filter_polars_evaluates_expr_once():
+    df = pl.DataFrame({"x": range(12)})
+    expr = pl.col("x").shuffle() < 5
+
+    # (Each evaluation of `expr` takes the next draw from the seed)
+    pl.set_random_seed(1729)
+    expected = df.filter(expr)["x"].to_list()
+    pl.set_random_seed(1729)
+    assert eval_filter(df, expr) == expected
+
+
+def test_polars_rows_expr_of_all_columns_in_public_api():
+    df = pl.DataFrame({"a": [5, 6, 7], "b": [1, 0, 3]})
+
+    gt = GT(df).fmt_currency("a", decimals=0, rows=pl.all_horizontal(pl.all() > 0))
+
+    assert body_cells(gt)[0::2] == ["$5", "6", "$7"]
 
 
 def test_eval_mask_polars_keeps_output_order():
