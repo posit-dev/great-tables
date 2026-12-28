@@ -564,6 +564,74 @@ def test_text_transform_loc_row_groups():
     assert "GRP_B" in html
 
 
+def _group_headings(gt: GT) -> list[str]:
+    pattern = r'<th class="(?:gt_group_heading|[^"]*gt_stub_row_group)"[^>]*>(.*?)</th>'
+    return re.findall(pattern, gt.as_raw_html())
+
+
+@pytest.mark.parametrize("as_column", [False, True])
+@pytest.mark.parametrize(
+    "df",
+    [
+        pytest.param(
+            pd.DataFrame({"g": pd.Series(["apple", missing], dtype=dtype), "x": [1, 2]}), id=id
+        )
+        for id, missing, dtype in [
+            ("pandas-None", None, "object"),
+            ("pandas-nan", math.nan, "object"),
+            ("pandas-NA", pd.NA, "object"),
+            ("pandas-NaT", pd.NaT, "object"),
+            ("pandas-categorical", None, "category"),
+        ]
+    ]
+    + [
+        pytest.param(pl.DataFrame({"g": ["apple", None], "x": [1, 2]}), id="polars"),
+        pytest.param(pa.table({"g": ["apple", None], "x": [1, 2]}), id="pyarrow"),
+    ],
+)
+def test_text_transforms_skip_missing_row_group(df: Any, as_column: bool):
+    gt = GT(df, groupname_col="g").tab_options(row_group_as_column=as_column)
+    where = loc.row_groups()
+
+    if as_column:
+        latex_rows = ["\nAPPLE & 1 \\\\", "\n & 2 \\\\"]
+        markdown_rows = ["| APPLE |   1 |", "|       |   2 |"]
+    else:
+        latex_rows = ["\\multicolumn{1}{l}{APPLE} \\\\", "\\multicolumn{1}{l}{} \\\\"]
+        markdown_rows = ["| **APPLE** |", "|         1 |", "|           |", "|         2 |"]
+
+    for transformed in (
+        gt.text_replace("apple", "APPLE", locations=where),
+        gt.text_case_match(("apple", "APPLE"), locations=where),
+        gt.text_transform(locations=where, fn=str.upper),
+    ):
+        assert _group_headings(transformed) == ["APPLE", ""]
+        latex = transformed.as_latex()
+        assert [latex.count(row) for row in latex_rows] == [1, 1]
+        # (The first two lines are the column labels and the alignment row)
+        assert transformed.as_markdown().splitlines()[2:] == markdown_rows
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame, pa.table])
+def test_text_transform_row_group_with_sub_missing(make_df: DataFrameConstructor):
+    gt = (
+        GT(make_df({"g": ["apple", None], "x": [1, 2]}), groupname_col="g")
+        .sub_missing(columns="g", missing_text="absent")
+        .text_transform(locations=loc.row_groups(), fn=str.upper)
+    )
+    assert _group_headings(gt) == ["APPLE", "ABSENT"]
+
+
+@pytest.mark.parametrize("make_df", [pl.DataFrame, pa.table])
+def test_text_transform_row_group_visible_nan(make_df: DataFrameConstructor):
+    # Polars and PyArrow show a NaN group as a "NaN" heading, so it isn't a missing one
+    gt = GT(make_df({"g": [1.5, math.nan], "x": [1, 2]}), groupname_col="g")
+    assert _group_headings(gt) == ["1.5", "NaN"]
+
+    transformed = gt.text_transform(locations=loc.row_groups(), fn=lambda x: f"[{x}]")
+    assert _group_headings(transformed) == ["[1.5]", "[NaN]"]
+
+
 # =============================================================================
 # text_replace tests
 # =============================================================================
