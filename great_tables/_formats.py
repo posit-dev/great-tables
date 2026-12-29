@@ -11033,7 +11033,9 @@ def fmt_nanoplot(
         `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data
         locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"`
         will remove any incoming missing values. Box plots leave missing values out, unless
-        `"zero"` is used.
+        `"zero"` is used. These strategies apply to missing *y* values. In a line plot with paired
+        *x* and *y* values, a missing *x* value is always removed along with its *y* value,
+        whichever strategy is used.
     autoscale
         Using `autoscale=True` will ensure that the bounds of all nanoplots produced are based on
         the limits of data combined from all input rows. This will result in a shared scale across
@@ -11417,7 +11419,8 @@ def fmt_nanoplot(
         if isinstance(data_vals, tuple):
             x_vals, y_vals = data_vals
 
-            if not all(isinstance(val, (int, float)) for val in x_vals):
+            # Missing `x` values are allowed; they are removed later, along with their `y` values
+            if not all(val is None or isinstance(val, (int, float)) for val in x_vals):
                 raise ValueError("The 'x' values must be numeric.")
 
         else:
@@ -11510,15 +11513,17 @@ def _generate_data_vals(
         data_vals = data_vals.tolist()
 
     if isinstance(data_vals, list):
-        # If the list contains string values, determine whether they are date values
-        if data_vals and all(isinstance(val, str) for val in data_vals):
+        # If the list contains string values, determine whether they are date values (dates on the
+        # x-axis can have missing values among them)
+        present_vals = [val for val in data_vals if val is not None] if is_x_axis else data_vals
+        if present_vals and all(isinstance(val, str) for val in present_vals):
             if not is_x_axis:
                 raise ValueError("Only the x-axis of a nanoplot allows strings.")
-            if re.search(r"\d{1,4}-\d{2}-\d{2}", data_vals[0]):
-                data_vals = [_iso_str_to_date(val) for val in data_vals]
-
-                # Transform the date values to numeric values
-                data_vals = [val.toordinal() for val in data_vals]
+            if re.search(r"\d{1,4}-\d{2}-\d{2}", present_vals[0]):
+                # Transform the date values to numeric values, keeping missing values in place
+                data_vals = [
+                    None if val is None else _iso_str_to_date(val).toordinal() for val in data_vals
+                ]
 
         # If the cell value is a list of floats/ints, then return the same value
 
