@@ -5840,7 +5840,8 @@ def fmt_duration(
         `"0w 1d"` -> `"1d"`), (2) `"trailing"`, to omit all trailing zero-value time units (e.g.,
         `"3d 5h 0s"` -> `"3d 5h"`), and (3) `"internal"`, which removes all internal zero-value
         time units (e.g., `"5d 0h 33m"` -> `"5d 33m"`). With `duration_style="colon-sep"`, only
-        `"leading"` has an effect (omitting zero hours, as in `"02:05"`).
+        `"leading"` has an effect (omitting zero hours, as in `"02:05"`), and `True` keeps the
+        hours.
     max_output_units
         If `output_units` is `None`, where the output time units are unspecified and left to be
         handled automatically, a numeric value provided for `max_output_units=` will be taken as the
@@ -5910,8 +5911,8 @@ def fmt_duration(
     Any other combination results in the default set being used, which is the one in the first row.
     The largest unit carries any larger ones that aren't shown, as the outputs above show. Every
     field is always written with at least two digits, so `trim_zero_units=` can only remove the
-    hours when they are zero (with `trim_zero_units="leading"`, 125 seconds is `"02:05"` instead of
-    `"00:02:05"`), and `max_output_units=` has no effect with this style.
+    hours of `HH:MM:SS` when they are zero (with `trim_zero_units="leading"`, 125 seconds is
+    `"02:05"` instead of `"00:02:05"`), and `max_output_units=` has no effect with this style.
 
     Adapting output to a specific `locale`
     --------------------------------------
@@ -6524,9 +6525,10 @@ def _format_duration_colon_sep(
 
     # Handle leading trim for colon-sep
     if colon_sep_trim_leading:
-        # Remove leading zero hours if present
+        # Remove leading zero hours, only from `HH:MM:SS` (as in R gt), since `HH:MM` would be left
+        # with a lone minutes field
         hms_units = [u for u, _ in filtered_parts if u in ("hours", "minutes", "seconds")]
-        if hms_units and hms_units[0] == "hours":
+        if hms_units == ["hours", "minutes", "seconds"]:
             hours_val = parts_dict.get("hours", 0)
             if hours_val == 0 and not has_days:
                 filtered_parts = [(u, v) for u, v in filtered_parts if u != "hours"]
