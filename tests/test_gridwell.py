@@ -1164,6 +1164,107 @@ def test_typed_values_of_compact_currency(kwargs: dict[str, Any]):
     assert [r["cells"][0]["typed_value"]["value"] for r in rows] == values
 
 
+@pytest.mark.parametrize(
+    "values, method, kwargs, shown, typed",
+    [
+        # `1,234` is 1.234 scaled by 1000: a thousand and more, though the data has a little more
+        # than one
+        (
+            [0.5, 1.234, 12.0],
+            "fmt_integer",
+            {"scale_by": 1000},
+            ["500", "1,234", "12,000"],
+            [500.0, 1234.0, 12000.0],
+        ),
+        (
+            [0.5, 1.234, 12.0],
+            "fmt_integer",
+            {"scale_by": 1000, "locale": "de"},
+            ["500", "1.234", "12.000"],
+            [500.0, 1234.0, 12000.0],
+        ),
+        (
+            [0.5, 1.234, 12.0],
+            "fmt_currency",
+            {"scale_by": 1000, "decimals": 0},
+            ["$500", "$1,234", "$12,000"],
+            [500.0, 1234.0, 12000.0],
+        ),
+        # ... and the other way around
+        (
+            [345, 1234, 12345],
+            "fmt_number",
+            {"scale_by": 1 / 1000, "decimals": 3},
+            ["0.345", "1.234", "12.345"],
+            [0.345, 1.234, 12.345],
+        ),
+        # Data in millions
+        (
+            [0.25, 1.5, 1200.0],
+            "fmt_number",
+            {"scale_by": 1e6, "compact": True},
+            ["250.00K", "1.50M", "1.20B"],
+            [250000.0, 1500000.0, 1200000000.0],
+        ),
+        (
+            [0.001234, 1.234],
+            "fmt_scientific",
+            {"scale_by": 1000, "decimals": 3},
+            ["1.234", f"1.234{TIMES}10³"],
+            [1.234, 1234.0],
+        ),
+        (
+            [1234.0, 1234000.0],
+            "fmt_engineering",
+            {"scale_by": 1 / 1000, "decimals": 3},
+            ["1.234", f"1.234{TIMES}10³"],
+            [1.234, 1234.0],
+        ),
+        # A suffix that undoes the scaling: the data's value, rounded as shown
+        (
+            [345000.0, 1234567.0],
+            "fmt_integer",
+            {"scale_by": 1 / 1000, "pattern": "{x}K"},
+            ["345K", "1,235K"],
+            [345000.0, 1235000.0],
+        ),
+    ],
+)
+def test_typed_values_of_scaled_numbers(
+    values: list[float],
+    method: str,
+    kwargs: dict[str, Any],
+    shown: list[str],
+    typed: list[float],
+):
+    gt = getattr(GT(pd.DataFrame({"x": values})), method)("x", **kwargs)
+    cells = [r["cells"][0] for r in ir_of(gt)["table"]["tbody"][0]["rows"]]
+    assert [text_of(c) for c in cells] == shown
+    assert [c["typed_value"]["value"] for c in cells] == typed
+
+
+def test_typed_values_are_scaled_as_the_format_shown_is():
+    df = pd.DataFrame({c: [1.234, 1.234] for c in ("rows", "replaced", "skipped")})
+    gt = (
+        GT(df)
+        .fmt_number(decimals=3)
+        .fmt_integer("rows", rows=[1], scale_by=1000)
+        # A later format replaces the scaled one, unless it leaves the value as it is
+        .fmt_integer(["replaced", "skipped"], scale_by=1000)
+        .fmt_number("replaced", decimals=3)
+        .fmt_date("skipped")
+    )
+    rows = ir_of(gt)["table"]["tbody"][0]["rows"]
+    assert [[text_of(c) for c in r["cells"]] for r in rows] == [
+        ["1.234", "1.234", "1,234"],
+        ["1,234", "1.234", "1,234"],
+    ]
+    assert [[c["typed_value"]["value"] for c in r["cells"]] for r in rows] == [
+        [1.234, 1.234, 1234.0],
+        [1234.0, 1.234, 1234.0],
+    ]
+
+
 def test_typed_integers_are_plain_integers_shown():
     assert _typed_value(1234, "1,234", "integer") == {"type": "integer", "value": 1234}
     assert _typed_value(1234, "1.234", "integer") == {"type": "integer", "value": 1234}
