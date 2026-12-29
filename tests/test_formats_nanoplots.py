@@ -693,3 +693,25 @@ def test_fmt_nanoplot_y_val_fmt_fn_missing_values(plot_type: str, missing: float
     )
 
     assert re.findall(r">([^<>]+)</text>", html)[-3:] == ["1.0 kg", "NA", "3.0 kg"]
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+@pytest.mark.parametrize("vals", ["5 -7 1200", "5.5 -7 1200"])
+def test_fmt_nanoplot_fmt_fn_output_kept_as_is(plot_type: str, vals: str):
+    # What the formatting functions return is shown as is, even if all values are whole numbers
+    html = (
+        GT(pl.DataFrame({"vals": [vals]}))
+        .fmt_nanoplot(
+            "vals",
+            plot_type=plot_type,
+            options=nanoplot_options(
+                y_val_fmt_fn=lambda x: f"{x:.2f}", y_axis_fmt_fn=lambda x: f"{x:.1f}"
+            ),
+        )
+        .as_raw_html()
+    )
+
+    labels = re.findall(r"<text[^>]*>([^<]*)</text>", html)
+    y_vals = [float(val) for val in vals.split()]
+
+    assert labels == ["1200.0", "-7.0", *(f"{val:.2f}" for val in y_vals)]
