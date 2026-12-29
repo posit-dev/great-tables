@@ -1976,20 +1976,21 @@ def _(
 def _(loc: LocColumnLabels, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
-    selected = resolve(loc, data)
+    # validate ----
+    for entry in styles:
+        entry._raise_if_requires_data(loc)
 
-    # evaluate any column expressions in styles
-    styles_ready = [entry._evaluate_expressions(data._tbl_data) for entry in styles]
+    selected = resolve(loc, data)
 
     all_info: list[StyleInfo] = []
     updated_footnotes: list[FootnoteInfo] = []
 
-    for name, pos in selected:
+    for name, _ in selected:
         # Add style info
         crnt_info = StyleInfo(
             locname=loc,
             colname=name,
-            styles=styles_ready,
+            styles=styles,
         )
         all_info.append(crnt_info)
 

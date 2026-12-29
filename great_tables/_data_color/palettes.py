@@ -6,13 +6,16 @@ in CIELAB as R's `scales::colour_ramp()` (used by R gt's `data_color()`) does.
 
 from __future__ import annotations
 
+import math
 from bisect import bisect
-from math import isinf, isnan
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from great_tables._utils import pairwise
 
 from .utils import RGBColor, _hex_to_rgb, _html_color, rgb_to_hex
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 # CIELAB conversions -------------------------------------------------------------------------------
 #
@@ -28,7 +31,7 @@ _D65_WHITE = (95.047, 100.0, 108.883)
 def _rgb_to_lab(rgb: RGBColor) -> LabColor:
     def linearize(channel: int) -> float:
         c = channel / 255
-        return (((c + 0.055) / 1.055) ** 2.4 if c > 0.04045 else c / 12.92) * 100
+        return (math.pow((c + 0.055) / 1.055, 2.4) if c > 0.04045 else c / 12.92) * 100
 
     r, g, b = (linearize(channel) for channel in rgb)
     x = r * 0.4124564 + g * 0.3575761 + b * 0.1804375
@@ -36,7 +39,7 @@ def _rgb_to_lab(rgb: RGBColor) -> LabColor:
     z = r * 0.0193339 + g * 0.1191920 + b * 0.9503041
 
     def f(t: float) -> float:
-        return t ** (1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
+        return math.pow(t, 1 / 3) if t > 0.008856 else 7.787 * t + 16 / 116
 
     fx, fy, fz = f(x / _D65_WHITE[0]), f(y / _D65_WHITE[1]), f(z / _D65_WHITE[2])
 
@@ -64,7 +67,7 @@ def _lab_to_rgb(lab: LabColor) -> RGBColor:
     )
 
     def compand(c: float) -> int:
-        c = 1.055 * c ** (1 / 2.4) - 0.055 if c > 0.0031308 else 12.92 * c
+        c = 1.055 * math.pow(c, 1 / 2.4) - 0.055 if c > 0.0031308 else 12.92 * c
         return min(255, max(0, round(c * 255)))
 
     r, g, b = (compand(c) for c in linear)
@@ -210,7 +213,7 @@ class GradientPalette:
         alpha = min(1.0, max(0.0, self._interpolate(x, coeffs)))
         return f"{round(alpha * 255):02x}"
 
-    def vals_to_rgb(self, data: list[float | None]) -> list[RGBColor | None]:
+    def vals_to_rgb(self, data: Sequence[float | None]) -> list[RGBColor | None]:
         """Return data transformed to RGB values."""
 
         out: list[RGBColor | None] = []
@@ -219,7 +222,7 @@ class GradientPalette:
                 out.append(None)
                 continue
 
-            if isinf(x) or isnan(x):
+            if math.isinf(x) or math.isnan(x):
                 out.append(None)
                 continue
 

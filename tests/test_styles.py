@@ -1,7 +1,13 @@
+from dataclasses import fields
+from typing import Any
+
+import narwhals as nw
 import pandas as pd
 import polars as pl
 import pyarrow.compute as pc
 import pytest
+from great_tables import GT, from_column, loc, style
+from great_tables._locations import Loc
 from great_tables._styles import (
     CellStyleCss,
     CellStyleFill,
@@ -172,6 +178,15 @@ def test_cell_style_text_all_properties():
     assert "white-space: nowrap;" in res
 
 
+@pytest.mark.parametrize("name", [field.name for field in fields(CellStyleText)])
+def test_cell_style_text_empty_string_renders_no_rule(name: str):
+    assert CellStyleText(**{name: ""})._to_html_style() == ""
+
+
+def test_cell_style_text_empty_font_list_renders_no_rule():
+    assert CellStyleText(font=[])._to_html_style() == ""
+
+
 def test_cell_style_text_font_list():
     # A list of fonts gives a `font-family` list, with names that have spaces quoted
     style = CellStyleText(font=["Iowan Old Style", GoogleFont("Open Sans"), "serif"])
@@ -266,3 +281,33 @@ def test_raise_if_requires_data_no_from_column():
     location = loc_mod.body(columns=["x"])
     # Should not raise
     style_obj._raise_if_requires_data(location)
+
+
+@pytest.mark.parametrize(
+    "location",
+    [
+        loc.title(),
+        loc.stubhead(),
+        loc.spanner_labels(ids=["s"]),
+        loc.column_labels(columns="a"),
+        loc.row_groups(),
+        loc.stub(),
+        loc.source_notes(),
+    ],
+    ids=lambda location: type(location).__name__,
+)
+@pytest.mark.parametrize(
+    "value",
+    [from_column("color"), pl.col("color"), nw.col("color"), lambda df: df["color"]],
+    ids=["from_column", "polars", "narwhals", "function"],
+)
+def test_tab_style_values_from_data_raise_outside_the_body(location: Loc, value: Any):
+    gt = GT(pl.DataFrame({"a": [1, 2], "color": ["red", "blue"]})).tab_spanner("s", ["a"])
+
+    with pytest.raises(TypeError, match="Field with .*: color"):
+        gt.tab_style(style=style.text(color=value), locations=location)
+
+
+def test_cell_style_text_zero_renders_rule():
+    # `0` is a valid size, and can come from a column of numbers
+    assert CellStyleText(size=0)._to_html_style() == "font-size: 0;"  # type: ignore[arg-type]
