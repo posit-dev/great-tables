@@ -1,3 +1,5 @@
+import re
+
 import numpy as np
 import pytest
 import polars as pl
@@ -2748,6 +2750,37 @@ def test_fmt_nanoplot_boxplot_shared_scale():
     # pytest.approx() doesn't accept nested sequences (pytest >= 9.2), so compare flat
     assert [x for pair in xs for x in pair] == pytest.approx([0, 100, 500, 600])
     assert "<svg" not in res[2]
+
+
+def test_fmt_nanoplot_boxplot_work_is_linear(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import _utils_nanoplots
+
+    remove_na = _utils_nanoplots._remove_na_from_list
+    n_checked = 0
+
+    def count_vals(x: list[Any]) -> list[Any]:
+        nonlocal n_checked
+        n_checked += len(x)
+        return remove_na(x)
+
+    monkeypatch.setattr(_utils_nanoplots, "_remove_na_from_list", count_vals)
+
+    df = pl.DataFrame({"vals": [[i, i + 1, i + 2] for i in range(50)]})
+    GT(df).fmt_nanoplot(columns="vals", plot_type="boxplot").as_raw_html()
+
+    # Each plot goes through its own three values a few times, but not through those of all rows
+    assert n_checked <= 50 * 20
+
+
+def test_fmt_nanoplot_boxplot_scale_with_numpy_values():
+    # NumPy compares these as equal, though they aren't the same number, so the scale needs both
+    pd = pytest.importorskip("pandas")
+
+    n = 2**53
+    df = pd.DataFrame({"vals": [[np.float64(n)], [n + 1, n + 4], [n]]}, dtype=object)
+    html = GT(df).fmt_nanoplot(columns="vals", plot_type="boxplot").as_raw_html()
+
+    assert re.findall(r'<line x1="([^"]+)"', html.split("<svg")[2])[0] == "150.0"
 
 
 def test_fmt_nanoplot_boxplot_missing_vals():
