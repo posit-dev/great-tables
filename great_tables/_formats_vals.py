@@ -107,6 +107,7 @@ def _frameless(x: X) -> tuple[FramelessData, list[Any] | PlExpr]:
     """
     if isinstance(x, NwSeries):
         x = x.to_native()
+    x = _array_to_list(x)
     if isinstance(x, PdSeries):
         return FramelessData(x.iloc[:0].to_frame()), to_list(x)
     if isinstance(x, SeriesLike):
@@ -169,6 +170,28 @@ def _missing_text(x: Any, data: FramelessData) -> str:
     if isinstance(data._tbl_data, PdDataFrame):
         return "<NA>"
     return "NaN" if isinstance(x, float) else str(x)
+
+
+def _array_to_list(x: Any) -> Any:
+    """
+    A one-dimensional NumPy array, Pandas Index or Pandas array (as `Series.unique()` can give) as a
+    list of its values. Anything else is returned as it is.
+    """
+    from narwhals.stable.v2.dependencies import get_numpy, get_pandas
+
+    numpy, pandas = get_numpy(), get_pandas()  # None unless the user already imported them
+
+    if numpy is not None and isinstance(x, numpy.ndarray) and x.ndim == 1:
+        # `tolist()` gives nanoseconds as integers, so such dates and durations are first taken to
+        # microseconds, which Python's `datetime` and `timedelta` hold
+        if x.dtype.kind in "Mm" and numpy.datetime_data(x.dtype)[0] in ("ns", "ps", "fs", "as"):
+            x = x.astype(f"{x.dtype.kind}8[us]")
+        return x.tolist()
+
+    if pandas is not None and isinstance(x, (pandas.Index, pandas.api.extensions.ExtensionArray)):
+        return x.tolist()
+
+    return x
 
 
 @expressive
