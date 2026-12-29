@@ -6663,6 +6663,46 @@ def test_fmt_nanoplot_accessible_name(frame_constructor: DataFrameConstructor):
     ]
 
 
+@pytest.mark.parametrize("method", ["fmt_image", "fmt_nanoplot"])
+def test_fmt_graphics_alt_from_column_resolves_rows_once(
+    monkeypatch: pytest.MonkeyPatch, method: str
+):
+    # Each distinct text used to resolve every row again, which took quadratic time
+    from great_tables import _formats, from_column
+
+    calls: list[Any] = []
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        calls.append(args)
+        return resolve_rows_i(*args, **kwargs)
+
+    resolve_rows_i = _formats.resolve_rows_i
+    monkeypatch.setattr(_formats, "resolve_rows_i", counted)
+
+    def n_calls(n: int) -> int:
+        calls.clear()
+        df = pl.DataFrame({"x": ["1,2,3"] * n, "d": [f"Row {i}" for i in range(n)]})
+        getattr(GT(df), method)("x", alt=from_column("d"))
+        return len(calls)
+
+    assert n_calls(20) == n_calls(2)
+
+
+@pytest.mark.parametrize("method", ["fmt_image", "fmt_nanoplot"])
+def test_fmt_graphics_alt_from_column_targets(method: str):
+    # The rows sharing a text are formatted together, and a call that targets no rows leaves the
+    # table as it was (so that it isn't recorded)
+    from great_tables import from_column
+
+    df = pl.DataFrame({"x": ["1,2", "2,1", "1,3", "3,1"], "d": ["A", None, "B", "A"]})
+    gt = GT(df).fmt_integer("x")
+
+    res = getattr(gt, method)("x", rows=[0, 1, 3], alt=from_column("d"))
+    assert [info.cells.resolve() for info in res._formats[1:]] == [[("x", 0), ("x", 3)], [("x", 1)]]
+
+    assert getattr(gt, method)("x", rows=[], alt=from_column("d")) is gt
+
+
 @pytest.mark.parametrize("alt", [pl.col("d"), 5])
 @pytest.mark.parametrize("method", ["fmt_image", "fmt_nanoplot"])
 def test_fmt_graphics_alt_rejects_other_types(
