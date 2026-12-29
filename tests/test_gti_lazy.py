@@ -257,14 +257,19 @@ def test_a_relations_column_that_isnt_text_is_filtered_as_text():
     assert (f["type"], f["values"], f["missing"]) == ("text", None, [])
 
 
-def test_more_filters_dont_run_the_frame_more_times():
-    def runs(columns):
+def test_filters_run_the_frame_once_for_all_columns():
+    def runs(gti):
         ran = []
         frame = FRAME.lazy().map_batches(lambda data: ran.append(1) or data)
-        LazyEngine(GTI(frame).i_cols_filter(columns))
+        LazyEngine(gti(GTI(frame)))
         return len(ran)
 
-    assert runs(["num", "int", "day", "char"]) == runs(["num"])
+    without = runs(lambda gti: gti)
+    assert runs(lambda gti: gti.i_cols_filter(["num"])) == without + 1
+    assert runs(lambda gti: gti.i_cols_filter(["num", "int", "day"])) == without + 1
+    # (A hidden column has no filter)
+    assert runs(lambda gti: gti.i_cols_filter(["num", "char"]).cols_hide("char")) == without + 1
+    assert runs(lambda gti: gti.i_cols_filter(["num"]).cols_hide("num")) == without
 
 
 # Its pages are the eager table's ----
