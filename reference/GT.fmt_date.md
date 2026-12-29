@@ -4,7 +4,7 @@ Format values as dates.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6548-L6751)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L6583-L6786)
 
 ```python
 GT.fmt_date(
