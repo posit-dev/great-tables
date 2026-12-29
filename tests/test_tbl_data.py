@@ -1008,6 +1008,18 @@ def test_render_nan_group_key(make_frame: Callable[[dict[str, list[Any]]], Any])
     assert gt.summary_rows(fns=fns, groups=["NaN"]).as_raw_html().count(">Sum<") == 1
 
 
+def test_render_decimal_nan_group_key():
+    # A polars `Object` column can hold a `Decimal` NaN, whose rows are one group, as float NaNs are
+    g = pl.Series("g", [Decimal("1.5"), Decimal("NaN"), Decimal("NaN")], dtype=pl.Object)
+    df = pl.DataFrame([g, pl.Series("x", [1, 2, 3])])
+
+    gt = GT(df, groupname_col="g")
+
+    html_labels = re.findall(r'<th class="gt_group_heading"[^>]*>([^<]*)</th>', gt.as_raw_html())
+    latex_labels = re.findall(r"\\multicolumn\{1\}\{l\}\{([^}]*)\}", gt.as_latex())
+    assert html_labels == latex_labels == ["1.5", "NaN"]
+
+
 @pytest.mark.parametrize(
     "keys, expected",
     [
@@ -1285,6 +1297,17 @@ def test_is_na_scalars(df: DataFrameLike, snapshot: SnapshotAssertion):
 
 def test_is_na_agnostic(snapshot: SnapshotAssertion):
     assert snapshot == {name: _is_na_or_error(Agnostic(), x) for name, x in IS_NA_SCALARS.items()}
+
+
+@pytest.mark.parametrize("nan", [Decimal("NaN"), Decimal("-NaN")], ids=str)
+def test_is_na_decimal_nan(df: DataFrameLike, nan: Decimal):
+    # A `Decimal` NaN is missing, as a float NaN is; an infinite `Decimal` is a value
+    assert is_na(df, nan)
+    assert is_na(Agnostic(), nan)
+    assert not is_na(df, Decimal("Infinity"))
+
+    # (pandas' own `isna()` raises for a signaling NaN)
+    assert is_na(Agnostic(), Decimal("sNaN"))
 
 
 def test_values_handed_to_user_callables(

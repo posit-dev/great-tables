@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import polars as pl
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 from importlib.resources import files
@@ -312,3 +313,31 @@ def test_val_fmt_min_sep_threshold():
 def test_val_fmt_min_sep_threshold_from_locale():
     assert vals.fmt_number([1836, 10000], decimals=0, locale="et") == ["1836", "10 000"]
     assert vals.fmt_integer([1836, 10000], locale="pl") == ["1836", "10 000"]
+
+
+@pytest.mark.parametrize(
+    "fmt_name,fmt_kwargs",
+    [
+        ("fmt_number", {}),
+        ("fmt_integer", {}),
+        ("fmt_percent", {}),
+        ("fmt_partsper", {}),
+        ("fmt_currency", {}),
+        ("fmt_scientific", {}),
+        ("fmt_engineering", {}),
+        ("fmt_number_si", {}),
+        ("fmt_bytes", {}),
+        ("fmt_fraction", {}),
+        ("fmt_roman", {}),
+        ("fmt_index", {}),
+        ("fmt_duration", {"input_units": "seconds"}),
+    ],
+)
+def test_vals_fmt_decimal_nan(fmt_name: str, fmt_kwargs: dict[str, str]):
+    # A `Decimal` NaN is missing, as a float NaN is, so it's shown as one rather than formatted,
+    # also when it's negative or signaling
+    fmt = getattr(vals, fmt_name)
+    nans = [Decimal("NaN"), Decimal("-NaN"), Decimal("sNaN")]
+
+    assert fmt([float("nan")], **fmt_kwargs) == ["NaN"]
+    assert fmt(nans, **fmt_kwargs) == ["NaN", "NaN", "NaN"]
