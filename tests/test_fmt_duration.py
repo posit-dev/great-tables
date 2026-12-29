@@ -504,6 +504,26 @@ class TestFmtDurationColonSepTrimLeading:
         )
         assert result == ["00:02:05"]
 
+    @pytest.mark.parametrize(
+        "output_units,expected",
+        [
+            (["hours", "minutes"], ["00:02", "01:01"]),
+            (["days", "hours", "minutes"], ["00:02", "01:01"]),
+        ],
+    )
+    def test_colon_sep_trim_leading_keeps_hours_without_seconds(
+        self, output_units: list[str], expected: list[str]
+    ):
+        # Without seconds, trimming the hours would leave only the minutes
+        result = vals.fmt_duration(
+            [125, 3661],
+            input_units="seconds",
+            duration_style="colon-sep",
+            output_units=output_units,
+            trim_zero_units="leading",
+        )
+        assert result == expected
+
 
 class TestFmtDurationNAHandling:
     """Tests for NA/None value handling."""
