@@ -1,4 +1,8 @@
+import re
 import sys
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
+from enum import Enum
 
 import narwhals.selectors as ncs
 import narwhals.stable.v2 as nw
@@ -1132,6 +1136,78 @@ def test_loc_stub_row_names_match_text_before_numbers(rows: str, x_out: list[int
     assert [x.rownum for x in gt._styles] == x_out
 
 
+@pytest.mark.parametrize("rows, x_out", [("2024-01-01", [1]), ("2024-01-03", [2])])
+def test_loc_stub_row_names_match_text_before_dates(rows: str, x_out: list[int]):
+    days = [date(2024, 1, 1), date(2024, 1, 2), date(2024, 1, 3)]
+    df = pl.DataFrame({"a": days, "b": ["x", "2024-01-01", "y"], "n": [1, 2, 3]})
+    gt = GT(df, rowname_col=["a", "b"])
+
+    styled = gt.tab_style(style.fill("red"), loc.stub(rows=rows))
+    assert [x.rownum for x in styled._styles] == x_out
+
+
+def test_loc_stub_columns_match_only_their_own_names():
+    df = pl.DataFrame({"a": [date(2024, 1, 1), date(2024, 1, 2)], "b": ["x", "2024-01-01"]})
+    gt = GT(df, rowname_col=["a", "b"])
+
+    styled = gt.tab_style(style.fill("red"), loc.stub(rows="2024-01-01", columns="a"))
+    assert [(x.rownum, x.colname) for x in styled._styles] == [(0, "a")]
+
+
+@pytest.mark.parametrize(
+    "labels, text",
+    [
+        ([date(2024, 1, 1), date(2024, 1, 2)], "2024-01-02"),
+        ([datetime(2024, 1, 1), datetime(2024, 1, 2, 9, 30)], "2024-01-02 09:30:00"),
+        ([Decimal("1.50"), Decimal("2.50")], "2.50"),
+    ],
+)
+def test_row_and_group_names_match_dates_and_decimals(
+    frame_constructor: DataFrameConstructor, labels: list[object], text: str
+):
+    df = frame_constructor({"label": labels, "x": [1000, 2000]})
+    red = style.fill("red")
+
+    by_row = GT(df, rowname_col="label")
+    assert [x.rownum for x in by_row.tab_style(red, loc.stub(rows=text))._styles] == [1]
+    body = by_row.tab_style(red, loc.body(columns="x", rows=[text]))
+    assert [(x.rownum, x.colname) for x in body._styles] == [(1, "x")]
+    html = by_row.fmt_integer("x", rows=text).as_raw_html()
+    assert ">1000<" in html
+    assert ">2,000<" in html
+
+    by_group = GT(df, groupname_col="label").tab_style(red, loc.row_groups(rows=text))
+    # The heading shows the same text, and is the only thing styled
+    html = by_group.as_raw_html()
+    assert html.count("background-color: red") == 1
+    assert re.search(rf"background-color: red[^>]*>{re.escape(text)}<", html)
+
+
+@pytest.mark.parametrize(
+    "groups, rows, x_out",
+    [
+        # The text of two groups is neither of them, though a group's own rows can repeat it
+        ([Decimal("0.1"), 0.1, Decimal("2.50")], "0.1", set()),
+        ([Decimal("0.1"), 0.1, Decimal("2.50")], ["0.1", "2.50"], {Decimal("2.50")}),
+        # A group that is exactly the text comes first
+        ([Decimal("0.1"), 0.1, "0.1"], "0.1", {"0.1"}),
+    ],
+)
+def test_loc_row_groups_ambiguous_text(
+    groups: list[object], rows: str | list[str], x_out: set[object]
+):
+    df = pd.DataFrame({"g": pd.Series(groups * 2, dtype=object), "x": range(6)})
+    gt = GT(df, groupname_col="g")
+
+    assert resolve(loc.row_groups(rows=rows), gt) == x_out
+    html = gt.tab_style(style.fill("red"), loc.row_groups(rows=rows)).as_raw_html()
+    assert html.count("background-color: red") == len(x_out)
+
+
+class _Grade(str, Enum):
+    A = "a"
+
+
 def test_row_names_match_numeric_stub(frame_constructor: DataFrameConstructor):
     # Row and group names are given as strings, also when their column holds numbers
     df = frame_constructor({"year": [2021, 2022, 2023], "g": [1, 2, 1], "x": [1, 2, 3]})
@@ -1148,11 +1224,31 @@ def test_row_names_match_numeric_stub(frame_constructor: DataFrameConstructor):
     [
         # A name that is in the column as text is only that text
         ([1, "1", "1", 2], ["1", "2"], [1, 2, 3]),
+        ([Decimal(1), "1"], ["1"], [1]),
+        ([date(2024, 1, 1), "2024-01-01"], ["2024-01-01"], [1]),
+        # Labels that share a text are repeated row names, so all of them match
+        ([1, Decimal(1), Decimal("1.0")], ["1"], [0, 1]),
+        ([Decimal("0.1"), 0.1], ["0.1"], [0, 1]),
+        ([np.False_, np.True_], ["True"], [1]),
+        # A datetime's text has its offset
+        (
+            [datetime(2024, 1, 1, tzinfo=timezone(timedelta(hours=2))), datetime(2024, 1, 1)],
+            ["2024-01-01 00:00:00+02:00"],
+            [0],
+        ),
+        # A string enum is found by its value only
+        ([_Grade.A], ["a"], [0]),
+        ([_Grade.A], ["_Grade.A"], []),
         # A missing value has no name
         ([2021.0, float("nan"), None], ["2021.0", "nan", "None"], [0]),
+        (
+            [Decimal("NaN"), np.float32("nan"), pd.NaT, pd.NA, None],
+            ["NaN", "nan", "NaT", "<NA>", "None"],
+            [],
+        ),
     ],
 )
-def test_row_names_match_numbers_in_list(names: list[object], expr: list[str], x_out: list[int]):
+def test_row_names_match_values_in_list(names: list[object], expr: list[str], x_out: list[int]):
     assert [ii for _, ii in resolve_rows_i(names, expr)] == x_out
 
 

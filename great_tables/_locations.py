@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import itertools
 from dataclasses import dataclass, replace
+from datetime import date
 from functools import singledispatch
+from numbers import Number
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeGuard
 
 # note that types like Spanners are only used in annotations for concretes of the
@@ -18,6 +20,7 @@ from ._gt_data import (
 )
 from ._styles import CellStyle
 from ._tbl_data import (
+    NpBool,
     NwExpr,
     PlDataFrame,
     PlExpr,
@@ -95,7 +98,9 @@ RowSelectExpr: TypeAlias = "RowLiteralSelectExpr | PlExpr | NwExpr | RowSelectCa
 
 It's a row index or (with a stub) a row name, a list of them, a list of booleans (one for each
 row), a Polars or Narwhals expression, a function that takes the table's data and returns one of
-those, or `None` for every row.
+those, or `None` for every row. A row name that is a number, boolean or date can be given by its
+text, as in its label before any formatting (`"2024-01-01"` for a date). If a row name is exactly
+that text, only that name is matched.
 """
 
 # Locations ============================================================================
@@ -539,7 +544,10 @@ class LocStub(Loc):
         The rows to target within the stub. Can either be a single row name or a series of row names
         provided in a list. If no rows are specified, all rows are targeted. With a hierarchical
         stub and no `columns=`, row names are matched against the values in every stub column, so
-        the name of an outer level targets all of the rows under it.
+        the name of an outer level targets all of the rows under it. A row name that is a number,
+        boolean or date can also be given by its text, as in its label before any formatting
+        (`"2022"` for `2022`, `"1.50"` for `Decimal("1.50")`, `"2024-01-01"` for a date). If a row
+        name is exactly that text, only that name is matched.
     columns
         For a hierarchical stub (where `rowname_col=` is a list of columns), the stub column(s) to
         target, as a column name or a list of names. By default, all of the stub columns are
@@ -628,7 +636,11 @@ class LocRowGroups(Loc):
         The row groups to target. Can either be a single group name or a series of group names
         provided in a list, as well as row indices or a Narwhals or Polars expression (the groups
         that the selected rows belong to are targeted). If no groups are specified, all are
-        targeted.
+        targeted. A group of numbers, booleans or dates can also be given by its text, as in its
+        heading before any formatting (`"2022"` for `2022`, `"1.50"` for `Decimal("1.50")`,
+        `"2024-01-01"` for a date). If a group name is exactly that text, only that group is
+        matched. Otherwise, a text that more than one group has (`"0.1"` for both `0.1` and
+        `Decimal("0.1")`) matches none of them.
 
     Returns
     -------
@@ -861,7 +873,10 @@ class LocBody(Loc):
         list, as well as row indices, a Narwhals expression, a Polars expression (on a Polars
         DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
         where the expression's value is missing isn't targeted. If no rows are specified, all rows
-        are targeted.
+        are targeted. A row name that is a number, boolean or date can also be given by its text,
+        as in its label before any formatting (`"2022"` for `2022`, `"1.50"` for
+        `Decimal("1.50")`, `"2024-01-01"` for a date). If a row name is exactly that text, only that
+        name is matched.
         On a `GTI` table of a lazy frame, the expression applies to each page of rows separately. A
         row-by-row condition gives the correct rows. An aggregation (like a comparison with the mean
         or the maximum) uses only the rows of that page.
@@ -1496,8 +1511,13 @@ def resolve_rows_i(
             indx if indx >= 0 else len(row_names) + indx for indx in expr if isinstance(indx, int)
         }
 
-        # (A number, like a year, matches its text only when no name is exactly that text)
-        number_names = target_names.difference(row_names)
+        # (A number or date, like a year, matches its text only when no name is exactly that text)
+        value_names = target_names.difference(row_names)
+
+        if isinstance(data, GTData) and row_name_attr == "group_id":
+            # (Unlike a repeated row name, the text of more than one group matches none of them)
+            target_names = set(data._stub.group_rows.match_ids(target_names))
+            value_names = set()
 
         selected = [
             (name, ii)
@@ -1505,9 +1525,10 @@ def resolve_rows_i(
             if name in target_names
             or ii in target_pos
             or (
-                isinstance(name, (int, float))
-                and str(name) in number_names
-                and not is_na(row_names, name)
+                isinstance(name, (Number, NpBool, date))
+                and str(name) in value_names
+                # (NaN and NaT aren't equal to themselves, and have no text to match)
+                and name == name
             )
         ]
         return selected

@@ -213,6 +213,12 @@ gt_stub.tab_style(style.fill("yellow"), loc.stub(["apricot", 2]))
 
 You can mix names and integer indices in a list to target multiple specific rows at once.
 
+A name is always given as text, since an integer is an index. When the names are numbers, booleans
+or dates, use the text that the label shows before any formatting: `"2022"` for `2022`, `"1.50"` for
+`Decimal("1.50")`, or `"2024-01-01"` for a date. A datetime includes its time (and its offset, if it
+has a time zone), as in `"2024-01-01 09:30:00+02:00"`. If another name is exactly that text, only
+that name is matched.
+
 ### Groups by Name and Position
 
 Note that for specifying row groups, the group corresponding to the group name or row number in the
@@ -239,7 +245,10 @@ gt_stub.tab_style(
 )
 ```
 
-You can also specify group names using a string (or list of strings).
+You can also specify group names using a string (or list of strings). A group of numbers, booleans or
+dates is given by its text, as a row name is. If more than one group has that text (such as `"0.1"`
+for both `0.1` and `Decimal("0.1")`), it matches none of them, unless a group name is exactly that
+text.
 
 ```{python}
 gt_stub.tab_style(
