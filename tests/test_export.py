@@ -172,6 +172,25 @@ def test_table_id_leading_digit_does_not_break_css_scoping():
     assert r"#\31 a" in html
 
 
+def test_container_style_quote_is_escaped():
+    html = (
+        GT(exibble[["num"]].head(1), id="tbl")
+        .tab_options(
+            container_width='100px"',
+            container_padding_x='0px"',
+            container_overflow_x='auto"',
+        )
+        .as_raw_html()
+    )
+    opening = html.splitlines()[0]
+
+    assert "width:100px&quot;" in opening
+    assert "padding-left:0px&quot;" in opening
+    assert "overflow-x:auto&quot;" in opening
+    assert opening.endswith('">')
+    assert opening.count('"') == 4
+
+
 def test_show_unknown_target_raises(gt_tbl: GT):
     with pytest.raises(Exception, match="Unknown target display"):
         gt_tbl.show(target="unknown")  # type: ignore[arg-type]

@@ -61,7 +61,9 @@ from ._locations import (
     LocColumnLabels,
     LocRowGroups,
     LocStub,
-    resolve,
+    _resolve_body,
+    _resolve_column_labels,
+    _resolve_row_groups,
     resolve_stub_cells,
 )
 from ._markdown import as_markdown
@@ -162,7 +164,7 @@ def _apply_text_transforms(data: GT, body: Body, context: str = "html") -> Body:
         fn = transform.fn
 
         if isinstance(loc, LocBody):
-            positions = resolve(loc, data)
+            positions = _resolve_body(loc, data)
             cells = []
             for pos in positions:
                 cell_value = _get_cell(body.body, pos.row, pos.colname)
@@ -238,7 +240,7 @@ def _apply_text_transforms_stub(data: GT, stub: Stub, body: Body) -> tuple[Stub,
                 body.body = _set_cells(body.body, col, values)
 
         elif isinstance(loc, LocRowGroups):
-            resolved_groups: set[str] = resolve(loc, data)
+            resolved_groups = _resolve_row_groups(loc, data)
             new_group_rows = []
             for group_row in stub.group_rows:
                 if group_row.group_id in resolved_groups:
@@ -270,7 +272,7 @@ def _apply_text_transforms_boxhead(data: GT) -> Boxhead:
         fn = transform.fn
 
         if isinstance(loc, LocColumnLabels):
-            resolved_cols = resolve(loc, data)
+            resolved_cols = _resolve_column_labels(loc, data)
             col_names = {name for name, _ in resolved_cols}
             new_cols = []
             for col_info in boxhead:
@@ -792,12 +794,12 @@ class GT(
 
         # Obtain options set for overflow and container dimensions
 
-        container_padding_x = self._options.container_padding_x.value
-        container_padding_y = self._options.container_padding_y.value
-        container_overflow_x = self._options.container_overflow_x.value
-        container_overflow_y = self._options.container_overflow_y.value
-        container_width = self._options.container_width.value
-        container_height = self._options.container_height.value
+        container_padding_x = html_escape(str(self._options.container_padding_x.value), attr=True)
+        container_padding_y = html_escape(str(self._options.container_padding_y.value), attr=True)
+        container_overflow_x = html_escape(str(self._options.container_overflow_x.value), attr=True)
+        container_overflow_y = html_escape(str(self._options.container_overflow_y.value), attr=True)
+        container_width = html_escape(str(self._options.container_width.value), attr=True)
+        container_height = html_escape(str(self._options.container_height.value), attr=True)
 
         finalized_table = f"""<div id="{html_escape(id, attr=True)}"{class_attr} style="padding-left:{container_padding_x};padding-right:{container_padding_x};padding-top:{container_padding_y};padding-bottom:{container_padding_y};overflow-x:{container_overflow_x};overflow-y:{container_overflow_y};width:{container_width};height:{container_height};">
 {style}{html_table}
