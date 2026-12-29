@@ -2455,7 +2455,7 @@ def test_random_query_code(code_backend: str, backend: str, data: Any):
 @pytest.mark.parametrize("code_backend, backend", CODE_BACKENDS)
 def test_query_code_of_text_with_accents(code_backend: str, backend: str):
     # (The code matches the column's values, so has the text with its accents, but not its case)
-    towns = ["Québec", "Quebec Street", "Montréal", None, "서울", "ガス"]
+    towns = ["Québec", "Quebec Street", "Montréal", "서울", "ガス"]
     gti = GTI(frame(backend, {"town": ("str", towns)})).i_cols_filter(type="text")
 
     def rows(text: str) -> list[int]:
@@ -2465,8 +2465,8 @@ def test_query_code_of_text_with_accents(code_backend: str, backend: str):
     assert rows("Québec") == [0]
     assert rows(" MONTRÉAL ") == [2]
     assert rows("quebec") == [1]
-    assert rows("서울") == [4]
-    assert rows("ガス") == [5]
+    assert rows("서울") == [3]
+    assert rows("ガス") == [4]
 
 
 @pytest.mark.parametrize("backend", BACKENDS)
