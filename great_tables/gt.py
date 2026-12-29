@@ -123,7 +123,7 @@ from ._tab_create_modify import (
     text_transform,
 )
 from ._tab_stub_indent import tab_stub_indent
-from ._tbl_data import _get_cell, _set_cell, _set_cells, n_rows
+from ._tbl_data import _get_cell, _set_cells, n_rows
 from ._terminal import as_text
 from ._theme import color_scheme_style_attr, opt_theme, render_mode, resolve_options, uses_variables
 from ._utils import _fill_null_cells, _migrate_unformatted_to_output
@@ -222,16 +222,19 @@ def _apply_text_transforms_stub(data: GT, stub: Stub, body: Body) -> tuple[Stub,
                 for row_idx, col in resolve_stub_cells(loc, data)
                 for stub_col in (stub_cols if col is None else [col])
             ]
+
+            # The transformed values of each column, set one column at a time (no cell is given twice)
+            new_values: dict[str, dict[int, str]] = {}
             for row_idx, stub_col in cells:
                 cell_value = _get_cell(body.body, row_idx, stub_col)
                 if is_na(body.body, cell_value):
                     cell_value = _get_cell(data._tbl_data, row_idx, stub_col)
                     if is_na(data._tbl_data, cell_value):
                         continue
-                new_value = fn(str(cell_value))
-                result = _set_cell(body.body, row_idx, stub_col, new_value)
-                if result is not None:
-                    body.body = result
+                new_values.setdefault(stub_col, {})[row_idx] = fn(str(cell_value))
+
+            for col, values in new_values.items():
+                body.body = _set_cells(body.body, col, values)
 
         elif isinstance(loc, LocRowGroups):
             resolved_groups: set[str] = resolve(loc, data)

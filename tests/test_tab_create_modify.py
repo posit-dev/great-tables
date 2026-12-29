@@ -7,6 +7,7 @@ import pandas as pd
 import polars as pl
 import pyarrow as pa
 import pytest
+import great_tables.gt as gt_module
 from great_tables import GT, style, loc, google_font, from_column, html, md
 from great_tables._locations import LocBody
 from great_tables._styles import CellStyleFill
@@ -528,6 +529,37 @@ def test_text_transform_loc_stub_with_rows():
     )
     assert "ROW_1" in html
     assert "row_2" in html
+
+
+def test_text_transform_loc_stub_sets_whole_columns(
+    monkeypatch, frame_constructor: DataFrameConstructor
+):
+    """Rendering time shouldn't grow with the square of the number of stub cells."""
+    set_cells = gt_module._set_cells
+    calls = []
+
+    def spy(data, column, values):
+        calls.append((column, values))
+        return set_cells(data, column, values)
+
+    monkeypatch.setattr(gt_module, "_set_cells", spy)
+    df = frame_constructor({"g": ["a", "b", "c"], "row": ["r1", "r2", "r3"], "x": [1, 2, 3]})
+    # Cells are transformed row by row, and the second transform reads what the first one set
+    seen = []
+    html = (
+        GT(df, rowname_col=["g", "row"])
+        .text_transform(loc.stub(), lambda x: seen.append(x) or f"{x}-{len(seen)}")
+        .text_transform(loc.stub(rows=[0, 2, 2], columns="row"), str.upper)
+        .as_raw_html()
+    )
+
+    assert seen == ["a", "r1", "b", "r2", "c", "r3"]
+    assert calls == [
+        ("g", {0: "a-1", 1: "b-3", 2: "c-5"}),
+        ("row", {0: "r1-2", 1: "r2-4", 2: "r3-6"}),
+        ("row", {0: "R1-2", 2: "R3-6"}),
+    ]
+    assert re.findall(r">(\w+-\d)</th>", html) == ["a-1", "R1-2", "b-3", "r2-4", "c-5", "R3-6"]
 
 
 def test_text_transform_loc_column_labels():
