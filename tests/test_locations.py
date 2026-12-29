@@ -2,7 +2,7 @@ import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
-from enum import Enum
+from enum import Enum, IntEnum
 
 import narwhals.selectors as ncs
 import narwhals.stable.v2 as nw
@@ -13,7 +13,7 @@ import polars.selectors as cs
 import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
-from great_tables import GT, loc, stub, style
+from great_tables import GT, _locations, loc, stub, style
 from great_tables._gt_data import Spanners
 from great_tables._locations import (
     CellPos,
@@ -99,6 +99,51 @@ def test_resolve_rows_i_int(i, resolved):
 
 def test_resolve_rows_i_ints():
     assert resolve_rows_i(["a", "x", "a", "b"], [0, -1]) == [("a", 0), ("b", 3)]
+
+
+def test_resolve_rows_i_positions_out_of_order_repeated_or_out_of_range():
+    rows = [3, 9, -4, 3, -9]
+    assert resolve_rows_i(["a", "x", "a", "b"], rows) == [("a", 0), ("b", 3)]
+
+
+def test_resolve_rows_i_positions_do_not_look_at_names():
+    # (A list can't be looked up among names)
+    assert resolve_rows_i([["a"], ["b"]], [1]) == [(["b"], 1)]
+
+
+def test_resolve_rows_i_int_enum_with_its_own_int():
+    class Row(IntEnum):
+        FIRST = 0
+
+        def __int__(self):
+            return self.value + 1
+
+    assert resolve_rows_i(["a", "b"], Row.FIRST) == [("a", 0)]
+
+
+@pytest.mark.parametrize("rows", [3, [3, -1], "r3", ["r3", 0]])
+def test_resolve_rows_i_only_checks_types_of_names_for_unmatched_text(
+    monkeypatch: pytest.MonkeyPatch, rows: RowSelectExpr
+):
+    """Choosing a row in each of many calls shouldn't check the type of every row's name."""
+    checked = []
+
+    class CountChecks(type):
+        def __instancecheck__(cls, instance: object) -> bool:
+            checked.append(instance)
+            return False
+
+    class Counted(metaclass=CountChecks):
+        pass
+
+    monkeypatch.setattr(_locations, "Number", Counted)
+    names = [f"r{i}" for i in range(10)]
+    assert ("r3", 3) in resolve_rows_i(names, rows)
+    assert checked == []
+
+    # (Text that no name is could still be that of a number or date)
+    resolve_rows_i(names, "2024")
+    assert checked
 
 
 def test_resolve_rows_i_bools_are_a_mask():
