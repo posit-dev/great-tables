@@ -534,7 +534,7 @@ def test_get_cell_dtype_matrix(
 def test_get_cell_offset_index(offset_index_df: pd.DataFrame):
     # Rows are positions, not index labels
     assert _column_cells(offset_index_df, "col2") == ["a", "b", "c"]
-    assert _get_cells(offset_index_df, "col2", [2, 0]) == ["c", "a"]
+    assert list(_get_cells(offset_index_df, "col2", [2, 0])) == ["c", "a"]
 
 
 @pytest.mark.parametrize("rows", [[0, 1, 2], [2, 0], [1], []], ids=str)
@@ -544,9 +544,28 @@ def test_get_cells_matches_get_cell(matrix_df: DataFrameLike, rows: list[int]):
         assert [_describe(value) for value in _get_cells(matrix_df, col, rows)] == expected
 
 
+def test_get_cells_pyarrow_chunks():
+    chunks = [[], [0, 1], [], [2], [3, 4, 5], []]
+    df = pa.table({"x": pa.chunked_array(chunks, type=pa.int64())})
+
+    assert list(_get_cells(df, "x", range(6))) == [0, 1, 2, 3, 4, 5]
+    assert list(_get_cells(df.slice(1), "x", [4, 0, 1, 1])) == [5, 1, 2, 2]
+
+
+def test_get_cells_reads_a_cell_when_asked():
+    # Reading them all first would hold a column of long lists in memory as Python objects. (Python
+    # has no such date, so reading the second cell raises)
+    df = pa.table({"x": pa.array([0, 2932897], type=pa.date32())})
+    cells = _get_cells(df, "x", [0, 1])
+
+    assert next(cells) == date(1970, 1, 1)
+    with pytest.raises(OverflowError):
+        next(cells)
+
+
 def test_get_cells_pandas_keeps_numpy_numbers():
     # As a Python float, this would show as 0.10000000149011612
-    cells = _get_cells(pd.DataFrame({"x": np.array([0.1], dtype="float32")}), "x", [0])
+    cells = list(_get_cells(pd.DataFrame({"x": np.array([0.1], dtype="float32")}), "x", [0]))
 
     assert isinstance(cells[0], np.float32)
     assert str(cells[0]) == "0.1"
@@ -559,7 +578,7 @@ def test_get_cell_container_dtypes(df_container_dtypes: pl.DataFrame, wrap: Call
 
     assert _get_cell(df, 0, "col2") == [1, 2, 3]
     assert _get_cell(df, 2, "col2") is None
-    assert _get_cells(df, "col2", [0, 2]) == [[1, 2, 3], None]
+    assert list(_get_cells(df, "col2", [0, 2])) == [[1, 2, 3], None]
 
 
 @pytest.mark.parametrize("wrap", [pytest.param(lambda df: df, id="native"), nw.from_native])
@@ -569,7 +588,7 @@ def test_get_cell_pandas_object_cell_kept(wrap: Callable[[Any], Any]):
     df = wrap(pd.DataFrame({"x": pd.Series([cell, None], dtype=object)}))
 
     assert _get_cell(df, 0, "x") is cell
-    assert _get_cells(df, "x", [0])[0] is cell
+    assert list(_get_cells(df, "x", [0]))[0] is cell
 
 
 def test_get_column_values(matrix_df: DataFrameLike):
@@ -1828,7 +1847,7 @@ def test_validate_frame_singledispatch_fallback_dupe_cols():
 
 def test_get_cell_singledispatch_fallback(df: DataFrameLike):
     assert _get_cell.dispatch(object)(df, 1, "col2") == "b"
-    assert _get_cells.dispatch(object)(df, "col2", [1, 0]) == ["b", "a"]
+    assert list(_get_cells.dispatch(object)(df, "col2", [1, 0])) == ["b", "a"]
 
 
 @pytest.mark.parametrize("frame_constructor", native_frame_constructors)

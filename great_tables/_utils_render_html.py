@@ -1186,7 +1186,7 @@ def create_body_rows_h(
 
     ordered_index: list[tuple[int, GroupRowInfo]] = data._stub.group_indices_map()
 
-    # Each column's cells at the rows shown, read one column at a time
+    # Each column's cells at the rows shown, which are read as the rows are made
     rows = [i for i, _ in ordered_index]
     cells_by_col = {
         col.var: _get_cells(tbl_data, col.var, rows)
@@ -1348,7 +1348,7 @@ def create_body_rows_h(
             if stub_rows_by_col
             else styles_row_label_by_row.get(i, []),
             row_index=i,
-            row_cells={col: cells[j] for col, cells in cells_by_col.items()},
+            row_cells={col: next(cells) for col, cells in cells_by_col.items()},
             data=data,
             row_class=row_class,
             stub_col_rowspans=row_stub_rowspans,
