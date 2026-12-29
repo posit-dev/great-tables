@@ -4,7 +4,7 @@ Create a **Great Tables** object.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gt.py#L284-L817)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/gt.py#L288-L821)
 
 ```python
 GT(
