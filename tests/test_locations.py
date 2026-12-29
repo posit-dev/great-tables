@@ -1364,3 +1364,148 @@ def test_column_position_out_of_range_message_without_name():
         IndexError, match=r"^The table has no column at position 5 \(it has 1 column\)\.$"
     ):
         gt.fmt_number(5)
+
+
+def test_group_rows_and_stub_index_avoid_repeated_full_scans(monkeypatch):
+    import great_tables._locations as locations
+    from great_tables._gt_data import GroupRows
+
+    class _CountingList(list):
+        def __init__(self, items):
+            super().__init__(items)
+            self.iter_count = 0
+
+        def __iter__(self):
+            self.iter_count += 1
+            return super().__iter__()
+
+    df = pl.DataFrame(
+        {
+            "grp": [f"g{i // 2}" for i in range(40)],
+            "row": [f"r{i}" for i in range(40)],
+            "a": list(range(40)),
+        }
+    )
+    gt = GT(df, rowname_col="row", groupname_col="grp")
+
+    group_list = _CountingList(gt._stub.group_rows._d)
+    gt._stub.group_rows._d = group_list
+    row_list = _CountingList(gt._stub.rows)
+    gt._stub.rows = gt._stub._d = row_list
+
+    group_getitems = 0
+    orig_group_getitem = GroupRows.__getitem__
+
+    def spy_group_getitem(self, ii):
+        nonlocal group_getitems
+        group_getitems += 1
+        return orig_group_getitem(self, ii)
+
+    resolve_rows_calls = 0
+    orig_resolve_rows = locations.resolve_rows_i
+
+    def spy_resolve_rows(*args, **kwargs):
+        nonlocal resolve_rows_calls
+        resolve_rows_calls += 1
+        return orig_resolve_rows(*args, **kwargs)
+
+    monkeypatch.setattr(GroupRows, "__getitem__", spy_group_getitem)
+    monkeypatch.setattr(locations, "resolve_rows_i", spy_resolve_rows)
+
+    # First group lookup warms GroupRows caches; subsequent lookups must not rescan
+    assert gt._stub.group_rows.match_ids(["g0"]) == ["g0"]
+    gt = gt.tab_style(style.fill("lightyellow"), loc.row_groups(rows="g0"))
+    warmed_group_iters = group_list.iter_count
+    assert warmed_group_iters > 0
+
+    for i in range(1, 20):
+        assert gt._stub.group_rows.match_ids([f"g{i}"]) == [f"g{i}"]
+        gt = gt.tab_style(style.fill("lightyellow"), loc.row_groups(rows=f"g{i}"))
+    assert group_list.iter_count == warmed_group_iters
+    assert group_getitems == 0
+    assert resolve_rows_calls == 0
+    assert row_list.iter_count == 0
+
+    # First stub rowname lookup warms Stub exact index; subsequent lookups must not rescan
+    gt = gt.tab_footnote("note 0", loc.body(columns="a", rows=["r0"]))
+    warmed_row_iters = row_list.iter_count
+    assert warmed_row_iters == 1
+
+    for i in range(1, 20):
+        gt = gt.tab_footnote(f"note {i}", loc.body(columns="a", rows=[f"r{i}"]))
+        gt = gt.tab_footnote(f"pos {i}", loc.body(columns="a", rows=[i]))
+        gt = gt.tab_footnote(f"stub-pos {i}", loc.stub(rows=[i]))
+    assert row_list.iter_count == warmed_row_iters
+
+    # Text fallback index on numeric rownames is also built once and reused
+    df_int = pl.DataFrame({"row": list(range(100, 140)), "a": list(range(40))})
+    gt_int = GT(df_int, rowname_col="row")
+    int_row_list = _CountingList(gt_int._stub.rows)
+    gt_int._stub.rows = gt_int._stub._d = int_row_list
+
+    gt_int = gt_int.tab_footnote("n0", loc.body(columns="a", rows=["100"]))
+    warmed_int_iters = int_row_list.iter_count
+    assert warmed_int_iters == 2
+
+    for i in range(1, 20):
+        gt_int = gt_int.tab_footnote(f"n{i}", loc.body(columns="a", rows=[str(100 + i)]))
+    assert int_row_list.iter_count == warmed_int_iters
+
+
+def test_indexed_row_and_group_lookup_edge_cases():
+    import decimal
+
+    from great_tables._locations import resolve_stub_cells
+
+    # Non-safe-hashable types fall back to linear matching without losing matches
+    df = pd.DataFrame(
+        {
+            "g": pd.Series([Decimal("0.1"), 0.1, "0.1", Decimal("2.50")], dtype=object),
+            "r": pd.Series([np.float32(1.0), 1.00000001, "1.0", None], dtype=object),
+            "x": [1, 2, 3, 4],
+        }
+    )
+    gt = GT(df, rowname_col="r", groupname_col="g")
+
+    assert resolve(loc.row_groups(rows="0.1"), gt) == {"0.1"}
+    assert resolve(loc.row_groups(rows="2.50"), gt) == {Decimal("2.50")}
+    assert resolve_rows_i(gt, ["1.0"]) == [("1.0", 2)]
+    assert resolve_rows_i(gt, [0, "1.0"]) == [(np.float32(1.0), 0), ("1.0", 2)]
+
+    # Hierarchical stub with primary stub column hidden must still match against visible outer stub
+    df_hier = pd.DataFrame({"outer": ["A", "A", "B"], "inner": ["x", "y", "z"], "v": [1, 2, 3]})
+    gt_hier = GT(df_hier, rowname_col=["outer", "inner"]).cols_hide("inner")
+    assert resolve_stub_cells(loc.stub(rows="A"), gt_hier) == [(0, None), (1, None)]
+
+    # In-place DataFrame mutation must still be seen by loc.stub(rows=...)
+    df_mut = pd.DataFrame({"r": ["a", "b"], "x": [1, 2]})
+    gt_mut = GT(df_mut, rowname_col="r")
+    df_mut["r"] = ["b", "a"]
+    assert resolve_stub_cells(loc.stub(rows="a"), gt_mut) == [(1, None)]
+
+    # Decimal group text matching must respect active decimal context changes
+    df_dec = pd.DataFrame(
+        {
+            "g": pd.Series([Decimal("1E+6"), Decimal("2E+6")], dtype=object),
+            "x": [1, 2],
+        }
+    )
+    gt_dec = GT(df_dec, groupname_col="g")
+    assert resolve(loc.row_groups(rows="1E+6"), gt_dec) == {Decimal("1E+6")}
+    with decimal.localcontext() as ctx:
+        ctx.capitals = 0
+        assert resolve(loc.row_groups(rows="2e+6"), gt_dec) == {Decimal("2E+6")}
+        assert gt_dec._stub.group_rows.match_ids(["2e+6"]) == [Decimal("2E+6")]
+    assert resolve(loc.row_groups(rows="2e+6"), gt_dec) == set()
+    assert resolve(loc.row_groups(rows="2E+6"), gt_dec) == {Decimal("2E+6")}
+
+    # Huge integer in stub must not trigger str() conversion when an exact string selector matches
+    # or when the huge integer row is already selected by position in a mixed selector
+    df_big = pd.DataFrame({"r": pd.Series([10**5000, "abc"], dtype=object), "x": [1, 2]})
+    gt_big = GT(df_big, rowname_col="r")
+    assert resolve_rows_i(gt_big, ["abc"]) == [("abc", 1)]
+    assert resolve_rows_i(gt_big, [0, "abc"]) == [(10**5000, 0), ("abc", 1)]
+
+    df_big_num = pd.DataFrame({"r": pd.Series([10**5000, 42], dtype=object), "a": [1, 2]})
+    gt_big_num = GT(df_big_num, rowname_col="r").tab_footnote("n", loc.body(columns="a", rows=[0, "42"]))
+    assert [f.rownum for f in gt_big_num._footnotes] == [0, 1]

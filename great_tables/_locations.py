@@ -1468,17 +1468,20 @@ def resolve_rows_i(
     if isinstance(expr, (str, int)):
         expr = [expr]
 
-    if isinstance(data, GTData):
-        row_names = [getattr(row, row_name_attr) for row in data._stub]
-    else:
-        row_names = data
+    is_gt = isinstance(data, GTData)
+    n_total = len(data._stub) if is_gt else len(data)
+
+    def _get_row_names() -> list[Any]:
+        if is_gt:
+            return [getattr(row, row_name_attr) for row in data._stub.rows]
+        return data
 
     # (A lazy frame's table is made again for each page of its rows: see `_gti/_lazy.py`)
-    lazy = isinstance(data, GTData) and data.__dict__.get("_lazy") is not None
+    lazy = is_gt and data.__dict__.get("_lazy") is not None
 
     if expr is None:
         if null_means == "everything":
-            return [(name, ii) for ii, name in enumerate(row_names)]
+            return [(name, ii) for ii, name in enumerate(_get_row_names())]
         else:
             return []
 
@@ -1498,7 +1501,7 @@ def resolve_rows_i(
                     "A mask of rows can only have `True`, `False` or `None` (to leave a row "
                     f"unselected), not {invalid[0]!r} (as in {expr!r})."
                 )
-            return _select_rows_by_mask([x is True for x in expr], row_names)
+            return _select_rows_by_mask([x is True for x in expr], _get_row_names())
         if not all(isinstance(x, (str, int)) for x in expr):
             raise ValueError(
                 "A list of rows can be of their names and positions, or a mask of `True` and "
@@ -1508,15 +1511,44 @@ def resolve_rows_i(
         # TODO: manually doing row selection here for now
         target_names = {x for x in expr if isinstance(x, str)}
         target_pos = {
-            indx if indx >= 0 else len(row_names) + indx for indx in expr if isinstance(indx, int)
+            indx if indx >= 0 else n_total + indx for indx in expr if isinstance(indx, int)
         }
 
         # (Without names to match, there's no need to look at every row. An `IntEnum` becomes an int)
         if not target_names:
             positions = sorted({operator.index(ii) for ii in target_pos})
-            return [(row_names[ii], ii) for ii in positions if 0 <= ii < len(row_names)]
+            if is_gt:
+                rows = data._stub.rows
+                return [
+                    (getattr(rows[ii], row_name_attr), ii) for ii in positions if 0 <= ii < n_total
+                ]
+            return [(data[ii], ii) for ii in positions if 0 <= ii < n_total]
 
-        if isinstance(data, GTData) and row_name_attr == "group_id":
+        if is_gt and row_name_attr == "rowname" and all(type(t) is str for t in target_names):
+            exact = data._stub._rowname_exact_index()
+            if exact is not None:
+                matched_pos = {
+                    pos for ii in target_pos if 0 <= (pos := operator.index(ii)) < n_total
+                }
+                by_text: dict[str, list[int]] | None = None
+                use_index = True
+                for name in target_names:
+                    if name in exact:
+                        matched_pos.update(exact[name])
+                    else:
+                        if by_text is None:
+                            by_text = data._stub._rowname_text_index()
+                            if by_text is None:
+                                use_index = False
+                                break
+                        if name in by_text:
+                            matched_pos.update(by_text[name])
+                if use_index:
+                    rows = data._stub.rows
+                    return [(rows[ii].rowname, ii) for ii in sorted(matched_pos)]
+
+        row_names = _get_row_names()
+        if is_gt and row_name_attr == "group_id":
             # (Unlike a repeated row name, the text of more than one group matches none of them)
             target_names = set(data._stub.group_rows.match_ids(target_names))
             value_names: set[str] = set()
@@ -1539,7 +1571,7 @@ def resolve_rows_i(
         ]
         return selected
 
-    elif not isinstance(data, GTData):
+    elif not is_gt:
         raise ValueError(
             "Summary rows can only be chosen by their names, positions or a mask of `True` and "
             f"`False`, not by an expression or a function (as {expr!r})."
@@ -1548,11 +1580,12 @@ def resolve_rows_i(
     elif isinstance(expr, NwExpr):
         mask = eval_transform(data._tbl_data, expr)
         return _select_rows_by_computed_mask(
-            data._tbl_data, mask, row_names, lazy, _NW_EXPR_ROWS_ERROR
+            data._tbl_data, mask, _get_row_names(), lazy, _NW_EXPR_ROWS_ERROR
         )
 
     elif isinstance(expr, PlExpr):
-        return [(row_names[ii], ii) for ii in eval_filter(data._tbl_data, expr)]
+        rows = data._stub.rows
+        return [(getattr(rows[ii], row_name_attr), ii) for ii in eval_filter(data._tbl_data, expr)]
 
     elif callable(expr):
         tbl_data = data._tbl_data
@@ -1565,7 +1598,9 @@ def resolve_rows_i(
             mask = result
         else:
             raise ValueError(_CALLABLE_ROWS_ERROR)
-        return _select_rows_by_computed_mask(tbl_data, mask, row_names, lazy, _CALLABLE_ROWS_ERROR)
+        return _select_rows_by_computed_mask(
+            tbl_data, mask, _get_row_names(), lazy, _CALLABLE_ROWS_ERROR
+        )
 
     # TODO: identify filter-like selectors using some backend check
     # e.g. if it's a siuba expression vs tidyselect expression, etc..
@@ -1701,6 +1736,13 @@ def _resolve_column_labels(loc: LocColumnLabels, data: GTData) -> list[tuple[str
 def _resolve_row_groups(loc: LocRowGroups, data: GTData) -> set[str]:
     # TODO: what are the rules for matching row groups?
     # TODO: resolve_rows_i will match a list expr to row names (not group names)
+    expr = _numpy_to_python(loc.rows)
+    if (expr is None or expr is True) and data._stub.group_rows._d:
+        return {grp.group_id for grp in data._stub.group_rows}
+    if type(expr) is str:
+        return data._stub.group_rows._resolve_id_names([expr])
+    if is_list(expr) and all(type(x) is str for x in expr):
+        return data._stub.group_rows._resolve_id_names(expr)
     group_pos = {name for name, _ in resolve_rows_i(data, loc.rows, row_name_attr="group_id")}
     return group_pos
 
