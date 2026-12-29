@@ -25,7 +25,7 @@ from ._gt_data import (
 from ._html import HTML, Tag, TagList, css
 from ._spanners import spanners_print_matrix
 from ._styles import CellStyleBorders, CellStyleFill, CellStyleText, _FillWithoutContrastText
-from ._tbl_data import TblData, _get_cell, null_to_none
+from ._tbl_data import TblData, _get_cells, null_to_none
 from ._text import BaseText, _process_text
 from ._theme import CSS_COLOR_KEYWORDS, dark_blend, foreground_option
 from ._utils import heading_has_subtitle, heading_has_title, seq_groups
@@ -1043,10 +1043,10 @@ def _calculate_hierarchical_stub_rowspans(
     n_rows = len(ordered_index)
 
     # Each row's key for each level: the values of that column and all columns to its left
-    row_values = [
-        [str(_get_cell(tbl_data, row_index, col)) for col in stub_col_names]
-        for row_index, _ in ordered_index
-    ]
+    rows = [row_index for row_index, _ in ordered_index]
+    row_values = list(
+        zip(*(map(str, _get_cells(tbl_data, col, rows)) for col in stub_col_names), strict=True)
+    )
 
     all_rowspans: list[list[int]] = []
 
@@ -1218,6 +1218,14 @@ def create_body_rows_h(
     prev_group_info = None
 
     ordered_index: list[tuple[int, GroupRowInfo]] = data._stub.group_indices_map()
+
+    # Each column's cells at the rows shown, which are read as the rows are made
+    rows = [i for i, _ in ordered_index]
+    cells_by_col = {
+        col.var: _get_cells(tbl_data, col.var, rows)
+        for col in column_vars
+        if col.type != ColInfoTypeEnum.summary_placeholder
+    }
 
     # Pre-compute the rowspans of a hierarchical stub (columns ordered outermost to primary)
     stub_col_names = [c.var for c in stub_col_vars]
@@ -1392,7 +1400,7 @@ def create_body_rows_h(
             styles_cells=styles_cells_by_row.get(i, []),
             styles_labels=styles_row_label_by_row.get(i, []),
             row_index=i,
-            tbl_data=tbl_data,
+            row_cells={col: next(cells) for col, cells in cells_by_col.items()},
             data=data,
             row_class=row_class,
             stub_col_rowspans=row_stub_rowspans,
@@ -1495,7 +1503,7 @@ def _create_row_component_h(
     leading_cell: str | None = None,  # For group label when row_group_as_column = True
     row_index: int | None = None,
     summary_row: SummaryRowInfo | None = None,  # For summary rows
-    tbl_data: TblData | None = None,
+    row_cells: dict[str, Any] | None = None,  # A data row's cells, by column
     css_class: str | None = None,
     data: GTData | None = None,  # For footnote handling
     summary_group_id: Any = _NO_GROUP,  # For group summary rows; any key, None included
@@ -1627,7 +1635,7 @@ def _create_row_component_h(
             # TODO: this row is technically a summary row, but is_summary_row is False here
             cell_content = "&nbsp;"
         else:
-            cell_content = _get_cell(tbl_data, row_index, colinfo.var)
+            cell_content = row_cells[colinfo.var]
 
         classes = [css_class] if css_class else []
         if cell_classes and colinfo.var in cell_classes:

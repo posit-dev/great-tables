@@ -7,7 +7,7 @@ from collections.abc import Set as AbstractSet
 from numbers import Real
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from ._tbl_data import _get_cell, _set_cells, _to_nw, get_column_names, is_na, n_rows
+from ._tbl_data import _get_cells, _set_cells, _to_nw, get_column_names, is_na, n_rows
 from ._text import BaseText, _process_text
 
 if TYPE_CHECKING:
@@ -239,29 +239,21 @@ def _migrate_unformatted_to_output(
     `condense_floats=`, an unformatted float is shown as `_condensed_float()` has it.
     """
 
-    # Get all visible cells in the table
-    all_visible_cells = _get_visible_cells(data=data_tbl)
+    all_rows = range(n_rows(data_tbl))
 
-    # Get the difference between the visible cells and the formatted cells
-    all_unformatted_cells = list(set(all_visible_cells) - formatted_cells)
-
-    # The escaped values of each column, which are set one column at a time
-    new_values: dict[str, dict[int, str]] = {}
-
-    for col, row in all_unformatted_cells:
-        cell_value = _get_cell(data_tbl, row, col)
+    # The escaped values are read, and set, one column at a time
+    for col in get_column_names(data_tbl):
+        rows = [row for row in all_rows if (col, row) not in formatted_cells]
 
         # Missing cells stay null. `_fill_null_cells()` fills the NaNs that polars and pyarrow hold
         # as values
-        if cell_value is None or is_na(data_tbl, cell_value):
-            continue
-
-        new_values.setdefault(col, {})[row] = _unformatted_text(
-            cell_value, context, condense_floats
-        )
-
-    for col, values in new_values.items():
-        data._body.body = _set_cells(data._body.body, col, values)
+        values = {
+            row: _unformatted_text(cell_value, context, condense_floats)
+            for row, cell_value in zip(rows, _get_cells(data_tbl, col, rows))
+            if not (cell_value is None or is_na(data_tbl, cell_value))
+        }
+        if values:
+            data._body.body = _set_cells(data._body.body, col, values)
 
     return data
 
@@ -294,9 +286,10 @@ def _fill_null_cells(
         if not body_col.null_count():
             continue
         to_fill = body_col.is_null() & ~nw_data.get_column(col).is_null()
+        rows = to_fill.arg_true().to_list()
         values = {
-            row: _unformatted_text(_get_cell(data_tbl, row, col), context, condense_floats)
-            for row in to_fill.arg_true().to_list()
+            row: _unformatted_text(cell_value, context, condense_floats)
+            for row, cell_value in zip(rows, _get_cells(data_tbl, col, rows))
         }
         if values:
             body = _set_cells(body, col, values)
@@ -324,12 +317,6 @@ def _condensed_float(value: float) -> str:
             return whole
         return format(value, ".6G")
     return text.replace("e", "E")
-
-
-# Get a list of tuples for all visible cells in the table
-# Define the type of `data` as `TblData` when doing so won't result in a circular import
-def _get_visible_cells(data: TblData) -> list[tuple[str, int]]:
-    return [(col, row) for col in get_column_names(data) for row in range(n_rows(data))]
 
 
 def is_valid_http_schema(url: str) -> bool:

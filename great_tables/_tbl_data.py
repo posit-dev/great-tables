@@ -3,9 +3,11 @@ from __future__ import annotations
 import math
 import re
 import warnings
-from collections.abc import Callable, Hashable, Mapping, Sequence
+from bisect import bisect_right
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from functools import singledispatch
+from itertools import accumulate
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
@@ -328,6 +330,49 @@ def _(data: Any, row: int, col: str) -> Any:
 @_get_cell.register(PyArrowTable)
 def _(data: PyArrowTable, row: int, column: str) -> Any:
     return data.column(column)[row].as_py()
+
+
+# _get_cells ----
+
+
+@singledispatch
+def _get_cells(data: DataFrameLike, column: str, rows: Iterable[int]) -> Iterator[Any]:
+    """Give the cells of one column at `rows`, each read as it's asked for, as `_get_cell()` does."""
+    return _get_cells(_to_nw(data), column, rows)
+
+
+@_get_cells.register(NwDataFrame)
+def _(data: NwDataFrame, column: str, rows: Iterable[int]) -> Iterator[Any]:
+    impl = _native_registration(_get_cells, data)
+    if impl is not None:
+        return impl(data.to_native(), column, rows)
+    return (_get_cell(data, row, column) for row in rows)
+
+
+@_get_cells.register(PlDataFrame)
+def _(data: Any, column: str, rows: Iterable[int]) -> Iterator[Any]:
+    import polars as pl
+
+    ser = data[column]
+    cells = (ser[row] for row in rows)
+    return (cell.to_list() if isinstance(cell, pl.Series) else cell for cell in cells)
+
+
+# pandas: indexes the array, as `to_list()` makes NumPy numbers Python ones (a float32 has other text)
+@_get_cells.register(PdDataFrame)
+def _(data: Any, column: str, rows: Iterable[int]) -> Iterator[Any]:
+    array = data[column].array
+    return (array[row] for row in rows)
+
+
+# pyarrow: finds a row's chunk by bisection, as a column's own lookup is slow if it has many
+@_get_cells.register(PyArrowTable)
+def _(data: PyArrowTable, column: str, rows: Iterable[int]) -> Iterator[Any]:
+    chunks = data.column(column).chunks
+    ends = list(accumulate(map(len, chunks)))
+    for row in rows:
+        i = bisect_right(ends, row)
+        yield chunks[i][row - ends[i]].as_py()
 
 
 # _set_cell ----
