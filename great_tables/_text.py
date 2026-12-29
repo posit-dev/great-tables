@@ -118,7 +118,15 @@ def _md_html(x: str, safe: bool = False) -> str:
     )
     if safe:
         str_result = _with_units(str_result.replace("<!-- raw HTML omitted -->", ""), units)
-    return re.sub(r"^<p>|</p>\n$", "", str_result)
+    # Only a single paragraph is unwrapped; with several blocks the tags would be left unbalanced
+    if (
+        str_result.startswith("<p>")
+        and str_result.endswith("</p>\n")
+        and str_result.count("<p>") == 1
+        and str_result.count("</p>") == 1
+    ):
+        return str_result[3:-5]
+    return str_result
 
 
 # The placeholder for a unit in safe Markdown (characters from Unicode's private use area)
