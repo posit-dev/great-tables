@@ -90,6 +90,14 @@ def test_the_calls_a_method_makes_itself_arent_recorded():
     assert gt._recipe.calls[1].args == {"num": "Number", "char": "Char"}
 
 
+def test_a_rotated_label_is_one_call_in_a_spec():
+    # (`cols_label_rotate()` also styles the labels, which isn't a call of its own)
+    gt = GT(exibble[["num"]]).cols_label_rotate(columns="num", dir="vertical-lr")
+    assert gt.to_spec()["calls"] == [
+        ["cols_label_rotate", {"columns": "num", "dir": "vertical-lr"}]
+    ]
+
+
 @pytest.mark.parametrize(
     "make",
     [
