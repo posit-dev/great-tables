@@ -10808,7 +10808,7 @@ df = pl.DataFrame({"num": [1.2, -33.52, 9023.2, -283.527, None, 0.401, 41.0]})
 )
 ```
 
-cols_width(self: GTSelf, cases: dict[str, str | float] | None = None, **kwargs: str | float) -> GTSelf
+cols_width(self: GTSelf, cases: dict[str, str | float] | str | float | None = None, **kwargs: str | float) -> GTSelf
 
 Set the widths of columns.
 
@@ -10844,7 +10844,7 @@ Widths and Alignment](../user-guide/column-labels.qmd#column-widths-and-alignmen
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[cases]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link} | [float](`float`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[cases]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link} | [float](`float`){.gd-type-link}\] | [str](`str`){.gd-type-link} | [float](`float`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   A dictionary where the keys are column names and the values are the widths. Widths can be
     specified in pixels (e.g., `"50px"`) or as percentages (e.g., `"20%"`), or as any other CSS
@@ -10853,6 +10853,7 @@ Widths and Alignment](../user-guide/column-labels.qmd#column-widths-and-alignmen
     [`stub`](`great_tables.stub`) sentinel as a key to set the width of the stub column without
     risk of collision with a data column named `"stub"`, or `stub(n)` to set one level of a
     hierarchical stub (counting from the right).
+    A single width, as in `cases="100px"`, applies to the column named `cases`.
 
 `<code>`{=html}[\*\*kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [float](`float`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
@@ -10988,7 +10989,7 @@ Here's a hierarchical stub with a different width for each level.
 )
 ```
 
-cols_label(self: GTSelf, cases: dict[str, str | BaseText] | None = None, **kwargs: str | BaseText) -> GTSelf
+cols_label(self: GTSelf, cases: dict[str, str | BaseText] | str | BaseText | None = None, **kwargs: str | BaseText) -> GTSelf
 
 Relabel one or more columns.
 
@@ -11025,10 +11026,11 @@ Columns*](../user-guide/column-labels.qmd#moving-and-relabeling-columns) section
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[cases]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link} | [BaseText](`great_tables._text.BaseText`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[cases]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[dict](`dict`){.gd-type-link}\[[str](`str`){.gd-type-link}, [str](`str`){.gd-type-link} | [BaseText](`great_tables._text.BaseText`){.gd-type-link}\] | [str](`str`){.gd-type-link} | [BaseText](`great_tables._text.BaseText`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   A dictionary where the keys are column names and the values are the labels. Labels may use
     [`md()`](`great_tables.md`) or [`html()`](`great_tables.html`) helpers for formatting.
+    A single label, as in `cases="Cases"`, applies to the column named `cases`.
 
 `<code>`{=html}[\*\*kwargs]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [BaseText](`great_tables._text.BaseText`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 

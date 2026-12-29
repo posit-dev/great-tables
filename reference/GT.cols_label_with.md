@@ -4,7 +4,7 @@ Relabel one or more columns using a function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L176-L273)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L182-L279)
 
 ```python
 GT.cols_label_with(

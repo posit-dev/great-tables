@@ -4,7 +4,7 @@ Relabel one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L19-L173)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_boxhead.py#L19-L179)
 
 ```python
 GT.cols_label(
@@ -44,9 +44,10 @@ Columns*](../user-guide/column-labels.md#moving-and-relabeling-columns) section 
 
 ::: {.definition-list}
 
-* `cases: dict[str, str | BaseText] | None = None`
+* `cases: dict[str, str | BaseText] | str | BaseText | None = None`
   - A dictionary where the keys are column names and the values are the labels. Labels may use
     [`md()`](md.md#great_tables.md) or [`html()`](html.md#great_tables.md) helpers for formatting.
+    A single label, as in `cases="Cases"`, applies to the column named `cases`.
 * `**kwargs: str | BaseText`
   - Keyword arguments to specify column labels. Each keyword corresponds to a column name, with
     its value indicating the new label.
