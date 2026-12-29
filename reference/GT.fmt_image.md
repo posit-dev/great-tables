@@ -4,7 +4,7 @@ Format image paths to generate images in cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10062-L10241)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10065-L10244)
 
 ```python
 GT.fmt_image(

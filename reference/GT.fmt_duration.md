@@ -4,7 +4,7 @@ Format numeric or duration values as styled time duration strings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5793-L6103)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5793-L6104)
 
 ```python
 GT.fmt_duration(
@@ -98,7 +98,8 @@ The [*Durations*](../user-guide/formatting-dates-and-times.md#durations) section
     `"0w 1d"` -\> `"1d"`), (2) `"trailing"`, to omit all trailing zero-value time units (e.g.,
     `"3d 5h 0s"` -\> `"3d 5h"`), and (3) `"internal"`, which removes all internal zero-value
     time units (e.g., `"5d 0h 33m"` -\> `"5d 33m"`). With `duration_style="colon-sep"`, only
-    `"leading"` has an effect (omitting zero hours, as in `"02:05"`).
+    `"leading"` has an effect (omitting zero hours, as in `"02:05"`), and `True` keeps the
+    hours.
 * `max_output_units: int | None = None`
   - If `output_units` is `None`, where the output time units are unspecified and left to be
     handled automatically, a numeric value provided for `max_output_units=` will be taken as the
@@ -174,8 +175,8 @@ for a duration of 1 day, 8 hours, 24 minutes, and 5 seconds.
 Any other combination results in the default set being used, which is the one in the first row.
 The largest unit carries any larger ones that aren't shown, as the outputs above show. Every
 field is always written with at least two digits, so `trim_zero_units=` can only remove the
-hours when they are zero (with `trim_zero_units="leading"`, 125 seconds is `"02:05"` instead of
-`"00:02:05"`), and `max_output_units=` has no effect with this style.
+hours of `HH:MM:SS` when they are zero (with `trim_zero_units="leading"`, 125 seconds is
+`"02:05"` instead of `"00:02:05"`), and `max_output_units=` has no effect with this style.
 
 ## Adapting Output To A Specific `locale`
 
