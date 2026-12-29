@@ -324,6 +324,7 @@ def tab_style_body(
     from ._gt_data import ColInfoTypeEnum
     from ._locations import LocBody, LocStub, resolve_cols_i, resolve_rows_i
     from ._tbl_data import _get_cell, is_na
+    from ._utils import _with_decimals
 
     if fn is None and pattern is None and values is None:
         raise ValueError(
@@ -357,7 +358,7 @@ def tab_style_body(
 
     else:
         # Normalized like the cells, so `pd.NA` or NaN in `values` matches a missing cell
-        values_set = {_none_if_missing(v) for v in values}
+        values_set = {_none_if_missing(v) for v in _with_decimals(values)}
 
         def match_fn(x: Any) -> bool:
             return x in values_set

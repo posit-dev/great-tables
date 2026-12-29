@@ -1,5 +1,6 @@
 from decimal import Decimal
 from math import nan
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -828,3 +829,17 @@ def test_sub_small_large_vals_decimal_values(frame_constructor: DataFrameConstru
 
     # (the unsubstituted `5` is shown as each backend displays a `Decimal`)
     assert [x[0], x[2], x[3]] == ["&lt;0.01", "≥1000", "&gt;-0.01"]
+
+
+@pytest.mark.parametrize("values", [1.1, [1.1], [np.float64(1.1)], [Decimal("1.1")]])
+@pytest.mark.parametrize("to_cell", [Decimal, float])
+def test_sub_values_decimals_and_floats(
+    frame_constructor: DataFrameConstructor, values: Any, to_cell: type
+):
+    from great_tables.gt import _get_column_of_values
+
+    df = frame_constructor({"x": [to_cell("1.10"), to_cell("1.11"), None]})
+    gt = GT(df).sub_values(columns="x", values=values, replacement="found")
+    x = _get_column_of_values(gt, column_name="x", context="html")
+
+    assert [text == "found" for text in x] == [True, False, False]
