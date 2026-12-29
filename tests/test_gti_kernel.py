@@ -15,9 +15,10 @@ import polars as pl
 import pyarrow as pa
 import pytest
 
-from great_tables import GT, GTI, loc
+from great_tables import GT, GTI, loc, style
+from great_tables._gt_data import Stub
+from great_tables._gti import _kernel, _render
 from great_tables._gti._kernel import KernelEngine, kernel_reasons
-from great_tables._gti import _render
 from great_tables._gti._query import view_rows
 from great_tables._gti._render import GTIEngineWarning, GTISizeWarning, _build
 
@@ -162,6 +163,59 @@ def test_page_html_is_the_tables_rows(rowname_col):
     assert body_trs(f'<tbody class="gt_table_body">\n{page["html"]}</tbody>') == [
         full[row] for row in page["rows"]
     ]
+
+
+@pytest.mark.parametrize("frame", FRAMES)
+def test_page_html_has_the_rows_styles_and_footnotes(frame):
+    # (The notes are numbered as they were added, one on a row that isn't on the page first)
+    gti = (
+        GTI(frame(DATA), rowname_col="char")
+        .tab_options(footnotes_order="preserve_order")
+        .tab_footnote("last row", locations=loc.body("num", rows=[6]))
+        .tab_footnote("a stub", locations=loc.stub(rows=[1]))
+        .tab_footnote("a column", locations=loc.column_labels("num"))
+        .tab_footnote("two cells", locations=loc.body(["num", "fctr"], rows=[1]))
+        .tab_footnote("last row", locations=loc.body("num", rows=[1]))
+        .tab_style(style.fill("red"), locations=[loc.body(rows=[0, 1]), loc.stub(rows=[1])])
+        .tab_style(style.text(weight="bold"), locations=loc.body("num"))
+    )
+    full = body_trs(_build(gti)._render_as_html())
+    engine = make_engine(gti)
+    for rows in ([0, 1], [1, 0], [6, 1], [3]):
+        page = f'<tbody class="gt_table_body">\n{engine.page_html(rows)}</tbody>'
+        assert body_trs(page) == [full[row] for row in rows]
+
+
+def test_page_html_work_does_not_grow_with_the_table(monkeypatch):
+    # (Only the page's styles and footnotes are looked through, and none of the stub's rows)
+    given = []
+    scans = []
+    make_rows = _kernel.create_body_rows_h
+    components = Stub._get_stub_components
+
+    def counted_rows(data, *args, **kwargs):
+        given.append((len(data._styles), len(data._footnotes)))
+        return make_rows(data, *args, **kwargs)
+
+    def counted_components(self):
+        scans.append(len(self.rows))
+        return components(self)
+
+    engines = [
+        make_engine(
+            GTI(pl.DataFrame({"x": range(n), "y": range(n)}))
+            .tab_style(style.fill("red"), locations=loc.body(["x", "y"]))
+            .tab_footnote("A note", locations=loc.body("x"))
+        )
+        for n in (10, 200)
+    ]
+    monkeypatch.setattr(_kernel, "create_body_rows_h", counted_rows)
+    monkeypatch.setattr(Stub, "_get_stub_components", counted_components)
+    for engine in engines:
+        engine.page_html([4, 2, 3])
+    assert given[0] == given[1]
+    assert given[0][1] == 3
+    assert scans == []
 
 
 def test_page_html_tints_missing_values():

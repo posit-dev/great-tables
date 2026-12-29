@@ -39,6 +39,7 @@ from .._tbl_data import (
     null_to_none,
 )
 from .._tbl_data_align import ALIGNMENT_MAP, number_like_expr
+from .._utils_render_html import create_body_rows_h
 from ._kernel import _TERM_SPLIT, KernelEngine, _js_string, _warn_dropped
 from ._pattern import pattern_code
 from ._query import _free_name, _leaves, _value_key, filter_exprs, fold, label_text
@@ -599,6 +600,10 @@ class LazyEngine(KernelEngine):
 
     def page_data(self, rows: list[int]) -> GTData:
         return self._make(rows)[0]
+
+    def _page_trs(self, rows: list[int]) -> list[str]:
+        # (The table made again has only the page's rows)
+        return create_body_rows_h(self.page_data(rows), cell_classes=self._tinted(rows))
 
     def _missing_on(self, rows: list[int]) -> list[set[int]]:
         return self._make(rows)[1]
