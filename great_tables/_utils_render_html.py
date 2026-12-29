@@ -5,7 +5,7 @@ import re
 import unicodedata
 from dataclasses import dataclass, field
 from itertools import chain
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from . import _locations as loc
 from ._data_color.utils import _html_color
@@ -31,6 +31,8 @@ from ._utils import heading_has_subtitle, heading_has_title, seq_groups
 
 if TYPE_CHECKING:
     from ._tbl_data import TblData
+
+_InfoT = TypeVar("_InfoT", StyleInfo, FootnoteInfo)
 
 
 # TODO: The footnote ordering functions (_get_locnum_for_footnote_location,
@@ -1133,15 +1135,8 @@ def create_body_rows_h(
     # The ids of the header cells, which each body cell lists in its `headers` attribute
     header_ids = _get_header_ids(data)
 
-    # Number the footnotes once, and index those of the data rows by row, so that each row only
-    # looks through its own
+    # Number the footnotes once
     mark_numbers = _get_footnote_mark_numbers(data)
-    row_footnotes = [
-        x for x in data._footnotes if isinstance(x.locname, (loc.LocBody, loc.LocStub))
-    ]
-    row_footnotes_by_row: dict[int | None, list[FootnoteInfo]] = {}
-    for footnote in row_footnotes:
-        row_footnotes_by_row.setdefault(footnote.rownum, []).append(footnote)
 
     # Is the stub to be striped?
     table_stub_striped = data._options.row_striping_include_stub.value
@@ -1172,10 +1167,6 @@ def create_body_rows_h(
         )
         body_rows.append(row_html)
 
-    # Index the styles by row, so that each data row only looks through its own
-    styles_cells_by_row = _styles_by_row(styles_cells)
-    styles_row_label_by_row = _styles_by_row(styles_row_label)
-
     # Each group heading spans all of the table's columns
     n_cols_total = data._boxhead._get_effective_number_of_columns(
         stub=data._stub, has_summary_rows=has_summary_rows, options=data._options
@@ -1198,9 +1189,30 @@ def create_body_rows_h(
     # The data rows covered by each stub cell (several, for a cell merged across rows), so that a
     # style or footnote targeting any of those rows in that stub column is applied to the cell
     stub_rows_by_col = [
-        [[ordered_index[j + t][0] for t in range(span)] for j, span in enumerate(spans)]
+        [{ordered_index[j + t][0] for t in range(span)} for j, span in enumerate(spans)]
         for spans in stub_rowspans_by_col
     ]
+
+    # The other way around: for each data row, the rows (one per stub column at most) with the stub
+    # cells that cover it
+    stub_cell_rows: dict[int | None, list[int]] = {}
+    for stub_rows in stub_rows_by_col:
+        for (i, _), covered_rows in zip(ordered_index, stub_rows):
+            for row in covered_rows:
+                cell_rows = stub_cell_rows.setdefault(row, [])
+                if i not in cell_rows:
+                    cell_rows.append(i)
+
+    # Index the styles and footnotes by row, so that each data row only looks through its own (and,
+    # for its stub, those of the rows that its merged stub cells cover)
+    styles_cells_by_row = _index_by_row(styles_cells)
+    styles_row_label_by_row = _index_by_row(styles_row_label, stub_cell_rows)
+    footnotes_cells_by_row = _index_by_row(
+        [x for x in data._footnotes if isinstance(x.locname, loc.LocBody)]
+    )
+    footnotes_row_label_by_row = _index_by_row(
+        [x for x in data._footnotes if isinstance(x.locname, loc.LocStub)], stub_cell_rows
+    )
 
     for j, (i, group_info) in enumerate(ordered_index):
         # For table striping we want to add a striping CSS class to the even-numbered
@@ -1335,10 +1347,7 @@ def create_body_rows_h(
             apply_stub_striping=table_stub_striped and odd_j_row,
             apply_body_striping=table_body_striped and odd_j_row,
             styles_cells=styles_cells_by_row.get(i, []),
-            # (A merged stub cell takes the styles of every row that it covers)
-            styles_labels=styles_row_label
-            if stub_rows_by_col
-            else styles_row_label_by_row.get(i, []),
+            styles_labels=styles_row_label_by_row.get(i, []),
             row_index=i,
             tbl_data=tbl_data,
             data=data,
@@ -1346,8 +1355,7 @@ def create_body_rows_h(
             stub_col_rowspans=row_stub_rowspans,
             stub_col_rows=row_stub_rows,
             cell_classes=cell_classes.get(j) if cell_classes else None,
-            # (A merged stub cell takes the footnotes of every row that it covers)
-            row_footnotes=row_footnotes if stub_rows_by_col else row_footnotes_by_row.get(i, []),
+            row_footnotes=footnotes_cells_by_row.get(i, []) + footnotes_row_label_by_row.get(i, []),
             mark_numbers=mark_numbers,
         )
         body_rows.append(row_html)
@@ -1417,12 +1425,17 @@ def create_body_rows_h(
     return body_rows
 
 
-def _styles_by_row(styles: list[StyleInfo]) -> dict[int | None, list[StyleInfo]]:
-    """Group styles by the row they target, keeping their order"""
+def _index_by_row(
+    infos: list[_InfoT], stub_cell_rows: dict[int | None, list[int]] | None = None
+) -> dict[int | None, list[_InfoT]]:
+    """Group styles or footnotes by the row they target, keeping their order. With
+    `stub_cell_rows`, group them by the rows whose stub cells cover the row they target."""
 
-    by_row: dict[int | None, list[StyleInfo]] = {}
-    for style in styles:
-        by_row.setdefault(style.rownum, []).append(style)
+    by_row: dict[int | None, list[_InfoT]] = {}
+    for info in infos:
+        rows = stub_cell_rows.get(info.rownum, []) if stub_cell_rows else [info.rownum]
+        for row in rows:
+            by_row.setdefault(row, []).append(info)
     return by_row
 
 
@@ -1444,7 +1457,7 @@ def _create_row_component_h(
     summary_group_id: Any = _NO_GROUP,  # For group summary rows; any key, None included
     row_class: str | None = None,  # CSS class for the <tr> element
     stub_col_rowspans: list[int] | None = None,  # Rowspan values for stub cols (multi-col stub)
-    stub_col_rows: list[list[int]] | None = None,  # Data rows covered by each stub cell
+    stub_col_rows: list[set[int]] | None = None,  # Data rows covered by each stub cell
     header_ids: _HeaderIds | None = None,  # Ids of the header cells, for `headers` attributes
     cell_classes: dict[str, str] | None = None,  # Classes to add to cells, by column
     row_footnotes: list[FootnoteInfo] | None = None,  # Footnotes to look through for a data row
@@ -1552,7 +1565,7 @@ def _create_row_component_h(
         covered_rows = (
             stub_col_rows[stub_cell_idx]
             if colinfo.is_stub and stub_col_rows is not None and not is_summary_row
-            else [row_index]
+            else {row_index}
         )
 
         # Get cell content
