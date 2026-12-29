@@ -2,7 +2,17 @@ from __future__ import annotations
 
 from contextvars import ContextVar
 from functools import partial, wraps
-from typing import TYPE_CHECKING, Any, Concatenate, Literal, ParamSpec, TypeAlias, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Concatenate,
+    Literal,
+    ParamSpec,
+    Protocol,
+    TypeAlias,
+    cast,
+    overload,
+)
 
 from ._formats import (
     _fmt_bytes_formatter,
@@ -65,15 +75,19 @@ def _is_vals_formatter(fn: Any) -> bool:
     return getattr(fn, "__module__", None) == __name__
 
 
+class _Expressive(Protocol[P]):
+    """A `vals.fmt_*()` function: a Polars expression gives an expression, other data a list."""
+
+    @overload
+    def __call__(self, data: PlExpr, /, *args: P.args, **kwargs: P.kwargs) -> PlExpr: ...
+
+    @overload
+    def __call__(self, data: X, /, *args: P.args, **kwargs: P.kwargs) -> list[str]: ...
+
+
 def expressive(
     func: Callable[Concatenate[X, P], list[str]],
-) -> Callable[Concatenate[X, P], list[str] | PlExpr]:
-    @overload
-    def wrapper(data: PlExpr, *args: P.args, **kwargs: P.kwargs) -> PlExpr: ...
-
-    @overload
-    def wrapper(data: X, *args: P.args, **kwargs: P.kwargs) -> list[str]: ...
-
+) -> _Expressive[P]:
     @wraps(func)
     def wrapper(data: X, *args: P.args, **kwargs: P.kwargs) -> list[str] | PlExpr:
         if isinstance(data, PlExpr):
@@ -86,7 +100,8 @@ def expressive(
         else:
             return func(data, *args, **kwargs)
 
-    return wrapper
+    # (The checkers can't tell that the type of the result follows from the type of `data`)
+    return cast("_Expressive[P]", wrapper)
 
 
 # everything else ----

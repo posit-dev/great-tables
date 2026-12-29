@@ -2985,6 +2985,13 @@ def test_calc_ref_value_unsupported_string_raises():
         calc_ref_value("unknown_keyword", [1, 2, 3])
 
 
+def test_calc_ref_value_unsupported_type_raises():
+    from great_tables._utils_nanoplots import calc_ref_value
+
+    with pytest.raises(TypeError, match="bool values can't be reference lines"):
+        calc_ref_value(True, [1, 2, 3])
+
+
 def test_normalize_to_dict_fewer_than_two_raises():
     from great_tables._utils_nanoplots import _normalize_to_dict
 
