@@ -1205,15 +1205,16 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     at once, by scaling it with a single factor.
 
     The `scale=` factor multiplies the current top and bottom padding of the heading, the column
-    labels, the body rows, the row group labels and the source notes. With `scale=0.5`, the body
-    rows' default of `8px` becomes `4px` and the heading's `4px` becomes `2px`. Since the factor
-    applies to the current values, calls add up: calling `opt_vertical_padding(scale=0.5)` twice
-    leaves the body rows at `2px`. The factor must be between `0` and `3`, and the padding values
-    being scaled must be in pixels (a value set in other units with
-    [`tab_options()`](`great_tables.GT.tab_options`) raises a `ValueError`).
+    labels, the body rows, the summary rows, the row group labels and the source notes. With
+    `scale=0.5`, the body rows' default of `8px` becomes `4px` and the heading's `4px` becomes
+    `2px`. Since the factor applies to the current values, calls add up: calling
+    `opt_vertical_padding(scale=0.5)` twice leaves the body rows at `2px`. The factor must be
+    between `0` and `3`, and the padding values being scaled must be in pixels (a value set in other
+    units with [`tab_options()`](`great_tables.GT.tab_options`) raises a `ValueError`).
 
     This method is a shortcut for setting the `heading_padding=`, `column_labels_padding=`,
-    `data_row_padding=`, `row_group_padding=` and `source_notes_padding=` options of
+    `data_row_padding=`, `row_group_padding=`, `summary_row_padding=`,
+    `grand_summary_row_padding=` and `source_notes_padding=` options of
     [`tab_options()`](`great_tables.GT.tab_options`), which can also set any of them on its own.
     The space to the left and right of the text is scaled with
     [`opt_horizontal_padding()`](`great_tables.GT.opt_horizontal_padding`). The User Guide has
@@ -1295,6 +1296,8 @@ def opt_vertical_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
         column_labels_padding=scaled(options.column_labels_padding.value),
         data_row_padding=scaled(options.data_row_padding.value),
         row_group_padding=scaled(options.row_group_padding.value),
+        summary_row_padding=scaled(options.summary_row_padding.value),
+        grand_summary_row_padding=scaled(options.grand_summary_row_padding.value),
         source_notes_padding=scaled(options.source_notes_padding.value),
     )
 
@@ -1309,15 +1312,16 @@ def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
     the table at once, by scaling it with a single factor.
 
     The `scale=` factor multiplies the current left and right padding of the heading, the column
-    labels, the body cells, the row group labels and the source notes, which are all `5px` by
-    default: `scale=0.5` makes them `2.5px` and `scale=2` makes them `10px`. Since the factor
-    applies to the current values, calls add up. The factor must be between `0` and `3`, and the
-    padding values being scaled must be in pixels (a value set in other units with
+    labels, the body cells, the summary rows, the row group labels and the source notes, which are
+    all `5px` by default: `scale=0.5` makes them `2.5px` and `scale=2` makes them `10px`. Since the
+    factor applies to the current values, calls add up. The factor must be between `0` and `3`, and
+    the padding values being scaled must be in pixels (a value set in other units with
     [`tab_options()`](`great_tables.GT.tab_options`) raises a `ValueError`).
 
     This method is a shortcut for setting the `heading_padding_horizontal=`,
     `column_labels_padding_horizontal=`, `data_row_padding_horizontal=`,
-    `row_group_padding_horizontal=` and `source_notes_padding_horizontal=` options of
+    `row_group_padding_horizontal=`, `summary_row_padding_horizontal=`,
+    `grand_summary_row_padding_horizontal=` and `source_notes_padding_horizontal=` options of
     [`tab_options()`](`great_tables.GT.tab_options`), which can also set any of them on its own.
     The space above and below the text is scaled with
     [`opt_vertical_padding()`](`great_tables.GT.opt_vertical_padding`), and the widths of
@@ -1398,6 +1402,10 @@ def opt_horizontal_padding(self: GTSelf, scale: float = 1.0) -> GTSelf:
         column_labels_padding_horizontal=scaled(options.column_labels_padding_horizontal.value),
         data_row_padding_horizontal=scaled(options.data_row_padding_horizontal.value),
         row_group_padding_horizontal=scaled(options.row_group_padding_horizontal.value),
+        summary_row_padding_horizontal=scaled(options.summary_row_padding_horizontal.value),
+        grand_summary_row_padding_horizontal=scaled(
+            options.grand_summary_row_padding_horizontal.value
+        ),
         source_notes_padding_horizontal=scaled(options.source_notes_padding_horizontal.value),
     )
 
