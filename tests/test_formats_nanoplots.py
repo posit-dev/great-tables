@@ -1,6 +1,7 @@
 import re
 import math
 from decimal import Decimal
+from itertools import count
 from typing import Any
 
 import polars as pl
@@ -567,8 +568,9 @@ def test_fmt_nanoplot_zero_after_missing_value(plot_type: str):
 
 def test_fmt_nanoplot_single_value_ref_line_expr_is_evaluated_per_plot():
     # An expression can give each plot another line, so only a keyword's is shared
-    lines = iter([1, 2, 3])
-    expr = pl.element().map_batches(lambda _: pl.Series([next(lines)]), return_dtype=pl.Int64)
+    # (The lines are close together, as some versions of Polars call the function more often)
+    lines = count(1.0, 0.01)
+    expr = pl.element().map_batches(lambda _: pl.Series([next(lines)]), return_dtype=pl.Float64)
     gt = GT(pl.DataFrame({"x": [1, 2, 3]})).fmt_nanoplot("x", reference_line=expr)
 
     xs = re.findall(r'<line class="ref-line" x1="([^"]+)"', gt.as_raw_html())
