@@ -10211,9 +10211,9 @@ def fmt_image(
     # can other fmt functions do this kind of thing?
     _check_alt(alt, "fmt_image")
 
-    def format_images(gt: GTSelf, alt_text: str | None, rows: RowSelectExpr) -> GTSelf:
-        pf_format = _fmt_image_formatter(
-            gt,
+    def make_pf_format(alt_text: str | None) -> Callable[..., Any]:
+        return _fmt_image_formatter(
+            self,
             height=height,
             width=width,
             sep=sep,
@@ -10222,27 +10222,15 @@ def fmt_image(
             encode=encode,
             alt=alt_text,
         )
-        return fmt_by_context(gt, pf_format=pf_format, columns=columns, rows=rows, compat=_is_str)
 
     if not isinstance(alt, FromColumn):
-        return format_images(self, alt, rows)
+        return fmt_by_context(
+            self, pf_format=make_pf_format(alt), columns=columns, rows=rows, compat=_is_str
+        )
 
-    # With `from_column()`, each row's alternative text comes from a column: the rows are
-    # grouped by their text, and each group is formatted with it
-    alt_values = to_list(self._tbl_data[alt.column])
-    rows_by_alt: dict[str, list[int]] = {}
-    for _, row in resolve_rows_i(self, rows):
-        value = alt_values[row]
-        if is_na(self._tbl_data, value):
-            text = ""
-        else:
-            text = str(alt.fn(value) if alt.fn is not None else value)
-        rows_by_alt.setdefault(text, []).append(row)
-
-    res = self
-    for text, alt_rows in rows_by_alt.items():
-        res = format_images(res, text, alt_rows)
-    return res
+    return _fmt_by_alt(
+        self, make_pf_format=make_pf_format, alt=alt, columns=columns, rows=rows, compat=_is_str
+    )
 
 
 def _fmt_image_formatter(
@@ -11486,25 +11474,15 @@ def fmt_nanoplot(
             compat=_is_nanoplot_data,
         )
 
-    # With `from_column()`, each row's alternative text comes from a column: the rows are grouped
-    # by their text, and each group is formatted with it (sharing the scale computed above)
-    alt_values = to_list(data_tbl[alt.column])
-    rows_by_alt: dict[str, list[int]] = {}
-    for _, row in resolve_rows_i(self, rows):
-        value = alt_values[row]
-        text = "" if is_na(data_tbl, value) else str(alt.fn(value) if alt.fn is not None else value)
-        rows_by_alt.setdefault(text, []).append(row)
-
-    res = self
-    for text, alt_rows in rows_by_alt.items():
-        res = fmt_by_context(
-            res,
-            pf_format=make_fmt_nanoplot_fn(text or None),
-            columns=columns,
-            rows=alt_rows,
-            compat=_is_nanoplot_data,
-        )
-    return res
+    # A row without text keeps the summary of its values (sharing the scale computed above)
+    return _fmt_by_alt(
+        self,
+        make_pf_format=lambda text: make_fmt_nanoplot_fn(text or None),
+        alt=alt,
+        columns=columns,
+        rows=rows,
+        compat=_is_nanoplot_data,
+    )
 
 
 def _get_cell_y_vals(cell: Any) -> list[int | float]:
@@ -12038,17 +12016,61 @@ def fmt_by_context(
     compat: Callable[[Any], bool] | None = None,
     scale_by: float = 1,
 ) -> GTSelf:
+    fns = _context_fns(pf_format, compat, self._tbl_data, scale_by)
+
+    return fmt(self, fns=fns, columns=columns, rows=rows)  # type: ignore
+
+
+def _fmt_by_alt(
+    self: GTSelf,
+    make_pf_format: Callable[[str], Callable[..., Any]],
+    alt: FromColumn,
+    columns: SelectExpr,
+    rows: RowSelectExpr,
+    compat: Callable[[Any], bool],
+) -> GTSelf:
+    """Format each row with its alternative text from a column (`""` for a missing value).
+
+    The rows are grouped by their text, and `make_pf_format` makes the formatter of each group.
+    """
+    tbl_data = self._tbl_data
+    alt_values = to_list(tbl_data[alt.column])
+    rows_by_alt: dict[str, list[int]] = {}
+    for _, row in resolve_rows_i(self, rows):
+        value = alt_values[row]
+        text = "" if is_na(tbl_data, value) else str(alt.fn(value) if alt.fn is not None else value)
+        rows_by_alt.setdefault(text, []).append(row)
+
+    if not rows_by_alt:
+        return self
+
+    # The formats are added together, since a call of `fmt()` for each text would resolve the
+    # columns and every row again, and copy the formats
+    fns = [_context_fns(make_pf_format(text), compat, tbl_data) for text in rows_by_alt]
+    cols = resolve_cols_c(self, columns, excl_stub=False, excl_group=False)
+    formats = [FormatInfo(fn, cols, alt_rows) for fn, alt_rows in zip(fns, rows_by_alt.values())]
+
+    return self._replace(_formats=[*self._formats, *formats])
+
+
+def _context_fns(
+    pf_format: Callable[..., Any],
+    compat: Callable[[Any], bool] | None,
+    tbl_data: DataFrameLike,
+    scale_by: float = 1,
+) -> FormatFns:
+    """The formatting functions of each output context, made from one that is given the context."""
     fns = FormatFns(
         scale_by=scale_by,
-        html=partial(pf_format, context="html"),  # type: ignore
-        latex=partial(pf_format, context="latex"),  # type: ignore
-        default=partial(pf_format, context="html"),  # type: ignore
+        html=partial(pf_format, context="html"),
+        latex=partial(pf_format, context="latex"),
+        default=partial(pf_format, context="html"),
     )
 
     if compat is not None:
-        fns = _skip_incompatible(fns, compat, self._tbl_data)
+        fns = _skip_incompatible(fns, compat, tbl_data)
 
-    return fmt(self, fns=fns, columns=columns, rows=rows)  # type: ignore
+    return fns
 
 
 def _skip_incompatible(
