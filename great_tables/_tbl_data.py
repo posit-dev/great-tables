@@ -1182,8 +1182,22 @@ def eval_filter(df: DataFrameLike, expr: PlExpr) -> list[int]:
 
 @eval_filter.register
 def _(df: PlDataFrame, expr: PlExpr) -> list[int]:
-    row_numbers = df.with_row_index(name="__row_number__").filter(expr)["__row_number__"]
-    return cast("list[int]", row_numbers.to_list())
+    import polars as pl
+
+    # (No row index column is added: `expr` can select columns by position or type, or all of them)
+    try:
+        res = df.select(pl.int_range(pl.len()).filter(expr))
+    except pl.exceptions.PolarsError:
+        # (Raise only the error Polars gives for a filter. A valid `expr` is evaluated once)
+        try:
+            df.filter(expr)
+        except pl.exceptions.PolarsError as filter_error:
+            raise filter_error from None
+        raise
+    # (An `expr` that selects no columns gives no output here, but raises in a filter)
+    if res.width != 1:
+        df.filter(expr)
+    return cast("list[int]", res.to_series().to_list())
 
 
 @singledispatch
