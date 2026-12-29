@@ -4,7 +4,7 @@ Target the group summary stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L685-L758)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L686-L759)
 
 ```python
 loc.summary_stub(

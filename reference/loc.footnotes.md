@@ -4,7 +4,7 @@ Target the footnotes section of the footer.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1134-L1208)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1135-L1209)
 
 ```python
 loc.footnotes()
