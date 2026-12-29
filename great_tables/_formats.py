@@ -10085,7 +10085,9 @@ def fmt_image(
     fragment in the cell, where `"{}"` stands for the fragment, so the reference `"1"` with
     `file_pattern="metro_{}.svg"` is taken to be the file `"metro_1.svg"`. A cell can hold several
     references separated by commas (like `"1, 4, 7"`), and the images are then placed side by side,
-    with the string in `sep=` (a space by default) between them.
+    with the string in `sep=` (a space by default) between them. A URL can have commas of its own:
+    in a cell that starts with one, a comma separates references only if a space or another URL
+    follows it.
 
     The images are 2em tall by default, which suits the height of a line of text, and they can be
     sized with `height=` or `width=`, where a number is taken as a length in pixels (`height=30`
@@ -10283,6 +10285,11 @@ def _fmt_image_formatter(
     return fmt_image_fn
 
 
+# The separators between the image references in a cell, and in a cell that starts with a URL
+_IMAGE_SEP = re.compile(r",\s*")
+_IMAGE_URL_SEP = re.compile(r"(?<!,),+(?:\s+|(?=https?://|$))", re.IGNORECASE)
+
+
 @dataclass
 class FmtImage:
     dispatch_on: DataFrameLike | Agnostic = field(default_factory=Agnostic)
@@ -10308,7 +10315,10 @@ class FmtImage:
         if is_na(self.dispatch_on, val):
             return val
 
-        files = re.split(r",\s*", val) if "," in val else [val]
+        # A URL can have commas in it, so after one only a comma before a space or another URL (or at
+        # the end) separates references
+        is_url = self.path is None and is_valid_http_schema(val)
+        files = (_IMAGE_URL_SEP if is_url else _IMAGE_SEP).split(val)
 
         # An empty reference (e.g., after a trailing comma) isn't an image
         files = [file for file in files if file.strip()]

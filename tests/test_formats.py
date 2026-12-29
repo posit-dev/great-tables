@@ -6731,6 +6731,21 @@ def test_fmt_image_empty_reference(val: str, srcs: list[str]):
 
 
 @pytest.mark.parametrize(
+    "val,srcs",
+    [
+        ("https://a/w_10,h_10/b.png", ["https://a/w_10,h_10/b.png"]),
+        ("https://a/w_1,h_1/b.png,", ["https://a/w_1,h_1/b.png"]),
+        ("https://a/w_1,h_1/b.png,HTTP://a/c.png", ["https://a/w_1,h_1/b.png", "HTTP://a/c.png"]),
+        ("https://a/w_1,h_1/b.png, https://a/c", ["https://a/w_1,h_1/b.png", "https://a/c"]),
+    ],
+)
+def test_fmt_image_url_with_commas(val: str, srcs: list[str]):
+    html = GT(pl.DataFrame({"x": [val]})).fmt_image("x").as_raw_html()
+
+    assert re.findall(r'<img src="([^"]*)"', html) == srcs
+
+
+@pytest.mark.parametrize(
     "val, n_icons",
     [("", 0), (" ", 0), ("star,", 1), ("star,,heart", 2), (",star", 1)],
 )
