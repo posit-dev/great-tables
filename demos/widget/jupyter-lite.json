@@ -409,7 +409,7 @@
     "litePluginSettings": {
       "@jupyterlite/pyodide-kernel-extension:kernel": {
         "pipliteUrls": [
-          "./pypi/all.json?sha256=e00bc74bbff6cc38da14b0b15a258ba1dcd190308fe1896d29930346b11375fc",
+          "./pypi/all.json?sha256=b94504c894c765f856930a4654b55e2a014f37040c082834cfc6d858cd08640f",
           "./extensions/@jupyterlite/pyodide-kernel-extension/static/pypi/all.json?sha256=2eef5d56d249d64b3f88bb6036c70b54bd5b8ccbc243157e6fc77a4743e6eec7"
         ]
       }
