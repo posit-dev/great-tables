@@ -56,6 +56,26 @@ def test_val_fmt_to_expression():
     assert res[0, "x"] == "1"
 
 
+def test_val_fmt_expression_makes_one_formatter(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import _formats_vals
+
+    make_formatter = _formats_vals._fmt_number_formatter
+    n_made = 0
+
+    def count_made(*args, **kwargs):
+        nonlocal n_made
+        n_made += 1
+        return make_formatter(*args, **kwargs)
+
+    monkeypatch.setattr(_formats_vals, "_fmt_number_formatter", count_made)
+
+    df = pl.DataFrame({"x": [1234.5, None, -2.0, 0.25]})
+    res = df.select(vals.fmt_number(pl.col("x"), locale="de"))
+
+    assert res["x"].to_list() == ["1.234,50", None, "−2,00", "0,25"]
+    assert n_made == 1
+
+
 def test_val_fmt_number():
     assert vals.fmt_number(1234.567, decimals=3) == ["1,234.567"]
     assert vals.fmt_number([0, 1000000], decimals=0) == ["0", "1,000,000"]
