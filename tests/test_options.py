@@ -561,6 +561,15 @@ def test_opt_horizontal_padding_raises(gt_tbl: GT, scale: float):
     assert "`scale` must be a value between `0` and `3`." in exc_info.value.args[0]
 
 
+def test_opt_padding_scales_summary_rows():
+    # Summary rows have the padding of body rows by default, and keep it when it's scaled
+    options = GT(exibble).opt_vertical_padding(scale=0.5).opt_horizontal_padding(scale=2)._options
+
+    for row in ["data_row", "summary_row", "grand_summary_row"]:
+        assert getattr(options, f"{row}_padding").value == "4px"
+        assert getattr(options, f"{row}_padding_horizontal").value == "10px"
+
+
 def test_opt_css_add_single_rule():
     # Test adding a single CSS rule
     res = GT(exibble).opt_css(css=".gt_table { background-color: red; }")
