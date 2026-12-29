@@ -1069,6 +1069,15 @@ def _calculate_hierarchical_stub_rowspans(
     return all_rowspans
 
 
+def _by_group(infos: list[Any]) -> dict[Any, list[Any]]:
+    """Group styles or footnotes by the row group they target, keeping their order"""
+
+    by_group: dict[Any, list[Any]] = {}
+    for info in infos:
+        by_group.setdefault(info.grpname, []).append(info)
+    return by_group
+
+
 def create_body_component_h(data: GTData) -> str:
     all_body_rows = "\n".join(create_body_rows_h(data))
 
@@ -1181,6 +1190,18 @@ def create_body_rows_h(
         stub=data._stub, has_summary_rows=has_summary_rows, options=data._options
     )
 
+    # Index the styles of the summary rows, and the footnotes of the group headings and summary rows,
+    # by group, so that each group only looks through its own
+    styles_summary_by_group = _by_group(styles_summary)
+    styles_summary_label_by_group = _by_group(styles_summary_label)
+    footnotes_by_group = _by_group(
+        [
+            x
+            for x in data._footnotes
+            if isinstance(x.locname, (loc.LocRowGroups, loc.LocSummary, loc.LocSummaryStub))
+        ]
+    )
+
     # iterate over rows (ordered by groupings)
     prev_group_info = None
 
@@ -1234,7 +1255,7 @@ def create_body_rows_h(
             # Apply footnote marks to group label
             footnotes_group = [
                 x
-                for x in data._footnotes
+                for x in footnotes_by_group.get(group_info.group_id, [])
                 if isinstance(x.locname, loc.LocRowGroups) and x.grpname == group_info.group_id
             ]
             group_label = _apply_footnotes_to_text(footnotes_group, data, group_label, mark_numbers)
@@ -1293,8 +1314,8 @@ def create_body_rows_h(
                         leading_cell=summary_leading,
                         apply_stub_striping=False,
                         apply_body_striping=False,
-                        styles_cells=styles_summary,
-                        styles_labels=styles_summary_label,
+                        styles_cells=styles_summary_by_group.get(group_info.group_id, []),
+                        styles_labels=styles_summary_label_by_group.get(group_info.group_id, []),
                         row_index=si,
                         summary_row=summary_row,
                         mark_numbers=mark_numbers,
@@ -1303,6 +1324,7 @@ def create_body_rows_h(
                         else None,
                         data=data,
                         summary_group_id=group_info.group_id,
+                        row_footnotes=footnotes_by_group.get(group_info.group_id, []),
                         row_class=row_class if si == 0 else None,
                     )
                     body_rows.append(row_html)
@@ -1382,14 +1404,15 @@ def create_body_rows_h(
                         has_group_stub_column=has_group_stub_column,
                         apply_stub_striping=False,
                         apply_body_striping=False,
-                        styles_cells=styles_summary,
-                        styles_labels=styles_summary_label,
+                        styles_cells=styles_summary_by_group.get(group_id, []),
+                        styles_labels=styles_summary_label_by_group.get(group_id, []),
                         row_index=n_top_summary_rows + si,
                         summary_row=summary_row,
                         mark_numbers=mark_numbers,
                         css_class="gt_first_summary_row" if si == 0 else None,
                         data=data,
                         summary_group_id=group_id,
+                        row_footnotes=footnotes_by_group.get(group_id, []),
                     )
                     body_rows.append(row_html)
 
@@ -1447,7 +1470,7 @@ def _create_row_component_h(
     stub_col_rows: list[list[int]] | None = None,  # Data rows covered by each stub cell
     header_ids: _HeaderIds | None = None,  # Ids of the header cells, for `headers` attributes
     cell_classes: dict[str, str] | None = None,  # Classes to add to cells, by column
-    row_footnotes: list[FootnoteInfo] | None = None,  # Footnotes to look through for a data row
+    row_footnotes: list[FootnoteInfo] | None = None,  # Footnotes to look through (all, if None)
     mark_numbers: dict[str, int] | None = None,  # Numbers of the footnotes' marks
 ) -> str:
     """Create a single table row (either data row or summary row)"""
@@ -1456,6 +1479,11 @@ def _create_row_component_h(
     is_group_summary = summary_group_id is not _NO_GROUP
     summary_css_class = "gt_summary_row" if is_group_summary else "gt_grand_summary_row"
     body_cells: list[str] = []
+
+    # The footnotes to look through for this row's cells
+    footnotes = row_footnotes
+    if footnotes is None:
+        footnotes = data._footnotes if data is not None else []
 
     # A group's summary rows take only the styles targeting that group (`loc.summary(groups=)`)
     if is_group_summary:
@@ -1492,7 +1520,7 @@ def _create_row_component_h(
             if is_group_summary:
                 footnotes_i = [
                     x
-                    for x in data._footnotes
+                    for x in footnotes
                     if isinstance(x.locname, loc.LocSummaryStub)
                     and x.rownum == row_index
                     and x.grpname == summary_group_id
@@ -1500,7 +1528,7 @@ def _create_row_component_h(
             else:
                 footnotes_i = [
                     x
-                    for x in data._footnotes
+                    for x in footnotes
                     if isinstance(x.locname, loc.LocGrandSummaryStub) and x.rownum == row_index
                 ]
             stub_label = _apply_footnotes_to_text(footnotes_i, data, stub_label, mark_numbers)
@@ -1576,7 +1604,6 @@ def _create_row_component_h(
 
         # Apply footnotes to cell content if data is provided
         if data is not None and not is_summary_row:
-            footnotes = data._footnotes if row_footnotes is None else row_footnotes
             if colinfo.is_stub:
                 # Stub footnotes without a column (colname=None) are marked on the primary stub
                 # column; those from `loc.stub(columns=)` are marked on the targeted column
@@ -1605,7 +1632,7 @@ def _create_row_component_h(
                 if colinfo.is_stub:
                     footnotes_i = [
                         x
-                        for x in data._footnotes
+                        for x in footnotes
                         if isinstance(x.locname, loc.LocSummaryStub)
                         and x.rownum == row_index
                         and x.grpname == summary_group_id
@@ -1614,7 +1641,7 @@ def _create_row_component_h(
                 else:
                     footnotes_i = [
                         x
-                        for x in data._footnotes
+                        for x in footnotes
                         if isinstance(x.locname, loc.LocSummary)
                         and x.colname == colinfo.var
                         and x.rownum == row_index
@@ -1625,14 +1652,14 @@ def _create_row_component_h(
                 if colinfo.is_stub:
                     footnotes_i = [
                         x
-                        for x in data._footnotes
+                        for x in footnotes
                         if isinstance(x.locname, loc.LocGrandSummaryStub) and x.rownum == row_index
                     ]
                     cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
                 else:
                     footnotes_i = [
                         x
-                        for x in data._footnotes
+                        for x in footnotes
                         if isinstance(x.locname, loc.LocGrandSummary)
                         and x.colname == colinfo.var
                         and x.rownum == row_index

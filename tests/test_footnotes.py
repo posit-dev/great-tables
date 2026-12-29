@@ -1,7 +1,9 @@
+import numpy as np
 import polars as pl
 import pandas as pd
 import re
 import pytest
+from datetime import date
 
 from great_tables import GT, _utils_render_html, loc, md, html, style
 from great_tables._gt_data import FootnotePlacement, FootnoteInfo
@@ -2502,6 +2504,81 @@ def test_footnotes_are_numbered_once_for_all_body_rows(monkeypatch):
         n_calls.append(len(calls))
 
     assert n_calls[0] == n_calls[1]
+
+
+def _gt_with_noted_and_styled_summaries(n_groups: int) -> GT:
+    df = pl.DataFrame(
+        {
+            "g": [f"g{i // 2}" for i in range(2 * n_groups)],
+            "row": [f"r{i}" for i in range(2 * n_groups)],
+            "x": range(2 * n_groups),
+        }
+    )
+    return (
+        GT(df, rowname_col="row", groupname_col="g")
+        .summary_rows(fns={"Min": pl.col("x").min()}, side="top")
+        .summary_rows(fns={"Max": pl.col("x").max()}, side="bottom")
+        .tab_footnote("body", loc.body("x"))
+        .tab_footnote("other", [loc.row_groups(), loc.summary(columns="x"), loc.summary_stub()])
+        .tab_style(style.fill("red"), [loc.summary(columns="x"), loc.summary_stub()])
+    )
+
+
+def test_summary_rows_only_look_through_their_groups_styles(monkeypatch):
+    """Rendering time shouldn't grow with the number of styles in other groups."""
+    seen = []
+    create_row = _utils_render_html._create_row_component_h
+
+    def spy(*args, **kwargs):
+        if kwargs.get("summary_row") is not None:
+            styles = kwargs["styles_cells"] + kwargs["styles_labels"]
+            seen.append((kwargs["summary_group_id"], {x.grpname for x in styles}))
+        return create_row(*args, **kwargs)
+
+    monkeypatch.setattr(_utils_render_html, "_create_row_component_h", spy)
+    _gt_with_noted_and_styled_summaries(5).as_raw_html()
+
+    # (each group has a top and a bottom summary row)
+    assert seen == [(f"g{i // 2}", {f"g{i // 2}"}) for i in range(10)]
+
+
+def test_groups_do_not_each_look_through_all_footnotes():
+    """Rendering time shouldn't grow with the square of the number of groups."""
+
+    class CountedList(list):
+        n_iters = 0
+
+        def __iter__(self):
+            type(self).n_iters += 1
+            return super().__iter__()
+
+    n_iters = []
+    for n_groups in (2, 20):
+        CountedList.n_iters = 0
+        data = _gt_with_noted_and_styled_summaries(n_groups)._build_data("html")
+        rows = "".join(
+            _utils_render_html.create_body_rows_h(
+                data._replace(_footnotes=CountedList(data._footnotes))
+            )
+        )
+        # (for each group: 2 body cells, its heading, and 2 summary rows' labels and cells)
+        assert rows.count('class="gt_footnote_marks"') == 7 * n_groups
+        n_iters.append(CountedList.n_iters)
+
+    assert n_iters[0] == n_iters[1]
+
+
+def test_group_footnotes_stay_on_the_chosen_group():
+    # (These groups' ids are equal, though of different types)
+    ids = [np.datetime64("2026-01-01"), date(2026, 1, 1)]
+    df = pd.DataFrame({"g": pd.Series(ids, dtype=object), "x": [1, 2]})
+    for i in (0, 1):
+        gt = GT(df, groupname_col="g").tab_footnote("note", loc.row_groups([i]))
+        headings = gt.as_raw_html().split('<tr class="gt_group_heading_row">')[1:]
+        assert ['class="gt_footnote_marks"' in x.split("</tr>")[0] for x in headings] == [
+            i == 0,
+            i == 1,
+        ]
 
 
 def test_merged_stub_cell_keeps_footnotes_of_covered_rows():
