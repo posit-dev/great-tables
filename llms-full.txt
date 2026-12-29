@@ -11406,7 +11406,7 @@ countrypops_mini = countrypops.loc[countrypops["country_name"] == "Japan"][
 )
 ```
 
-cols_move_to_start(self: GTSelf, columns: SelectExpr) -> GTSelf
+cols_move_to_start(self: GTSelf, columns: SelectExpr = None, *, by_spanners_id: str | list[str] | None = None) -> GTSelf
 
 Move one or more columns to the start.
 
@@ -11439,10 +11439,19 @@ Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The columns to move to the start. Can either be a single column name, a list of column
     names, or a column selector.
+
+`<code>`{=html}[by\_spanners\_id]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A spanner ID or a list of spanner IDs to move to the start.
+    Spanners are selected by ID, not by label. The current column order
+    within each spanner is preserved, and multiple spanners are moved
+    in the order given. Cannot be combined with `columns=`.
+    Selections that overlap or would split an enclosing spanner are
+    not supported; move the enclosing spanner instead.
 :::
 
 ## Returns {.doc-returns}
@@ -11479,7 +11488,7 @@ column series.
 GT(countrypops_mini).cols_move_to_start(columns=["year", "population"])
 ```
 
-cols_move_to_end(self: GTSelf, columns: SelectExpr) -> GTSelf
+cols_move_to_end(self: GTSelf, columns: SelectExpr = None, *, by_spanners_id: str | list[str] | None = None) -> GTSelf
 
 Move one or more columns to the end.
 
@@ -11512,10 +11521,19 @@ Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+`<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The columns to move to the end. Can either be a single column name, a list of column names,
     or a column selector.
+
+`<code>`{=html}[by\_spanners\_id]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+
+:   A spanner ID or a list of spanner IDs to move to the end.
+    Spanners are selected by ID, not by label. The current column order
+    within each spanner is preserved, and multiple spanners are moved
+    in the order given. Cannot be combined with `columns=`.
+    Selections that overlap or would split an enclosing spanner are
+    not supported; move the enclosing spanner instead.
 :::
 
 ## Returns {.doc-returns}

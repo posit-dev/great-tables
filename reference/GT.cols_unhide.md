@@ -4,7 +4,7 @@ Unhide one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1057-L1118)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1142-L1203)
 
 ```python
 GT.cols_unhide(columns)

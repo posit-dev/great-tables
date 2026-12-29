@@ -4,10 +4,14 @@ Move one or more columns to the end.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L889-L971)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L953-L1056)
 
 ```python
-GT.cols_move_to_end(columns)
+GT.cols_move_to_end(
+    columns=None,
+    *,
+    by_spanners_id=None,
+)
 ```
 
 Some columns are best read last: totals, notes, or supporting values that only make sense once
@@ -37,9 +41,16 @@ Columns](../user-guide/column-labels.md#moving-and-relabeling-columns).
 
 ::: {.definition-list}
 
-* `columns: SelectExpr`
+* `columns: SelectExpr = None`
   - The columns to move to the end. Can either be a single column name, a list of column names,
     or a column selector.
+* `by_spanners_id: str | list[str] | None = None`
+  - A spanner ID or a list of spanner IDs to move to the end.
+    Spanners are selected by ID, not by label. The current column order
+    within each spanner is preserved, and multiple spanners are moved
+    in the order given. Cannot be combined with `columns=`.
+    Selections that overlap or would split an enclosing spanner are
+    not supported; move the enclosing spanner instead.
 
 :::
 
