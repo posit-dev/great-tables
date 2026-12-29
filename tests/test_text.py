@@ -428,6 +428,4 @@ def test_html_to_latex_line_breaks(src: str, dst: str):
     ],
 )
 def test_md_html_multiple_blocks_keep_balanced_paragraph_tags(text, expected):
-    from great_tables._text import _md_html
-
     assert _md_html(text) == expected
