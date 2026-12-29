@@ -54,6 +54,9 @@ def test_cols_move_conflicting_arguments():
     with pytest.raises(ValueError, match="Specify either"):
         gt.cols_move_to_start(columns="a", by_spanners_id="sales")
 
+    with pytest.raises(ValueError, match="Specify either"):
+        gt.cols_move_to_end()
+
 
 def test_cols_move_nested_spanner():
     gt = (
@@ -66,8 +69,19 @@ def test_cols_move_nested_spanner():
     result = gt.cols_move_to_end(by_spanners_id="financial")
     assert [col.var for col in result._boxhead] == ["e", "a", "b", "c", "d"]
 
-    with pytest.raises(ValueError, match="enclosing spanner"):
+    with pytest.raises(ValueError, match="could split spanner 'financial'"):
         gt.cols_move_to_end(by_spanners_id="sales")
+
+
+def test_cols_move_spanner_partly_over_another():
+    gt = (
+        GT(pd.DataFrame({"a": [1], "b": [2], "c": [3], "d": [4]}))
+        .tab_spanner(label="Lower", columns=["b", "c"], id="lower")
+        .tab_spanner(label="Upper", columns=["a", "b"], id="upper", level=1)
+    )
+
+    with pytest.raises(ValueError, match="could split spanner 'lower'"):
+        gt.cols_move_to_end(by_spanners_id="upper")
 
 
 def test_cols_move_overlapping_spanners():
