@@ -239,6 +239,10 @@ def _apply_text_transforms_stub(data: GT, stub: Stub, body: Body) -> tuple[Stub,
             for group_row in stub.group_rows:
                 if group_row.group_id in resolved_groups:
                     label = group_row.defaulted_label()
+                    if label is None:
+                        # A missing group has a blank heading, so there is no text to transform
+                        new_group_rows.append(group_row)
+                        continue
                     new_group_rows.append(group_row.with_group_label(fn(str(label))))
                 else:
                     new_group_rows.append(group_row)
