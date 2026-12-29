@@ -105,7 +105,7 @@ def _remove_from_body_styles(styles: Styles, column: str) -> Styles:
     return new_styles
 
 
-def _remove_from_group_styles(styles: Styles, column: str):
+def _remove_from_group_styles(styles: Styles, column: str) -> Styles:
     # TODO(#341): once group styles are supported, will need to wire this up.
     return list(styles)
 
@@ -593,7 +593,7 @@ def summary_rows(
     if groups is not None:
         target_group_ids = set(group_rows.match_ids(groups))
     else:
-        target_group_ids = [g.group_id for g in group_rows]
+        target_group_ids = {g.group_id for g in group_rows}
 
     # Get column names for subsetting
     all_columns = [col.var for col in self._boxhead]
