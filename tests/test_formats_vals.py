@@ -1,4 +1,6 @@
 import base64
+import numpy as np
+import pandas as pd
 import polars as pl
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -59,6 +61,27 @@ def test_val_fmt_to_expression():
 def test_val_fmt_number():
     assert vals.fmt_number(1234.567, decimals=3) == ["1,234.567"]
     assert vals.fmt_number([0, 1000000], decimals=0) == ["0", "1,000,000"]
+
+
+@pytest.mark.parametrize(
+    "x",
+    [
+        np.array([1.5, 1000.0]),
+        pd.Index([1.5, 1000.0]),
+        pd.array([1.5, 1000.0], dtype="Float64"),
+    ],
+)
+def test_val_fmt_number_array(x):
+    assert vals.fmt_number(x) == ["1.50", "1,000.00"]
+
+
+def test_val_fmt_array_of_dates_and_durations():
+    # Nanoseconds, as Pandas has them, come out of a NumPy array's `tolist()` as integers
+    dates = np.array(["2024-01-15", "NaT"], dtype="datetime64[ns]")
+    durations = np.array([90_000_000_000], dtype="timedelta64[ns]")
+
+    assert vals.fmt_date(dates) == ["2024-01-15", "None"]
+    assert vals.fmt_duration(durations) == ["1m 30s"]
 
 
 def test_val_fmt_integer():
