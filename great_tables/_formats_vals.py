@@ -14,8 +14,6 @@ from typing import (
     overload,
 )
 
-from narwhals.stable.v2.dependencies import get_numpy, get_pandas
-
 from ._formats import (
     _fmt_bytes_formatter,
     _fmt_chem_formatter,
@@ -173,6 +171,8 @@ def _array_to_list(x: Any) -> Any:
     A one-dimensional NumPy array, Pandas Index or Pandas array (as `Series.unique()` can give) as a
     list of its values. Anything else is returned as it is.
     """
+    from narwhals.stable.v2.dependencies import get_numpy, get_pandas
+
     numpy, pandas = get_numpy(), get_pandas()  # None unless the user already imported them
 
     if numpy is not None and isinstance(x, numpy.ndarray) and x.ndim == 1:
