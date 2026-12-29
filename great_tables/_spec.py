@@ -1004,7 +1004,7 @@ def _takes_functions(annotation: str) -> bool:
     branches = [branch for branch in _branches(annotation) if branch != "None"]
     return bool(branches) and all(
         any(name in branch for name in ("Callable", "PlExpr", "NwExpr"))
-        or branch in ("FormatFn", "FormatFns")
+        or branch in ("FormatFn", "FormatFns", "SummaryFormatFn")
         for branch in branches
     )
 

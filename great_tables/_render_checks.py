@@ -9,12 +9,12 @@ class RenderWarning(Warning):
     """Base warning for render checks."""
 
 
-def _render_check(data: GTData):
+def _render_check(data: GTData) -> None:
     if infer_render_env() == "quarto":
         _render_check_quarto(data)
 
 
-def _render_check_quarto(data: GTData):
+def _render_check_quarto(data: GTData) -> None:
     """Check for rendering issues in Quarto.
 
     * Quarto uses Pandoc internally to handle tables, and Pandoc tables do not support pixel widths.

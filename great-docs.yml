@@ -502,6 +502,7 @@ reference:
         - types.SelectExpr
         - types.RowSelectExpr
         - types.FormatFn
+        - types.SummaryFormatFn
         - types.CellStyle
         - types.Loc
 
