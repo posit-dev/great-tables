@@ -401,10 +401,14 @@ class _Rows:
         return int(found.item() or 0)
 
     def found(self, types: Mapping[str, str]) -> dict[str, tuple[list[Any] | None, list[int]]]:
+        # The first missing row of each column, and the ends of a range or date filter's, are found
+        # with one query, as each query runs all of what the LazyFrame does (or one for every 100
+        # columns, as a database limits how many a query can give)
+        if len(types) > 100:
+            items = list(types.items())
+            return {**self.found(dict(items[:100])), **self.found(dict(items[100:]))}
         if not types:
             return {}
-        # The first missing row of each column, and the ends of a range or date filter's, are found
-        # with one query, as each query runs all of what the LazyFrame does
         exprs = []
         for i, (column, type) in enumerate(types.items()):
             col, dtype = nw.col(column), self._schema[column]

@@ -272,6 +272,14 @@ def test_filters_run_the_frame_once_for_all_columns():
     assert runs(lambda gti: gti.i_cols_filter(["num"]).cols_hide("num")) == without
 
 
+def test_filters_of_many_columns():
+    data = pl.DataFrame({f"c{i}": [i, None, i + 1] for i in range(201)})
+    filters = LazyEngine(GTI(data.lazy()).i_cols_filter()).spec["filters"]
+    assert [(f["column"], f["values"], f["missing"]) for f in filters] == [
+        (f"c{i}", [i, i + 1], [1]) for i in range(201)
+    ]
+
+
 # Its pages are the eager table's ----
 
 
