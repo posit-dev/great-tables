@@ -1618,7 +1618,7 @@ def _single_value_label_tag(
 
     if all(val == 0 for val in all_vals):
         x, anchor = zero_x + 10, "start"
-    elif all(val < 0 for val in all_vals):
+    elif all(val < 0 for val in all_vals if not _is_na(val)):
         x, anchor = zero_x - 10, "end"
     else:
         x, anchor = zero_x + zero_offset, "start"

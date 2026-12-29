@@ -67,7 +67,13 @@ from ._text import (
     escape_pattern_str_latex,
 )
 from ._utils import _str_detect, _str_replace, is_valid_http_schema
-from ._utils_nanoplots import _check_ref_area, _check_ref_value, _generate_nanoplot, _is_na
+from ._utils_nanoplots import (
+    _check_ref_area,
+    _check_ref_value,
+    _generate_nanoplot,
+    _is_na,
+    calc_ref_value,
+)
 
 if TYPE_CHECKING:
     from ._types import GTSelf
@@ -11384,6 +11390,22 @@ def fmt_nanoplot(
             for v in target_vals
         ]
         autoscale = False
+
+        # Every plot is given these values, so they are cut down to what the scale depends on: the
+        # extremes and whether a value is missing. (NumPy numbers, and values with a sum that could
+        # overflow, are all kept, as the scaling adds them up. So are the values that a function or
+        # an expression is given for the reference line of each plot)
+        single_vals = [v for v in all_single_y_vals if v is not None]
+        if (
+            single_vals
+            and plot_type != "boxplot"
+            and (reference_line is None or type(reference_line) in (int, float, str))
+            and all(type(v) in (int, float) and abs(v) < 1e100 for v in single_vals)
+        ):
+            if isinstance(reference_line, str):
+                reference_line = calc_ref_value(reference_line, single_vals)
+            missing = [None] if len(single_vals) < len(all_single_y_vals) else []
+            all_single_y_vals = [min(single_vals), max(single_vals), *missing]
     else:
         all_single_y_vals = None
 

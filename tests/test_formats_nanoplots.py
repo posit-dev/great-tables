@@ -1,12 +1,14 @@
 import re
 import math
 from decimal import Decimal
+from itertools import count
 from typing import Any
 
 import polars as pl
 import pytest
-from great_tables import GT, nanoplot_options
+from great_tables import GT, _utils_nanoplots, nanoplot_options
 from great_tables._formats import _generate_data_vals, _process_number_stream
+from great_tables._utils_nanoplots import _normalize_vals
 
 
 @pytest.mark.parametrize(
@@ -522,6 +524,73 @@ def test_fmt_nanoplot_single_value_ref_line_fn_gets_all_rows(plot_type: str):
 
     # The function gets the values of all of the rows (without the missing one), once per plot
     assert seen == [[4.0, 1.0, 8.0]] * 3
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+@pytest.mark.parametrize("missing", [[], [None]])
+def test_fmt_nanoplot_single_value_work_is_linear(
+    plot_type: str, missing: list[None], monkeypatch: pytest.MonkeyPatch
+):
+    n_scaled = 0
+    n_ref_lines = 0
+
+    def normalize_vals(x: list[Any]) -> list[Any]:
+        nonlocal n_scaled
+        n_scaled += len(x)
+        return _normalize_vals(x)
+
+    def mean(x: list[Any]) -> float:
+        nonlocal n_ref_lines
+        n_ref_lines += 1
+        return sum(x) / len(x)
+
+    monkeypatch.setattr(_utils_nanoplots, "_normalize_vals", normalize_vals)
+    monkeypatch.setitem(_utils_nanoplots._REFERENCE_LINE_FNS, "mean", mean)
+
+    df = pl.DataFrame({"x": [*range(50), *missing]})
+    GT(df).fmt_nanoplot("x", plot_type=plot_type, reference_line="mean").as_raw_html()
+
+    # Each plot scales a fixed number of values (not those of all rows), and the line is shared
+    assert n_scaled <= 50 * 6
+    assert n_ref_lines == 1
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_zero_after_missing_value(plot_type: str):
+    # The order of the rows doesn't matter: a zero below a missing value is plotted too
+    def labels(vals: list[int | None]) -> list[str]:
+        gt = GT(pl.DataFrame({"x": vals})).fmt_nanoplot("x", plot_type=plot_type)
+        return re.findall(r'<g class="horizontal-line">.*?</g>', gt.as_raw_html())
+
+    assert len(labels([None, 0, 5])) == 2
+    assert labels([None, 0, 5]) == labels([0, 5, None])
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_zero_after_missing_value_with_numpy_objects(plot_type: str):
+    # NumPy numbers held as objects keep the values of all rows for the scale, and a zero below a
+    # missing value is plotted all the same
+    pd = pytest.importorskip("pandas")
+    np = pytest.importorskip("numpy")
+
+    def labels(vals: list[float | None]) -> list[str]:
+        x = pd.Series([None if v is None else np.float64(v) for v in vals], dtype=object)
+        gt = GT(pd.DataFrame({"x": x})).fmt_nanoplot("x", plot_type=plot_type)
+        return re.findall(r'<g class="horizontal-line">.*?</g>', gt.as_raw_html())
+
+    assert len(labels([None, 0, 5])) == 2
+    assert labels([None, 0, 5]) == labels([0, 5, None])
+
+
+def test_fmt_nanoplot_single_value_ref_line_expr_is_evaluated_per_plot():
+    # An expression can give each plot another line, so only a keyword's is shared
+    # (The lines are close together, as some versions of Polars call the function more often)
+    lines = count(1.0, 0.01)
+    expr = pl.element().map_batches(lambda _: pl.Series([next(lines)]), return_dtype=pl.Float64)
+    gt = GT(pl.DataFrame({"x": [1, 2, 3]})).fmt_nanoplot("x", reference_line=expr)
+
+    xs = re.findall(r'<line class="ref-line" x1="([^"]+)"', gt.as_raw_html())
+    assert len(set(xs)) == 3
 
 
 def test_fmt_nanoplot_ref_line_fn_with_pandas():
