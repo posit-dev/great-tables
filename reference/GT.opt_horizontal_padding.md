@@ -4,7 +4,7 @@ Option to scale the horizontal padding of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1302-L1402)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1305-L1410)
 
 ```python
 GT.opt_horizontal_padding(scale=1.0)
@@ -16,15 +16,16 @@ look cramped without more. The [opt\_horizontal\_padding()](GT.opt_horizontal_pa
 the table at once, by scaling it with a single factor.
 
 The `scale=` factor multiplies the current left and right padding of the heading, the column
-labels, the body cells, the row group labels and the source notes, which are all `5px` by
-default: `scale=0.5` makes them `2.5px` and `scale=2` makes them `10px`. Since the factor
-applies to the current values, calls add up. The factor must be between `0` and `3`, and the
-padding values being scaled must be in pixels (a value set in other units with
+labels, the body cells, the summary rows, the row group labels and the source notes, which are
+all `5px` by default: `scale=0.5` makes them `2.5px` and `scale=2` makes them `10px`. Since the
+factor applies to the current values, calls add up. The factor must be between `0` and `3`, and
+the padding values being scaled must be in pixels (a value set in other units with
 [`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options) raises a `ValueError`).
 
 This method is a shortcut for setting the `heading_padding_horizontal=`,
 `column_labels_padding_horizontal=`, `data_row_padding_horizontal=`,
-`row_group_padding_horizontal=` and `source_notes_padding_horizontal=` options of
+`row_group_padding_horizontal=`, `summary_row_padding_horizontal=`,
+`grand_summary_row_padding_horizontal=` and `source_notes_padding_horizontal=` options of
 [`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options), which can also set any of them on its own.
 The space above and below the text is scaled with
 [`opt_vertical_padding()`](GT.opt_vertical_padding.md#great_tables.GT.opt_vertical_padding), and the widths of

@@ -4,7 +4,7 @@ Option to use all caps in select table locations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1405-L1574)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1413-L1582)
 
 ```python
 GT.opt_all_caps(

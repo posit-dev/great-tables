@@ -4,7 +4,7 @@ Option to add custom CSS for the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L2019-L2120)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L2027-L2128)
 
 ```python
 GT.opt_css(

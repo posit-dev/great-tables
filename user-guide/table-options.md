@@ -240,8 +240,8 @@ appearance.
 
 ## Reduce or Expand Padding
 
-Two methods scale the padding of the heading, column labels, row group labels, body rows, and source
-notes: [opt\_vertical\_padding()](../reference/GT.opt_vertical_padding.md#great_tables.GT.opt_vertical_padding) for the space above and below the text, and
+Two methods scale the padding of the heading, column labels, row group labels, body rows, summary
+rows, and source notes: [opt\_vertical\_padding()](../reference/GT.opt_vertical_padding.md#great_tables.GT.opt_vertical_padding) for the space above and below the text, and
 [opt\_horizontal\_padding()](../reference/GT.opt_horizontal_padding.md#great_tables.GT.opt_horizontal_padding) for the space at its sides. Their `scale=` goes from `0` to `3`,
 where `1` keeps the default padding. Here is a table with less vertical padding.
 

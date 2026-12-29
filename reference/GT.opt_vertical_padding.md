@@ -4,7 +4,7 @@ Option to scale the vertical padding of the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1198-L1299)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_options.py#L1198-L1302)
 
 ```python
 GT.opt_vertical_padding(scale=1.0)
@@ -16,15 +16,16 @@ relaxed with more. The [opt\_vertical\_padding()](GT.opt_vertical_padding.md#gre
 at once, by scaling it with a single factor.
 
 The `scale=` factor multiplies the current top and bottom padding of the heading, the column
-labels, the body rows, the row group labels and the source notes. With `scale=0.5`, the body
-rows\' default of `8px` becomes `4px` and the heading's `4px` becomes `2px`. Since the factor
-applies to the current values, calls add up: calling `opt_vertical_padding(scale=0.5)` twice
-leaves the body rows at `2px`. The factor must be between `0` and `3`, and the padding values
-being scaled must be in pixels (a value set in other units with
-[`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options) raises a `ValueError`).
+labels, the body rows, the summary rows, the row group labels and the source notes. With
+`scale=0.5`, the body rows\' default of `8px` becomes `4px` and the heading's `4px` becomes
+`2px`. Since the factor applies to the current values, calls add up: calling
+`opt_vertical_padding(scale=0.5)` twice leaves the body rows at `2px`. The factor must be
+between `0` and `3`, and the padding values being scaled must be in pixels (a value set in other
+units with [`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options) raises a `ValueError`).
 
 This method is a shortcut for setting the `heading_padding=`, `column_labels_padding=`,
-`data_row_padding=`, `row_group_padding=` and `source_notes_padding=` options of
+`data_row_padding=`, `row_group_padding=`, `summary_row_padding=`,
+`grand_summary_row_padding=` and `source_notes_padding=` options of
 [`tab_options()`](GT.tab_options.md#great_tables.GT.tab_options), which can also set any of them on its own.
 The space to the left and right of the text is scaled with
 [`opt_horizontal_padding()`](GT.opt_horizontal_padding.md#great_tables.GT.opt_horizontal_padding). The User Guide has
