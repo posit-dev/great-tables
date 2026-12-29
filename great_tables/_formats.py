@@ -6168,8 +6168,9 @@ def _fmt_duration_formatter(
         # Every colon-sep field is always shown, so dropping time parts would only zero them out
         max_output_units = None
 
-        # Only leading zero hours can be trimmed in the colon-sep style
-        colon_sep_trim_leading = resolved_trim == ["leading"]
+        # Only leading zero hours can be trimmed in the colon-sep style, and only when asked for by
+        # keyword (`True`, the default, keeps the full `HH:MM:SS` form)
+        colon_sep_trim_leading = isinstance(trim_zero_units, list) and "leading" in trim_zero_units
         resolved_trim = []
 
     if duration_style == "iso":

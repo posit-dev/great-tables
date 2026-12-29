@@ -480,6 +480,30 @@ class TestFmtDurationColonSepTrimLeading:
         )
         assert result == ["02:05", "01:01:01"]
 
+    @pytest.mark.parametrize(
+        "trim_zero_units",
+        [["leading", "trailing"], ["internal", "leading"], ["leading", "trailing", "internal"]],
+    )
+    def test_colon_sep_trim_leading_with_other_keywords(self, trim_zero_units: list[str]):
+        # The other keywords have no effect in this style, so they don't turn off "leading"
+        result = vals.fmt_duration(
+            [125, 3600],
+            input_units="seconds",
+            duration_style="colon-sep",
+            trim_zero_units=trim_zero_units,
+        )
+        assert result == ["02:05", "01:00:00"]
+
+    @pytest.mark.parametrize("trim_zero_units", [True, False, [], ["trailing", "internal"]])
+    def test_colon_sep_hours_kept_without_leading(self, trim_zero_units: bool | list[str]):
+        result = vals.fmt_duration(
+            [125],
+            input_units="seconds",
+            duration_style="colon-sep",
+            trim_zero_units=trim_zero_units,
+        )
+        assert result == ["00:02:05"]
+
 
 class TestFmtDurationNAHandling:
     """Tests for NA/None value handling."""
