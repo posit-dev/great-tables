@@ -361,6 +361,9 @@ def col_bin(
         vals = list(vals)
         _validate_numeric_vals(vals, fn_name="col_bin")
 
+        # The space around a boundary in which a value counts as being on it
+        tol = 0.0
+
         if fixed_breaks is not None:
             breaks = fixed_breaks
         else:
@@ -377,6 +380,10 @@ def col_bin(
             step = (domain_max - domain_min) / bins
             breaks = [domain_min + step * i for i in range(bins)] + [domain_max]
 
+            # A computed boundary can have a rounding error (`0.1 * 3` is more than `0.3`), which
+            # would put a value that's on the boundary in the bin on the other side of it
+            tol = step * 1e-9
+
         n_bins = len(breaks) - 1
         lower, upper = breaks[0], breaks[-1]
 
@@ -390,9 +397,9 @@ def col_bin(
                 continue
 
             if right:
-                idx = max(bisect_left(breaks, x) - 1, 0)
+                idx = max(bisect_left(breaks, x - tol) - 1, 0)
             else:
-                idx = min(bisect_right(breaks, x) - 1, n_bins - 1)
+                idx = min(bisect_right(breaks, x + tol) - 1, n_bins - 1)
 
             scaled.append(idx / (n_bins - 1) if n_bins > 1 else 0.0)
 
