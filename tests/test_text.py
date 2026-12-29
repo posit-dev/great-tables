@@ -356,8 +356,9 @@ def test_md_latex_link_with_space_in_url():
         ("--flag", "-{}-flag"),
         ("``q''", "`{}`q'{}'"),
         ("?` !`", "?{}` !{}`"),
+        ("a,,b,,,", "a,{},b,{},{},"),
         # These don't join with anything
-        ("a-b - 'c' `d` - -1 ?!", "a-b - 'c' `d` - -1 ?!"),
+        ("a-b - 'c' `d` - -1 ?! a, b,c", "a-b - 'c' `d` - -1 ?! a, b,c"),
     ],
 )
 def test_latex_escape_keeps_characters_apart(src: str, dst: str):
