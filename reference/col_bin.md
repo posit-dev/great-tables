@@ -4,7 +4,7 @@ Create a color-mapping function for numeric values cut into bins.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L252-L401)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L252-L408)
 
 ```python
 col_bin(

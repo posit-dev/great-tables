@@ -4,7 +4,7 @@ Create a color-mapping function for categorical values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L404-L512)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L411-L519)
 
 ```python
 col_factor(

@@ -2,11 +2,11 @@
   "content": [
     {
       "content": null,
-      "created": "2026-12-29T02:19:01.700846Z",
+      "created": "2026-12-29T02:21:31.290134Z",
       "format": null,
       "hash": null,
       "hash_algorithm": null,
-      "last_modified": "2026-12-29T02:18:59.676343Z",
+      "last_modified": "2026-12-29T02:21:29.512664Z",
       "mimetype": null,
       "name": "cars.ipynb",
       "path": "_notebooks/cars.ipynb",
@@ -15,11 +15,11 @@
       "writable": true
     }
   ],
-  "created": "2026-12-29T02:19:01.700846Z",
+  "created": "2026-12-29T02:21:31.290134Z",
   "format": "json",
   "hash": null,
   "hash_algorithm": null,
-  "last_modified": "2026-12-29T02:19:01.700846Z",
+  "last_modified": "2026-12-29T02:21:31.290134Z",
   "mimetype": null,
   "name": "_notebooks",
   "path": "_notebooks",
