@@ -4,7 +4,7 @@ A location.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L116-L123)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L121-L128)
 
 ```python
 types.Loc()

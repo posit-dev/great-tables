@@ -4,7 +4,7 @@ Target row groups.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L604-L669)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L612-L681)
 
 ```python
 loc.row_groups(rows=None)
@@ -35,7 +35,11 @@ Name and Position](../user-guide/location-selection.md#groups-by-name-and-positi
   - The row groups to target. Can either be a single group name or a series of group names
     provided in a list, as well as row indices or a Narwhals or Polars expression (the groups
     that the selected rows belong to are targeted). If no groups are specified, all are
-    targeted.
+    targeted. A group of numbers, booleans or dates can also be given by its text, as in its
+    heading before any formatting (`"2022"` for `2022`, `"1.50"` for `Decimal("1.50")`,
+    `"2024-01-01"` for a date). If a group name is exactly that text, only that group is
+    matched. Otherwise, a text that more than one group has (`"0.1"` for both `0.1` and
+    `Decimal("0.1")`) matches none of them.
 
 :::
 

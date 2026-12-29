@@ -4,7 +4,7 @@ Target data cells in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L818-L912)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L830-L927)
 
 ```python
 loc.body(
@@ -59,7 +59,10 @@ Warning
     list, as well as row indices, a Narwhals expression, a Polars expression (on a Polars
     DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
     where the expression's value is missing isn't targeted. If no rows are specified, all rows
-    are targeted.
+    are targeted. A row name that is a number, boolean or date can also be given by its text,
+    as in its label before any formatting (`"2022"` for `2022`, `"1.50"` for
+    `Decimal("1.50")`, `"2024-01-01"` for a date). If a row name is exactly that text, only that
+    name is matched.
     On a [GTI](GTI.md#great_tables.GTI) table of a lazy frame, the expression applies to each page of rows separately. A
     row-by-row condition gives the correct rows. An aggregation (like a comparison with the mean
     or the maximum) uses only the rows of that page.

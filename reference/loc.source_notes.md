@@ -4,7 +4,7 @@ Target the source notes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1195-L1234)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1210-L1249)
 
 ```python
 loc.source_notes()

@@ -4,7 +4,7 @@ Target the stubhead.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L269-L318)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L274-L323)
 
 ```python
 loc.stubhead()

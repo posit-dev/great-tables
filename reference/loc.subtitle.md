@@ -4,7 +4,7 @@ Target the table subtitle.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L222-L266)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L227-L271)
 
 ```python
 loc.subtitle()

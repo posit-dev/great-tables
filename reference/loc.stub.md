@@ -4,7 +4,7 @@ Target the table stub.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L512-L601)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L517-L609)
 
 ```python
 loc.stub(
@@ -41,7 +41,10 @@ Selection](../user-guide/location-selection.md#row-and-group-names).
   - The rows to target within the stub. Can either be a single row name or a series of row names
     provided in a list. If no rows are specified, all rows are targeted. With a hierarchical
     stub and no `columns=`, row names are matched against the values in every stub column, so
-    the name of an outer level targets all of the rows under it.
+    the name of an outer level targets all of the rows under it. A row name that is a number,
+    boolean or date can also be given by its text, as in its label before any formatting
+    (`"2022"` for `2022`, `"1.50"` for `Decimal("1.50")`, `"2024-01-01"` for a date). If a row
+    name is exactly that text, only that name is matched.
 * `columns: str | list[str] | None = None`
   - For a hierarchical stub (where `rowname_col=` is a list of columns), the stub column(s) to
     target, as a column name or a list of names. By default, all of the stub columns are

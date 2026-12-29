@@ -13375,7 +13375,10 @@ Selection](../user-guide/location-selection.qmd#row-and-group-names).
 :   The rows to target within the stub. Can either be a single row name or a series of row names
     provided in a list. If no rows are specified, all rows are targeted. With a hierarchical
     stub and no `columns=`, row names are matched against the values in every stub column, so
-    the name of an outer level targets all of the rows under it.
+    the name of an outer level targets all of the rows under it. A row name that is a number,
+    boolean or date can also be given by its text, as in its label before any formatting
+    (`"2022"` for `2022`, `"1.50"` for `Decimal("1.50")`, `"2024-01-01"` for a date). If a row
+    name is exactly that text, only that name is matched.
 
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -13470,7 +13473,11 @@ Name and Position](../user-guide/location-selection.qmd#groups-by-name-and-posit
 :   The row groups to target. Can either be a single group name or a series of group names
     provided in a list, as well as row indices or a Narwhals or Polars expression (the groups
     that the selected rows belong to are targeted). If no groups are specified, all are
-    targeted.
+    targeted. A group of numbers, booleans or dates can also be given by its text, as in its
+    heading before any formatting (`"2022"` for `2022`, `"1.50"` for `Decimal("1.50")`,
+    `"2024-01-01"` for a date). If a group name is exactly that text, only that group is
+    matched. Otherwise, a text that more than one group has (`"0.1"` for both `0.1` and
+    `Decimal("0.1")`) matches none of them.
 :::
 
 ## Returns {.doc-returns}
@@ -13733,7 +13740,10 @@ labels are targeted with [`loc.stub()`](`great_tables.loc.stub`), and the summar
     list, as well as row indices, a Narwhals expression, a Polars expression (on a Polars
     DataFrame), or a function that takes the DataFrame and returns a boolean Series. A row
     where the expression's value is missing isn't targeted. If no rows are specified, all rows
-    are targeted.
+    are targeted. A row name that is a number, boolean or date can also be given by its text,
+    as in its label before any formatting (`"2022"` for `2022`, `"1.50"` for
+    `Decimal("1.50")`, `"2024-01-01"` for a date). If a row name is exactly that text, only that
+    name is matched.
     On a `GTI` table of a lazy frame, the expression applies to each page of rows separately. A
     row-by-row condition gives the correct rows. An aggregation (like a comparison with the mean
     or the maximum) uses only the rows of that page.
@@ -24836,7 +24846,9 @@ A row selection, as the `rows=` arguments take.
 
 It's a row index or (with a stub) a row name, a list of them, a list of booleans (one for each
 row), a Polars or Narwhals expression, a function that takes the table's data and returns one of
-those, or `None` for every row.
+those, or `None` for every row. A row name that is a number, boolean or date can be given by its
+text, as in its label before any formatting (`"2024-01-01"` for a date). If a row name is exactly
+that text, only that name is matched.
 :::
 
 FormatFn = Callable[[Any], 'str | FormatterSkipElement']
@@ -33466,6 +33478,12 @@ gt_stub.tab_style(style.fill("yellow"), loc.stub(["apricot", 2]))
 
 You can mix names and integer indices in a list to target multiple specific rows at once.
 
+A name is always given as text, since an integer is an index. When the names are numbers, booleans
+or dates, use the text that the label shows before any formatting: `"2022"` for `2022`, `"1.50"` for
+`Decimal("1.50")`, or `"2024-01-01"` for a date. A datetime includes its time (and its offset, if it
+has a time zone), as in `"2024-01-01 09:30:00+02:00"`. If another name is exactly that text, only
+that name is matched.
+
 ### Groups by Name and Position
 
 Note that for specifying row groups, the group corresponding to the group name or row number in the
@@ -33492,7 +33510,10 @@ gt_stub.tab_style(
 )
 ```
 
-You can also specify group names using a string (or list of strings).
+You can also specify group names using a string (or list of strings). A group of numbers, booleans or
+dates is given by its text, as a row name is. If more than one group has that text (such as `"0.1"`
+for both `0.1` and `Decimal("0.1")`), it matches none of them, unless a group name is exactly that
+text.
 
 ```{python}
 gt_stub.tab_style(
