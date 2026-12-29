@@ -4,7 +4,7 @@ Format image paths to generate images in cells.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10062-L10239)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10062-L10241)
 
 ```python
 GT.fmt_image(
@@ -32,7 +32,9 @@ the reference `"logo.png"` with `path="https://example.com/img"` gives an image 
 fragment in the cell, where `"{}"` stands for the fragment, so the reference `"1"` with
 `file_pattern="metro_{}.svg"` is taken to be the file `"metro_1.svg"`. A cell can hold several
 references separated by commas (like `"1, 4, 7"`), and the images are then placed side by side,
-with the string in `sep=` (a space by default) between them.
+with the string in `sep=` (a space by default) between them. A URL can have commas of its own:
+in a cell that starts with one, a comma separates references only if a space or another URL
+follows it.
 
 The images are 2em tall by default, which suits the height of a line of text, and they can be
 sized with `height=` or `width=`, where a number is taken as a length in pixels (`height=30`
