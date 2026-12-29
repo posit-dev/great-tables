@@ -1004,6 +1004,9 @@ def test_is_numeric_content():
         ("&#163;1,234.50", True),
         ("&#165;1,234", True),
         ("&#8377;1,234.50", True),
+        ("&#8378;1,234.50", True),
+        ("&#3647;1,234.50", True),
+        ("1,234&#8363;", True),
         ("(&#8364;12.34)", True),
         ("<span>&#8364;12.34</span>", True),
         ("&minus;12.34", True),
@@ -1030,6 +1033,8 @@ def test_is_numeric_content_html_entities(text: str, expected: bool):
         ("JPY", "&#165;1,234", "¥1,234", "left"),
         ("INR", "&#8377;1,234.50", "₹1,234.50", "left"),
         ("USD", "$1,234.50", "$1,234.50", "left"),
+        ("TRY", "&#8378;1,234.50", "₺1,234.50", "left"),
+        ("THB", "&#3647;1,234.50", "฿1,234.50", "left"),
         # Letters in the currency symbol make the value text
         ("CHF", "SFr.1,234.50", "SFr.1,234.50", "right"),
     ],
