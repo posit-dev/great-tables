@@ -7,6 +7,7 @@ from ._gt_data import TextTransformInfo
 from ._helpers import GoogleFont
 from ._locations import Loc, set_style
 from ._styles import CellStyle
+from ._utils import _is_bool
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -215,8 +216,9 @@ def tab_style_body(
         indices or names, or a row selection expression. By default, all rows are considered.
     values
         A list of specific values to match against. A body cell whose value equals any element
-        in this list will be styled. Include `None` in the list to match missing cells. Ignored
-        when `pattern` or `fn` is supplied.
+        in this list will be styled. Include `None` in the list to match missing cells. Booleans
+        aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
+        supplied.
     pattern
         A regex pattern string. Body cells whose *string representation* matches this pattern
         will be styled. Missing cells are never matched. Takes precedence over `values`; ignored
@@ -357,10 +359,11 @@ def tab_style_body(
 
     else:
         # Normalized like the cells, so `pd.NA` or NaN in `values` matches a missing cell
-        values_set = {_none_if_missing(v) for v in values}
+        # (`True == 1` in Python, but a boolean only matches a boolean)
+        values_set = {(_is_bool(v), _none_if_missing(v)) for v in values}
 
         def match_fn(x: Any) -> bool:
-            return x in values_set
+            return (_is_bool(x), x) in values_set
 
     # Find all matching (column_name, row_index) pairs
     matched_cells: list[tuple[str, int]] = []

@@ -207,6 +207,11 @@ def is_equal(x: Any, y: Any) -> bool:
     return x is not None and bool(x == y)
 
 
+def _is_bool(x: Any) -> bool:
+    """Whether a value is a boolean: a Python `bool` or a NumPy `bool_` (as pandas has)."""
+    return isinstance(x, bool) or getattr(getattr(x, "dtype", None), "kind", None) == "b"
+
+
 def _flatten_list(x: Any) -> list[Any]:
     """
     Flatten a list of values.
