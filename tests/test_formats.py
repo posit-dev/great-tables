@@ -3127,9 +3127,11 @@ def test_fmt_image_height_int():
 
 def test_fmt_image_width_int():
     formatter = FmtImage(encode=False, width=20)
+    res = formatter.to_html("/a")
+    dst_img = '<img src="/a" alt="" style="width: 20px;vertical-align: middle;">'
+    dst = formatter.SPAN_TEMPLATE.format(dst_img)
 
-    with pytest.raises(NotImplementedError):
-        formatter.to_html("/a")
+    assert strip_windows_drive(res) == dst
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="uses linux specific paths")
