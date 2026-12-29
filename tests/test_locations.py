@@ -26,6 +26,8 @@ from great_tables._locations import (
     LocTitle,
     LocGrandSummaryStub,
     LocGrandSummary,
+    LocSummary,
+    LocSummaryStub,
     RowSelectExpr,
     resolve,
     resolve_cols_i,
@@ -954,6 +956,19 @@ def test_resolve_loc_grand_summary(cols, rows, resolved_subset, length):
     assert isinstance(cells, list)
     assert len(cells) == length
     assert resolved_subset in cells
+
+
+def test_resolve_loc_summary_and_summary_stub():
+    df = pd.DataFrame({"g": ["a", "b"], "x": [1, 2], "y": [3, 4]})
+    gt = GT(df, groupname_col="g").summary_rows(
+        fns={"min": lambda x: x[["x", "y"]].min(), "max": lambda x: x[["x", "y"]].max()}
+    )
+
+    cells = resolve(LocSummary(groups=["b"], columns="y", rows="max"), gt)
+    stub_cells = resolve(LocSummaryStub(rows="max"), gt)
+
+    assert cells == [("b", CellPos(column=2, row=1, colname="y"))]
+    assert stub_cells == [("a", 1), ("b", 1)]
 
 
 @pytest.mark.parametrize("rows", [pl.col("x") > 1, lambda D: [True, False]])
