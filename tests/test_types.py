@@ -12,7 +12,7 @@ from great_tables._formats import (
     PlotType,
     TimeStyle,
 )
-from great_tables._gt_data import FormatFn
+from great_tables._gt_data import FormatFn, SummaryFormatFn
 from great_tables._helpers import FontStackName
 from great_tables._locations import Loc, PlacementOptions, RowSelectExpr
 from great_tables._styles import CellStyle
@@ -36,6 +36,7 @@ def test_types_are_the_ones_the_signatures_use():
         "PlotType": PlotType,
         "RowSelectExpr": RowSelectExpr,
         "SelectExpr": SelectExpr,
+        "SummaryFormatFn": SummaryFormatFn,
         "ThemeMode": ThemeMode,
         "TimeStyle": TimeStyle,
     }

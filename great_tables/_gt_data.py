@@ -1226,9 +1226,12 @@ class FormatterSkipElement:
 FormatFn = Callable[[Any], "str | FormatterSkipElement"]
 """A formatting function, which takes a value and returns its text.
 
-[`fmt()`](`great_tables.GT.fmt`) takes one, as does the `fmt=` argument of
-[`summary_rows()`](`great_tables.GT.summary_rows`).
+[`fmt()`](`great_tables.GT.fmt`) takes one.
 """
+
+SummaryFormatFn: TypeAlias = Callable[[list[Any]], list[str]]
+"""A function that formats summary values: it takes a list of values and returns their texts, as
+the `vals.fmt_*()` functions do."""
 
 
 class FormatFns:

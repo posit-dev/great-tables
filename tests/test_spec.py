@@ -434,6 +434,14 @@ def test_columns_chosen_by_their_names():
             r"`calls\[0\]\[1\].fns` is for a function \(`fmt\(fns=\)` takes one\)",
         ),
         (
+            [["summary_rows", {"fmt": "str"}]],
+            r"`calls\[0\]\[1\].fmt` is for a function \(`summary_rows\(fmt=\)` takes one\)",
+        ),
+        (
+            [["grand_summary_rows", {"fmt": "str"}]],
+            r"`calls\[0\]\[1\].fmt` is for a function \(`grand_summary_rows\(fmt=\)` takes one\)",
+        ),
+        (
             [["tab_style", {"style": "text", "locations": {"body": {"mask": "x"}}}]],
             r"`calls\[0\]\[1\].locations.body.mask` is for a Polars or Narwhals expression",
         ),
