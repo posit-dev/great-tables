@@ -566,6 +566,22 @@ def test_fmt_nanoplot_zero_after_missing_value(plot_type: str):
     assert labels([None, 0, 5]) == labels([0, 5, None])
 
 
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_zero_after_missing_value_with_numpy_objects(plot_type: str):
+    # NumPy numbers held as objects keep the values of all rows for the scale, and a zero below a
+    # missing value is plotted all the same
+    pd = pytest.importorskip("pandas")
+    np = pytest.importorskip("numpy")
+
+    def labels(vals: list[float | None]) -> list[str]:
+        x = pd.Series([None if v is None else np.float64(v) for v in vals], dtype=object)
+        gt = GT(pd.DataFrame({"x": x})).fmt_nanoplot("x", plot_type=plot_type)
+        return re.findall(r'<g class="horizontal-line">.*?</g>', gt.as_raw_html())
+
+    assert len(labels([None, 0, 5])) == 2
+    assert labels([None, 0, 5]) == labels([0, 5, None])
+
+
 def test_fmt_nanoplot_single_value_ref_line_expr_is_evaluated_per_plot():
     # An expression can give each plot another line, so only a keyword's is shared
     # (The lines are close together, as some versions of Polars call the function more often)
