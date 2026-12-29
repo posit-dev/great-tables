@@ -168,6 +168,8 @@ from ._settings import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from .._gt_data import GTData
 
 SPEC_VERSION = 1
@@ -423,13 +425,10 @@ class FilterRows(Protocol):
         """How many distinct values (not missing) a column has."""
         ...
 
-    def values(self, column: str, type: str) -> list[Any]:
-        """A filter's values (of a `type` other than "text"), as `FilterSpec` has them: a
-        range's or a date filter's may be only some (see `remote`)."""
-        ...
-
-    def missing(self, column: str) -> list[int]:
-        """The first data row whose value in a column is missing (none, if there isn't one)."""
+    def found(self, types: Mapping[str, str]) -> dict[str, tuple[list[Any] | None, list[int]]]:
+        """For each filtered column (with its filter's type), the filter's values, as `FilterSpec`
+        has them (a range's or a date filter's may be only some: see `remote`), and the first data
+        row whose value is missing (none, if there isn't one)."""
         ...
 
 
@@ -573,7 +572,7 @@ def build_spec(
     nrows = data_rows if rows is None else rows.nrows
 
     chosen = dict(settings.filters)
-    filters: list[FilterSpec] = []
+    filter_types: dict[str, Literal["text", "facet", "range", "date", "bool"]] = {}
     # (The table's columns, then those only for querying)
     for var, kind in [*((column["id"], column["kind"]) for column in columns), *kinds.items()]:
         if var is None or var not in chosen:
@@ -583,14 +582,17 @@ def build_spec(
         distinct = None
         if rows is not None and kind == "string" and column_ranks is not None:
             distinct = rows.distinct(var) if chosen[var] == "auto" else None
-        filter_type = _filter_type(chosen[var], kind, column_ranks, nrows, zoned, distinct)
-        values = None
-        if filter_type != "text":
-            if rows is None:
-                values = _filter_values(tbl_data, var, column_ranks or [])
-            else:
-                values = rows.values(var, filter_type)
-        missing = _get_column_missing(tbl_data, var) if rows is None else rows.missing(var)
+        filter_types[var] = _filter_type(chosen[var], kind, column_ranks, nrows, zoned, distinct)
+
+    found = None if rows is None else rows.found(filter_types)
+    filters: list[FilterSpec] = []
+    for var, filter_type in filter_types.items():
+        if found is not None:
+            values, missing = found[var]
+        else:
+            text = filter_type == "text"
+            values = None if text else _filter_values(tbl_data, var, ranks.get(var) or [])
+            missing = _get_column_missing(tbl_data, var)
         filters.append(FilterSpec(column=var, type=filter_type, values=values, missing=missing))
 
     plots = dict(settings.profiles)
