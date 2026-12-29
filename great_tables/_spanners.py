@@ -1355,9 +1355,8 @@ def cols_width(
     )
     ```
     """
-    if isinstance(cases, bool):
-        raise TypeError("A column width cannot be a boolean.")
-    if isinstance(cases, (str, int, float)):
+    # (A width that isn't in a dictionary is for a column named `cases`, and is checked as any is)
+    if cases is not None and not isinstance(cases, dict):
         cases = {"cases": cases}
     cases = cases if cases is not None else {}
     new_cases = cases | kwargs
