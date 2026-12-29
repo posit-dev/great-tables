@@ -1,6 +1,8 @@
 from collections.abc import Generator
 from datetime import datetime
 import re
+
+import polars as pl
 import pytest
 
 
@@ -151,6 +153,30 @@ def test_migrate_unformatted_to_output_html():
     rendered = gt_tbl._render_formats(context="html")
 
     assert rendered._body.body["char"].tolist() == ["apricot", "banana"]
+
+
+def test_cells_read_by_column(monkeypatch: pytest.MonkeyPatch):
+    # Reading a column again for each of its cells made the render slow
+    reads = 0
+    getitem = pl.DataFrame.__getitem__
+
+    def counted(self: pl.DataFrame, key: object):
+        nonlocal reads
+        reads += 1
+        return getitem(self, key)
+
+    monkeypatch.setattr(pl.DataFrame, "__getitem__", counted)
+
+    def count_reads(n: int) -> int:
+        nonlocal reads
+        nan = float("nan")
+        df = pl.DataFrame({"g": ["a"] * n, "k": ["b"] * n, "x": [1.5] * n, "y": [nan] * n})
+        gt_tbl = GT(df, rowname_col=["g", "k"]).fmt_number("x")
+        reads = 0
+        gt_tbl.as_raw_html()
+        return reads
+
+    assert count_reads(50) == count_reads(5)
 
 
 class TestHtmlEscaping:

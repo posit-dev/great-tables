@@ -8,6 +8,7 @@ tested with Vitest.
 from __future__ import annotations
 
 import re
+import sys
 import warnings
 
 import pandas as pd
@@ -99,6 +100,41 @@ def test_search_reads_footnoted_cells_as_shown():
     gti = make_gti().tab_footnote("A note", locations=loc.body("char", rows=[1]))
     engine = make_engine(gti)
     assert engine.rows({**QUERY, "search": "banana"}) == [1]
+
+
+def test_search_reads_footnoted_rows_once(monkeypatch: pytest.MonkeyPatch):
+    gti = (
+        make_gti()
+        .tab_footnote("Left", locations=loc.body("char", rows=[0, 3]), placement="left")
+        .tab_footnote("Right", locations=loc.body("num", rows=[1]), placement="right")
+    )
+    engine = make_engine(gti)
+    rendered = []
+    body_html = KernelEngine._body_html
+    monkeypatch.setattr(
+        KernelEngine,
+        "_body_html",
+        lambda self, rows: rendered.append(rows) or body_html(self, rows),
+    )
+    # (Each of the three columns is searched, and then one is matched by its text)
+    assert engine.rows({**QUERY, "search": "two"}) == [1, 4]
+    assert engine.rows({**QUERY, "search": "banana"}) == [1]
+    # (A mark on the left comes with a space)
+    clause = {"col": "char", "op": "matches", "value": r"^\s"}
+    assert engine.rows({**QUERY, "filter": {"and": [clause]}}) == [0, 3]
+    assert rendered == [[0, 1, 3]]
+
+
+def test_search_reads_only_searched_columns_of_footnoted_rows():
+    # (Reading the text of "b" would raise a `RecursionError`)
+    depth = sys.getrecursionlimit()
+    gti = (
+        GTI(pl.DataFrame({"a": ["apple"], "b": ["z"]}))
+        .fmt(lambda x: "<i>" * depth + x + "</i>" * depth, columns="b")
+        .tab_footnote("Note", locations=loc.body("a"))
+        .i_cols_controls("b", searchable=False)
+    )
+    assert make_engine(gti).rows({**QUERY, "search": "apple"}) == [0]
 
 
 def test_search_matches_formatted_text():
@@ -428,6 +464,20 @@ def test_kernel_with_row_groups_warns_and_stays_in_the_browser():
         widget = gti.i_as_widget()
     assert not widget._kernel
     assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize("groupname_col, kernel", [(None, True), ("fctr", False)])
+def test_widget_formats_each_cell_once(groupname_col, kernel):
+    # (Whether its rows can be kept in Python is known before it's built)
+    calls = []
+    gti = GTI(pl.DataFrame(DATA), groupname_col=groupname_col).fmt(
+        lambda x: calls.append(x) or x.upper(), columns="char"
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTIEngineWarning)
+        widget = gti.i_scale("kernel").i_as_widget()
+    assert widget._kernel is kernel and "APRICOT" in widget._html
+    assert calls == DATA["char"]
 
 
 def test_browser_widget_doesnt_warn_about_kernel():

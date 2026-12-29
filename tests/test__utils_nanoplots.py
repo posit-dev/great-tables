@@ -2125,6 +2125,26 @@ def test_get_n_intlike(nums: list[Any], n: int):
     assert _get_n_intlike(nums) == n
 
 
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+def test_fmt_nanoplot_checks_for_intlike_vals_once(plot_type: str, monkeypatch: pytest.MonkeyPatch):
+    from great_tables import _utils_nanoplots
+
+    n_checked = 0
+
+    def count_vals(nums: list[Any]) -> int:
+        nonlocal n_checked
+        n_checked += len(nums)
+        return _get_n_intlike(nums)
+
+    monkeypatch.setattr(_utils_nanoplots, "_get_n_intlike", count_vals)
+
+    df = pl.DataFrame({"vals": [[float(i) for i in range(50)]] * 2})
+    GT(df).fmt_nanoplot("vals", plot_type=plot_type).as_raw_html()
+
+    # The values of each plot are gone through once, not once for each of its 50 points
+    assert n_checked == 100
+
+
 @pytest.mark.parametrize(
     "n, result",
     [

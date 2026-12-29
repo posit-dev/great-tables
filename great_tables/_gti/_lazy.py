@@ -395,36 +395,58 @@ class _Rows:
         self.nrows = nrows
 
     def distinct(self, column: str) -> int:
+        # (One column at a time, as counting them takes memory; DuckDB and Ibis give `None` if there
+        # are none)
         col = nw.col(column)
         found = self._frame.filter(~col.is_null()).select(col.n_unique()).collect()
-        return int(found.item())
+        return int(found.item() or 0)
 
-    def values(self, column: str, type: str) -> list[Any]:
-        col = nw.col(column)
-        dtype = self._schema[column]
-        if type in ("facet", "bool"):
-            # (Sorted as the backend sorts them, as the ranks of a DataFrame's column are)
-            found = self._frame.select(col).filter(~col.is_null()).unique().sort(column)
-            return [_json_value(value) for value in found.collect().get_column(column).to_list()]
-        # (A range's numbers, but NaN and infinities, which it doesn't have; a date filter's
-        # first and last, and if there are any, a time other than midnight and one with seconds)
-        values = nw.when(col.is_finite()).then(col) if dtype.is_float() else col
-        exprs = [values.min().alias("min"), values.max().alias("max")]
-        if isinstance(dtype, nw.Datetime):
-            seconds = (col.dt.second() != 0) | (col.dt.microsecond() != 0)
-            timed = (col.dt.hour() != 0) | (col.dt.minute() != 0) | seconds
-            exprs += [
-                nw.when(timed).then(col).min().alias("time"),
-                nw.when(seconds).then(col).min().alias("seconds"),
-            ]
-        found = self._frame.select(exprs).collect().rows()[0]
-        return [_json_value(value) for value in sorted({v for v in found if v is not None})]
+    def found(self, types: Mapping[str, str]) -> dict[str, tuple[list[Any] | None, list[int]]]:
+        # The first missing row of each column, and the ends of a range or date filter's, are found
+        # with one query, as each query runs all of what the LazyFrame does (or one for every 100
+        # columns, as a database limits how many a query can give)
+        if len(types) > 100:
+            items = list(types.items())
+            return {**self.found(dict(items[:100])), **self.found(dict(items[100:]))}
+        if not types:
+            return {}
+        exprs = []
+        for i, (column, type) in enumerate(types.items()):
+            col, dtype = nw.col(column), self._schema[column]
+            missing = col.is_null() | col.is_nan() if dtype.is_float() else col.is_null()
+            exprs.append(nw.when(missing).then(nw.col(self._row)).min().alias(f"{i}_missing"))
+            if type not in ("range", "date"):
+                continue
+            # (A range's numbers, but NaN and infinities, which it doesn't have; a date filter's
+            # first and last, and if there are any, a time other than midnight and one with seconds)
+            values = nw.when(col.is_finite()).then(col) if dtype.is_float() else col
+            exprs += [values.min().alias(f"{i}_min"), values.max().alias(f"{i}_max")]
+            if isinstance(dtype, nw.Datetime):
+                seconds = (col.dt.second() != 0) | (col.dt.microsecond() != 0)
+                timed = (col.dt.hour() != 0) | (col.dt.minute() != 0) | seconds
+                exprs += [
+                    nw.when(timed).then(col).min().alias(f"{i}_time"),
+                    nw.when(seconds).then(col).min().alias(f"{i}_seconds"),
+                ]
+        [row] = self._frame.select(exprs).collect().rows(named=True)
 
-    def missing(self, column: str) -> list[int]:
+        found: dict[str, tuple[list[Any] | None, list[int]]] = {}
+        for i, (column, type) in enumerate(types.items()):
+            first = row[f"{i}_missing"]
+            ends = {row.get(f"{i}_{name}") for name in ("min", "max", "time", "seconds")}
+            values = None
+            if type in ("range", "date"):
+                values = [_json_value(value) for value in sorted(v for v in ends if v is not None)]
+            elif type != "text":
+                values = self._distinct_values(column)
+            found[column] = (values, [] if first is None else [int(first)])
+        return found
+
+    def _distinct_values(self, column: str) -> list[Any]:
+        # (Sorted as the backend sorts them, as the ranks of a DataFrame's column are)
         col = nw.col(column)
-        missing = col.is_null() | col.is_nan() if self._schema[column].is_float() else col.is_null()
-        found = self._frame.filter(missing).select(nw.col(self._row).min()).collect().item()
-        return [] if found is None else [int(found)]
+        found = self._frame.select(col).filter(~col.is_null()).unique().sort(column)
+        return [_json_value(value) for value in found.collect().get_column(column).to_list()]
 
 
 class LazyEngine(KernelEngine):

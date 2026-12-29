@@ -8,6 +8,7 @@ import zlib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, fields, replace
 from decimal import Decimal, InvalidOperation
+from functools import cached_property
 from typing import Any, TypeAlias, TypeGuard, cast
 
 from ._tbl_data import Agnostic, NpInteger, PlExpr, is_na
@@ -1015,7 +1016,7 @@ class _NanoplotSpec:
 
         return runs
 
-    @property
+    @cached_property
     def y_vals_all_intlike(self) -> bool:
         """Whether every `y` value is integer-like (in which case labels lose any exponent)."""
         return len(self.y_vals) == _get_n_intlike(self.y_vals)

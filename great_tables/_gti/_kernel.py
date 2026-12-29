@@ -109,7 +109,8 @@ def _by_row(entries: list[Any]) -> dict[int | None, list[Any]]:
 
 
 def kernel_reasons(data: GTData) -> list[str]:
-    """Why a built table's rows can't be kept in Python (none, if they can)."""
+    """Why a table's rows can't be kept in Python (none, if they can). (Building the table doesn't
+    change them, so it needn't be built.)"""
     from .._gt_data import ColInfoTypeEnum
 
     reasons = []
@@ -182,6 +183,7 @@ class KernelEngine:
         self._row = self._add("__gti_row", list(range(self._nrows)), nw.Int64)
         self._ranks: dict[str, tuple[str, str]] = {}
         self._texts: dict[str, list[str]] = {}
+        self._marked: list[tuple[int, list[Any]]] | None = None
         self._folded: dict[str, str] = {}
         self._matched: dict[tuple[str, str], str] = {}
         self._cells: Any = None
@@ -244,21 +246,28 @@ class KernelEngine:
             match_text(value if isinstance(value, str) else str(_get_cell(cells, i, column)))
             for i, value in enumerate(values)
         ]
-        marked = sorted(
-            {
-                int(footnote.rownum)
-                for footnote in self._built._footnotes
-                if isinstance(footnote.locname, (LocBody, LocStub)) and footnote.rownum is not None
-            }
-        )
+        marked = self._marked_cells()
         if marked:
             index = next(i for i, c in enumerate(self.spec["columns"]) if c["id"] == column)
-            trs = _body_trs(f"<table>{self._body_html(marked)}</table>")
-            for row, tr in zip(marked, trs):
-                cells = _data_cells(tr)
-                if index < len(cells):
-                    texts[row] = _text_of(cells[index])[0]
+            for row, row_cells in marked:
+                if index < len(row_cells):
+                    texts[row] = _text_of(row_cells[index])[0]
         return texts
+
+    def _marked_cells(self) -> list[tuple[int, list[Any]]]:
+        # The rows with footnote marks, each with its cells (rendered once, for every column)
+        if self._marked is None:
+            marked = sorted(
+                {
+                    int(footnote.rownum)
+                    for footnote in self._built._footnotes
+                    if isinstance(footnote.locname, (LocBody, LocStub))
+                    and footnote.rownum is not None
+                }
+            )
+            trs = _body_trs(f"<table>{self._body_html(marked)}</table>") if marked else []
+            self._marked = [(row, _data_cells(tr)) for row, tr in zip(marked, trs)]
+        return self._marked
 
     def _body_cells(self) -> Any:
         # The cells' HTML, as `create_body_component_h()` has them (without footnote marks)
@@ -569,7 +578,7 @@ def render_table(
 ) -> tuple[str, Spec, KernelEngine | None]:
     """The table's element, its spec, and if its rows are kept in Python (as `i_scale()` says,
     and as they can be), what keeps them (and then the element has `attrs`)."""
-    from ._lazy import LazyEngine, few_rows, lazy_of, lazy_reasons, template
+    from ._lazy import LazyEngine, few_rows, lazy_of, lazy_reasons
 
     engine = settings_of(gti).engine
     lazy = lazy_of(gti) is not None
@@ -584,11 +593,9 @@ def render_table(
         if len(html.encode("utf-8")) <= MAX_BYTES:
             _warn_size(gti, spec, html)
             return html, spec, None
+    reasons = kernel_reasons(gti)
     if lazy:
-        reasons = kernel_reasons(_build(template(gti)))
         reasons += [reason for reason in lazy_reasons(gti) if reason not in reasons]
-    else:
-        reasons = kernel_reasons(_build(gti))
     if reasons:
         if engine == "kernel":
             warnings.warn(

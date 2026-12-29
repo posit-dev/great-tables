@@ -89,16 +89,8 @@ def expressive(
     func: Callable[Concatenate[X, P], list[str]],
 ) -> _Expressive[P]:
     @wraps(func)
-    def wrapper(data: X, *args: P.args, **kwargs: P.kwargs) -> list[str] | PlExpr:
-        if isinstance(data, PlExpr):
-            from polars import String
-
-            return data.map_elements(
-                lambda x: func(x, *args, **kwargs).pop(),
-                return_dtype=String,
-            )
-        else:
-            return func(data, *args, **kwargs)
+    def wrapper(data: X, *args: P.args, **kwargs: P.kwargs) -> list[str]:
+        return func(data, *args, **kwargs)
 
     # (The checkers can't tell that the type of the result follows from the type of `data`)
     return cast("_Expressive[P]", wrapper)
@@ -107,11 +99,11 @@ def expressive(
 # everything else ----
 
 
-def _frameless(x: X) -> tuple[FramelessData, list[Any]]:
+def _frameless(x: X) -> tuple[FramelessData, list[Any] | PlExpr]:
     """
-    The values of `x` to format (a single value is a list of one) and a stand-in for the table that
-    the formatters take. A Pandas Series has missing values of its own (like `pd.NaT`), so its
-    stand-in has an (empty) Pandas DataFrame for telling them.
+    The values of `x` to format (a single value is a list of one, and a Polars expression stays as
+    it is) and a stand-in for the table that the formatters take. A Pandas Series has missing values
+    of its own (like `pd.NaT`), so its stand-in has an (empty) Pandas DataFrame for telling them.
     """
     if isinstance(x, NwSeries):
         x = x.to_native()
@@ -119,13 +111,15 @@ def _frameless(x: X) -> tuple[FramelessData, list[Any]]:
         return FramelessData(x.iloc[:0].to_frame()), to_list(x)
     if isinstance(x, SeriesLike):
         return FramelessData(), to_list(x)
+    if isinstance(x, PlExpr):
+        return FramelessData(), x
     if isinstance(x, (list, tuple)):
         return FramelessData(), list(x)
     return FramelessData(), [x]
 
 
 def _format_values(
-    values: list[Any],
+    values: list[Any] | PlExpr,
     data: FramelessData,
     pf_format: Callable[..., Any],
     compat: Callable[[Any], bool] | None = None,
@@ -134,7 +128,19 @@ def _format_values(
     Format values as the cells of a table's column are formatted, giving the text of each as the
     table's body has it: a value that `compat` doesn't accept is left unformatted (but escaped for
     the output context), and a missing value is given as the text of one.
+
+    A Polars expression gives an expression, which formats every value with the same `pf_format`.
     """
+    if isinstance(values, PlExpr):
+        from polars import String
+
+        def format_value(x: Any) -> str:
+            _, x_values = _frameless(x)
+            return _format_values(x_values, data, pf_format, compat).pop()
+
+        # (`expressive()` gives the type of this result)
+        return cast("list[str]", values.map_elements(format_value, return_dtype=String))
+
     context = _VALS_CONTEXT.get()
     tbl_data = data._tbl_data
 

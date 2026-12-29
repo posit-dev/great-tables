@@ -615,26 +615,9 @@ def _responsive(spec: Spec) -> str | None:
 def _css_id(ident: str) -> str:
     """An identifier escaped for CSS, as `CSS.escape()` does (and `<` too, which can't be in a
     `<style>` element's text as it is)."""
-    out = []
-    for i, char in enumerate(ident):
-        code = ord(char)
-        if code == 0:
-            out.append("\ufffd")
-        elif (
-            0x01 <= code <= 0x1F
-            or code == 0x7F
-            or (i == 0 and char.isdigit() and char.isascii())
-            or (i == 1 and char.isdigit() and char.isascii() and ident[0] == "-")
-            or char == "<"
-        ):
-            out.append(f"\\{code:x} ")
-        elif i == 0 and char == "-" and len(ident) == 1:
-            out.append("\\-")
-        elif code >= 0x80 or char in "-_" or (char.isascii() and char.isalnum()):
-            out.append(char)
-        else:
-            out.append(f"\\{char}")
-    return "".join(out)
+    from .._helpers import css_escape_id
+
+    return css_escape_id(ident)
 
 
 def _css_string(text: str) -> str:
