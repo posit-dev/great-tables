@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color
 from ._gt_data import Options, default_fonts_list, is_user_set
-from ._helpers import pct, px
+from ._helpers import css_escape_id, pct, px
 from ._theme import (
     COLOR_TOKENS,
     DARK,
@@ -624,7 +624,9 @@ def compile_scss(
 
     if shared and variables:
         own = own_var_blocks(
-            f"#{id}.gt_shared", *theme_declarations(data, resolved), data._shared_theme
+            f"#{css_escape_id(id)}.gt_shared",
+            *theme_declarations(data, resolved),
+            data._shared_theme,
         )
         # (The added CSS again, nested in `:root`: that adds a class's specificity to each rule,
         # so that a rule as specific as the shared ones (`#id .gt_title`) wins wherever the shared
@@ -635,7 +637,7 @@ def compile_scss(
         return f"{google_font_css}{own}{additional_css_block}"
 
     # Generate styles ----
-    scope = f"#{id}" if id is not None else None
+    scope = f"#{css_escape_id(id)}" if id is not None else None
     gt_table_class_str, compiled_css = _rules(
         scope, final_params, font_family_attr, compress, all_important
     )
@@ -723,13 +725,17 @@ def _rules(
     compiled_css = Template(gt_styles_default).substitute(params)
 
     if scope is not None:
-        compiled_css = re.sub(r"\.gt_", f"{scope} .gt_", compiled_css, count=0, flags=re.MULTILINE)
+        compiled_css = re.sub(
+            r"\.gt_", lambda _: f"{scope} .gt_", compiled_css, count=0, flags=re.MULTILINE
+        )
 
     # Scope each selector of the rules for bare elements (like `tr` or `td`) to the table, so that
     # they don't reach other tables on the page
     element_scope = scope or ".gt_table"
     compiled_css = ELEMENT_RULE.sub(
-        lambda m: m.group(1) + ELEMENT.sub(rf"{element_scope} \1", m.group(2)) + "{",
+        lambda m: (
+            m.group(1) + ELEMENT.sub(lambda el: f"{element_scope} {el.group(1)}", m.group(2)) + "{"
+        ),
         compiled_css,
     )
 

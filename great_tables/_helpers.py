@@ -534,6 +534,33 @@ def random_id(n: int = 10) -> str:
     return "".join(random.choices(letters(), k=n))
 
 
+def css_escape_id(ident: str) -> str:
+    """Escape `ident` for use as a CSS identifier, as `CSS.escape()` does.
+
+    `<` is escaped too, since it can't appear as-is in a `<style>` element's text.
+    """
+    out: list[str] = []
+    for i, char in enumerate(ident):
+        code = ord(char)
+        if code == 0:
+            out.append("\ufffd")
+        elif (
+            0x01 <= code <= 0x1F
+            or code == 0x7F
+            or (i == 0 and char.isdigit() and char.isascii())
+            or (i == 1 and char.isdigit() and char.isascii() and ident[0] == "-")
+            or char == "<"
+        ):
+            out.append(f"\\{code:x} ")
+        elif i == 0 and char == "-" and len(ident) == 1:
+            out.append("\\-")
+        elif code >= 0x80 or char in "-_" or (char.isascii() and char.isalnum()):
+            out.append(char)
+        else:
+            out.append(f"\\{char}")
+    return "".join(out)
+
+
 def letters() -> list[str]:
     """
     Lowercase letters of the Roman alphabet.

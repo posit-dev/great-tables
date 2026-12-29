@@ -65,6 +65,15 @@ def test_random_id():
     assert len(random_id(5)) == 5
 
 
+def test_css_escape_id():
+    from great_tables._helpers import css_escape_id
+
+    assert css_escape_id("my-table") == "my-table"
+    assert css_escape_id("my table") == r"my\ table"
+    assert css_escape_id('a"b') == r"a\"b"
+    assert css_escape_id("1abc") == r"\31 abc"
+
+
 def test_lowercases():
     lowercases = letters()
     assert isinstance(lowercases, list)
