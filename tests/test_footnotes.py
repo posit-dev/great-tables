@@ -2568,17 +2568,23 @@ def test_groups_do_not_each_look_through_all_footnotes():
     assert n_iters[0] == n_iters[1]
 
 
-def test_group_footnotes_stay_on_the_chosen_group():
-    # (These groups' ids are equal, though of different types)
-    ids = [np.datetime64("2026-01-01"), date(2026, 1, 1)]
-    df = pd.DataFrame({"g": pd.Series(ids, dtype=object), "x": [1, 2]})
-    for i in (0, 1):
-        gt = GT(df, groupname_col="g").tab_footnote("note", loc.row_groups([i]))
-        headings = gt.as_raw_html().split('<tr class="gt_group_heading_row">')[1:]
-        assert ['class="gt_footnote_marks"' in x.split("</tr>")[0] for x in headings] == [
-            i == 0,
-            i == 1,
-        ]
+def test_group_marks_and_styles_are_found_by_an_equal_id():
+    # (The ids are equal, but their hashes aren't, so they can't be looked up)
+    ids = {"a": np.datetime64("2026-01-01"), "b": date(2026, 1, 1)}
+    df = pd.DataFrame({**{k: pd.Series([v], dtype=object) for k, v in ids.items()}, "x": [1]})
+    fns = {"Total": lambda d: d[["x"]].sum()}
+    cells = [loc.summary(columns="x"), loc.summary_stub()]
+    gt = (
+        GT(df, groupname_col="a")
+        .summary_rows(fns=fns)
+        .tab_footnote("note", [loc.row_groups([0]), *cells])
+        .tab_style(style.fill("red"), cells)
+        .tab_stub(groupname_col="b")
+        .summary_rows(fns=fns)
+    )
+    body = gt.as_raw_html().split("<tbody", 1)[1].split("</tbody>", 1)[0]
+    assert body.count('class="gt_footnote_marks"') == 3
+    assert body.count("background-color: red") == 2
 
 
 def test_merged_stub_cell_keeps_footnotes_of_covered_rows():

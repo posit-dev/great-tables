@@ -4,6 +4,7 @@ import html as html_lib
 import re
 import unicodedata
 from dataclasses import dataclass, field
+from datetime import date
 from itertools import chain
 from typing import TYPE_CHECKING, Any, cast
 
@@ -1069,13 +1070,27 @@ def _calculate_hierarchical_stub_rowspans(
     return all_rowspans
 
 
-def _by_group(infos: list[Any]) -> dict[Any, list[Any]]:
-    """Group styles or footnotes by the row group they target, keeping their order"""
+class _ByGroup:
+    """Styles or footnotes, indexed by the row group they target"""
 
-    by_group: dict[Any, list[Any]] = {}
-    for info in infos:
-        by_group.setdefault(info.grpname, []).append(info)
-    return by_group
+    # Types whose equal values always have equal hashes, so that a lookup finds what `==` would. (A
+    # NumPy date, say, may equal a Python date or a date of another resolution with another hash.)
+    _INDEXABLE = frozenset({str, int, float, bool, date, type(None)})
+
+    def __init__(self, infos: list[Any]):
+        self._infos = infos
+        self._can_index = all(type(info.grpname) in self._INDEXABLE for info in infos)
+        self._by_group: dict[Any, list[Any]] = {}
+        if self._can_index:
+            for info in infos:
+                self._by_group.setdefault(info.grpname, []).append(info)
+
+    def get(self, group_id: Any) -> list[Any]:
+        """Get the ones that may target a group (all of them, if its id can't be looked up)"""
+
+        if not self._can_index or type(group_id) not in self._INDEXABLE:
+            return self._infos
+        return self._by_group.get(group_id, [])
 
 
 def create_body_component_h(data: GTData) -> str:
@@ -1192,9 +1207,9 @@ def create_body_rows_h(
 
     # Index the styles of the summary rows, and the footnotes of the group headings and summary rows,
     # by group, so that each group only looks through its own
-    styles_summary_by_group = _by_group(styles_summary)
-    styles_summary_label_by_group = _by_group(styles_summary_label)
-    footnotes_by_group = _by_group(
+    styles_summary_by_group = _ByGroup(styles_summary)
+    styles_summary_label_by_group = _ByGroup(styles_summary_label)
+    footnotes_by_group = _ByGroup(
         [
             x
             for x in data._footnotes
@@ -1255,7 +1270,7 @@ def create_body_rows_h(
             # Apply footnote marks to group label
             footnotes_group = [
                 x
-                for x in footnotes_by_group.get(group_info.group_id, [])
+                for x in footnotes_by_group.get(group_info.group_id)
                 if isinstance(x.locname, loc.LocRowGroups) and x.grpname == group_info.group_id
             ]
             group_label = _apply_footnotes_to_text(footnotes_group, data, group_label, mark_numbers)
@@ -1314,8 +1329,8 @@ def create_body_rows_h(
                         leading_cell=summary_leading,
                         apply_stub_striping=False,
                         apply_body_striping=False,
-                        styles_cells=styles_summary_by_group.get(group_info.group_id, []),
-                        styles_labels=styles_summary_label_by_group.get(group_info.group_id, []),
+                        styles_cells=styles_summary_by_group.get(group_info.group_id),
+                        styles_labels=styles_summary_label_by_group.get(group_info.group_id),
                         row_index=si,
                         summary_row=summary_row,
                         mark_numbers=mark_numbers,
@@ -1324,7 +1339,7 @@ def create_body_rows_h(
                         else None,
                         data=data,
                         summary_group_id=group_info.group_id,
-                        row_footnotes=footnotes_by_group.get(group_info.group_id, []),
+                        row_footnotes=footnotes_by_group.get(group_info.group_id),
                         row_class=row_class if si == 0 else None,
                     )
                     body_rows.append(row_html)
@@ -1404,15 +1419,15 @@ def create_body_rows_h(
                         has_group_stub_column=has_group_stub_column,
                         apply_stub_striping=False,
                         apply_body_striping=False,
-                        styles_cells=styles_summary_by_group.get(group_id, []),
-                        styles_labels=styles_summary_label_by_group.get(group_id, []),
+                        styles_cells=styles_summary_by_group.get(group_id),
+                        styles_labels=styles_summary_label_by_group.get(group_id),
                         row_index=n_top_summary_rows + si,
                         summary_row=summary_row,
                         mark_numbers=mark_numbers,
                         css_class="gt_first_summary_row" if si == 0 else None,
                         data=data,
                         summary_group_id=group_id,
-                        row_footnotes=footnotes_by_group.get(group_id, []),
+                        row_footnotes=footnotes_by_group.get(group_id),
                     )
                     body_rows.append(row_html)
 
