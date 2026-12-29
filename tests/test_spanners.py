@@ -224,6 +224,11 @@ def test_cols_width_cases_column():
     assert gt_tbl._boxhead[0].column_width == "100px"
     assert gt_tbl._boxhead[1].column_width == "80px"
 
+    assert GT(df).cols_width(cases=100)._boxhead[0].column_width == "100px"
+
+    with pytest.raises(TypeError, match="The width of column `cases` must be"):
+        GT(df).cols_width(cases=True)
+
 
 def test_cols_width_mix_cases_kwargs():
     df = pd.DataFrame({"a": [1, 2], "b": [3, 4], "c": [5, 6]})
