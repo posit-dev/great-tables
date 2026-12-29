@@ -997,6 +997,68 @@ def test_is_numeric_content():
     assert _is_numeric_content("..") == False
 
 
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("&#8364;1,234.50", True),
+        ("&#163;1,234.50", True),
+        ("&#165;1,234", True),
+        ("&#8377;1,234.50", True),
+        ("&#8378;1,234.50", True),
+        ("&#3647;1,234.50", True),
+        ("1,234&#8363;", True),
+        ("(&#8364;12.34)", True),
+        ("<span>&#8364;12.34</span>", True),
+        ("&minus;12.34", True),
+        ("&#8722;12.34", True),
+        ("12.34&nbsp;%", True),
+        ("12.34&#160;%", True),
+        # Tags are removed before entities are decoded, so an escaped tag is still text
+        ("&lt;b&gt;123&lt;/b&gt;", False),
+        ("&nbsp;", False),
+        ("&#8364;", False),
+        ("R&amp;D", False),
+        ("Hello", False),
+    ],
+)
+def test_is_numeric_content_html_entities(text: str, expected: bool):
+    assert _is_numeric_content(text) is expected
+
+
+@pytest.mark.parametrize(
+    "currency, html_value, md_value, auto_side",
+    [
+        ("EUR", "&#8364;1,234.50", "€1,234.50", "left"),
+        ("GBP", "&#163;1,234.50", "£1,234.50", "left"),
+        ("JPY", "&#165;1,234", "¥1,234", "left"),
+        ("INR", "&#8377;1,234.50", "₹1,234.50", "left"),
+        ("USD", "$1,234.50", "$1,234.50", "left"),
+        ("TRY", "&#8378;1,234.50", "₺1,234.50", "left"),
+        ("THB", "&#3647;1,234.50", "฿1,234.50", "left"),
+        # Letters in the currency symbol make the value text
+        ("CHF", "SFr.1,234.50", "SFr.1,234.50", "right"),
+    ],
+)
+@pytest.mark.parametrize("placement", ["auto", "left", "right"])
+def test_footnote_placement_fmt_currency(
+    currency: str, html_value: str, md_value: str, auto_side: str, placement: str
+):
+    gt = (
+        GT(pl.DataFrame({"x": [1234.5]}))
+        .fmt_currency("x", currency=currency)
+        .tab_footnote("Note", locations=loc.body("x", rows=[0]), placement=placement)
+    )
+    side = auto_side if placement == "auto" else placement
+
+    cell = re.search(r"<td[^>]*>(.*?)</td>", gt.as_raw_html())
+    assert cell is not None
+    html_cell = re.sub(r"<span[^>]*>1</span>", "[1]", cell.group(1))
+    assert html_cell == (f"[1] {html_value}" if side == "left" else f"{html_value}[1]")
+
+    md_cell = f"¹{md_value}" if side == "left" else f"{md_value}¹"
+    assert f"| {md_cell} |" in gt.as_markdown()
+
+
 def test_apply_footnote_placement():
     text = "123"
     marks_html = '<span class="gt_footnote_marks">1</span>'
