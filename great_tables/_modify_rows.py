@@ -380,7 +380,8 @@ def summary_rows(
     fmt
         A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
         `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
-        applied.
+        applied and text values are shown as plain text: any HTML in them is escaped, as in
+        unformatted body cells. To show a value as HTML, use a formatter that returns HTML.
     columns
         Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose
         which columns to summarize, select them within the aggregations given to `fns=`, as in the
@@ -653,7 +654,7 @@ def _format_summary_values(
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Format the aggregated values of a summary row for HTML and for LaTeX output."""
 
-    from ._text import _latex_escape
+    from ._text import _html_escape, _latex_escape
 
     summary_row: dict[str, Any] = {}
     summary_row_latex: dict[str, str] = {}
@@ -663,7 +664,11 @@ def _format_summary_values(
         # a column the aggregation doesn't produce; `data` gives the backend's missing values
         if col in aggregates and not is_na(data, aggregates[col]):
             res = aggregates[col]
-            summary_row[col] = fmt([res])[0] if fmt is not None else res
+            if fmt is not None:
+                summary_row[col] = fmt([res])[0]
+            else:
+                # The renderers take the value as HTML, so unformatted text is escaped
+                summary_row[col] = _html_escape(str(res)) if isinstance(res, str) else res
             summary_row_latex[col] = _summary_value_latex(res, fmt)
         else:
             summary_row[col] = SummaryMissingText(missing_text)
@@ -750,8 +755,9 @@ def grand_summary_rows(
         becomes the label of a grand summary row.
     fmt
         A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
-        `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting
-        is applied.
+        `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
+        applied and text values are shown as plain text: any HTML in them is escaped, as in
+        unformatted body cells. To show a value as HTML, use a formatter that returns HTML.
     columns
         Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose
         which columns to summarize, select them within the aggregations given to `fns=`, as in the
