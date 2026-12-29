@@ -57,6 +57,13 @@ def test_scss_default_generated(snapshot):
     assert snapshot == compile_scss(gt, id="abc", compress=False, variables=False)
 
 
+def test_compile_scss_escapes_table_id():
+    gt = GT(pd.DataFrame({"x": [1]}))
+    css = compile_scss(gt, id="my table", compress=False, variables=False)
+    assert r"#my\ table" in css
+    assert "#my table" not in css
+
+
 def test_compile_scss_no_font_names():
     """compile_scss works when table_font_names is None (font_family_attr becomes empty string)."""
     gt = GT(pd.DataFrame({"x": [1, 2]})).tab_options(table_font_names=None)

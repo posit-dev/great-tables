@@ -147,6 +147,31 @@ def test_as_raw_html_inline_css_without_explicit_id():
     assert "<table" in html
 
 
+def test_table_id_quote_is_escaped_in_html_and_css():
+    html = GT(exibble[["num"]].head(1), id='a"b').as_raw_html()
+
+    assert '<div id="a&quot;b"' in html
+    assert '<div id="a"b"' not in html
+    assert r"#a\"b" in html
+
+
+def test_table_id_space_is_escaped_in_css():
+    html = GT(exibble[["num"]].head(1), id="my table").as_raw_html()
+
+    assert '<div id="my table"' in html
+    assert r"#my\ table" in html
+    # An unescaped space would make `#my table` two selectors, so the table's own rules
+    # would not apply to the container
+    assert "#my table" not in html
+
+
+def test_table_id_leading_digit_does_not_break_css_scoping():
+    html = GT(exibble[["num"]].head(1), id="1a").as_raw_html()
+
+    assert '<div id="1a"' in html
+    assert r"#\31 a" in html
+
+
 def test_show_unknown_target_raises(gt_tbl: GT):
     with pytest.raises(Exception, match="Unknown target display"):
         gt_tbl.show(target="unknown")  # type: ignore[arg-type]
