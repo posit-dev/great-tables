@@ -217,6 +217,19 @@ def test_cols_width_fully_set():
     assert gt_tbl._boxhead[2].column_width == "30px"
 
 
+def test_cols_width_cases_column():
+    df = pd.DataFrame({"cases": [120], "deaths": [3]})
+    gt_tbl = GT(df).cols_width(cases="100px", deaths="80px")
+
+    assert gt_tbl._boxhead[0].column_width == "100px"
+    assert gt_tbl._boxhead[1].column_width == "80px"
+
+    assert GT(df).cols_width(cases=100)._boxhead[0].column_width == "100px"
+
+    with pytest.raises(TypeError, match="The width of column `cases` must be"):
+        GT(df).cols_width(cases=True)
+
+
 def test_cols_width_mix_cases_kwargs():
     df = pd.DataFrame({"a": [1, 2], "b": [3, 4], "c": [5, 6]})
     gt_tbl = GT(df).cols_width({"a": "10px"}, **{"b": "20px"}, c="30px")

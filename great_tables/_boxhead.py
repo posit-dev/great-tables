@@ -17,7 +17,9 @@ if TYPE_CHECKING:
 
 
 def cols_label(
-    self: GTSelf, cases: dict[str, str | BaseText] | None = None, **kwargs: str | BaseText
+    self: GTSelf,
+    cases: dict[str, str | BaseText] | str | BaseText | None = None,
+    **kwargs: str | BaseText,
 ) -> GTSelf:
     """
     Relabel one or more columns.
@@ -54,6 +56,7 @@ def cols_label(
     cases
         A dictionary where the keys are column names and the values are the labels. Labels may use
         [`md()`](`great_tables.md`) or [`html()`](`great_tables.html`) helpers for formatting.
+        A single label, as in `cases="Cases"`, applies to the column named `cases`.
 
     **kwargs
         Keyword arguments to specify column labels. Each keyword corresponds to a column name, with
@@ -133,6 +136,9 @@ def cols_label(
     """
     from great_tables._helpers import UnitStr
 
+    # (A label that isn't in a dictionary is for a column named `cases`)
+    if cases is not None and not isinstance(cases, dict):
+        cases = {"cases": cases}
     cases = cases if cases is not None else {}
     new_cases = cases | kwargs
 

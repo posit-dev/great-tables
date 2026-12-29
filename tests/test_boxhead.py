@@ -23,6 +23,16 @@ def test_cols_label():
     assert x == y
 
 
+def test_cols_label_cases_column():
+    df = pl.DataFrame({"cases": [120], "deaths": [3]})
+    gt = GT(df).cols_label(cases="Cases", deaths="Deaths")
+
+    assert _get_column_labels(gt=gt, context="html") == ["Cases", "Deaths"]
+
+    with pytest.raises(ValueError, match="Column labels must be strings"):
+        GT(df).cols_label(cases=5)
+
+
 def test_cols_label_mix_cases_kwargs():
     df = pd.DataFrame({"x": [1.234, 2.345], "y": [3.456, 4.567], "z": [5.678, 6.789]})
     gt = GT(df).cols_label({"x": "ex"}, **{"y": "why"}, z="Zee")
