@@ -172,7 +172,7 @@ describe("viewCode", () => {
     );
   });
 
-  it("matches text as the column's values, folded, and missing values", () => {
+  it("matches text as the column's values, lowercased, and missing values", () => {
     const text: FilterQuery = {
       and: [
         { col: "name", op: "contains", value: "É" },
@@ -182,7 +182,7 @@ describe("viewCode", () => {
     expect(code(text, [], "polars")).toBe(
       "import polars as pl\n\n" +
         "df.filter(\n" +
-        '    pl.col("name").str.to_lowercase().str.contains("e", literal=True),\n' +
+        '    pl.col("name").str.to_lowercase().str.contains("é", literal=True),\n' +
         '    pl.col("few").is_null(),\n' +
         ")\n",
     );
@@ -554,7 +554,7 @@ describe("viewCode", () => {
     expect(code(query, [{ column: 'Name "of" town', descending: false }], "polars", { filters, spec })).toBe(
       "import polars as pl\n\n" +
         "df.filter(\n" +
-        '    pl.col("Name \\"of\\" town").str.to_lowercase().str.contains("cote", literal=True),\n' +
+        '    pl.col("Name \\"of\\" town").str.to_lowercase().str.contains("côte", literal=True),\n' +
         ').sort(["Name \\"of\\" town"], descending=[False], nulls_last=True, maintain_order=True)\n',
     );
   });

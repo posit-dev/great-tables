@@ -1100,6 +1100,7 @@ class _Extreme:
 class _Contains:
     col: str
     needle: str  # (trimmed and folded)
+    lowered: str  # (trimmed and lowercased, with its accents: what the code matches)
 
 
 @dataclass(frozen=True)
@@ -1143,7 +1144,8 @@ def _plan(query: Query | None, spec: Spec, schema: Mapping[str, Any]) -> list[_P
         if op == "is_null":
             return _IsNull(col, dtype.is_float())
         if op == "contains":
-            return _Contains(col, fold(js_trim(value)))
+            text = js_trim(value)
+            return _Contains(col, fold(text), text.lower())
         if op == "matches":
             return _Matches(col, value)
         if op == "in":
@@ -1697,7 +1699,7 @@ def _polars_code(
         if isinstance(p, _Contains):
             text = col if schema[p.col] == nw.String else f"{col}.cast(pl.String)"
             return (
-                f"{text}.str.to_lowercase().str.contains({_literal(p.needle)}, literal=True)",
+                f"{text}.str.to_lowercase().str.contains({_literal(p.lowered)}, literal=True)",
                 _ATOM,
             )
         if isinstance(p, _Compare):
@@ -1748,7 +1750,7 @@ def _pandas_code(
         if isinstance(p, _Contains):
             text = col if schema[p.col] == nw.String else f"{col}.astype(str)"
             return (
-                f"{text}.str.contains({_literal(p.needle)}, case=False, regex=False, na=False)",
+                f"{text}.str.contains({_literal(p.lowered)}, case=False, regex=False, na=False)",
                 _ATOM,
             )
         if isinstance(p, (_Compare, _Extreme)):
@@ -1814,7 +1816,7 @@ def _narwhals_code(
         if isinstance(p, _Contains):
             text = col if schema[p.col] == nw.String else f"{col}.cast(nw.String)"
             return (
-                f"{text}.str.to_lowercase().str.contains({_literal(p.needle)}, literal=True)",
+                f"{text}.str.to_lowercase().str.contains({_literal(p.lowered)}, literal=True)",
                 _ATOM,
             )
         if isinstance(p, _Compare):
