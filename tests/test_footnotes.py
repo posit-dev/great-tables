@@ -2524,22 +2524,23 @@ def _gt_with_noted_and_styled_summaries(n_groups: int) -> GT:
     )
 
 
-def test_summary_rows_only_look_through_their_groups_styles(monkeypatch):
-    """Rendering time shouldn't grow with the number of styles in other groups."""
+def test_summary_rows_only_look_through_their_groups_styles_and_footnotes(monkeypatch):
+    """Rendering time shouldn't grow with the styles and footnotes of other groups."""
     seen = []
     create_row = _utils_render_html._create_row_component_h
 
     def spy(*args, **kwargs):
         if kwargs.get("summary_row") is not None:
-            styles = kwargs["styles_cells"] + kwargs["styles_labels"]
-            seen.append((kwargs["summary_group_id"], {x.grpname for x in styles}))
+            for infos in ("styles_cells", "styles_labels", "row_footnotes"):
+                assert {x.grpname for x in kwargs[infos]} == {kwargs["summary_group_id"]}
+            seen.append(kwargs["summary_group_id"])
         return create_row(*args, **kwargs)
 
     monkeypatch.setattr(_utils_render_html, "_create_row_component_h", spy)
     _gt_with_noted_and_styled_summaries(5).as_raw_html()
 
     # (each group has a top and a bottom summary row)
-    assert seen == [(f"g{i // 2}", {f"g{i // 2}"}) for i in range(10)]
+    assert seen == [f"g{i // 2}" for i in range(10)]
 
 
 def test_groups_do_not_each_look_through_all_footnotes():
