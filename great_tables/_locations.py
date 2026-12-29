@@ -38,6 +38,7 @@ from ._tbl_data import (
     to_list,
 )
 from ._text import _process_text
+from ._utils import is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,8 +46,7 @@ if TYPE_CHECKING:
     import numpy as np
     from numpy.typing import NDArray
 
-    from ._gt_data import TblData
-    from ._tbl_data import SelectExpr, SeriesLike
+    from ._tbl_data import SelectExpr, SeriesLike, TblData
     from ._text import Text
 
 
@@ -1367,14 +1367,12 @@ def resolve_cols_i(
 
     # Stub selectors (`stub`, `stub(n)`) are resolved to the stub column names; the rest of the
     # expression is evaluated as usual
-    if _is_stub_selector(expr):
-        expr = [expr]
-
-    if isinstance(expr, list) and any(_is_stub_selector(x) for x in expr):
+    items = expr if is_list(expr) else [expr]
+    if any(_is_stub_selector(x) for x in items):
         stub_names = [
-            name for x in expr if _is_stub_selector(x) for name in _resolve_stub_selector(x, data)
+            name for x in items if _is_stub_selector(x) for name in _resolve_stub_selector(x, data)
         ]
-        rest = [x for x in expr if not _is_stub_selector(x)]
+        rest: list[Any] = [x for x in items if not _is_stub_selector(x)]
 
         selected = [(name, column_names.index(name)) for name in dict.fromkeys(stub_names)]
         if rest:
@@ -1413,7 +1411,7 @@ def _numpy_to_python(value: Any) -> Any:
         return value.tolist()
     if isinstance(value, numpy.generic):
         return value.item()
-    if isinstance(value, list):
+    if is_list(value):
         return [x.item() if isinstance(x, numpy.generic) else x for x in value]
     return value
 
@@ -1484,7 +1482,7 @@ def resolve_rows_i(
         else:
             return []
 
-    elif isinstance(expr, list):
+    elif is_list(expr):
         if lazy and any(isinstance(x, int) for x in expr):
             raise ValueError(
                 "The rows of a table of a lazy frame can't be chosen by their positions or a mask "
@@ -1518,15 +1516,15 @@ def resolve_rows_i(
             positions = sorted({operator.index(ii) for ii in target_pos})
             return [(row_names[ii], ii) for ii in positions if 0 <= ii < len(row_names)]
 
-        # (A number or date, like a year, matches its text only when no name is exactly that text)
-        value_names = target_names.difference(row_names)
-
         if isinstance(data, GTData) and row_name_attr == "group_id":
             # (Unlike a repeated row name, the text of more than one group matches none of them)
             target_names = set(data._stub.group_rows.match_ids(target_names))
-            value_names = set()
+            value_names: set[str] = set()
+        else:
+            # (A number or date, like a year, matches its text only when no name is exactly that text)
+            value_names = target_names.difference(row_names)
 
-        selected = [
+        selected: list[tuple[str, int]] = [
             (name, ii)
             for ii, name in enumerate(row_names)
             if name in target_names
@@ -1563,7 +1561,7 @@ def resolve_rows_i(
             mask = eval_transform(tbl_data, result)
         elif is_series(result):
             mask = to_list(result)
-        elif isinstance(result, list):
+        elif is_list(result):
             mask = result
         else:
             raise ValueError(_CALLABLE_ROWS_ERROR)
@@ -1653,7 +1651,7 @@ def _resolve_spanner_labels(loc: LocSpannerLabels, spanners: Spanners) -> LocSpa
     if expr is None:
         return LocSpannerLabels(ids=spanner_ids)
 
-    items = expr if isinstance(expr, list) else [expr]
+    items = expr if is_list(expr) else [expr]
 
     if missing := {x for x in items if isinstance(x, str)} - set(spanner_ids):
         raise ValueError(f"Cannot find these entries: {missing}")
@@ -1747,10 +1745,10 @@ def _resolve_stub(loc: LocStub, data: GTData) -> set[int]:
 
 def _is_row_names(rows: RowSelectExpr) -> TypeGuard[str | list[str] | NDArray[Any]]:
     """Whether a `rows=` expression is a row name or a list of row names."""
-    rows = _numpy_to_python(rows)
-    return isinstance(rows, str) or (
-        isinstance(rows, list) and all(isinstance(x, str) for x in rows)
-    )
+    values = _numpy_to_python(rows)
+    if is_list(values):
+        return all(isinstance(x, str) for x in values)
+    return isinstance(values, str)
 
 
 def resolve_stub_cells(loc: LocStub, data: GTData) -> list[tuple[int, str | None]]:
@@ -1769,8 +1767,8 @@ def resolve_stub_cells(loc: LocStub, data: GTData) -> list[tuple[int, str | None
             # (All at once, so that an exact match in any column comes before a number's text)
             values = [x for col in stub_columns for x in to_list(data._tbl_data[col])]
             n_rows = len(values) // len(stub_columns)
-            rows = {pos % n_rows for _, pos in resolve_rows_i(data=values, expr=loc.rows)}
-            return [(row, None) for row in sorted(rows)]
+            positions = {pos % n_rows for _, pos in resolve_rows_i(data=values, expr=loc.rows)}
+            return [(row, None) for row in sorted(positions)]
 
         return [(row, None) for row in sorted(_resolve_stub(loc, data))]
 
@@ -1855,8 +1853,11 @@ def _check_body_columns_not_stub(columns: SelectExpr, data: GTData) -> None:
     to the location that does target it.
     """
 
-    named = [columns] if isinstance(columns, str) or _is_stub_selector(columns) else columns
-    if not isinstance(named, list):
+    if is_list(columns):
+        named = columns
+    elif isinstance(columns, str) or _is_stub_selector(columns):
+        named = [columns]
+    else:
         return
 
     stub_var = data._boxhead.vars_from_type(ColInfoTypeEnum.stub)
@@ -1975,7 +1976,7 @@ def _(
         entry._raise_if_requires_data(loc)
 
     # Update footnote infos with location information
-    updated_footnotes = []
+    updated_footnotes: list[FootnoteInfo] = []
     for footnote_info in new_footnotes:
         updated_footnote = replace(footnote_info, locname=loc)
         updated_footnotes.append(updated_footnote)
@@ -2055,7 +2056,7 @@ def _(loc: LocRowGroups, data: GTData, style: list[CellStyle | FootnoteEntry]) -
     row_groups = _resolve_row_groups(loc, data)
 
     # Update footnotes with location info
-    updated_footnotes = []
+    updated_footnotes: list[FootnoteInfo] = []
     for group_name in row_groups:
         for footnote_info in new_footnotes:
             updated_footnote = replace(footnote_info, locname=loc, grpname=group_name)
@@ -2091,7 +2092,7 @@ def _(
     ]
 
     # Handle footnotes
-    updated_footnotes = []
+    updated_footnotes: list[FootnoteInfo] = []
     for row_pos, colname in cells:
         for footnote_info in new_footnotes:
             updated_footnote = replace(footnote_info, locname=loc, rownum=row_pos, colname=colname)
@@ -2118,7 +2119,7 @@ def _(loc: LocSummaryStub, data: GTData, style: list[CellStyle | FootnoteEntry])
     ]
 
     # Handle footnotes
-    updated_footnotes = []
+    updated_footnotes: list[FootnoteInfo] = []
     for group_id, row_pos in cells:
         for footnote_info in new_footnotes:
             updated_footnote = replace(footnote_info, locname=loc, rownum=row_pos, grpname=group_id)
