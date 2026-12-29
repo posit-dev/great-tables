@@ -11430,6 +11430,11 @@ def fmt_nanoplot(
             if missing_vals == "zero" or not is_missing(val)
         ]
 
+        # Every plot is given these values, and the scale only depends on the extremes. (NumPy numbers
+        # are all kept, as they can be equal to other numbers that they aren't the same as)
+        if boxplot_vals and all(type(v) in (int, float) for v in boxplot_vals):
+            boxplot_vals = [min(boxplot_vals), max(boxplot_vals)]
+
     # Generate a function that turns the nanoplot data in a cell into an SVG nanoplot (with the
     # given alternative text)
     def make_fmt_nanoplot_fn(alt_text: str | None) -> Callable[[Any, str], str]:
