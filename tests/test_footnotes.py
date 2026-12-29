@@ -2641,3 +2641,84 @@ def test_footnotes_are_numbered_once_for_all_column_labels(monkeypatch):
         n_calls.append(len(calls))
 
     assert n_calls[0] == n_calls[1]
+
+
+def test_body_footnotes_do_not_rescan_boxhead_per_footnote(monkeypatch):
+    from great_tables._gt_data import Boxhead
+
+    n_calls: list[int] = []
+    for n_rows in (5, 50):
+        calls = 0
+        orig_default_cols = Boxhead._get_default_columns
+
+        def spy(self, _orig=orig_default_cols):
+            nonlocal calls
+            calls += 1
+            return _orig(self)
+
+        df = pl.DataFrame({f"c{i}": list(range(n_rows)) for i in range(6)})
+        gt = GT(df, id="t").tab_footnote("note", locations=loc.body())
+        with monkeypatch.context() as m:
+            m.setattr(Boxhead, "_get_default_columns", spy)
+            rendered = gt.as_raw_html()
+        assert rendered.count('class="gt_footnote_marks"') == n_rows * 6 + 1
+        n_calls.append(calls)
+
+    assert n_calls[0] == n_calls[1]
+
+
+def test_footnote_layout_respects_hidden_columns_spanners_and_preserve_order():
+    from great_tables._helpers import UnitStr
+
+    df = pl.DataFrame(
+        {
+            "g": ["A", "B"],
+            "r": ["r1", "r2"],
+            "x": [1, 2],
+            "y": [3, 4],
+            "z": [5, 6],
+        }
+    )
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g", id="t")
+        .tab_spanner("HiddenSpan", columns=["z"])
+        .tab_spanner("VisibleSpan", columns=["x", "y"])
+        .cols_hide(columns=["z"])
+        .tab_footnote("hidden col", locations=loc.body(columns="z"))
+        .tab_footnote("hidden spanner", locations=loc.spanner_labels("HiddenSpan"))
+        .tab_footnote("second col", locations=loc.column_labels("y"))
+        .tab_footnote("visible spanner", locations=loc.spanner_labels("VisibleSpan"))
+        .tab_footnote("body x", locations=loc.body(columns="x", rows=[0]))
+    )
+    html_visual = gt.as_raw_html()
+    assert "hidden col" not in html_visual
+    assert "hidden spanner" not in html_visual
+    assert _footer_notes(html_visual) == [
+        ("1", "visible spanner"),
+        ("2", "second col"),
+        ("3", "body x"),
+    ]
+
+    html_preserve = gt.tab_options(footnotes_order="preserve_order").as_raw_html()
+    assert "hidden col" not in html_preserve
+    assert "hidden spanner" not in html_preserve
+    assert _footer_notes(html_preserve) == [
+        ("1", "second col"),
+        ("2", "visible spanner"),
+        ("3", "body x"),
+    ]
+
+    # Non-string BaseText spanner IDs (such as UnitStr) keep visibility and visual order
+    gt_units = (
+        GT(pl.DataFrame({"x": [1], "y": [2]}), id="u")
+        .tab_spanner(UnitStr.from_str("Mass {{kg}}"), columns=["x"])
+        .tab_spanner(UnitStr.from_str("Speed {{m/s}}"), columns=["y"])
+        .tab_footnote("Speed note", loc.spanner_labels(1))
+        .tab_footnote("Mass note", loc.spanner_labels(0))
+        .tab_footnote("Body note", loc.body("x"))
+    )
+    assert _footer_notes(gt_units.as_raw_html()) == [
+        ("1", "Mass note"),
+        ("2", "Speed note"),
+        ("3", "Body note"),
+    ]
