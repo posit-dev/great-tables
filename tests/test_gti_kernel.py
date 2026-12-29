@@ -430,6 +430,20 @@ def test_kernel_with_row_groups_warns_and_stays_in_the_browser():
     assert record[0].filename == __file__
 
 
+@pytest.mark.parametrize("groupname_col, kernel", [(None, True), ("fctr", False)])
+def test_widget_formats_each_cell_once(groupname_col, kernel):
+    # (Whether its rows can be kept in Python is known before it's built)
+    calls = []
+    gti = GTI(pl.DataFrame(DATA), groupname_col=groupname_col).fmt(
+        lambda x: calls.append(x) or x.upper(), columns="char"
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTIEngineWarning)
+        widget = gti.i_scale("kernel").i_as_widget()
+    assert widget._kernel is kernel and "APRICOT" in widget._html
+    assert calls == DATA["char"]
+
+
 def test_browser_widget_doesnt_warn_about_kernel():
     with warnings.catch_warnings():
         warnings.simplefilter("error")

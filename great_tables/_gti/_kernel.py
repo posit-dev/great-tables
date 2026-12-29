@@ -109,7 +109,8 @@ def _by_row(entries: list[Any]) -> dict[int | None, list[Any]]:
 
 
 def kernel_reasons(data: GTData) -> list[str]:
-    """Why a built table's rows can't be kept in Python (none, if they can)."""
+    """Why a table's rows can't be kept in Python (none, if they can). (Building the table doesn't
+    change them, so it needn't be built.)"""
     from .._gt_data import ColInfoTypeEnum
 
     reasons = []
@@ -569,7 +570,7 @@ def render_table(
 ) -> tuple[str, Spec, KernelEngine | None]:
     """The table's element, its spec, and if its rows are kept in Python (as `i_scale()` says,
     and as they can be), what keeps them (and then the element has `attrs`)."""
-    from ._lazy import LazyEngine, few_rows, lazy_of, lazy_reasons, template
+    from ._lazy import LazyEngine, few_rows, lazy_of, lazy_reasons
 
     engine = settings_of(gti).engine
     lazy = lazy_of(gti) is not None
@@ -584,11 +585,9 @@ def render_table(
         if len(html.encode("utf-8")) <= MAX_BYTES:
             _warn_size(gti, spec, html)
             return html, spec, None
+    reasons = kernel_reasons(gti)
     if lazy:
-        reasons = kernel_reasons(_build(template(gti)))
         reasons += [reason for reason in lazy_reasons(gti) if reason not in reasons]
-    else:
-        reasons = kernel_reasons(_build(gti))
     if reasons:
         if engine == "kernel":
             warnings.warn(
