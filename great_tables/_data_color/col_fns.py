@@ -10,6 +10,7 @@ from __future__ import annotations
 import itertools
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable
+from decimal import Decimal
 from math import isinf, isnan
 from typing import Any
 
@@ -199,7 +200,7 @@ def col_numeric(
         _validate_midpoint(midpoint, domain=domain)
 
     def color_fn(vals: list[Any]) -> list[str | None]:
-        vals = list(vals)
+        vals = _decimals_as_floats(vals)
         _validate_numeric_vals(vals, fn_name="col_numeric")
 
         present = [x for x in vals if not _is_missing(x)]
@@ -358,7 +359,7 @@ def col_bin(
             raise ValueError("`bins=` must contain at least two boundaries when given as a list.")
 
     def color_fn(vals: list[Any]) -> list[str | None]:
-        vals = list(vals)
+        vals = _decimals_as_floats(vals)
         _validate_numeric_vals(vals, fn_name="col_bin")
 
         # The space around a boundary in which a value counts as being on it
@@ -619,6 +620,11 @@ def _resolve_stops(stops: list[int | float | str], vals: list[float]) -> list[fl
         )
 
     return resolved
+
+
+def _decimals_as_floats(vals: list[Any]) -> list[Any]:
+    """Convert `Decimal` values to floats, as `data_color()` does without `fn=`."""
+    return [float(x) if isinstance(x, Decimal) else x for x in vals]
 
 
 def _validate_numeric_vals(vals: list[Any], fn_name: str) -> None:
