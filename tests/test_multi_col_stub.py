@@ -6,7 +6,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from great_tables import GT, loc, md, stub, style
+from great_tables import GT, _utils_render_html, loc, md, stub, style
 from great_tables._locations import resolve_cols_i
 from great_tables._utils_render_latex import create_body_component_l, create_columns_component_l
 from tests.utils import assert_rendered_body, assert_rendered_columns
@@ -520,3 +520,45 @@ def test_stub_level_sentinel():
 
     with pytest.raises(TypeError, match="can't be called"):
         stub(1)(2)
+
+
+def test_merged_stub_cells_only_look_through_the_rows_they_cover(monkeypatch):
+    """Only the first row of a merged cell takes the styles and footnotes of the rows it covers."""
+    n_rows = 20
+    seen = {}
+    create_row = _utils_render_html._create_row_component_h
+
+    def spy(*args, **kwargs):
+        seen[kwargs["row_index"]] = kwargs
+        return create_row(*args, **kwargs)
+
+    monkeypatch.setattr(_utils_render_html, "_create_row_component_h", spy)
+
+    # (one outer value for the whole table, and middle values in runs of 5)
+    df = pd.DataFrame(
+        {
+            "outer": ["o"] * n_rows,
+            "middle": [f"m{i // 5}" for i in range(n_rows)],
+            "row": [f"r{i}" for i in range(n_rows)],
+            "x": range(n_rows),
+        }
+    )
+    gt = (
+        GT(df, rowname_col=["outer", "middle", "row"])
+        .tab_style(style.fill("red"), loc.stub())
+        .tab_footnote("in the stub", loc.stub())
+        .tab_footnote("in the body", loc.body("x"))
+    )
+    gt.as_raw_html()
+
+    assert len(seen) == n_rows
+    for i, kwargs in seen.items():
+        n_covered = n_rows if i == 0 else 5 if i % 5 == 0 else 1
+        covered = range(i, i + n_covered)
+        assert kwargs["styles_labels"] == [
+            x for x in gt._styles if isinstance(x.locname, loc.stub) and x.rownum in covered
+        ]
+        in_stub = [x for x in kwargs["row_footnotes"] if isinstance(x.locname, loc.stub)]
+        in_body = [x for x in kwargs["row_footnotes"] if isinstance(x.locname, loc.body)]
+        assert [x.rownum for x in in_stub] == list(covered)
+        assert [x.rownum for x in in_body] == [i]

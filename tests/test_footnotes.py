@@ -2516,6 +2516,21 @@ def test_merged_stub_cell_keeps_footnotes_of_covered_rows():
     assert "gt_footnote_marks" in cell.group(1)
 
 
+def test_merged_stub_cell_keeps_the_order_of_its_footnotes():
+    # (In the order given, not that of the rows the cell covers)
+    df = pl.DataFrame({"g": ["a", "a"], "row": ["r1", "r2"], "x": [1, 2]})
+    rendered = (
+        GT(df, rowname_col=["g", "row"])
+        .opt_footnote_marks("letters")
+        .tab_footnote("second row", loc.stub(rows=[1], columns="g"))
+        .tab_footnote("first row", loc.stub(rows=[0], columns="g"))
+        .as_raw_html()
+    )
+    cell = re.search(r'<th[^>]*rowspan="2"[^>]*>(.*?)</th>', rendered)
+    assert cell is not None
+    assert re.sub(r"<[^>]*>", "", cell.group(1)) == "ab,a"
+
+
 def test_footnotes_are_numbered_once_for_all_column_labels(monkeypatch):
     n_calls = []
     for n_cols in (4, 40):
