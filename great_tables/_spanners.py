@@ -826,16 +826,13 @@ def _resolve_spanner_move_columns(
         spanner = spanners[spanner_id]
         group = set(spanner.vars)
 
+        # (A spanner above it, or one below that it only partly covers, would lose some columns)
         for other in self._spanners:
             other_cols = set(other.vars)
-            if (
-                other.spanner_level > spanner.spanner_level
-                and group & other_cols
-                and not other_cols <= group
-            ):
+            if group & other_cols and not other_cols <= group:
                 raise ValueError(
-                    f"Moving spanner {spanner_id!r} could split an enclosing spanner. "
-                    "Move the enclosing spanner instead."
+                    f"Moving spanner {spanner_id!r} could split spanner {other.spanner_id!r}, "
+                    "which also spans other columns."
                 )
 
         if selected & group:
@@ -929,6 +926,8 @@ def cols_move_to_start(
             raise ValueError("Specify either columns or by_spanners_id, not both.")
 
         columns = _resolve_spanner_move_columns(self, by_spanners_id)
+    elif columns is None:
+        raise ValueError("Specify either columns or by_spanners_id.")
 
     # If `columns` is a string, convert it to a list
     if isinstance(columns, str):
@@ -1033,6 +1032,8 @@ def cols_move_to_end(
             raise ValueError("Specify either columns or by_spanners_id, not both.")
 
         columns = _resolve_spanner_move_columns(self, by_spanners_id)
+    elif columns is None:
+        raise ValueError("Specify either columns or by_spanners_id.")
 
     # If `columns` is a string, convert it to a list
     if isinstance(columns, str):
