@@ -498,6 +498,20 @@ def test_opt_stylize_outline_present(style, snapshot):
     assert snapshot == css_gt_table_border
 
 
+@pytest.mark.parametrize("part", ["title", "subtitle"])
+def test_heading_font_weight(part: str):
+    # With inlined CSS, a cell's `style=` has the declaration that wins for it
+    html = (
+        GT(exibble[["num"]].head(1))
+        .tab_header("Title", "Subtitle")
+        .tab_options(**{f"heading_{part}_font_weight": "bold"})
+        .as_raw_html(inline_css=True)
+    )
+    cell = re.search(rf'<td [^>]*class="[^"]*\bgt_{part}\b[^>]*>', html)
+    assert cell is not None
+    assert re.findall(r"font-weight: ?([^;\"]+)", cell.group()) == ["bold"]
+
+
 @pytest.mark.parametrize("align", ["left", "center", "right"])
 def test_opt_align_table_header(gt_tbl: GT, align: list[str]):
     tbl = gt_tbl.opt_align_table_header(align=align)
