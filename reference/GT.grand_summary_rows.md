@@ -59,7 +59,7 @@ Rows](../user-guide/summary-rows.md#grand-summary-rows).
     expression, a Pandas DataFrame a function that takes the DataFrame and returns a Series,
     and a PyArrow table a function that takes the table and returns a one-row table. Each key
     becomes the label of a grand summary row.
-* `fmt: FormatFn | None = None`
+* `fmt: SummaryFormatFn | None = None`
   - A formatting function from the `vals.fmt_*` family (e.g., [vals.fmt\_number](vals.fmt_number.md#great_tables.vals.fmt_number),
     [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency)) to apply to the summary row values. If `None`, no formatting is
     applied and text values are shown as plain text: any HTML in them is escaped, as in

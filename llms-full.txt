@@ -12350,7 +12350,7 @@ The [`summary_rows()`](`great_tables.GT.summary_rows`) function adds rows to sum
 
 
 
-summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: FormatFn | None = None, columns: SelectExpr = None, groups: str | list[str] | None = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
+summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: SummaryFormatFn | None = None, columns: SelectExpr = None, groups: str | list[str] | None = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
 
 Add group-wise summary rows to the table.
 
@@ -12403,7 +12403,7 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary
     Series, and a PyArrow table a function that takes the group's table and returns a one-row
     table. Each key becomes the label of a summary row within each group.
 
-`<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SummaryFormatFn](`great_tables._gt_data.SummaryFormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
     `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
@@ -12615,7 +12615,7 @@ gtcars_mini = (
 )
 ```
 
-grand_summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: FormatFn | None = None, columns: SelectExpr = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
+grand_summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: SummaryFormatFn | None = None, columns: SelectExpr = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
 
 Add grand summary rows to the table.
 
@@ -12665,7 +12665,7 @@ Rows](../user-guide/summary-rows.qmd#grand-summary-rows).
     and a PyArrow table a function that takes the table and returns a one-row table. Each key
     becomes the label of a grand summary row.
 
-`<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SummaryFormatFn](`great_tables._gt_data.SummaryFormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
     `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
@@ -24882,9 +24882,12 @@ A formatting function, which takes a value and returns its text.
 
 ::: {.doc-text}
 
-[`fmt()`](`great_tables.GT.fmt`) takes one, as does the `fmt=` argument of
-[`summary_rows()`](`great_tables.GT.summary_rows`).
+[`fmt()`](`great_tables.GT.fmt`) takes one.
 :::
+
+SummaryFormatFn: TypeAlias = Callable[[list[Any]], list[str]]
+
+A function that formats summary values: it takes a list of values and returns their texts, as the `vals.fmt_*()` functions do.
 
 CellStyle()
 

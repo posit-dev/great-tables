@@ -610,6 +610,8 @@ The `great_tables.types` module has the types that the methods\' signatures use,
   - A row selection, as the `rows=` arguments take.
 * [types.FormatFn](types.FormatFn.md#great_tables.types.FormatFn)
   - A formatting function, which takes a value and returns its text.
+* [types.SummaryFormatFn](types.SummaryFormatFn.md#great_tables.types.SummaryFormatFn)
+  - A function that formats summary values: it takes a list of values and returns their texts, as the `vals.fmt_*()` functions do.
 * [types.CellStyle](types.CellStyle.md#great_tables.types.CellStyle)
   - A style specification.
 * [types.Loc](types.Loc.md#great_tables.types.Loc)
