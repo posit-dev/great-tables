@@ -27,6 +27,7 @@ from __future__ import annotations
 import inspect
 from collections import Counter
 from dataclasses import dataclass, field, replace
+from functools import cached_property
 from typing import TYPE_CHECKING, Any
 
 import narwhals.stable.v2 as nw
@@ -35,6 +36,7 @@ from .._gt_data import Boxhead, Stub
 from .._locations import LocBody, LocStub
 from .._tbl_data import (
     _get_cell,
+    _get_column_kind,
     _get_column_missing,
     null_to_none,
 )
@@ -43,6 +45,7 @@ from ._kernel import _TERM_SPLIT, KernelEngine, _js_string, _warn_dropped
 from ._pattern import pattern_code
 from ._query import _free_name, _leaves, _value_key, filter_exprs, fold, label_text
 from ._render import MAX_ROWS, _build
+from ._settings import settings_of
 from ._spec import _json_value, build_spec
 
 if TYPE_CHECKING:
@@ -52,8 +55,10 @@ if TYPE_CHECKING:
     import polars as pl
 
     from .._gt_data import GroupRowInfo, GTData
+    from .._tbl_data import ColumnKind
     from ..gt import GT
     from ..gti import GTI
+    from ._settings import FilterType
 
 __all__ = ["Lazy", "LazyEngine", "collected", "eager", "lazy_of", "lazy_table"]
 
@@ -386,43 +391,65 @@ class _Rows:
     """What a table's filters need of the rows of its LazyFrame (see `FilterRows`)."""
 
     def __init__(
-        self, frame: nw.LazyFrame[Any], row: str, nrows: int, schema: Mapping[str, nw.dtypes.DType]
+        self,
+        frame: nw.LazyFrame[Any],
+        row: str,
+        nrows: int,
+        schema: Mapping[str, nw.dtypes.DType],
+        filters: Mapping[str, tuple[FilterType, ColumnKind]],
     ):
         self._frame = frame
         self._row = row
         self._schema = schema
+        self._filters = filters
         self.nrows = nrows
 
+    @cached_property
+    def _found(self) -> dict[str, dict[str, Any]]:
+        # Each filter's column's facts, by name, found with one query for every column (as each
+        # query runs all of what the LazyFrame does)
+        exprs = {}
+        for column, (chosen, kind) in self._filters.items():
+            col, dtype = nw.col(column), self._schema[column]
+            floats = dtype.is_float()
+            missing = col.is_null() | col.is_nan() if floats else col.is_null()
+            exprs[column, "missing"] = nw.when(missing).then(nw.col(self._row)).min()
+            if chosen == "auto" and kind == "string":
+                exprs[column, "distinct"] = col.n_unique()
+            # (A range's numbers, but NaN and infinities, which it doesn't have; a date filter's
+            # first and last, and if there are any, a time other than midnight and one with seconds)
+            ranged = chosen in ("auto", "range", "date")
+            if ranged and kind in ("number", "date", "datetime"):
+                values = nw.when(col.is_finite()).then(col) if floats else col
+                exprs[column, "min"] = values.min()
+                exprs[column, "max"] = values.max()
+            if ranged and isinstance(dtype, nw.Datetime):
+                seconds = (col.dt.second() != 0) | (col.dt.microsecond() != 0)
+                timed = (col.dt.hour() != 0) | (col.dt.minute() != 0) | seconds
+                exprs[column, "time"] = nw.when(timed).then(col).min()
+                exprs[column, "seconds"] = nw.when(seconds).then(col).min()
+        query = self._frame.select(expr.alias(str(i)) for i, expr in enumerate(exprs.values()))
+        found: dict[str, dict[str, Any]] = {column: {} for column in self._filters}
+        for (column, name), value in zip(exprs, query.collect().rows()[0]):
+            found[column][name] = value
+        return found
+
     def distinct(self, column: str) -> int:
-        col = nw.col(column)
-        found = self._frame.filter(~col.is_null()).select(col.n_unique()).collect()
-        return int(found.item())
+        # (Missing values are counted as one; and DuckDB and Ibis give `None` without any rows)
+        found = self._found[column]
+        return int(found["distinct"] or 0) - (found["missing"] is not None)
 
     def values(self, column: str, type: str) -> list[Any]:
-        col = nw.col(column)
-        dtype = self._schema[column]
         if type in ("facet", "bool"):
             # (Sorted as the backend sorts them, as the ranks of a DataFrame's column are)
+            col = nw.col(column)
             found = self._frame.select(col).filter(~col.is_null()).unique().sort(column)
             return [_json_value(value) for value in found.collect().get_column(column).to_list()]
-        # (A range's numbers, but NaN and infinities, which it doesn't have; a date filter's
-        # first and last, and if there are any, a time other than midnight and one with seconds)
-        values = nw.when(col.is_finite()).then(col) if dtype.is_float() else col
-        exprs = [values.min().alias("min"), values.max().alias("max")]
-        if isinstance(dtype, nw.Datetime):
-            seconds = (col.dt.second() != 0) | (col.dt.microsecond() != 0)
-            timed = (col.dt.hour() != 0) | (col.dt.minute() != 0) | seconds
-            exprs += [
-                nw.when(timed).then(col).min().alias("time"),
-                nw.when(seconds).then(col).min().alias("seconds"),
-            ]
-        found = self._frame.select(exprs).collect().rows()[0]
-        return [_json_value(value) for value in sorted({v for v in found if v is not None})]
+        ends = {self._found[column].get(name) for name in ("min", "max", "time", "seconds")}
+        return [_json_value(value) for value in sorted(v for v in ends if v is not None)]
 
     def missing(self, column: str) -> list[int]:
-        col = nw.col(column)
-        missing = col.is_null() | col.is_nan() if self._schema[column].is_float() else col.is_null()
-        found = self._frame.filter(missing).select(nw.col(self._row).min()).collect().item()
+        found = self._found[column]["missing"]
         return [] if found is None else [int(found)]
 
 
@@ -441,7 +468,12 @@ class LazyEngine(KernelEngine):
         self._frame = lazy.numbered(self._row)
         self._numbered = lazy.order is not None
         self._refold = refolder(self._frame)
-        rows = _Rows(self._frame, self._row, count(gti), schema)
+        # (Each column's kind is the template's, as `build_spec()` goes by it)
+        filters: dict[str, tuple[FilterType, ColumnKind]] = {
+            column: (chosen, _get_column_kind(self._built._tbl_data, column))
+            for column, chosen in settings_of(self._built).filters
+        }
+        rows = _Rows(self._frame, self._row, count(gti), schema, filters)
         self.spec = spec = build_spec(self._built, details=[], rows=rows)
         _warn_dropped(gti, spec)
         self._nrows = spec["nrows"]

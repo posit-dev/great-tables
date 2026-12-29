@@ -238,6 +238,35 @@ def test_date_filter_has_a_time_and_seconds(backend):
     assert values(times)[-1].startswith("2020-01-03T04:05:00.000005")
 
 
+@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize("texts", [["a", "b", None, "b"], ["a", "b", None, "c"], [None] * 4, []])
+def test_a_text_columns_filter_goes_by_its_distinct_values(backend, texts):
+    schema = {"id": pl.Int64, "s": pl.String}
+    data = pl.DataFrame({"id": range(len(texts)), "s": texts}, schema=schema)
+    eager, lazy = engines(
+        *pair(backend, lambda d, order: GTI(d, **order).i_cols_filter("s"), data, order_by="id")
+    )
+    [expected], [found] = eager.spec["filters"], lazy.spec["filters"]
+    assert found == {**expected, "missing": expected["missing"][:1]}
+
+
+def test_a_relations_column_that_isnt_text_is_filtered_as_text():
+    duckdb = pytest.importorskip("duckdb")
+    frame = duckdb.connect().sql("SELECT i, uuid() AS u FROM range(4) r(i)")
+    [f] = LazyEngine(GTI(frame, order_by="i").i_cols_filter("u")).spec["filters"]
+    assert (f["type"], f["values"], f["missing"]) == ("text", None, [])
+
+
+def test_more_filters_dont_run_the_frame_more_times():
+    def runs(columns):
+        ran = []
+        frame = FRAME.lazy().map_batches(lambda data: ran.append(1) or data)
+        LazyEngine(GTI(frame).i_cols_filter(columns))
+        return len(ran)
+
+    assert runs(["num", "int", "day", "char"]) == runs(["num"])
+
+
 # Its pages are the eager table's ----
 
 
