@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import operator
 from dataclasses import dataclass, replace
 from datetime import date
 from functools import singledispatch
@@ -1511,6 +1512,11 @@ def resolve_rows_i(
             indx if indx >= 0 else len(row_names) + indx for indx in expr if isinstance(indx, int)
         }
 
+        # (Without names to match, there's no need to look at every row. An `IntEnum` becomes an int)
+        if not target_names:
+            positions = sorted({operator.index(ii) for ii in target_pos})
+            return [(row_names[ii], ii) for ii in positions if 0 <= ii < len(row_names)]
+
         # (A number or date, like a year, matches its text only when no name is exactly that text)
         value_names = target_names.difference(row_names)
 
@@ -1525,7 +1531,8 @@ def resolve_rows_i(
             if name in target_names
             or ii in target_pos
             or (
-                isinstance(name, (Number, NpBool, date))
+                value_names
+                and isinstance(name, (Number, NpBool, date))
                 and str(name) in value_names
                 # (NaN and NaT aren't equal to themselves, and have no text to match)
                 and name == name
