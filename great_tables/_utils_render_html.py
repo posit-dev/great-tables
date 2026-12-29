@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html as html_lib
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from itertools import chain
 from typing import TYPE_CHECKING, Any, cast
@@ -2360,9 +2361,11 @@ def _is_numeric_content(text: str) -> bool:
 
     # Remove common formatting characters to get to the core content
     # This handles formatted numbers with commas, currency symbols, percent signs, etc.
-    # Include a wide range of currency symbols and formatting characters
-    formatting_chars = r"[,\s$%€£¥₹₽₩₪₱₡₴₦₨₵₸₲₩\(\)−\-+]"
-    number_core = re.sub(formatting_chars, "", clean_text)
+    # (A currency symbol is any character in Unicode's "Sc" category, like `$`, `€` or `₺`)
+    formatting_chars = r"[,\s%\(\)−\-+]"
+    number_core = "".join(
+        ch for ch in re.sub(formatting_chars, "", clean_text) if unicodedata.category(ch) != "Sc"
+    )
 
     # Check if what remains is primarily numeric (including decimals)
     if not number_core:
