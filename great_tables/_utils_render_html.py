@@ -1078,13 +1078,18 @@ def create_body_component_h(data: GTData) -> str:
 
 
 def create_body_rows_h(
-    data: GTData, cell_classes: dict[int, dict[str, str]] | None = None
+    data: GTData,
+    cell_classes: dict[int, dict[str, str]] | None = None,
+    tbl_data: TblData | None = None,
+    mark_numbers: dict[str, int] | None = None,
 ) -> list[str]:
     # The body's `<tr>`s. (`cell_classes` gives classes to add to the data rows' cells: by each
     # row's place among the data rows shown, from 0, then by column, as a GTI table's kernel mode
-    # tints missing values)
+    # tints missing values. `tbl_data`, the cells with nulls as None, and `mark_numbers`, the
+    # footnotes' numbers, are given where many pages of one table are made, as it does)
 
-    tbl_data = null_to_none(data._body.body)
+    if tbl_data is None:
+        tbl_data = null_to_none(data._body.body)
 
     # Filter list of StyleInfo to only those that apply to the stub
     styles_row_group_label = [x for x in data._styles if _is_loc(x.locname, loc.LocRowGroups)]
@@ -1135,7 +1140,8 @@ def create_body_rows_h(
 
     # Number the footnotes once, and index those of the data rows by row, so that each row only
     # looks through its own
-    mark_numbers = _get_footnote_mark_numbers(data)
+    if mark_numbers is None:
+        mark_numbers = _get_footnote_mark_numbers(data)
     row_footnotes = [
         x for x in data._footnotes if isinstance(x.locname, (loc.LocBody, loc.LocStub))
     ]

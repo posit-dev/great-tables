@@ -35,7 +35,11 @@ from .._tbl_data import (
     null_to_none,
     reorder,
 )
-from .._utils_render_html import create_body_component_h, create_body_rows_h
+from .._utils_render_html import (
+    _get_footnote_mark_numbers,
+    create_body_component_h,
+    create_body_rows_h,
+)
 from ._pattern import pattern_search
 from ._query import (
     JS_WHITESPACE,
@@ -78,15 +82,30 @@ _CACHED = 4
 
 class _PageStub(Stub):
     """A table's stub, but for its body's rows: those of a page (in its order), each without a
-    group (`kernel_reasons()` keeps tables with row groups in the browser)."""
+    group (`kernel_reasons()` keeps tables with row groups in the browser). Its `components` are
+    the table's, as finding them goes through every row."""
 
-    def __init__(self, stub: Stub, rows: list[int]):
+    def __init__(self, stub: Stub, rows: list[int], components: list[str]):
         self.rows = self._d = stub.rows
         self.group_rows = stub.group_rows
         self._page = rows
+        self._components = components
+
+    def _get_stub_components(self) -> list[str]:
+        return self._components
 
     def group_indices_map(self) -> list[tuple[int, GroupRowInfo | None]]:
         return [(row, None) for row in self._page]
+
+
+def _by_row(entries: list[Any]) -> dict[int | None, list[Any]]:
+    """A table's styles or footnotes, by the data row they're on (`None`, for those that aren't on
+    a cell of the body or the stub), each row's in their order."""
+    by_row: dict[int | None, list[Any]] = {}
+    for entry in entries:
+        on_row = isinstance(entry.locname, (LocBody, LocStub))
+        by_row.setdefault(entry.rownum if on_row else None, []).append(entry)
+    return by_row
 
 
 def kernel_reasons(data: GTData) -> list[str]:
@@ -166,6 +185,17 @@ class KernelEngine:
         self._folded: dict[str, str] = {}
         self._matched: dict[tuple[str, str], str] = {}
         self._cells: Any = None
+        # (What each page would otherwise look through every row for)
+        self._stub_components = built._stub._get_stub_components()
+        self._styles = _by_row(built._styles)
+        self._footnotes = _by_row(built._footnotes)
+        # (Numbered as they were added, footnotes have the same numbers on every page; else, their
+        # numbers are in the order of the rows shown, so each page has its own)
+        self._mark_numbers = (
+            _get_footnote_mark_numbers(built)
+            if built._options.footnotes_order.value == "preserve_order"
+            else None
+        )
         self._found: dict[str, list[int]] = {}
 
     # -----
@@ -392,7 +422,24 @@ class KernelEngine:
 
     def page_data(self, rows: list[int]) -> GTData:
         """The built table, with a body of `rows`."""
-        return self._built._replace(_stub=_PageStub(self._built._stub, rows))
+        stub = _PageStub(self._built._stub, rows, self._stub_components)
+        return self._built._replace(_stub=stub)
+
+    def _page_trs(self, rows: list[int]) -> list[str]:
+        # The rows' `<tr>`s, made with only the styles and footnotes on them. (The footnotes on
+        # other rows are numbered after the page's, so leaving them out doesn't change its marks)
+        def on_page(by_row: dict[int | None, list[Any]]) -> list[Any]:
+            return [entry for row in (None, *dict.fromkeys(rows)) for entry in by_row.get(row, [])]
+
+        data = self.page_data(rows)._replace(
+            _styles=on_page(self._styles), _footnotes=on_page(self._footnotes)
+        )
+        return create_body_rows_h(
+            data,
+            cell_classes=self._tinted(rows),
+            tbl_data=self._body_cells(),
+            mark_numbers=self._mark_numbers,
+        )
 
     def _body_html(self, rows: list[int]) -> str:
         return create_body_component_h(self.page_data(rows))
@@ -402,7 +449,7 @@ class KernelEngine:
         (as the runtime tints them, with `i_inspect()`)."""
         if not rows:
             return ""
-        trs = create_body_rows_h(self.page_data(rows), cell_classes=self._tinted(rows))
+        trs = self._page_trs(rows)
         if len(trs) != len(rows):
             raise ValueError(f"The page's body has {len(trs)} rows, not {len(rows)}.")
         return "\n".join(trs)
