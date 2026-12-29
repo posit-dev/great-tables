@@ -1014,7 +1014,8 @@ def _build_row(
             # A stub cell heads its row, or the rows it spans (as Great Tables has it).
             cell["scope"] = "rowgroup" if rowspan > 1 else "row"
         if not is_stub and text and not missing and not orig_missing:
-            typed = _typed_value(orig_val, text, data_type)
+            scale_by = built._body.scales.get((col.var, row_idx), 1)
+            typed = _typed_value(orig_val, text, data_type, scale_by)
             if typed is not None:
                 cell["typed_value"] = typed
 
@@ -1164,17 +1165,18 @@ def _affix(s: str, after: bool) -> bool:
     )
 
 
-def _shown_number(text: str, raw: Any) -> tuple[str, int, bool] | None:
+def _shown_number(text: str, raw: Any, scale_by: float = 1) -> tuple[str, int, bool] | None:
     """The number a cell's display shows, as the digits and power of ten of its
     value, and whether it's a plain integer (no decimals, exponent or scale).
 
     The display is read in any marks (a locale's `1.234,50`, `1 234,5`), with a
     sign or parentheses, a currency or unit around it, `%` (a hundredth), `‰`,
     an exponent (`1.23 × 10⁻⁴`) or the suffix of a compact number (`K`, `M`,
-    ` Lac`, …); the reading the data's value `raw` rounds to wins (so `1,234` is a
-    thousand and more, or a little more than one). With none, a display only
-    one reading fits is still read as it shows (a value scaled before being
-    shown: `scale_by=`), and one that fits several isn't.
+    ` Lac`, …); the reading the data's value `raw`, multiplied by the formatter's
+    `scale_by`, rounds to wins (so `1,234` is a thousand and more, or a little more
+    than one). With none, a display only one reading fits is still read as it
+    shows (a value scaled in a function for `fmt()`), and one that fits several
+    isn't.
     """
     shown = text.strip()
     parens = shown.startswith("(") and shown.endswith(")")
@@ -1209,22 +1211,29 @@ def _shown_number(text: str, raw: Any) -> tuple[str, int, bool] | None:
             zeros = len(digits) - len(digits.rstrip("0")) if digits.strip("0") else 0
             unit = 10.0 ** (power + zeros)
             plain_int = decimals == 0 and exp == 0 and scale == 0
-            readings.append((digits, power, plain_int, value, unit))
+            readings.append((digits, power, plain_int, value, unit, scale))
     try:
         number = float(raw)
     except (TypeError, ValueError):
         number = float("nan")
-    fits = [
-        r for r in readings if abs(number - r[3]) <= 0.5 * r[4] * (1 + 1e-9) + abs(number) * 1e-12
-    ]
-    chosen = fits or readings
+    scaled = number * float(scale_by)
+
+    def fits(value: float, found: list[Any]) -> list[Any]:
+        return [
+            r for r in found if abs(value - r[3]) <= 0.5 * r[4] * (1 + 1e-9) + abs(value) * 1e-12
+        ]
+
+    # A suffix can undo the scaling (`scale_by=1/1000` with `pattern="{x}K"`), and then the
+    # number with its suffix is the data's.
+    suffixed = [r for r in readings if compact is not None and r[5] != 0]
+    chosen = fits(number, suffixed) or fits(scaled, readings) or fits(number, readings) or readings
     if not chosen or len({r[3] for r in chosen}) > 1:
         return None
-    digits, power, plain_int, value, _ = chosen[0]
+    digits, power, plain_int, value, *_ = chosen[0]
     return (("-" if negative else "") + digits, power, plain_int)
 
 
-def _typed_value(value: Any, text: str, data_type: str) -> dict | None:
+def _typed_value(value: Any, text: str, data_type: str, scale_by: float = 1) -> dict | None:
     """The cell's typed value, as the R emitter gives it.
 
     A number is the number displayed, so a spreadsheet holds what the table
@@ -1235,7 +1244,7 @@ def _typed_value(value: Any, text: str, data_type: str) -> dict | None:
     Anything else is a string, the text shown.
     """
     if data_type in ("number", "integer"):
-        found = _shown_number(text, value)
+        found = _shown_number(text, value, scale_by)
         if found is None:
             return None
         digits, power, plain_int = found

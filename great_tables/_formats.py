@@ -546,7 +546,14 @@ def fmt_number(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return fmt_by_context(
+        self,
+        pf_format=pf_format,
+        columns=columns,
+        rows=rows,
+        compat=_is_number,
+        scale_by=scale_by,
+    )
 
 
 def _fmt_number_formatter(
@@ -845,7 +852,14 @@ def fmt_integer(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return fmt_by_context(
+        self,
+        pf_format=pf_format,
+        columns=columns,
+        rows=rows,
+        compat=_is_number,
+        scale_by=scale_by,
+    )
 
 
 def _fmt_integer_formatter(
@@ -1141,7 +1155,14 @@ def fmt_scientific(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return fmt_by_context(
+        self,
+        pf_format=pf_format,
+        columns=columns,
+        rows=rows,
+        compat=_is_number,
+        scale_by=scale_by,
+    )
 
 
 def _fmt_scientific_formatter(
@@ -1530,7 +1551,14 @@ def fmt_engineering(
         locale=locale,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return fmt_by_context(
+        self,
+        pf_format=pf_format,
+        columns=columns,
+        rows=rows,
+        compat=_is_number,
+        scale_by=scale_by,
+    )
 
 
 def _fmt_engineering_formatter(
@@ -3169,7 +3197,14 @@ def fmt_currency(
         system=system,
     )
 
-    return fmt_by_context(self, pf_format=pf_format, columns=columns, rows=rows, compat=_is_number)
+    return fmt_by_context(
+        self,
+        pf_format=pf_format,
+        columns=columns,
+        rows=rows,
+        compat=_is_number,
+        scale_by=scale_by,
+    )
 
 
 def _fmt_currency_formatter(
@@ -12001,8 +12036,10 @@ def fmt_by_context(
     columns: SelectExpr,
     rows: RowSelectExpr,
     compat: Callable[[Any], bool] | None = None,
+    scale_by: float = 1,
 ) -> GTSelf:
     fns = FormatFns(
+        scale_by=scale_by,
         html=partial(pf_format, context="html"),  # type: ignore
         latex=partial(pf_format, context="latex"),  # type: ignore
         default=partial(pf_format, context="html"),  # type: ignore
@@ -12019,11 +12056,12 @@ def _skip_incompatible(
 ) -> FormatFns:
     """Make the formatting functions leave values that `compat` doesn't accept unformatted."""
     return FormatFns(
+        scale_by=fns.scale_by,
         **{
             context: partial(_format_if_compatible, fn, compat, tbl_data)
             for context in ("html", "latex", "rtf", "default")
             if (fn := getattr(fns, context, None)) is not None
-        }
+        },
     )
 
 

@@ -334,9 +334,13 @@ class _Sequence(Sequence[T]):
 # _tbl_data.py
 class Body:
     body: TblData
+    # What the numbers of cells were multiplied by before they were formatted, by column and row
+    # (only of cells formatted with a `scale_by=` other than 1)
+    scales: dict[tuple[str, int], float]
 
-    def __init__(self, body: TblData):
+    def __init__(self, body: TblData, scales: dict[tuple[str, int], float] | None = None):
         self.body = body
+        self.scales = {} if scales is None else scales
 
     def render_formats(
         self, data_tbl: TblData, formats: list[FormatInfo], context: Any
@@ -360,6 +364,10 @@ class Body:
 
                 formatted_cells.add((col, row))
                 new_values.setdefault(col, {})[row] = result
+                if fmt.func.scale_by != 1:
+                    self.scales[(col, row)] = fmt.func.scale_by
+                else:
+                    self.scales.pop((col, row), None)
 
         for col, values in new_values.items():
             self.body = _set_cells(self.body, col, values)
@@ -367,7 +375,7 @@ class Body:
         return formatted_cells
 
     def copy(self) -> Self:
-        return self.__class__(copy_data(self.body))
+        return self.__class__(copy_data(self.body), dict(self.scales))
 
     @classmethod
     def from_empty(cls, body: DataFrameLike) -> Self:
@@ -1224,8 +1232,11 @@ class FormatFns:
     latex: FormatFn | None
     rtf: FormatFn | None
     default: FormatFn | None
+    # What the functions multiply a number by before formatting it (a formatter's `scale_by=`)
+    scale_by: float
 
-    def __init__(self, **kwargs: FormatFn):
+    def __init__(self, *, scale_by: float = 1, **kwargs: FormatFn):
+        self.scale_by = scale_by
         for format in ("html", "latex", "rtf", "default"):
             if fmt := kwargs.get(format):
                 setattr(self, format, fmt)
