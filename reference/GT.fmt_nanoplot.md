@@ -4,7 +4,7 @@ Format data for nanoplot visualizations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10959-L11469)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L10959-L11472)
 
 ```python
 GT.fmt_nanoplot(
@@ -87,7 +87,9 @@ Warning
     `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data
     locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"`
     will remove any incoming missing values. Box plots leave missing values out, unless
-    `"zero"` is used.
+    `"zero"` is used. These strategies apply to missing *y* values. In a line plot with paired
+    *x* and *y* values, a missing *x* value is always removed along with its *y* value,
+    whichever strategy is used.
 * `autoscale: bool = False`
   - Using `autoscale=True` will ensure that the bounds of all nanoplots produced are based on
     the limits of data combined from all input rows. This will result in a shared scale across

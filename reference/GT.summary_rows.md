@@ -4,7 +4,7 @@ Add group-wise summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L325-L627)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L325-L628)
 
 ```python
 GT.summary_rows(
@@ -66,7 +66,8 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.md#group-level-summary-
 * `fmt: FormatFn | None = None`
   - A formatting function from the `vals.fmt_*` family (e.g., [vals.fmt\_number](vals.fmt_number.md#great_tables.vals.fmt_number),
     [vals.fmt\_currency](vals.fmt_currency.md#great_tables.vals.fmt_currency)) to apply to the summary row values. If `None`, no formatting is
-    applied.
+    applied and text values are shown as plain text: any HTML in them is escaped, as in
+    unformatted body cells. To show a value as HTML, use a formatter that returns HTML.
 * `columns: SelectExpr = None`
   - Not supported yet: any value other than `None` raises a `NotImplementedError`. To choose
     which columns to summarize, select them within the aggregations given to `fns=`, as in the

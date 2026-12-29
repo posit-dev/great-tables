@@ -8134,7 +8134,9 @@ section covers their alternative text.
     `"marker"` will behave like `"gap"` but show prominent visual marks at the missing data
     locations; (3) `"zero"` will replace missing values with zero values; and (4) `"remove"`
     will remove any incoming missing values. Box plots leave missing values out, unless
-    `"zero"` is used.
+    `"zero"` is used. These strategies apply to missing *y* values. In a line plot with paired
+    *x* and *y* values, a missing *x* value is always removed along with its *y* value,
+    whichever strategy is used.
 
 `<code>`{=html}[autoscale]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[bool](`bool`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[False]{.va}]{.doc-parameter-default}`</code>`{=html}
 
@@ -12382,7 +12384,8 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary
 
 :   A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
     `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
-    applied.
+    applied and text values are shown as plain text: any HTML in them is escaped, as in
+    unformatted body cells. To show a value as HTML, use a formatter that returns HTML.
 
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -12642,8 +12645,9 @@ Rows](../user-guide/summary-rows.qmd#grand-summary-rows).
 `<code>`{=html}[fmt]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   A formatting function from the `vals.fmt_*` family (e.g., `vals.fmt_number`,
-    `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting
-    is applied.
+    `vals.fmt_currency`) to apply to the summary row values. If `None`, no formatting is
+    applied and text values are shown as plain text: any HTML in them is escaped, as in
+    unformatted body cells. To show a value as HTML, use a formatter that returns HTML.
 
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
