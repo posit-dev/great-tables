@@ -54,6 +54,7 @@ from ._gridwell import as_gridwell
 from ._gt_data import GTData
 from ._heading import tab_header
 from ._helpers import random_id
+from ._html import html_escape
 from ._locale import page_lang
 from ._locations import (
     LocBody,
@@ -791,12 +792,12 @@ class GT(
 
         # Obtain options set for overflow and container dimensions
 
-        container_padding_x = self._options.container_padding_x.value
-        container_padding_y = self._options.container_padding_y.value
-        container_overflow_x = self._options.container_overflow_x.value
-        container_overflow_y = self._options.container_overflow_y.value
-        container_width = self._options.container_width.value
-        container_height = self._options.container_height.value
+        container_padding_x = html_escape(str(self._options.container_padding_x.value), attr=True)
+        container_padding_y = html_escape(str(self._options.container_padding_y.value), attr=True)
+        container_overflow_x = html_escape(str(self._options.container_overflow_x.value), attr=True)
+        container_overflow_y = html_escape(str(self._options.container_overflow_y.value), attr=True)
+        container_width = html_escape(str(self._options.container_width.value), attr=True)
+        container_height = html_escape(str(self._options.container_height.value), attr=True)
 
         finalized_table = f"""<div id="{id}"{class_attr} style="padding-left:{container_padding_x};padding-right:{container_padding_x};padding-top:{container_padding_y};padding-bottom:{container_padding_y};overflow-x:{container_overflow_x};overflow-y:{container_overflow_y};width:{container_width};height:{container_height};">
 {style}{html_table}
