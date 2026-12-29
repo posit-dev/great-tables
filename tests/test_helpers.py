@@ -65,6 +65,17 @@ def test_random_id():
     assert len(random_id(5)) == 5
 
 
+def test_css_escape_value():
+    from great_tables._helpers import css_escape_value
+
+    assert css_escape_value("100px") == "100px"
+    assert css_escape_value("rgba(128,128,128,0.05)") == "rgba(128,128,128,0.05)"
+    assert css_escape_value('100px"') == '100px"'
+    assert css_escape_value("16px}") == r"16px\}"
+    assert css_escape_value("8px; color: red") == r"8px\; color: red"
+    assert css_escape_value("100px</style>") == r"100px\3c /style>"
+
+
 def test_css_escape_id():
     from great_tables._helpers import css_escape_id
 
