@@ -61,7 +61,9 @@ from ._locations import (
     LocColumnLabels,
     LocRowGroups,
     LocStub,
-    resolve,
+    _resolve_body,
+    _resolve_column_labels,
+    _resolve_row_groups,
     resolve_stub_cells,
 )
 from ._markdown import as_markdown
@@ -162,7 +164,7 @@ def _apply_text_transforms(data: GT, body: Body, context: str = "html") -> Body:
         fn = transform.fn
 
         if isinstance(loc, LocBody):
-            positions = resolve(loc, data)
+            positions = _resolve_body(loc, data)
             cells = []
             for pos in positions:
                 cell_value = _get_cell(body.body, pos.row, pos.colname)
@@ -238,7 +240,7 @@ def _apply_text_transforms_stub(data: GT, stub: Stub, body: Body) -> tuple[Stub,
                 body.body = _set_cells(body.body, col, values)
 
         elif isinstance(loc, LocRowGroups):
-            resolved_groups: set[str] = resolve(loc, data)
+            resolved_groups = _resolve_row_groups(loc, data)
             new_group_rows = []
             for group_row in stub.group_rows:
                 if group_row.group_id in resolved_groups:
@@ -270,7 +272,7 @@ def _apply_text_transforms_boxhead(data: GT) -> Boxhead:
         fn = transform.fn
 
         if isinstance(loc, LocColumnLabels):
-            resolved_cols = resolve(loc, data)
+            resolved_cols = _resolve_column_labels(loc, data)
             col_names = {name for name, _ in resolved_cols}
             new_cols = []
             for col_info in boxhead:
