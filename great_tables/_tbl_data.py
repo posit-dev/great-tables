@@ -330,6 +330,49 @@ def _(data: PyArrowTable, row: int, column: str) -> Any:
     return data.column(column)[row].as_py()
 
 
+# _get_cells ----
+
+
+@singledispatch
+def _get_cells(data: DataFrameLike, column: str, rows: list[int]) -> list[Any]:
+    """Get the cells of one column at `rows`, as `_get_cell()` gives each of them."""
+    return _get_cells(_to_nw(data), column, rows)
+
+
+@_get_cells.register(NwDataFrame)
+def _(data: NwDataFrame, column: str, rows: list[int]) -> list[Any]:
+    impl = _native_registration(_get_cells, data)
+    if impl is not None:
+        return impl(data.to_native(), column, rows)
+    return [_get_cell(data, row, column) for row in rows]
+
+
+@_get_cells.register(PlDataFrame)
+def _(data: Any, column: str, rows: list[int]) -> list[Any]:
+    import polars as pl
+
+    ser = data[column]
+    cells = [ser[row] for row in rows]
+    return [cell.to_list() if isinstance(cell, pl.Series) else cell for cell in cells]
+
+
+# pandas: indexes the array, as `to_list()` makes NumPy numbers Python ones (a float32 has other text)
+@_get_cells.register(PdDataFrame)
+def _(data: Any, column: str, rows: list[int]) -> list[Any]:
+    cells = data[column].array
+    return [cells[row] for row in rows]
+
+
+# pyarrow: finding a row's chunk is slow in a column of many, so all rows are read in one go
+@_get_cells.register(PyArrowTable)
+def _(data: PyArrowTable, column: str, rows: list[int]) -> list[Any]:
+    cells = data.column(column)
+    if len(rows) < len(cells):
+        return [cells[row].as_py() for row in rows]
+    values = cells.to_pylist()
+    return [values[row] for row in rows]
+
+
 # _set_cell ----
 
 

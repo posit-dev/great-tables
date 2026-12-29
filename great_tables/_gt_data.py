@@ -5,8 +5,9 @@ from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from datetime import date
 from enum import Enum, auto
-from itertools import chain, product
+from itertools import chain, groupby, product
 from numbers import Number
+from operator import itemgetter
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
 
 from ._cols_merge import ColMergeInfo as ColMergeInfo  # noqa: PLC0414 (re-exported)
@@ -19,6 +20,7 @@ from ._tbl_data import (
     NpBool,
     TblData,
     _get_cell,
+    _get_cells,
     _set_cells,
     _to_nw,
     copy_data,
@@ -357,17 +359,19 @@ class Body:
             eval_func = getattr(fmt.func, context, fmt.func.default)
             if eval_func is None:  # pragma: no cover
                 raise RuntimeError("Internal Error")
-            for col, row in fmt.cells.resolve():
-                result = eval_func(_get_cell(data_tbl, row, col))
-                if isinstance(result, FormatterSkipElement):
-                    continue
+            for col, cells in groupby(fmt.cells.resolve(), key=itemgetter(0)):
+                rows = [row for _, row in cells]
+                for row, cell_value in zip(rows, _get_cells(data_tbl, col, rows)):
+                    result = eval_func(cell_value)
+                    if isinstance(result, FormatterSkipElement):
+                        continue
 
-                formatted_cells.add((col, row))
-                new_values.setdefault(col, {})[row] = result
-                if fmt.func.scale_by != 1:
-                    self.scales[(col, row)] = fmt.func.scale_by
-                else:
-                    self.scales.pop((col, row), None)
+                    formatted_cells.add((col, row))
+                    new_values.setdefault(col, {})[row] = result
+                    if fmt.func.scale_by != 1:
+                        self.scales[(col, row)] = fmt.func.scale_by
+                    else:
+                        self.scales.pop((col, row), None)
 
         for col, values in new_values.items():
             self.body = _set_cells(self.body, col, values)
