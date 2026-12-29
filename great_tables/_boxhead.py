@@ -136,7 +136,8 @@ def cols_label(
     """
     from great_tables._helpers import UnitStr
 
-    if isinstance(cases, (str, BaseText)):
+    # (A label that isn't in a dictionary is for a column named `cases`)
+    if cases is not None and not isinstance(cases, dict):
         cases = {"cases": cases}
     cases = cases if cases is not None else {}
     new_cases = cases | kwargs
