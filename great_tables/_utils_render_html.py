@@ -1955,139 +1955,69 @@ def create_footer_component_h(data: GTData) -> str:
     return f"<tfoot>{''.join(footer_rows)}</tfoot>"
 
 
-def _get_stub_footnote_colnum(data: GTData, footnote: FootnoteInfo) -> float:
-    """Column order of a stub footnote: between the row group column (-2) and the data columns.
-
-    A footnote on an outer level of a hierarchical stub sorts before one on the primary column.
-    """
-
-    stub_columns = [col.var for col in data._boxhead._get_stub_columns()]
-    if footnote.colname not in stub_columns:
-        return -1
-
-    n_levels_right = len(stub_columns) - 1 - stub_columns.index(footnote.colname)
-    return -1 - n_levels_right / len(stub_columns)
-
-
-def _should_display_footnote(data: GTData, footnote: FootnoteInfo) -> bool:
-    # A title or subtitle note is shown only when that part of the heading exists.
-    # `rm_header()` clears both; a header can also have a title and no subtitle.
-    if isinstance(footnote.locname, loc.LocTitle):
-        return heading_has_title(data._heading.title)
-    if isinstance(footnote.locname, loc.LocSubTitle):
-        return heading_has_subtitle(data._heading.subtitle)
-
-    # A spanner note is shown only when that spanner is still in the table and at
-    # least one of its columns is visible. `rm_spanners()` drops the spanner, and
-    # `cols_hide()` can hide every column it covers; either way the label is gone.
-    if isinstance(footnote.locname, loc.LocSpannerLabels):
-        return _footnote_spanner_is_shown(data, footnote.grpname)
-
-    # If footnote targets a specific column, check if it's hidden
-    if footnote.colname is not None:
-        # Get column info from boxhead to check if it's hidden
-        for col_info in data._boxhead._d:
-            if col_info.var == footnote.colname:
-                return col_info.visible
-        # If column not found in boxhead, assume it should be displayed
-        return True
-
-    # Footnotes with no column (for example a markless note) are displayed
-    return True
-
-
-def _footnote_spanner_is_shown(data: GTData, spanner_id: str | None) -> bool:
-    spanner = next((span for span in data._spanners if span.spanner_id == spanner_id), None)
-    if spanner is None:
-        return False
-
-    visible_vars = {col.var for col in data._boxhead._d if col.visible}
-    return any(var in visible_vars for var in spanner.vars)
-
-
 class _FootnoteLayout:
     """Column visibility and visual column order of a table, built once for sorting footnotes."""
 
     def __init__(self, data: GTData) -> None:
         self._has_title = heading_has_title(data._heading.title)
         self._has_subtitle = heading_has_subtitle(data._heading.subtitle)
-        self._col_visible: dict[str, bool] = {}
-        visible_vars: set[str] = set()
-        for col_info in data._boxhead._d:
-            self._col_visible.setdefault(col_info.var, col_info.visible)
-            if col_info.visible:
-                visible_vars.add(col_info.var)
-        self._col_index: dict[str, int] = {}
-        for i, col_info in enumerate(data._boxhead._get_default_columns()):
-            self._col_index.setdefault(col_info.var, i)
-        stub_columns = [col.var for col in data._boxhead._get_stub_columns()]
-        n_stub = len(stub_columns)
-        self._stub_colnum: dict[str, float] = {}
-        for i, var in enumerate(stub_columns):
-            self._stub_colnum.setdefault(var, -1 - (n_stub - 1 - i) / n_stub)
-        self._shown_spanners: set[str] = set()
-        self._spanner_colnum: dict[str, int] = {}
-        self._all_str_spanners = True
-        self._spanner_entries: list[tuple[Any, bool, int]] = []
-        seen_str_spanners: set[str] = set()
-        for spanner in data._spanners:
-            sid = spanner.spanner_id
-            is_shown = any(var in visible_vars for var in spanner.vars)
-            indices = [self._col_index.get(var, 0) if var else 0 for var in spanner.vars]
-            colnum = min(indices) if indices else 0
-            self._spanner_entries.append((sid, is_shown, colnum))
-            if type(sid) is str:
-                if sid not in seen_str_spanners:
-                    seen_str_spanners.add(sid)
-                    if is_shown:
-                        self._shown_spanners.add(sid)
-                    self._spanner_colnum[sid] = colnum
-            else:
-                self._all_str_spanners = False
+        self._col_visible: dict[str | None, bool] = {
+            col.var: col.visible for col in data._boxhead._d
+        }
+        self._col_index: dict[str | None, int] = {
+            col.var: i for i, col in enumerate(data._boxhead._get_default_columns())
+        }
+
+        # Stub columns sort between the row group column (-2) and the data columns, with the outer
+        # levels of a hierarchical stub before the primary column (-1)
+        stub_vars = [col.var for col in data._boxhead._get_stub_columns()]
+        self._stub_colnum: dict[str | None, float] = {
+            var: -1 - n_levels_right / len(stub_vars)
+            for n_levels_right, var in enumerate(reversed(stub_vars))
+        }
+
+        # The ID, visibility, and leftmost column of each spanner. This is a list as an ID can be a
+        # text object (such as `md()`), which may not be hashable.
+        self._spanners = [
+            (
+                spanner.spanner_id,
+                any(self._col_visible.get(var, False) for var in spanner.vars),
+                min((self._col_index.get(var, 0) for var in spanner.vars), default=0),
+            )
+            for spanner in data._spanners
+        ]
+
+    def _get_spanner(self, spanner_id: str | None) -> tuple[bool, int]:
+        return next(
+            ((shown, colnum) for id_, shown, colnum in self._spanners if id_ == spanner_id),
+            (False, 0),
+        )
 
     def is_shown(self, footnote: FootnoteInfo) -> bool:
+        # A title or subtitle note is shown only when that part of the heading exists.
+        # `rm_header()` clears both; a header can also have a title and no subtitle.
         if isinstance(footnote.locname, loc.LocTitle):
             return self._has_title
         if isinstance(footnote.locname, loc.LocSubTitle):
             return self._has_subtitle
+
+        # A spanner note is shown only when that spanner is still in the table and at
+        # least one of its columns is visible. `rm_spanners()` drops the spanner, and
+        # `cols_hide()` can hide every column it covers; either way the label is gone.
         if isinstance(footnote.locname, loc.LocSpannerLabels):
-            if self._all_str_spanners and type(footnote.grpname) is str:
-                return footnote.grpname in self._shown_spanners
-            for sid, is_shown, _ in self._spanner_entries:
-                if sid == footnote.grpname:
-                    return is_shown
-            return False
-        if footnote.colname is not None:
-            return (
-                self._col_visible.get(footnote.colname, True)
-                if isinstance(footnote.colname, str)
-                else True
-            )
-        return True
+            return self._get_spanner(footnote.grpname)[0]
+
+        # Footnotes with no column, or with one not in the boxhead, are displayed
+        return self._col_visible.get(footnote.colname, True)
 
     def colnum(self, footnote: FootnoteInfo) -> int | float:
         if isinstance(footnote.locname, loc.LocRowGroups):
-            return -2
+            return -2  # Row group column is leftmost
         if isinstance(footnote.locname, (loc.LocStub, loc.LocSummaryStub, loc.LocGrandSummaryStub)):
-            return (
-                self._stub_colnum.get(footnote.colname, -1)
-                if isinstance(footnote.colname, str)
-                else -1
-            )
+            return self._stub_colnum.get(footnote.colname, -1)
         if isinstance(footnote.locname, loc.LocSpannerLabels):
-            if not footnote.grpname:
-                return 0
-            if self._all_str_spanners and type(footnote.grpname) is str:
-                return self._spanner_colnum.get(footnote.grpname, 0)
-            for sid, _, colnum in self._spanner_entries:
-                if sid == footnote.grpname:
-                    return colnum
-            return 0
-        return (
-            self._col_index.get(footnote.colname, 0)
-            if isinstance(footnote.colname, str) and footnote.colname
-            else 0
-        )
+            return self._get_spanner(footnote.grpname)[1] if footnote.grpname else 0
+        return self._col_index.get(footnote.colname, 0)
 
 
 def _process_footnotes_for_display(
@@ -2129,20 +2059,9 @@ def _process_footnotes_for_display(
     order_option = cast("str", data._options.footnotes_order.value)
     if footnotes is data._footnotes and order_option != "preserve_order":
         # `sorted_footnotes` is already the visible marked footnotes in visual reading order
-        processed_text: dict[str, str] = {}
-        ordered_texts: list[str] = []
-        for fn_info in sorted_footnotes:
-            if not fn_info.footnotes:
-                continue
-            raw = fn_info.footnotes[0]
-            if type(raw) is str:
-                text = processed_text.get(raw)
-                if text is None:
-                    text = processed_text[raw] = _process_text(raw)
-            else:
-                text = _process_text(raw)
-            ordered_texts.append(text)
-        mark_numbers = {text: i for i, text in enumerate(dict.fromkeys(ordered_texts), start=1)}
+        mark_numbers = _number_footnote_texts(
+            [_process_text(f.footnotes[0]) for f in sorted_footnotes if f.footnotes]
+        )
     else:
         mark_numbers = _get_footnote_mark_numbers(data)
 
@@ -2326,15 +2245,6 @@ def _get_footnote_mark_numbers(data: GTData) -> dict[str, int]:
 
     layout = _FootnoteLayout(data)
     order_option = cast("str", data._options.footnotes_order.value)
-    processed_text: dict[str, str] = {}
-
-    def _processed(raw: Any) -> str:
-        if type(raw) is str:
-            cached = processed_text.get(raw)
-            if cached is None:
-                cached = processed_text[raw] = _process_text(raw)
-            return cached
-        return _process_text(raw)
 
     # Get the footnote texts in the appropriate order
     if order_option == "preserve_order":
@@ -2345,7 +2255,7 @@ def _get_footnote_mark_numbers(data: GTData) -> dict[str, int]:
                 continue
             if not layout.is_shown(fn_info):
                 continue
-            footnote_texts.append(_processed(fn_info.footnotes[0]))
+            footnote_texts.append(_process_text(fn_info.footnotes[0]))
     else:
         # Visual reading order (default): sort by (locnum, rownum, colnum)
         footnote_positions: list[tuple[tuple[int | float, int, int | float], str]] = []
@@ -2358,7 +2268,7 @@ def _get_footnote_mark_numbers(data: GTData) -> dict[str, int]:
             if not layout.is_shown(fn_info):
                 continue
 
-            footnote_text = _processed(fn_info.footnotes[0])
+            footnote_text = _process_text(fn_info.footnotes[0])
             locnum, rownum = _get_footnote_place(fn_info, row_places)
             colnum = layout.colnum(fn_info)
 
@@ -2369,6 +2279,10 @@ def _get_footnote_mark_numbers(data: GTData) -> dict[str, int]:
 
         footnote_texts = [text for _, text in footnote_positions]
 
+    return _number_footnote_texts(footnote_texts)
+
+
+def _number_footnote_texts(footnote_texts: list[str]) -> dict[str, int]:
     # Footnotes with the same text share a mark
     return {text: i for i, text in enumerate(dict.fromkeys(footnote_texts), start=1)}
 
@@ -2387,38 +2301,6 @@ def _get_footnote_mark_string(
 
     footnote_text = _process_text(footnote_info.footnotes[0])
     return _generate_footnote_mark(mark_numbers.get(footnote_text, 1), mark_type)
-
-
-def _get_column_index(data: GTData, colname: str | None) -> int:
-    if not colname:
-        return 0
-
-    # Get the column order from boxhead
-    columns = data._boxhead._get_default_columns()
-    for i, col_info in enumerate(columns):
-        if col_info.var == colname:
-            return i
-
-    return 0
-
-
-def _get_spanner_leftmost_column_index(data: GTData, spanner_grpname: str | None) -> int:
-    if not spanner_grpname:
-        return 0
-
-    # Find the spanner with this group name (spanner footnotes store the spanner ID, not its label)
-    for spanner in data._spanners:
-        if spanner.spanner_id == spanner_grpname:
-            # Get the column indices for all columns in this spanner
-            column_indices = []
-            for col_var in spanner.vars:
-                col_index = _get_column_index(data, col_var)
-                column_indices.append(col_index)
-
-            # Return the minimum (leftmost) column index
-            return min(column_indices) if column_indices else 0
-
-    return 0
 
 
 def _apply_footnotes_to_text(
