@@ -506,15 +506,15 @@ def create_heading_component_h(data: GTData) -> str:
     if has_subtitle:
         heading = f"""
   <tr class="gt_heading">
-    <td colspan="{n_cols_total}" class="gt_heading gt_title gt_font_normal"{title_id}{title_style}>{title}</td>
+    <td colspan="{n_cols_total}" class="gt_heading gt_title"{title_id}{title_style}>{title}</td>
   </tr>
   <tr class="gt_heading">
-    <td colspan="{n_cols_total}" class="gt_heading gt_subtitle gt_font_normal gt_bottom_border"{subtitle_id}{subtitle_style}>{subtitle}</td>
+    <td colspan="{n_cols_total}" class="gt_heading gt_subtitle gt_bottom_border"{subtitle_id}{subtitle_style}>{subtitle}</td>
   </tr>"""
     else:
         heading = f"""
   <tr class="gt_heading">
-    <td colspan="{n_cols_total}" class="gt_heading gt_title gt_font_normal"{title_id}{title_style}>{title}</td>
+    <td colspan="{n_cols_total}" class="gt_heading gt_title"{title_id}{title_style}>{title}</td>
   </tr>"""
 
     return heading
