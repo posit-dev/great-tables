@@ -520,7 +520,7 @@ def data_color(
     palette = _resolve_palette(palette=palette, reverse=reverse, alpha=alpha)
 
     if midpoint is not None and fn is None:
-        _validate_midpoint(midpoint, domain=domain)
+        _validate_midpoint(midpoint, domain=_numeric_domain(domain))
 
     # Get the internal data table
     data_table = self._tbl_data
@@ -649,7 +649,7 @@ def _map_data_colors(
     # (1) numeric (integers or floats), then the method should be 'numeric'
     # (2) strings, then the method should be 'factor'
     if filtered_vals and all(isinstance(x, (int, float)) for x in filtered_vals):
-        numeric_domain = domain
+        numeric_domain = _numeric_domain(domain)
 
         if midpoint is not None:
             # Pin the midpoint to the center of the palette (an inferred domain is made
@@ -1098,6 +1098,21 @@ def _rescale_numeric(
     min_val, max_val = (0, 1) if truncate else (None, None)
 
     return [None if x is None else min_val if x < 0 else max_val if x > 1 else x for x in scaled]
+
+
+def _numeric_domain(domain: list[str] | list[int] | list[float] | None) -> list[float] | None:
+    """Get the `domain=` of numeric values, which can't contain strings."""
+    if domain is None:
+        return None
+
+    numbers: list[float] = [x for x in domain if not isinstance(x, str)]
+    if len(numbers) < len(domain):
+        raise TypeError(
+            "`domain=` must contain numbers to color numeric values or to use `midpoint=`, not "
+            f"strings: {domain!r}."
+        )
+
+    return numbers
 
 
 def _validate_midpoint(midpoint: Any, domain: list[float] | None) -> None:
