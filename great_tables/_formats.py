@@ -10330,11 +10330,7 @@ class FmtImage:
         # they could end up as bespoke types like np int64, etc..
         # We should ensure we process those before hitting FmtImage
         height = px(self.height) if isinstance(self.height, (int, float)) else self.height
-
-        # TODO: note that only height can be numeric in the R program. Is this on purpose?
-        # In any event, raising explicitly for numeric width below.
-        if isinstance(self.width, (int, float)):
-            raise NotImplementedError("The width argument must be specified as a string.")
+        width = px(self.width) if isinstance(self.width, (int, float)) else self.width
 
         full_files = self._apply_pattern(self.file_pattern, files)
 
@@ -10360,7 +10356,7 @@ class FmtImage:
 
             # TODO: do we have a way to create tags, that is good at escaping, etc..?
             alt_text = "" if self.alt is None else self.alt.replace("{x}", file_ref)
-            out.append(self._build_img_tag(uri, height, self.width, alt=alt_text))
+            out.append(self._build_img_tag(uri, height, width, alt=alt_text))
 
         img_tags = self.sep.join(out)
         span = self.SPAN_TEMPLATE.format(img_tags)

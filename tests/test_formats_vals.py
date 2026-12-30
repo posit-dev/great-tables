@@ -36,6 +36,15 @@ def test_val_fmt_image_multiple(img_paths: Path):
     assert 'img src="data:image/svg+xml;base64' in img2
 
 
+@pytest.mark.parametrize("arg", ["height", "width"])
+def test_val_fmt_image_size_number(arg: str):
+    url = "https://example.com/a.png"
+    res = vals.fmt_image(url, **{arg: 30})
+
+    assert f'style="{arg}: 30px;vertical-align: middle;"' in res[0]
+    assert res == vals.fmt_image(url, **{arg: "30px"})
+
+
 def test_val_fmt_engineering_single():
     result = vals.fmt_engineering(1234.5, decimals=2)
     assert result == ["1.23&nbsp;×&nbsp;10<sup style='font-size: 65%;'>3</sup>"]
