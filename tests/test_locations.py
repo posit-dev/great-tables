@@ -1507,5 +1507,7 @@ def test_indexed_row_and_group_lookup_edge_cases():
     assert resolve_rows_i(gt_big, [0, "abc"]) == [(10**5000, 0), ("abc", 1)]
 
     df_big_num = pd.DataFrame({"r": pd.Series([10**5000, 42], dtype=object), "a": [1, 2]})
-    gt_big_num = GT(df_big_num, rowname_col="r").tab_footnote("n", loc.body(columns="a", rows=[0, "42"]))
+    gt_big_num = GT(df_big_num, rowname_col="r").tab_footnote(
+        "n", loc.body(columns="a", rows=[0, "42"])
+    )
     assert [f.rownum for f in gt_big_num._footnotes] == [0, 1]
