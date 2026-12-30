@@ -8,7 +8,7 @@ from ._locations import LocBody, LocColumnLabels, resolve_cols_c
 from ._styles import CellStyleCss
 from ._tbl_data import SelectExpr, _is_numeric_dtype
 from ._text import BaseText
-from ._utils import _assert_list_is_subset
+from ._utils import _assert_list_is_subset, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -256,7 +256,7 @@ def cols_label_with(
 
     if isinstance(columns, str):
         columns = [columns]
-    if isinstance(columns, list):
+    if is_list(columns):
         _assert_list_is_subset(
             [col for col in columns if isinstance(col, str)], set_list=column_names
         )
@@ -355,7 +355,7 @@ def cols_align(
     # Upgrade `columns` to a list if `columns` is a string and not None
     if isinstance(columns, str):
         columns = [columns]
-    if isinstance(columns, list):
+    if is_list(columns):
         _assert_list_is_subset(
             [col for col in columns if isinstance(col, str)], set_list=column_names
         )
@@ -510,12 +510,12 @@ def _align_to_char(values: list[str], align_at: str = ".", context: str = "html"
     if context == "latex":
         aligned = [_padding_latex(x, e, align_at=align_at) for x, e in zip(aligned, encoded)]
 
-    # Put the markup back; the alignment keeps the order of a value's characters
-    out: list[str] = []
-    for x, value in zip(aligned, values):
+    def put_back(x: str, value: str) -> str:
+        # The alignment keeps the order of a value's characters, and so that of its markup
         found = (match.group() for match in pattern.finditer(value))
-        out.append(re.sub(f"[{_MARKUP}{_CHARACTER}]", lambda _, found=found: next(found), x))
-    return out
+        return re.sub(f"[{_MARKUP}{_CHARACTER}]", lambda _: next(found), x)
+
+    return [put_back(x, value) for x, value in zip(aligned, values)]
 
 
 def _align_text(values: list[str], align_at: str) -> list[str]:

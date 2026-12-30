@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from ._gt_data import TextTransformInfo
 from ._helpers import GoogleFont
 from ._locations import Loc, set_style
 from ._styles import CellStyle
-from ._utils import _is_bool
+from ._utils import _is_bool, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -151,14 +151,15 @@ def tab_style(
     # again (in this table or another one) and still bring its imports
     for s in style:
         font = getattr(s, "font", None) if isinstance(s, CellStyle) else None
-        for x in font if isinstance(font, list) else [font]:
+        for x in font if is_list(font) else [font]:
             if isinstance(x, GoogleFont):
                 new_data = new_data._replace(
                     _google_font_imports=new_data._google_font_imports.add(x.make_import_stmt())
                 )
 
     for loc in locations:
-        new_data = set_style(loc, new_data, style)
+        # (`set_style()` returns a copy of the table it gets, of the same class)
+        new_data = cast("GTSelf", set_style(loc, new_data, style))
 
     return new_data
 
@@ -352,17 +353,18 @@ def tab_style_body(
     elif pattern is not None:
         compiled = re.compile(pattern)
 
-        def match_fn(x: Any) -> bool:
+        def match_fn(x: Any, /) -> bool:
             if x is None:
                 return False
             return compiled.search(str(x)) is not None
 
     else:
+        assert values is not None  # (checked above)
         # Normalized like the cells, so `pd.NA` or NaN in `values` matches a missing cell
         # (`True == 1` in Python, but a boolean only matches a boolean)
         values_set = {(_is_bool(v), _none_if_missing(v)) for v in values}
 
-        def match_fn(x: Any) -> bool:
+        def match_fn(x: Any, /) -> bool:
             return (_is_bool(x), x) in values_set
 
     # Find all matching (column_name, row_index) pairs

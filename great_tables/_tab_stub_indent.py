@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import TYPE_CHECKING, Literal
 
-from ._gt_data import Stub
+from ._gt_data import RowInfo, Stub
 from ._locations import RowSelectExpr, resolve_rows_i
 
 if TYPE_CHECKING:
@@ -122,7 +122,7 @@ def tab_stub_indent(
 
     if isinstance(indent, str):
         position_set = set(row_positions)
-        new_rows = []
+        new_rows: list[RowInfo] = []
         for ii, row in enumerate(self._stub.rows):
             if ii in position_set:
                 if indent == "increase":
