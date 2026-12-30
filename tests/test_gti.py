@@ -1560,3 +1560,40 @@ def test_off_page_rows_falls_back_when_css_variables_disabled(
     assert payload is not None
     off_page_html = payload["cells"][1]["html"]["v"]
     assert all("#333333" in cell and "var(--_gt-text-dark)" not in cell for cell in off_page_html)
+
+
+@pytest.mark.parametrize(
+    "slice_html",
+    [
+        "<table><tbody><tr><td>a</td></tr></tbody></table>",
+        '<table><tbody class="gt_table_body"><tr><td>0</td></tr></tbody></table>',
+        (
+            '<table><tbody class="gt_table_body">'
+            "<tr><td>0</td></tr><tr><td>1</td></tr>"
+            '<tr><td>2</td></tr><tr class="alt"><td>3</td></tr>'
+            "</tbody></table>"
+        ),
+        (
+            '<table><tbody class="gt_table_body">\n'
+            '  <tr>\n    <th id="a">0</th>\n    <td>0</td>\n  </tr>\n'
+            '  <tr>\n    <th id="b">1</th>\n    <td>1</td>\n  </tr>\n'
+            '  <tr>\n    <th id="alpha">2</th>\n    <td>2</td>\n  </tr>\n'
+            '  <tr>\n    <th id="beta">3</th>\n    <td>3</td>\n  </tr>\n'
+            "</tbody></table>"
+        ),
+    ],
+)
+def test_direct_off_page_rows_returns_none_on_unexpected_slice_html(
+    monkeypatch: pytest.MonkeyPatch, slice_html: str
+):
+    from great_tables import GT
+    from great_tables._gti._render import _build
+    from great_tables._gti._spec import build_spec
+
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    df = pd.DataFrame({"id": [f"r{i}" for i in range(6)], "x": list(range(6))})
+    gti = GTI(df, id="t", rowname_col="id").i_pagination(page_size=2)
+    built = _build(gti)
+    spec = build_spec(built)
+    monkeypatch.setattr(GT, "_render_as_html", lambda self, *a, **kw: slice_html)
+    assert _render._direct_off_page_rows(built, spec, all_important=False) is None
