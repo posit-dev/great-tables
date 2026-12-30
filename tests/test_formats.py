@@ -4325,6 +4325,31 @@ def test_validate_n_sigfig_less_than_one_raises():
         _validate_n_sigfig(0)
 
 
+@pytest.mark.parametrize("fmt", [vals.fmt_number, vals.fmt_scientific, vals.fmt_engineering])
+@pytest.mark.parametrize("n_sigfig", [0, -1])
+def test_fmt_n_sigfig_less_than_one_raises(fmt, n_sigfig):
+    # `fmt_number_si()` and `fmt_bytes()` already reject these values; the
+    # other `n_sigfig=` formatters must not silently fall back to `decimals=`
+    # (for 0) or fail with a format-specifier error (for negative values).
+    with pytest.raises(ValueError, match="greater than or equal"):
+        fmt([1234.5], n_sigfig=n_sigfig)
+
+
+@pytest.mark.parametrize(
+    "fmt",
+    [
+        vals.fmt_number,
+        vals.fmt_scientific,
+        vals.fmt_engineering,
+        vals.fmt_number_si,
+        vals.fmt_bytes,
+    ],
+)
+def test_fmt_n_sigfig_numpy_integer(fmt):
+    # A NumPy integer is a valid `n_sigfig=`, as a Python one is
+    assert fmt([1234.5], n_sigfig=np.int64(3)) == fmt([1234.5], n_sigfig=3)
+
+
 @pytest.mark.parametrize(
     "pattern,context,x_out",
     [

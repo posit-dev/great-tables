@@ -600,6 +600,10 @@ def _fmt_number_formatter(
     """
     _validate_number_system(system)
 
+    # Stop if `n_sigfig` does not have a valid value
+    if n_sigfig is not None:
+        _validate_n_sigfig(n_sigfig=n_sigfig)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
@@ -1204,6 +1208,10 @@ def _fmt_scientific_formatter(
     The function that `fmt_scientific()` and `vals.fmt_scientific()` format each value with (given
     the value and the output context).
     """
+    # Stop if `n_sigfig` does not have a valid value
+    if n_sigfig is not None:
+        _validate_n_sigfig(n_sigfig=n_sigfig)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
@@ -1599,6 +1607,10 @@ def _fmt_engineering_formatter(
     The function that `fmt_engineering()` and `vals.fmt_engineering()` format each value with (given
     the value and the output context).
     """
+    # Stop if `n_sigfig` does not have a valid value
+    if n_sigfig is not None:
+        _validate_n_sigfig(n_sigfig=n_sigfig)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
@@ -9353,8 +9365,8 @@ def _validate_n_sigfig(n_sigfig: int) -> None:
     # Check that the input `n_sigfig` is a scalar value (not a list or tuple)
     if isinstance(n_sigfig, (list, tuple)):
         raise TypeError("Any input for `n_sigfig` must be a scalar value.")
-    # Check that the input `n_sigfig` is not `None`
-    if not isinstance(n_sigfig, int):
+    # Check that the input `n_sigfig` is an integer (a NumPy one, as from a computation, is too)
+    if not isinstance(n_sigfig, numbers.Integral):
         raise TypeError("Any input for `n_sigfig` must be an integer.")
     # The value of `n_sigfig` must be greater than or equal to 1
     if n_sigfig < 1:
