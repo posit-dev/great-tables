@@ -209,7 +209,7 @@ The `missing_vals=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot
 
 def fmt(
     self: GTSelf,
-    fns: FormatFn,
+    fns: FormatFn | FormatFns,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
     is_substitution: bool = False,
@@ -316,10 +316,10 @@ def fmt(
     # If a single function is supplied to `fns` then
     # repackage that into a list as the `default` function
     if isinstance(fns, FormatFns):
-        pass
-    elif isinstance(fns, Callable):
+        format_fns = fns
+    elif callable(fns):
         # `partial` of a module-level function, unlike a closure, keeps the GT object picklable
-        fns = FormatFns(default=partial(_call_with_missing_as_none, fns, self._tbl_data))
+        format_fns = FormatFns(default=partial(_call_with_missing_as_none, fns, self._tbl_data))
     else:
         raise TypeError("Input to fns= should be a callable.")
 
@@ -329,7 +329,7 @@ def fmt(
     # Formatters can target the stub and the row group column (which formats the group labels)
     col_res = resolve_cols_c(self, columns, excl_stub=False, excl_group=False)
 
-    formatter = FormatInfo(fns, col_res, row_pos)
+    formatter = FormatInfo(format_fns, col_res, row_pos)
 
     if is_substitution:
         return self._replace(_substitutions=[*self._substitutions, formatter])
@@ -12064,7 +12064,7 @@ def _is_whole(x: Any) -> bool:
 
 def fmt_by_context(
     self: GTSelf,
-    pf_format: Callable[[Any], str],
+    pf_format: Callable[..., Any],
     columns: SelectExpr,
     rows: RowSelectExpr,
     compat: Callable[[Any], bool] | None = None,
@@ -12072,7 +12072,7 @@ def fmt_by_context(
 ) -> GTSelf:
     fns = _context_fns(pf_format, compat, self._tbl_data, scale_by)
 
-    return fmt(self, fns=fns, columns=columns, rows=rows)  # type: ignore
+    return fmt(self, fns=fns, columns=columns, rows=rows)
 
 
 def _fmt_by_alt(
