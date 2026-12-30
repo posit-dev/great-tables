@@ -664,8 +664,11 @@ def compile_scss(
     return finalized_css
 
 
-# A rule of GT's own CSS (which has no at-rules, comments or nesting), and a class in its selector
-_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+# A rule of GT's own CSS (which has no at-rules, comments or nesting), and a class in its selector.
+# An escaped character (like the `\}` and `\;` of `css_escape_value()`) doesn't end a rule or a
+# declaration
+_RULE = re.compile(r"((?:\\.|[^{}\\])+)\{((?:\\.|[^{}\\])*)\}")
+_DECLARATION_TEXT = re.compile(r"(?:\\.|[^;\\])+")
 _SELECTOR_CLASS = re.compile(r"\.(-?[_a-zA-Z][\w-]*)")
 
 
@@ -679,7 +682,7 @@ def lean_rules(css: str, used_classes: set[str]) -> str:
     for selector_list, body in _RULE.findall(css):
         selectors = [" ".join(selector.split()) for selector in selector_list.split(",")]
         kept = [s for s in selectors if set(_SELECTOR_CLASS.findall(s)) <= used_classes]
-        declarations = [_lean_declaration(d) for d in body.split(";") if d.strip()]
+        declarations = [_lean_declaration(d) for d in _DECLARATION_TEXT.findall(body) if d.strip()]
         if kept and declarations:
             lean.append(f"{','.join(kept)}{{{';'.join(declarations)}}}")
     return "\n".join(lean)
@@ -746,7 +749,11 @@ def _rules(
     )
 
     if all_important:
-        compiled_css = re.sub(r";", " !important;", compiled_css, count=0, flags=re.MULTILINE)
+        # (An escaped `;` in an option's value, as `css_escape_value()` writes it, isn't the end of
+        # a declaration)
+        compiled_css = re.sub(
+            r"\\.|;", lambda m: " !important;" if m[0] == ";" else m[0], compiled_css
+        )
 
     # (The rule for links is never important, so that what `fmt_url()` writes on a link, like a
     # color of its own, no underline, or a button's look, wins over it)
