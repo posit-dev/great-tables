@@ -4300,6 +4300,21 @@ def test_fmt_n_sigfig_less_than_one_raises(fmt, n_sigfig):
 
 
 @pytest.mark.parametrize(
+    "fmt",
+    [
+        vals.fmt_number,
+        vals.fmt_scientific,
+        vals.fmt_engineering,
+        vals.fmt_number_si,
+        vals.fmt_bytes,
+    ],
+)
+def test_fmt_n_sigfig_numpy_integer(fmt):
+    # A NumPy integer is a valid `n_sigfig=`, as a Python one is
+    assert fmt([1234.5], n_sigfig=np.int64(3)) == fmt([1234.5], n_sigfig=3)
+
+
+@pytest.mark.parametrize(
     "pattern,context,x_out",
     [
         ("{x}", "html", "1 & 2%"),
