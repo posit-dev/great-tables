@@ -602,3 +602,181 @@ def test_widget_answers_pages():
     answer = sent[-1]["answer"]
     assert answer["rows"] == [6, 7]
     assert re.findall(r'headers="char"[^>]*>([^<]*)<', answer["html"]) == ["kiwi", "Éclair"]
+
+
+@pytest.mark.parametrize("backend", ["polars", "duckdb"])
+def test_lazy_facet_render_collects_first_page_once(backend: str, monkeypatch: pytest.MonkeyPatch):
+    data = pl.DataFrame(
+        {
+            "id": [f"r{i:02d}" for i in range(12)],
+            "a": ["x", "y"] * 6,
+            "b": [f"g{i % 5}" for i in range(12)],
+            "flag": [True, False] * 6,
+        }
+    )
+    order = {} if backend == "polars" else {"order_by": "id"}
+    gti = (
+        GTI(lazy_frame(backend, data), id="t", **order)
+        .i_cols_filter()
+        .i_pagination(page_size=3)
+        .i_scale("kernel")
+    )
+    engine = LazyEngine(gti)
+    collected_rows: list[list[int]] = []
+    orig_collect = LazyEngine._collect
+
+    def tracked_collect(self: LazyEngine, rows: list[int]):
+        collected_rows.append(list(rows))
+        return orig_collect(self, rows)
+
+    monkeypatch.setattr(LazyEngine, "_collect", tracked_collect)
+    _, spec = engine.render()
+    # First page [0, 1, 2] is collected once; only off-page representative rows [3, 4] for `b`
+    # are collected together in one extra batch, without re-collecting the first page.
+    assert collected_rows == [[0, 1, 2], [3, 4]]
+    by_col = {f["column"]: f for f in spec["filters"]}
+    assert by_col["a"]["labels"] == ["x", "y"]
+    assert by_col["b"]["labels"] == ["g0", "g1", "g2", "g3", "g4"]
+    assert by_col["flag"]["labels"] == ["False", "True"]
+
+    # When all facet values appear on the first page, no extra collect is needed.
+    engine_all = LazyEngine(gti.i_pagination(page_size=5))
+    collected_rows.clear()
+    engine_all.render()
+    assert collected_rows == [[0, 1, 2, 3, 4]]
+
+
+def test_lazy_unfiltered_page_skips_frame_scan(monkeypatch: pytest.MonkeyPatch):
+    engine = LazyEngine(GTI(FRAME.lazy()).i_pagination(page_size=2).i_scale("kernel"))
+    scans = []
+    orig_filtered = LazyEngine._filtered
+
+    def tracked_filtered(self: LazyEngine, *args, **kwargs):
+        scans.append(1)
+        return orig_filtered(self, *args, **kwargs)
+
+    monkeypatch.setattr(LazyEngine, "_filtered", tracked_filtered)
+    assert engine.find(QUERY) == list(range(8))
+    page = engine.page(page_query(start=2, size=3))
+    assert page["rows"] == [2, 3, 4] and page["count"] == 8
+    assert scans == []
+
+
+def test_lazy_duckdb_auto_facet_preserves_backend_collation():
+    duckdb = pytest.importorskip("duckdb")
+    con = duckdb.connect()
+    con.execute("SET default_collation = 'nocase'")
+    rel = con.sql(
+        "SELECT i, v FROM (VALUES "
+        "(0, 'Banana'), (1, 'apricot'), (2, 'coconut'), "
+        "(3, 'Banana'), (4, 'apricot'), (5, 'coconut')) t(i, v)"
+    )
+    auto = LazyEngine(GTI(rel, order_by="i").i_cols_filter("v").i_scale("kernel"))
+    explicit = LazyEngine(GTI(rel, order_by="i").i_cols_filter("v", type="facet").i_scale("kernel"))
+    assert auto.spec["filters"][0]["type"] == "facet"
+    assert auto.spec["filters"][0]["values"] == ["apricot", "Banana", "coconut"]
+    assert auto.spec["filters"][0]["values"] == explicit.spec["filters"][0]["values"]
+
+
+def test_lazy_facet_labels_preserve_row_dependent_text_transform():
+    data = pl.DataFrame(
+        {
+            "color": ["red", "red", "blue", "blue", "green", "green"],
+            "id": [0, 1, 3, 2, 5, 4],
+        }
+    )
+    gti = (
+        GTI(data.lazy(), id="t")
+        .i_cols_filter("color", type="facet")
+        .i_pagination(page_size=2)
+        .i_scale("kernel")
+        .text_transform(
+            fn=str.upper,
+            locations=loc.body(columns="color", rows=nw.col("id") == nw.col("id").min()),
+        )
+    )
+    _, spec = LazyEngine(gti).render()
+    assert spec["filters"][0]["values"] == ["blue", "green", "red"]
+    assert spec["filters"][0]["labels"] == ["blue", "green", "RED"]
+
+    gti_fmt = (
+        GTI(data.lazy(), id="t")
+        .i_cols_filter("color", type="facet")
+        .i_pagination(page_size=2)
+        .i_scale("kernel")
+        .fmt(str.upper, columns="color", rows=nw.col("id") == nw.col("id").min())
+    )
+    _, spec_fmt = LazyEngine(gti_fmt).render()
+    assert spec_fmt["filters"][0]["labels"] == ["blue", "green", "RED"]
+
+
+def test_lazy_large_explicit_facet_uses_group_by_lookup(monkeypatch: pytest.MonkeyPatch):
+    values = [f"v{i:03d}" for i in range(30)]
+    data = pl.DataFrame({"c": values * 2})
+    gti = (
+        GTI(data.lazy(), id="t")
+        .fmt(str.upper, columns="c")
+        .i_cols_filter("c", type="facet")
+        .i_pagination(page_size=2)
+        .i_scale("kernel")
+    )
+    engine = LazyEngine(gti)
+    real_frame = engine._frame
+    select_calls = 0
+    group_by_calls = 0
+
+    class TrackingFrame:
+        def __getattr__(self, name: str):
+            return getattr(real_frame, name)
+
+        def select(self, *args, **kwargs):
+            nonlocal select_calls
+            select_calls += 1
+            return real_frame.select(*args, **kwargs)
+
+        def group_by(self, *args, **kwargs):
+            nonlocal group_by_calls
+            group_by_calls += 1
+            return real_frame.group_by(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "_frame", TrackingFrame())
+    _, spec = engine.render()
+    assert select_calls == 0
+    assert group_by_calls == 1
+    assert spec["filters"][0]["labels"] == [v.upper() for v in values]
+
+
+def test_lazy_facet_first_rows_retry_after_transient_failure(monkeypatch: pytest.MonkeyPatch):
+    data = pl.DataFrame({"c": ["a", "a", "b", "b", "c", "c"]})
+    gti = (
+        GTI(data.lazy(), id="t")
+        .fmt(str.upper, columns="c")
+        .i_cols_filter("c", type="facet")
+        .i_pagination(page_size=2)
+        .i_scale("kernel")
+    )
+    engine = LazyEngine(gti)
+    real_frame = engine._frame
+    failed = False
+
+    class FailingCollect:
+        def collect(self):
+            raise RuntimeError("transient collect failure")
+
+    class FailingOnceFrame:
+        def __getattr__(self, name: str):
+            return getattr(real_frame, name)
+
+        def select(self, *args, **kwargs):
+            nonlocal failed
+            if not failed:
+                failed = True
+                return FailingCollect()
+            return real_frame.select(*args, **kwargs)
+
+    monkeypatch.setattr(engine, "_frame", FailingOnceFrame())
+    with pytest.raises(RuntimeError, match="transient collect failure"):
+        engine.render()
+    assert engine._first_rows == {}
+    _, spec = engine.render()
+    assert spec["filters"][0]["labels"] == ["A", "B", "C"]
