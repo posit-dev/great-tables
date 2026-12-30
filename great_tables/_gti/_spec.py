@@ -134,6 +134,7 @@ import math
 from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypedDict
 
+from .._data_color.base import _temporal_kind, _temporal_number
 from .._gt_data import ColInfoTypeEnum
 from .._locations import LocBody
 from .._styles import CellStyleFill, CellStyleText
@@ -780,6 +781,8 @@ def _color_specs(data: GTData, recolored: list[str]) -> list[ColorSpec]:
             column_vals = to_list(get_rows(tbl_data[column], indexes=info.rows))
             column_vals = [float(x) if isinstance(x, Decimal) else x for x in column_vals]
             present = [(row, x) for row, x in zip(info.rows, column_vals) if not is_na(tbl_data, x)]
+            if len({_temporal_kind(x) for _, x in present}) == 1:
+                present = [(row, _temporal_number(x)) for row, x in present]
             if not present:
                 continue
             levels: list[str] | None = None

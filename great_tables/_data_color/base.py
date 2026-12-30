@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_right
-from datetime import date
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from functools import lru_cache
 from math import isinf, isnan
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
 
 from great_tables._gt_data import DataColorInfo, StyleInfo
 from great_tables._locations import RowSelectExpr, resolve_cols_c, resolve_rows_i
@@ -71,8 +71,17 @@ def data_color(
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
     palette: str | list[str] | None = None,
-    domain: list[str] | list[int] | list[float] | None = None,
-    midpoint: float | None = None,
+    domain: (
+        list[str]
+        | list[int]
+        | list[float]
+        | list[date]
+        | list[datetime]
+        | list[time]
+        | list[timedelta]
+        | None
+    ) = None,
+    midpoint: float | str | date | time | timedelta | None = None,
     na_color: str | None = None,
     alpha: float | None = None,
     reverse: bool = False,
@@ -138,17 +147,20 @@ def data_color(
         the CIELAB color space, giving the same colors as R's gt.
     domain
         The domain of values to use for the color scheme. This can be a list of floats, integers, or
-        strings. If `None`, then the domain will be inferred from the data values (see the
-        *How column values are mapped to colors* section for details).
+        strings, or of two dates, datetimes, times or durations for a column of these (where all but
+        durations can also be ISO 8601 strings, like `"2024-05-01"`). If `None`, then the domain
+        will be inferred from the data values (see the *How column values are mapped to colors*
+        section for details).
     midpoint
         A value to center the color scale on, for numeric columns (e.g., `0` for values that
-        represent a change). The midpoint receives the color at the center of the palette, which
-        makes this most useful with a diverging palette like `["red", "white", "green"]` or
-        `"RdBu"`. If `domain=` is `None`, then the domain is made symmetric around the midpoint so
-        that values equally far from it on either side are equally strong in color. If `domain=`
-        is supplied, then each side of the midpoint is scaled separately to its end of the domain
-        (and the midpoint must lie within the domain). See the *Centering colors on a midpoint*
-        section for details.
+        represent a change) and for columns of dates, datetimes, times or durations (e.g., a due
+        date, which can be an ISO 8601 string like `"2024-05-01"`). The midpoint receives the color
+        at the center of the palette, which makes this most useful with a diverging palette like
+        `["red", "white", "green"]` or `"RdBu"`. If `domain=` is `None`, then the domain is made
+        symmetric around the midpoint so that values equally far from it on either side are equally
+        strong in color. If `domain=` is supplied, then each side of the midpoint is scaled
+        separately to its end of the domain (and the midpoint must lie within the domain). See the
+        *Centering colors on a midpoint* section for details.
     na_color
         The color to use for missing values. If `None`, then the default color (`"#808080"`) will be
         used.
@@ -202,13 +214,15 @@ def data_color(
 
     - numeric values (integers, floats, and `Decimal` values) are spread along the palette as a
     continuous gradient, from the lowest value in the domain to the highest
+    - dates, datetimes, times and durations are spread along the palette in the same way, from the
+    earliest (or shortest) to the latest (or longest)
     - string values (including categorical columns) are treated as categories, with each one
     taking its own color from the palette: the palette's colors in order, when there are no more
     categories than colors and the palette is a list of colors, the default palette or a
     qualitative ColorBrewer palette (like `"Set2"`), and otherwise colors spread evenly along the
     palette (so a sequential, diverging or viridis palette, like `"Blues"`, is used from end to end)
 
-    Columns of any other type (e.g., dates) or with a mix of types will raise an error. To color
+    Columns of any other type (e.g., lists) or with a mix of types will raise an error. To color
     these, supply a color-mapping function to `fn=` (see the *Custom color-mapping functions*
     section). Some further details on how values are handled:
 
@@ -312,8 +326,8 @@ def data_color(
     so the function must handle them
     - returning `None` at any position gives that cell the `na_color=` color, which is the easiest
     way to deal with missing values
-    - columns of any type can be colored (e.g., booleans or dates), since the numeric-or-string
-    requirement of the built-in mapping doesn't apply
+    - columns of any type can be colored (e.g., lists), since the requirements of the built-in
+    mapping don't apply
 
     When `fn=` is used, the `palette=`, `domain=`, `reverse=`, `truncate=`, and `midpoint=`
     arguments are ignored because the function takes over their roles. The `na_color=`, `alpha=`,
@@ -522,7 +536,12 @@ def data_color(
     palette = _resolve_palette(palette=palette, reverse=reverse, alpha=alpha)
 
     if midpoint is not None and fn is None:
-        _validate_midpoint(midpoint, domain=_numeric_domain(domain))
+        # (a string is a date, datetime or time in ISO 8601 form, and so are those of its domain)
+        midpoint = cast("float | date | time | timedelta", _read_temporal(midpoint))
+        if _temporal_kind(midpoint) is not None and domain is not None:
+            domain = [_read_temporal(x) for x in domain]
+        _numeric_domain(domain)
+        _validate_midpoint(midpoint, domain=domain, allow_temporal=True)
 
     # Get the internal data table
     data_table = self._tbl_data
@@ -549,7 +568,7 @@ def data_color(
             data_table=data_table,
             palette=palette,
             domain=domain,
-            midpoint=midpoint,
+            midpoint=cast("float | date | time | timedelta | None", midpoint),
             na_color=na_color,
             alpha=alpha,
             truncate=truncate,
@@ -601,7 +620,7 @@ def data_color(
             rows=row_pos,
             palette=[color[:7] for color in palette],
             alpha="" if alpha is None else _float_to_hex(float(alpha)),
-            midpoint=midpoint,
+            midpoint=_temporal_number(midpoint),
             contrast_algo=contrast_algo if autocolor_text else None,
             last=gt_obj._styles[-1],
             in_order=in_order,
@@ -615,8 +634,8 @@ def _map_data_colors(
     vals: list[Any],
     data_table: DataFrameLike,
     palette: list[str],
-    domain: list[str] | list[int] | list[float] | None,
-    midpoint: float | None,
+    domain: Sequence[Any] | None,
+    midpoint: float | date | time | timedelta | None,
     na_color: str,
     alpha: float | None,
     truncate: bool,
@@ -652,17 +671,38 @@ def _map_data_colors(
     # Filter out NA values from `vals`
     filtered_vals = [x for x in vals if not is_na(data_table, x)]
 
+    # Dates, datetimes, times and durations are scaled as numbers, along with the domain and the
+    # midpoint (which have to be of the same kind)
+    kinds = {_temporal_kind(x) for x in filtered_vals}
+    if len(kinds) == 1:
+        kind = kinds.pop()
+        if kind is not None and domain is not None:
+            domain = [_read_temporal(x) for x in domain]
+        for bound in [*(domain or []), *([] if midpoint is None else [midpoint])]:
+            if _temporal_kind(bound) != kind and not (kind is None and isinstance(bound, str)):
+                raise TypeError(
+                    f"`domain=` and `midpoint=` can't have {bound!r} for the values in {label}, "
+                    f"which are {_KIND_NAMES[kind]}."
+                )
+
+        if kind is not None:
+            vals = [None if is_na(data_table, x) else _temporal_number(x) for x in vals]
+            filtered_vals = [x for x in vals if x is not None]
+        domain = None if domain is None else [_temporal_number(x) for x in domain]
+
+    center: float | None = _temporal_number(midpoint)
+
     # The methodology for domain calculation and rescaling depends on the values being:
     # (1) numeric (integers or floats), then the method should be 'numeric'
     # (2) strings, then the method should be 'factor'
     if filtered_vals and all(isinstance(x, (int, float)) for x in filtered_vals):
         numeric_domain = _numeric_domain(domain)
 
-        if midpoint is not None:
+        if center is not None:
             # Pin the midpoint to the center of the palette (an inferred domain is made
             # symmetric around the midpoint, a supplied one is scaled separately on each side)
             present_vals = [None if is_na(data_table, x) else x for x in vals]
-            stops, positions = _midpoint_stops(midpoint, domain=numeric_domain, vals=present_vals)
+            stops, positions = _midpoint_stops(center, domain=numeric_domain, vals=present_vals)
             scaled_vals = _rescale_stops(
                 present_vals, stops=stops, positions=positions, truncate=truncate
             )
@@ -714,13 +754,13 @@ def _map_data_colors(
     elif column is not None:
         raise ValueError(
             f"Invalid column type provided ({column}). Please ensure that all columns are either "
-            "numeric or strings."
+            "numeric, strings, dates, datetimes, times or durations."
         )
 
     else:
         raise ValueError(
             f'Invalid values in {label}. With `direction="row"`, please ensure that the targeted '
-            "columns are either all numeric or all strings."
+            "columns are either all numeric, all strings, or all of the same type of date or time."
         )
 
     # Replace NA values in `scaled_vals` with `None`
@@ -1139,7 +1179,59 @@ def _rescale_numeric(
     return [None if x is None else min_val if x < 0 else max_val if x > 1 else x for x in scaled]
 
 
-def _numeric_domain(domain: list[str] | list[int] | list[float] | None) -> list[float] | None:
+# The kinds of `_temporal_kind()`, in words
+_KIND_NAMES = {
+    None: "numbers or strings",
+    "naive": "dates or datetimes without a time zone",
+    "aware": "datetimes with a time zone",
+    "time": "times",
+    "duration": "durations",
+}
+
+
+def _temporal_kind(x: Any) -> str | None:
+    """The kind of a date, datetime, time or duration, or `None` for any other value (as a missing
+    one, `NaT`). Values of the same kind can be compared."""
+    if isinstance(x, datetime) and x == x:
+        return "naive" if x.utcoffset() is None else "aware"
+    if isinstance(x, date) and x == x:
+        return "naive"
+    if isinstance(x, time):
+        return "time"
+    if isinstance(x, timedelta) and x == x:
+        return "duration"
+    return None
+
+
+def _read_temporal(x: Any) -> Any:
+    """The date, datetime or time that a string has in ISO 8601 form. Other values are kept, as is a
+    string that has none."""
+    if isinstance(x, str) and ("-" in x or ":" in x):
+        for read in (datetime.fromisoformat, time.fromisoformat):
+            try:
+                return read(x)
+            except ValueError:
+                pass
+    return x
+
+
+def _temporal_number(x: Any) -> Any:
+    """A date, datetime, time or duration as a number of seconds. Other values are kept."""
+    if _temporal_kind(x) is None:
+        return x
+    if isinstance(x, datetime):
+        epoch = datetime(1970, 1, 1, tzinfo=None if x.utcoffset() is None else timezone.utc)
+        return (x - epoch).total_seconds()
+    if isinstance(x, date):
+        return float((x - date(1970, 1, 1)).days * 86400)
+    if isinstance(x, time):
+        return x.hour * 3600 + x.minute * 60 + x.second + x.microsecond / 1e6
+    if isinstance(x, timedelta):
+        return x.total_seconds()
+    return x
+
+
+def _numeric_domain(domain: Sequence[Any] | None) -> list[float] | None:
     """Get the `domain=` of numeric values, which can't contain strings."""
     if domain is None:
         return None
@@ -1154,16 +1246,31 @@ def _numeric_domain(domain: list[str] | list[int] | list[float] | None) -> list[
     return numbers
 
 
-def _validate_midpoint(midpoint: Any, domain: list[float] | None) -> None:
+def _validate_midpoint(
+    midpoint: Any, domain: Sequence[Any] | None, allow_temporal: bool = False
+) -> None:
+    # (dates and times are compared as numbers)
+    number = _temporal_number(midpoint) if allow_temporal else midpoint
     if (
-        isinstance(midpoint, bool)
-        or not isinstance(midpoint, (int, float))
-        or isinf(midpoint)
-        or isnan(midpoint)
+        isinstance(number, bool)
+        or not isinstance(number, (int, float))
+        or isinf(number)
+        or isnan(number)
     ):
         raise ValueError(f"`midpoint=` must be a finite number, not {midpoint!r}.")
 
-    if domain is not None and not domain[0] <= midpoint <= domain[1]:
+    if domain is None:
+        return
+
+    if allow_temporal:
+        kind = _temporal_kind(midpoint)
+        if any(_temporal_kind(x) != kind for x in domain if not isinstance(x, str)):
+            raise TypeError(
+                f"`midpoint=` ({midpoint!r}) must be of the same type as `domain=` ({domain!r})."
+            )
+
+    lower, upper = (_temporal_number(x) for x in domain)
+    if not lower <= number <= upper:
         raise ValueError(
             f"`midpoint=` ({midpoint!r}) must lie within the range of `domain=` ({domain!r})."
         )

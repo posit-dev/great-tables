@@ -1,3 +1,4 @@
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Literal, Type, TypeVar
 
@@ -518,6 +519,127 @@ def test_data_color_invalid_column_type_raises():
     df = pd.DataFrame({"x": [1, "two", 3]})
     with pytest.raises(ValueError, match="Invalid column type"):
         GT(df).data_color(columns="x").as_raw_html()
+
+
+DATES = [date(2024, 1, 1), date(2024, 1, 6), None, date(2024, 1, 11)]
+
+
+def _fills(gt: GT) -> list[str]:
+    return [get_first_style(info, style.fill).color.upper() for info in gt._styles]
+
+
+@pytest.mark.parametrize(
+    "vals",
+    [
+        DATES,
+        [datetime(2024, 1, 1), datetime(2024, 1, 1, 6), None, datetime(2024, 1, 1, 12)],
+        [datetime(2024, 1, d, tzinfo=timezone.utc) if d else None for d in (1, 2, 0, 3)],
+        [timedelta(hours=-1), timedelta(0), None, timedelta(hours=1)],
+    ],
+)
+def test_data_color_dates(frame_constructor: DataFrameConstructor, vals: list[Any]):
+    """Dates, datetimes and durations are colored as the numbers they're as far apart as."""
+    palette = ["white", "red", "black"]
+    df = frame_constructor({"x": vals})
+    expected = GT(pl.DataFrame({"x": [0, 1, None, 2]})).data_color(palette=palette)
+
+    assert _fills(GT(df).data_color(palette=palette)) == _fills(expected)
+    assert _fills(expected) == ["#FFFFFF", "#FF0000", "#808080", "#000000"]
+
+
+def test_data_color_times():
+    df = pl.DataFrame({"x": [time(6), time(7, 30), time(9)]})
+
+    gt = GT(df).data_color(palette=["white", "red", "black"])
+    assert _fills(gt) == ["#FFFFFF", "#FF0000", "#000000"]
+
+
+def test_data_color_dates_domain():
+    # A date and a datetime can be compared
+    gt = GT(pl.DataFrame({"x": DATES}))
+    kwargs: dict[str, Any] = {
+        "palette": ["white", "black"],
+        "domain": [datetime(2024, 1, 1), date(2024, 1, 6)],
+    }
+
+    assert _fills(gt.data_color(**kwargs)) == ["#FFFFFF", "#000000", "#808080", "#808080"]
+    truncated = gt.data_color(**kwargs, truncate=True)
+    assert _fills(truncated) == ["#FFFFFF", "#000000", "#808080", "#000000"]
+
+
+def test_data_color_dates_midpoint():
+    gt = GT(pl.DataFrame({"x": DATES}))
+    palette = ["red", "white", "blue"]
+
+    colored = gt.data_color(palette=palette, midpoint=date(2024, 1, 11))
+    assert _fills(colored)[0] == "#FF0000"
+    assert _fills(colored)[2:] == ["#808080", "#FFFFFF"]
+
+    domain = [date(2023, 1, 1), date(2024, 1, 11)]
+    colored = gt.data_color(palette=palette, midpoint=date(2024, 1, 1), domain=domain)
+    assert _fills(colored)[0] == "#FFFFFF"
+    assert _fills(colored)[3] == "#0000FF"
+
+
+def test_data_color_dates_bounds_as_text():
+    gt = GT(pl.DataFrame({"x": DATES}))
+    palette = ["red", "white", "blue"]
+
+    as_dates = gt.data_color(palette=palette, domain=DATES[:2], midpoint=date(2024, 1, 3))
+    as_text = gt.data_color(
+        palette=palette, domain=["2024-01-01", "2024-01-06T00:00:00"], midpoint="2024-01-03"
+    )
+    assert _fills(as_text) == _fills(as_dates)
+
+    gt = GT(pl.DataFrame({"x": [time(6), time(9)]}))
+    colored = gt.data_color(palette=["white", "black"], domain=["03:00", "09:00"])
+    assert _fills(colored)[1] == "#000000"
+
+    with pytest.raises(ValueError, match="must be a finite number, not 'soon'"):
+        gt.data_color(midpoint="soon")
+
+
+def test_data_color_dates_by_row():
+    df = pl.DataFrame({"a": DATES[:1], "b": DATES[1:2], "c": DATES[3:]})
+
+    gt = GT(df).data_color(palette=["white", "red", "black"], direction="row")
+    assert _fills(gt) == ["#FFFFFF", "#FF0000", "#000000"]
+
+
+@pytest.mark.parametrize(
+    "vals, kwargs",
+    [
+        (DATES, {"domain": [0, 1]}),
+        (DATES, {"domain": ["2024-01-01", "soon"]}),
+        (DATES, {"domain": ["2024-01-01", "10:00"]}),
+        ([1, 2], {"midpoint": "2024-01-01"}),
+        (DATES, {"midpoint": 0}),
+        (DATES, {"domain": [timedelta(0), timedelta(1)]}),
+        ([datetime(2024, 1, 1, tzinfo=timezone.utc)], {"domain": DATES[:2]}),
+        ([1, 2], {"domain": DATES[:2]}),
+        ([1, 2], {"midpoint": DATES[0]}),
+    ],
+)
+def test_data_color_dates_other_bounds_raise(vals: list[Any], kwargs: dict[str, Any]):
+    with pytest.raises(TypeError, match="`domain=` and `midpoint=` can't have"):
+        GT(pl.DataFrame({"x": vals})).data_color(**kwargs)
+
+
+def test_data_color_dates_midpoint_and_domain_differ_raises():
+    gt = GT(pl.DataFrame({"x": DATES}))
+
+    with pytest.raises(TypeError, match="must be of the same type as `domain=`"):
+        gt.data_color(domain=DATES[:2], midpoint=0)
+    with pytest.raises(ValueError, match="must lie within the range of `domain=`"):
+        gt.data_color(domain=DATES[:2], midpoint=DATES[3])
+    with pytest.raises(ValueError, match="must be a finite number, not NaT"):
+        gt.data_color(midpoint=pd.NaT)
+
+
+def test_data_color_mixed_dates_raise():
+    df = pd.DataFrame({"x": [date(2024, 1, 1), timedelta(1)]})
+    with pytest.raises(ValueError, match="Invalid column type"):
+        GT(df).data_color()
 
 
 def test_data_color_fn(df: DataFrameLike):
