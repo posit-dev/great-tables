@@ -587,6 +587,10 @@ def _fmt_number_formatter(
     """
     _validate_number_system(system)
 
+    # Stop if `n_sigfig` does not have a valid value
+    if n_sigfig is not None:
+        _validate_n_sigfig(n_sigfig=n_sigfig)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use locale-based marks if a locale ID is provided
@@ -1191,6 +1195,10 @@ def _fmt_scientific_formatter(
     The function that `fmt_scientific()` and `vals.fmt_scientific()` format each value with (given
     the value and the output context).
     """
+    # Stop if `n_sigfig` does not have a valid value
+    if n_sigfig is not None:
+        _validate_n_sigfig(n_sigfig=n_sigfig)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
@@ -1586,6 +1594,10 @@ def _fmt_engineering_formatter(
     The function that `fmt_engineering()` and `vals.fmt_engineering()` format each value with (given
     the value and the output context).
     """
+    # Stop if `n_sigfig` does not have a valid value
+    if n_sigfig is not None:
+        _validate_n_sigfig(n_sigfig=n_sigfig)
+
     locale = _resolve_locale(data, locale=locale)
 
     # Use a locale-based decimal mark if a locale ID is provided
