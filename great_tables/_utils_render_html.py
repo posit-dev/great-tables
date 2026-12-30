@@ -280,6 +280,11 @@ def _wrap_rotated_column_label(text: str, info: ColInfo) -> HTML | Tag:
     )
 
 
+# An id in an SVG (the word boundary is checked after `id="`, as `re` searches much faster for a
+# pattern that starts with plain text)
+_SVG_ID = r'id="(?<=\bid=")([^"]+)"'
+
+
 def _make_svg_ids_unique(html_str: str, prefix: str) -> str:
     """Prefix the ids defined in each SVG of `html_str`, and the references to them."""
 
@@ -287,13 +292,14 @@ def _make_svg_ids_unique(html_str: str, prefix: str) -> str:
 
     def rewrite_svg(match: re.Match[str]) -> str:
         svg = match.group(0)
-        for svg_id in set(re.findall(r'\bid="([^"]+)"', svg)):
-            new_id = f"{prefix}-{svg_id}"
-            escaped = re.escape(svg_id)
-            svg = re.sub(rf'\bid="{escaped}"', f'id="{new_id}"', svg)
-            svg = re.sub(rf"url\(#{escaped}\)", f"url(#{new_id})", svg)
-            svg = re.sub(rf'(href=)"#{escaped}"', rf'\1"#{new_id}"', svg)
-        return svg
+        ids = set(re.findall(_SVG_ID, svg))
+
+        def rewrite_ref(ref: re.Match[str]) -> str:
+            return ref[0].replace("#", f"#{prefix}-", 1) if ref[1] in ids else ref[0]
+
+        svg = re.sub(_SVG_ID, lambda m: f'id="{prefix}-{m[1]}"', svg)
+        svg = re.sub(r'href="#(?=([^"]+)")', rewrite_ref, svg)
+        return re.sub(r'url\(#(?=([^")]+)\))', rewrite_ref, svg)
 
     return re.sub(r"<svg\b.*?</svg>", rewrite_svg, html_str, flags=re.DOTALL)
 

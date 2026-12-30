@@ -6678,6 +6678,46 @@ def test_svg_ids_in_cells_are_unique():
     assert "t-c-0-a" in ids and "t-c-2-a" in ids
 
 
+def test_svg_ids_and_references_in_a_cell():
+    # `x-0-a` is also what `a` becomes, and each id gets the prefix once, as it's written;
+    # stray `href="#` inside comments must not swallow later references, and an id containing
+    # `url(#a)` must stay matched with its `href`
+    svg = (
+        r'<svg><path id="a"/><path id="x-0-a"/><path id="b\q"/><path id="url(#a)"/>'
+        r'<!-- href="# --><use href="#a"/><use xlink:href="#x-0-a"/><use href="#url(#a)"/>'
+        r'<g clip-path="url(#a)" mask="url(#b\q)" filter="url(#other)"/></svg><a href="#a" id="a">a</a>'
+    )
+    html_str = GT(pl.DataFrame({"x": [svg]})).fmt_passthrough("x", escape=False).as_raw_html()
+
+    assert (
+        r'<svg><path id="x-0-a"/><path id="x-0-x-0-a"/><path id="x-0-b\q"/><path id="x-0-url(#x-0-a)"/>'
+        r'<!-- href="# --><use href="#x-0-a"/><use xlink:href="#x-0-x-0-a"/><use href="#x-0-url(#x-0-a)"/>'
+        r'<g clip-path="url(#x-0-a)" mask="url(#x-0-b\q)" '
+        r'filter="url(#other)"/></svg><a href="#a" id="a">a</a>'
+    ) in html_str
+
+
+def test_svg_ids_are_made_unique_together(monkeypatch: pytest.MonkeyPatch):
+    # Each id used to take three searches of the whole SVG, which was slow for a chart with many
+    calls: list[Any] = []
+    re_sub = re.sub
+
+    def counted(*args: Any, **kwargs: Any) -> str:
+        calls.append(args)
+        return re_sub(*args, **kwargs)
+
+    monkeypatch.setattr(re, "sub", counted)
+
+    def n_calls(n_ids: int) -> int:
+        paths = "".join(f'<path id="p{i}"/><use href="#p{i}"/>' for i in range(n_ids))
+        gt = GT(pl.DataFrame({"x": [f"<svg>{paths}</svg>"]})).fmt_passthrough("x", escape=False)
+        calls.clear()
+        assert f'<path id="x-0-p{n_ids - 1}"/>' in gt.as_raw_html()
+        return len(calls)
+
+    assert n_calls(2) == n_calls(20)
+
+
 def test_fmt_nanoplot_accessible_name(frame_constructor: DataFrameConstructor):
     from great_tables import from_column
 
