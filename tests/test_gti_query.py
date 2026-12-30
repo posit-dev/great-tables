@@ -1850,6 +1850,38 @@ def test_view_rows_and_query_code_avoid_html_render(backend: str, monkeypatch: p
     assert rendered == [] and parsed == []
 
 
+def test_view_rows_subset_body_and_row_count_mismatch(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import loc
+    from great_tables._gti import _query
+
+    df = pl.DataFrame({"name": ["alpha", "beta", "gamma", "delta"]})
+    gti = (
+        GTI(df)
+        .i_cols_filter("name", type="text")
+        .i_view(filter='name contains "beta" or name contains "alpha"')
+    )
+    orig_spec_for_query = _query._spec_for_query
+
+    def subset_spec(gt, *, needs_body: bool = False):
+        built, spec = orig_spec_for_query(gt, needs_body=needs_body)
+        return built, {**spec, "body": [0, 2]}
+
+    with monkeypatch.context() as m:
+        m.setattr(_query, "_spec_for_query", subset_spec)
+        assert view_rows(gti) == [0]
+
+    footnoted = (
+        GTI(df)
+        .tab_footnote("Note", locations=loc.body("name", rows=[0]))
+        .i_cols_filter("name", type="text")
+        .i_view(filter='name contains "alpha"')
+    )
+    with monkeypatch.context() as m:
+        m.setattr(_query, "_body_trs", lambda html: [])
+        with pytest.raises(ValueError, match="The table body has 0 rows"):
+            view_rows(footnoted)
+
+
 # the runtime ----
 
 
