@@ -4,7 +4,7 @@ Target column labels.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L392-L446)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L393-L447)
 
 ```python
 loc.column_labels(columns=None)

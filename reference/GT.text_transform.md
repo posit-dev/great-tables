@@ -4,7 +4,7 @@ Apply a custom text transformation to cells at specified locations.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L444-L567)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L450-L573)
 
 ```python
 GT.text_transform(

@@ -4,7 +4,7 @@ Format Markdown text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2513-L2573)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2516-L2576)
 
 ```python
 vals.fmt_markdown(x)
@@ -67,6 +67,6 @@ vals.fmt_markdown([text_1, text_2])
 ```
 
 ```
-['<h3>This is Markdown.</h3>\n<p>Markdown's syntax is comprised entirely of\npunctuation characters, which punctuation\ncharacters have been carefully chosen so as\nto look like what they mean... assuming\nyou've ever used email.',
+['<h3>This is Markdown.</h3>\n<p>Markdown's syntax is comprised entirely of\npunctuation characters, which punctuation\ncharacters have been carefully chosen so as\nto look like what they mean... assuming\nyou've ever used email.</p>\n',
  'Info on Markdown syntax can be found\n<a href="https://daringfireball.net/projects/markdown/">here</a>.']
 ```

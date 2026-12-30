@@ -4,7 +4,7 @@ Substitute targeted values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L521-L662)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L522-L664)
 
 ```python
 GT.sub_values(
@@ -27,10 +27,11 @@ whichever values we pick out, in one of three ways.
 
 With `values=`, a value (or a list of values) is compared with each cell's value in the data
 (before any formatting), so `values=[74, 500]` replaces `74`, `74.0`, and `500`, but not the
-string `"74"`. With `pattern=`, a regular expression is searched for in string values, so
-`pattern="^NR"` replaces any text that starts with `"NR"` (numbers and other values that aren't
-strings are never matched by a pattern). For any other rule, `fn=` takes a function that gets
-each value and returns `True` for those that should be replaced, as in
+string `"74"`. Booleans aren't taken to be numbers, so `values=1` doesn't replace `True`. With
+`pattern=`, a regular expression is searched for in string values, so `pattern="^NR"` replaces
+any text that starts with `"NR"` (numbers and other values that aren't strings are never matched
+by a pattern). For any other rule, `fn=` takes a function that gets each value and returns
+`True` for those that should be replaced, as in
 `fn=lambda x: isinstance(x, float) and x < 0` for the negative floats. If more than one of these
 is given, `fn=` is used over `pattern=`, and `pattern=` is used over `values=`.
 

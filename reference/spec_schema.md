@@ -4,7 +4,7 @@ The JSON Schema of a spec.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec_schema.py#L61-L140)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spec_schema.py#L62-L141)
 
 ```python
 spec_schema(

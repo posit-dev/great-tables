@@ -4,7 +4,7 @@ Format values as integers.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L363-L490)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L366-L493)
 
 ```python
 vals.fmt_integer(
@@ -65,7 +65,7 @@ Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
 * `accounting: bool = False`
   - An option to use accounting style for values. Normally, negative values will be shown with a
     minus sign but using accounting style will instead put any negative values in parentheses.
-* `scale_by: float = 1`
+* `scale_by: ScaleBy = 1`
   - All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
     value is supplied.

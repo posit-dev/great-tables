@@ -4,7 +4,7 @@ Format numeric values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L333-L562)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L346-L575)
 
 ```python
 GT.fmt_number(
@@ -96,7 +96,7 @@ covers precision, signs, large numbers, and locales.
 * `accounting: bool = False`
   - Whether to use accounting style, which wraps negative numbers in parentheses instead of
     using a minus sign.
-* `scale_by: float = 1`
+* `scale_by: ScaleBy = 1`
   - All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
     value is supplied.

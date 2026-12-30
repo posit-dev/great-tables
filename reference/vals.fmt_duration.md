@@ -4,7 +4,7 @@ Format values as time duration strings.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2051-L2148)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L2054-L2151)
 
 ```python
 vals.fmt_duration(

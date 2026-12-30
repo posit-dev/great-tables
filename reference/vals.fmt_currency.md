@@ -4,7 +4,7 @@ Format values as currencies.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1243-L1416)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L1246-L1419)
 
 ```python
 vals.fmt_currency(
@@ -100,7 +100,7 @@ Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
     (e.g., `1,000`), `2` starts at 5-digit numbers (`10,000`), and `3` starts at 6-digit
     numbers (`100,000`). When a `locale=` value is provided, the locale's own minimum grouping
     digits value is used instead (it's `2` for locales like `"es"` and `"pl"`).
-* `scale_by: float = 1`
+* `scale_by: ScaleBy = 1`
   - All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
     value is supplied.

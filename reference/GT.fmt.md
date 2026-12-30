@@ -4,7 +4,7 @@ Set a column format with a formatter function.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L197-L324)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L210-L337)
 
 ```python
 GT.fmt(
@@ -46,7 +46,7 @@ of the other `sub_*()` methods.
 
 ::: {.definition-list}
 
-* `fns: FormatFn`
+* `fns: FormatFn | FormatFns`
   - A formatting function to apply to the targeted cells. It takes a single cell value and
     returns the formatted text (any other return value is converted to a string). It gets a
     missing value (`NaN`, `NaT`, `pd.NA`) as `None`.

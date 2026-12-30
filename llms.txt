@@ -361,6 +361,7 @@
 - [types.ThemeMode](https://posit-dev.github.io/great-tables/reference/types.ThemeMode.md): A color mode, for the `mode=` argument of [`opt_theme()`](https://posit-dev.github.io/great-tables/reference/GT.opt_theme.md#great_tables.GT.opt_theme)
 - [types.SelectExpr](https://posit-dev.github.io/great-tables/reference/types.SelectExpr.md): A column selection, as the `columns=` arguments take
 - [types.RowSelectExpr](https://posit-dev.github.io/great-tables/reference/types.RowSelectExpr.md): A row selection, as the `rows=` arguments take
+- [types.ScaleBy](https://posit-dev.github.io/great-tables/reference/types.ScaleBy.md): A factor to multiply numbers by: a `float`, an integer (also a NumPy one) or a `Decimal`
 - [types.FormatFn](https://posit-dev.github.io/great-tables/reference/types.FormatFn.md): A formatting function, which takes a value and returns its text
 - [types.SummaryFormatFn](https://posit-dev.github.io/great-tables/reference/types.SummaryFormatFn.md): A function that formats summary values: it takes a list of values and returns their texts, as the `vals.fmt_*()` functions do
 - [types.CellStyle](https://posit-dev.github.io/great-tables/reference/types.CellStyle.md): A style specification

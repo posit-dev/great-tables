@@ -4,7 +4,7 @@ Format values with SI (metric) prefixes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1732-L2018)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1757-L2043)
 
 ```python
 GT.fmt_number_si(
@@ -88,7 +88,7 @@ same scaling in a numeric form.
   - A boolean value that determines whether decimal marks should always appear even if there are
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
-* `scale_by: float = 1`
+* `scale_by: ScaleBy = 1`
   - All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
     value is supplied. This is useful for unit conversions (e.g., converting metric tons to

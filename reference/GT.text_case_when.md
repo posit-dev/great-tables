@@ -4,7 +4,7 @@ Perform text replacements using a case-when approach.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L811-L926)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L817-L932)
 
 ```python
 GT.text_case_when(

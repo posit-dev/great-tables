@@ -4,7 +4,7 @@ Substitute missing values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L37-L128)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L38-L129)
 
 ```python
 GT.sub_missing(

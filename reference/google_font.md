@@ -4,7 +4,7 @@ Specify a font from the *Google Fonts* service.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L602-L675)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_helpers.py#L630-L703)
 
 ```python
 google_font(name)

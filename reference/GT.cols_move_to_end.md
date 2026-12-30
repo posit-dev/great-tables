@@ -4,7 +4,7 @@ Move one or more columns to the end.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L953-L1056)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L950-L1053)
 
 ```python
 GT.cols_move_to_end(

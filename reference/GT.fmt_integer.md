@@ -4,7 +4,7 @@ Format values as integers.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L695-L868)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L712-L885)
 
 ```python
 GT.fmt_integer(
@@ -65,7 +65,7 @@ examples are in the [*Integers*](../user-guide/formatting-values.md#integers) se
   - The `use_seps` option allows for the use of digit group separators. The type of digit group
     separator is set by `sep_mark` and overridden if a locale ID is provided to `locale`. This
     setting is `True` by default.
-* `scale_by: float = 1`
+* `scale_by: ScaleBy = 1`
   - All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
     value is supplied.

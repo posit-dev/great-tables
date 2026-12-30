@@ -4,7 +4,7 @@ Set the widths of columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1271-L1491)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1289-L1509)
 
 ```python
 GT.cols_width(

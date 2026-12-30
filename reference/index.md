@@ -608,6 +608,8 @@ The `great_tables.types` module has the types that the methods\' signatures use,
   - A column selection, as the `columns=` arguments take.
 * [types.RowSelectExpr](types.RowSelectExpr.md#great_tables.types.RowSelectExpr)
   - A row selection, as the `rows=` arguments take.
+* [types.ScaleBy](types.ScaleBy.md#great_tables.types.ScaleBy)
+  - A factor to multiply numbers by: a `float`, an integer (also a NumPy one) or a `Decimal`.
 * [types.FormatFn](types.FormatFn.md#great_tables.types.FormatFn)
   - A formatting function, which takes a value and returns its text.
 * [types.SummaryFormatFn](types.SummaryFormatFn.md#great_tables.types.SummaryFormatFn)

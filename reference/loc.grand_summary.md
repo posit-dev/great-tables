@@ -4,7 +4,7 @@ Target the data cells in grand summary rows.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1010-L1086)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L1011-L1087)
 
 ```python
 loc.grand_summary(

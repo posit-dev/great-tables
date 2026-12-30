@@ -4,7 +4,7 @@ Merge two columns to combine counts and percentages.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L2070-L2219)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L2088-L2237)
 
 ```python
 GT.cols_merge_n_pct(

@@ -4,7 +4,7 @@ Substitute large values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L397-L518)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L398-L519)
 
 ```python
 GT.sub_large_vals(

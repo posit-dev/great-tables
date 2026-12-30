@@ -4,7 +4,7 @@ Apply styles to body cells based on their data values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L165-L441)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L167-L447)
 
 ```python
 GT.tab_style_body(
@@ -61,8 +61,9 @@ Styling](../user-guide/styling-the-table-body.md#value-driven-styling-with-tab_s
     indices or names, or a row selection expression. By default, all rows are considered.
 * `values: list[Any] | None = None`
   - A list of specific values to match against. A body cell whose value equals any element
-    in this list will be styled. Include `None` in the list to match missing cells. Ignored
-    when `pattern` or `fn` is supplied.
+    in this list will be styled. Include `None` in the list to match missing cells. Booleans
+    aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
+    supplied.
 * `pattern: str | None = None`
   - A regex pattern string. Body cells whose *string representation* matches this pattern
     will be styled. Missing cells are never matched. Takes precedence over `values`; ignored

@@ -4,7 +4,7 @@ Add a table footnote.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_footnotes.py#L13-L168)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_footnotes.py#L13-L169)
 
 ```python
 GT.tab_footnote(

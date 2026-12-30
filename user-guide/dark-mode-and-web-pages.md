@@ -183,7 +183,7 @@ len(own), len(shared), len(shared_css())
 ```
 
 ```
-(24865, 3306, 22775)
+(24850, 3291, 22775)
 ```
 
 A table with no theme and no options set has no CSS of its own. A table with a theme, with options

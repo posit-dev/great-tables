@@ -4,7 +4,7 @@ Target data cells in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L832-L929)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_locations.py#L833-L930)
 
 ```python
 loc.body(

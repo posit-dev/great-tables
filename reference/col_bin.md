@@ -4,7 +4,7 @@ Create a color-mapping function for numeric values cut into bins.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L252-L408)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L257-L420)
 
 ```python
 col_bin(
@@ -42,9 +42,10 @@ categories, use [`col_factor()`](col_factor.md#great_tables.col_factor). The [*B
 `col_bin()`*](../user-guide/colorizing-with-data.md#bins-with-col_bin) section of the
 **User Guide** has more examples.
 
-The function only accepts numeric values (integers and floats) and missing values (`None`,
-`NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a
-number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
+The function only accepts numeric values (integers, floats, and `Decimal` values, which are
+taken as floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other
+type, including a boolean or a number stored as a string, raises a `TypeError`, and an infinite
+value raises a `ValueError`.
 
 ## Parameters
 

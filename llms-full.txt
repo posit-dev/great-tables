@@ -2046,8 +2046,9 @@ Styling](../user-guide/styling-the-table-body.qmd#value-driven-styling-with-tab_
 `<code>`{=html}[values]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   A list of specific values to match against. A body cell whose value equals any element
-    in this list will be styled. Include `None` in the list to match missing cells. Ignored
-    when `pattern` or `fn` is supplied.
+    in this list will be styled. Include `None` in the list to match missing cells. Booleans
+    aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
+    supplied.
 
 `<code>`{=html}[pattern]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -3013,7 +3014,7 @@ Columns of data can be formatted with the `fmt_*()` methods. We can specify the 
 
 
 
-fmt_number(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, use_seps: bool = True, accounting: bool = False, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
+fmt_number(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, use_seps: bool = True, accounting: bool = False, scale_by: ScaleBy = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
 
 Format numeric values.
 
@@ -3103,7 +3104,7 @@ covers precision, signs, large numbers, and locales.
 :   Whether to use accounting style, which wraps negative numbers in parentheses instead of
     using a minus sign.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -3238,7 +3239,7 @@ df = pl.DataFrame({"value": values, "compact": values})
 )
 ```
 
-fmt_integer(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, use_seps: bool = True, scale_by: float = 1, accounting: bool = False, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
+fmt_integer(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, use_seps: bool = True, scale_by: ScaleBy = 1, accounting: bool = False, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
 
 Format values as integers.
 
@@ -3292,7 +3293,7 @@ examples are in the [*Integers*](../user-guide/formatting-values.qmd#integers) s
     separator is set by `sep_mark` and overridden if a locale ID is provided to `locale`. This
     setting is `True` by default.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -3406,7 +3407,7 @@ from great_tables import GT, exibble
 )
 ```
 
-fmt_scientific(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: float = 1, exp_style: str = 'x10n', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> GTSelf
+fmt_scientific(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: ScaleBy = 1, exp_style: str = 'x10n', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> GTSelf
 
 Format values to scientific notation.
 
@@ -3483,7 +3484,7 @@ use [`fmt_engineering()`](`great_tables.GT.fmt_engineering`) instead. The
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -3586,7 +3587,7 @@ from great_tables import GT, exibble
 )
 ```
 
-fmt_engineering(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: float = 1, exp_style: str = 'x10n', pattern: str = '{x}', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> GTSelf
+fmt_engineering(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: ScaleBy = 1, exp_style: str = 'x10n', pattern: str = '{x}', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> GTSelf
 
 Format values to engineering notation.
 
@@ -3663,7 +3664,7 @@ to multiples of three, use [`fmt_scientific()`](`great_tables.GT.fmt_scientific`
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -3816,7 +3817,7 @@ prefixes_df = prefixes_df.with_columns(
 )
 ```
 
-fmt_number_si(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, unit: str | None = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: float = 1, prefix_mode: str = 'engineering', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> GTSelf
+fmt_number_si(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, unit: str | None = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: ScaleBy = 1, prefix_mode: str = 'engineering', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> GTSelf
 
 Format values with SI (metric) prefixes.
 
@@ -3898,7 +3899,7 @@ same scaling in a numeric form.
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -4512,7 +4513,7 @@ concentrations = pl.DataFrame({"gas": ["CO", "NO2", "O3"], "conc": [1.5, 35.0, 1
 GT(concentrations).fmt_partsper(columns="conc", to_units="ppb", scale_values=False, symbol="ppbV")
 ```
 
-fmt_currency(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, accounting: bool = False, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
+fmt_currency(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, use_seps: bool = True, min_sep_threshold: int = 1, accounting: bool = False, scale_by: ScaleBy = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None, system: NumberSystem = 'intl') -> GTSelf
 
 Format values as currencies.
 
@@ -4615,7 +4616,7 @@ The number formatting options are shared with
 :   Whether to use accounting style, which wraps negative numbers in parentheses instead of
     using a minus sign.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -8677,7 +8678,7 @@ prices = pl.DataFrame(
 GT(prices).fmt_auto()
 ```
 
-fmt(self: GTSelf, fns: FormatFn, columns: SelectExpr = None, rows: RowSelectExpr = None, is_substitution: bool = False) -> GTSelf
+fmt(self: GTSelf, fns: FormatFn | FormatFns, columns: SelectExpr = None, rows: RowSelectExpr = None, is_substitution: bool = False) -> GTSelf
 
 Set a column format with a formatter function.
 
@@ -8714,7 +8715,7 @@ of the other `sub_*()` methods.
 ## Parameters {.doc-parameters}
 
 ::: {.doc-definition-items}
-`<code>`{=html}[fns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
+`<code>`{=html}[fns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[FormatFn](`great_tables._gt_data.FormatFn`){.gd-type-link} | [FormatFns](`great_tables._gt_data.FormatFns`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
 :   A formatting function to apply to the targeted cells. It takes a single cell value and
     returns the formatted text (any other return value is converted to a string). It gets a
@@ -9242,10 +9243,11 @@ whichever values we pick out, in one of three ways.
 
 With `values=`, a value (or a list of values) is compared with each cell's value in the data
 (before any formatting), so `values=[74, 500]` replaces `74`, `74.0`, and `500`, but not the
-string `"74"`. With `pattern=`, a regular expression is searched for in string values, so
-`pattern="^NR"` replaces any text that starts with `"NR"` (numbers and other values that aren't
-strings are never matched by a pattern). For any other rule, `fn=` takes a function that gets
-each value and returns `True` for those that should be replaced, as in
+string `"74"`. Booleans aren't taken to be numbers, so `values=1` doesn't replace `True`. With
+`pattern=`, a regular expression is searched for in string values, so `pattern="^NR"` replaces
+any text that starts with `"NR"` (numbers and other values that aren't strings are never matched
+by a pattern). For any other rule, `fn=` takes a function that gets each value and returns
+`True` for those that should be replaced, as in
 `fn=lambda x: isinstance(x, float) and x < 0` for the negative floats. If more than one of these
 is given, `fn=` is used over `pattern=`, and `pattern=` is used over `values=`.
 
@@ -9854,9 +9856,10 @@ our own. For numeric values cut into bins of one color each, use
 `col_numeric()`*](../user-guide/colorizing-with-data.qmd#continuous-gradients-with-col_numeric)
 section of the **User Guide** has more examples.
 
-The function only accepts numeric values (integers and floats) and missing values (`None`,
-`NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a
-number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
+The function only accepts numeric values (integers, floats, and `Decimal` values, which are
+taken as floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other
+type, including a boolean or a number stored as a string, raises a `TypeError`, and an infinite
+value raises a `ValueError`.
 :::
 
 ## Parameters {.doc-parameters}
@@ -10022,9 +10025,10 @@ categories, use [`col_factor()`](`great_tables.col_factor`). The [*Bins with
 `col_bin()`*](../user-guide/colorizing-with-data.qmd#bins-with-col_bin) section of the
 **User Guide** has more examples.
 
-The function only accepts numeric values (integers and floats) and missing values (`None`,
-`NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a
-number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
+The function only accepts numeric values (integers, floats, and `Decimal` values, which are
+taken as floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other
+type, including a boolean or a number stored as a string, raises a `TypeError`, and an infinite
+value raises a `ValueError`.
 :::
 
 ## Parameters {.doc-parameters}
@@ -22217,7 +22221,7 @@ If you have single values (or lists of them) in need of formatting, we have a se
 
 
 
-fmt_number(x: X, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, use_seps: bool = True, accounting: bool = False, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
+fmt_number(x: X, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, use_seps: bool = True, accounting: bool = False, scale_by: ScaleBy = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
 
 Format numeric values.
 
@@ -22302,7 +22306,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 :   An option to use accounting style for values. Normally, negative values will be shown with a
     minus sign but using accounting style will instead put any negative values in parentheses.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -22378,7 +22382,7 @@ from great_tables import vals
 vals.fmt_number([0.325, 777000], decimals=2)
 ```
 
-fmt_integer(x: X, use_seps: bool = True, accounting: bool = False, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
+fmt_integer(x: X, use_seps: bool = True, accounting: bool = False, scale_by: ScaleBy = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', force_sign: bool = False, min_sep_threshold: int = 1, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
 
 Format values as integers.
 
@@ -22433,7 +22437,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
 :   An option to use accounting style for values. Normally, negative values will be shown with a
     minus sign but using accounting style will instead put any negative values in parentheses.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -22503,7 +22507,7 @@ from great_tables import vals
 vals.fmt_integer([100000.1, 2000000000.2], use_seps=False)
 ```
 
-fmt_scientific(x: X, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: float = 1, exp_style: str = 'x10n', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> list[str]
+fmt_scientific(x: X, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: ScaleBy = 1, exp_style: str = 'x10n', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> list[str]
 
 Format values to scientific notation.
 
@@ -22580,7 +22584,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -22647,7 +22651,7 @@ from great_tables import vals
 vals.fmt_scientific([123456, 0.425639], decimals=2)
 ```
 
-fmt_engineering(x: X, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: float = 1, exp_style: str = 'x10n', pattern: str = '{x}', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> list[str]
+fmt_engineering(x: X, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: ScaleBy = 1, exp_style: str = 'x10n', pattern: str = '{x}', dec_mark: str = '.', force_sign_m: bool = False, force_sign_n: bool = False, locale: str | None = None) -> list[str]
 
 Format values to engineering notation.
 
@@ -22727,7 +22731,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -22788,7 +22792,7 @@ from great_tables import vals
 vals.fmt_engineering([123456789, 0.000000425639], decimals=2)
 ```
 
-fmt_number_si(x: X, unit: str | None = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: float = 1, prefix_mode: str = 'engineering', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> list[str]
+fmt_number_si(x: X, unit: str | None = None, decimals: int = 2, n_sigfig: int | None = None, drop_trailing_zeros: bool = False, drop_trailing_dec_mark: bool = True, scale_by: ScaleBy = 1, prefix_mode: str = 'engineering', pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, incl_space: bool = True, locale: str | None = None) -> list[str]
 
 Format values with SI (metric) prefixes.
 
@@ -22858,7 +22862,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -23232,7 +23236,7 @@ from great_tables import vals
 vals.fmt_partsper([0.0000015, 0.00035], to_units="ppm")
 ```
 
-fmt_currency(x: X, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, accounting: bool = False, use_seps: bool = True, min_sep_threshold: int = 1, scale_by: float = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
+fmt_currency(x: X, currency: str | None = None, use_subunits: bool = True, decimals: int | None = None, drop_trailing_dec_mark: bool = True, accounting: bool = False, use_seps: bool = True, min_sep_threshold: int = 1, scale_by: ScaleBy = 1, compact: bool = False, pattern: str = '{x}', sep_mark: str = ',', dec_mark: str = '.', force_sign: bool = False, placement: str = 'left', incl_space: bool = False, locale: str | None = None, system: NumberSystem = 'intl') -> list[str]
 
 Format values as currencies.
 
@@ -23325,7 +23329,7 @@ Table](../user-guide/formatting-values.qmd#formatting-values-outside-a-table).
     numbers (`100,000`). When a `locale=` value is provided, the locale's own minimum grouping
     digits value is used instead (it's `2` for locales like `"es"` and `"pl"`).
 
-`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[float](`float`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[scale\_by]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[ScaleBy](`great_tables._gt_data.ScaleBy`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[1]{.dv}]{.doc-parameter-default}`</code>`{=html}
 
 :   All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
@@ -24874,6 +24878,16 @@ row), a Polars or Narwhals expression, a function that takes the table's data an
 those, or `None` for every row. A row name that is a number, boolean or date can be given by its
 text, as in its label before any formatting (`"2024-01-01"` for a date). If a row name is exactly
 that text, only that name is matched.
+:::
+
+ScaleBy: TypeAlias = float | Decimal | SupportsIndex
+
+A factor to multiply numbers by: a `float`, an integer (also a NumPy one) or a `Decimal`.
+
+::: {.doc-text}
+
+The `scale_by=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and the other methods for
+numbers takes one.
 :::
 
 FormatFn = Callable[[Any], 'str | FormatterSkipElement']

@@ -4,7 +4,7 @@ Format values to engineering notation.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L641-L783)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats_vals.py#L644-L786)
 
 ```python
 vals.fmt_engineering(
@@ -87,7 +87,7 @@ Table](../user-guide/formatting-values.md#formatting-values-outside-a-table).
   - A boolean value that determines whether decimal marks should always appear even if there are
     no decimal digits to display after formatting (e.g., `23` becomes `23.` if `False`). By
     default trailing decimal marks are not shown.
-* `scale_by: float = 1`
+* `scale_by: ScaleBy = 1`
   - All numeric values will be multiplied by the `scale_by` value before undergoing formatting.
     Since the `default` value is `1`, no values will be changed unless a different multiplier
     value is supplied.

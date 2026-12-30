@@ -4,7 +4,7 @@ Create a color-mapping function for continuous numeric values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L28-L249)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/col_fns.py#L30-L254)
 
 ```python
 col_numeric(
@@ -44,9 +44,10 @@ our own. For numeric values cut into bins of one color each, use
 `col_numeric()`*](../user-guide/colorizing-with-data.md#continuous-gradients-with-col_numeric)
 section of the **User Guide** has more examples.
 
-The function only accepts numeric values (integers and floats) and missing values (`None`,
-`NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a
-number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
+The function only accepts numeric values (integers, floats, and `Decimal` values, which are
+taken as floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other
+type, including a boolean or a number stored as a string, raises a `TypeError`, and an infinite
+value raises a `ValueError`.
 
 ## Parameters
 

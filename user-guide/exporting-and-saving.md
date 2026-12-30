@@ -235,9 +235,9 @@ print(html_str[:200])
 ```
 
 ```
-<div id="ynfkyjdqjj" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
+<div id="slojqdculk" style="padding-left:0px;padding-right:0px;padding-top:10px;padding-bottom:10px;overflow-x:auto;overflow-y:auto;width:auto;height:auto;">
 <style>
-#ynfkyjdqjj table {
+#slojqdculk table {
           font
 ```
 
@@ -288,7 +288,7 @@ len(html_str), len(lean_html)
 ```
 
 ```
-(23216, 4863)
+(23186, 4785)
 ```
 
 Lean CSS has only the rules for the parts that this table has, with the values for the table's
