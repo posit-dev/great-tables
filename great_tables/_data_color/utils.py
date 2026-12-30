@@ -100,16 +100,9 @@ def _html_color(colors: list[str], alpha: float | None = None) -> list[str]:
         `alpha` is not between `0` and `1`.
     """
 
-    if len(colors) == 1 and type(colors[0]) is str:
-        normalized = [_normalize_single_color(colors[0])]
-        return _add_alpha(colors=normalized, alpha=alpha) if alpha is not None else normalized
-
     if all(type(color) is str for color in colors):
-        try:
-            normalized = [_normalize_single_color(color) for color in colors]
-            return _add_alpha(colors=normalized, alpha=alpha) if alpha is not None else normalized
-        except ValueError:
-            pass
+        normalized = [_normalize_single_color(color) for color in colors]
+        return _add_alpha(colors=normalized, alpha=alpha) if alpha is not None else normalized
 
     # Convert any `rgb()` or `hsl()` colors, then expand any shorthand hexadecimal color values to
     # the `RRGGBB` form
