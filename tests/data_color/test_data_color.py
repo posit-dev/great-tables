@@ -1005,6 +1005,4 @@ def test_col_bin_large_integer_boundaries():
 
     big = 2**53 + 3
     assert col_bin(["#FF0000", "#0000FF"], bins=[0, big], right=True)([big]) == ["#FF0000"]
-    assert col_bin(["#FF0000", "#0000FF"], bins=[big, big + 10], right=False)([big]) == [
-        "#FF0000"
-    ]
+    assert col_bin(["#FF0000", "#0000FF"], bins=[big, big + 10], right=False)([big]) == ["#FF0000"]
