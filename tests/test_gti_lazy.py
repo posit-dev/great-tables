@@ -780,3 +780,32 @@ def test_lazy_facet_first_rows_retry_after_transient_failure(monkeypatch: pytest
     assert engine._first_rows == {}
     _, spec = engine.render()
     assert spec["filters"][0]["labels"] == ["A", "B", "C"]
+    # Second render reuses cached `_first_rows`
+    _, spec2 = engine.render()
+    assert spec2["filters"][0]["labels"] == ["A", "B", "C"]
+
+
+def test_lazy_facet_labels_direct_and_slice_dependent_format():
+    data = pl.DataFrame({"c": ["a", "a", "b", "b", "c", "c"], "x": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]})
+    gti_auto = (
+        GTI(data.lazy(), id="t")
+        .pipe(lambda g: g)
+        .i_cols_filter("c", type="facet")
+        .i_pagination(page_size=2)
+        .i_scale("kernel")
+    )
+    engine_auto = LazyEngine(gti_auto)
+    assert not engine_auto._can_batch_labels()
+    _, spec_auto = engine_auto.render()
+    assert spec_auto["filters"][0]["labels"] == ["a", "b", "c"]
+
+    # Calling `_labels()` directly before `render()` resolves `_first_rows` on demand
+    gti_direct = (
+        GTI(data.lazy(), id="t")
+        .fmt(str.upper, columns="c")
+        .i_cols_filter("c", type="facet")
+        .i_pagination(page_size=2)
+        .i_scale("kernel")
+    )
+    engine_direct = LazyEngine(gti_direct)
+    assert engine_direct._labels("c", 3) == ["A", "B", "C"]
