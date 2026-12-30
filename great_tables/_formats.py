@@ -4,6 +4,7 @@ import html
 import math
 import numbers
 import re
+import string
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
@@ -4440,7 +4441,7 @@ def _chem_subscript_numbers(text: str, markup: _ChemMarkup) -> str:
     )
 
 
-_INDEX_LETTERS = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_INDEX_LETTERS: list[str] = list(string.ascii_uppercase)
 
 
 def fmt_index(
