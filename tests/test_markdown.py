@@ -431,3 +431,29 @@ def test_markdown_reads_back_as_the_table():
 def test_empty_column_label_stays_empty():
     tbl = GT(pl.DataFrame({"icon": ["x"], "users": [1]})).cols_label(icon="")
     assert tbl.as_markdown() == "|     | users |\n| :-- | ----: |\n| x   |     1 |"
+
+
+def test_directive_marks_deduplicates_without_scanning_prior_places():
+    from great_tables._gridwell import build_ir
+    from great_tables._markdown import _Directive, _Writer
+
+    class CountingPlace(dict):
+        comparisons = 0
+
+        def __eq__(self, other: object) -> bool:
+            CountingPlace.comparisons += 1
+            return super().__eq__(other)
+
+    gt = GT(DF)
+    ir = build_ir(gt)
+    directive = _Directive(gt, ir, _Writer(ir, notes="footnotes"))
+    mark = [{"type": "footnote_mark", "ref": "fn1", "mark_text": "1"}]
+
+    CountingPlace.comparisons = 0
+    for i in range(40):
+        directive._marks(mark, CountingPlace(body={"columns": ["plan"], "rows": [i]}))
+    # Duplicate location must still be deduplicated
+    directive._marks(mark, CountingPlace(body={"columns": ["plan"], "rows": [0]}))
+
+    assert len(directive.places["fn1"]) == 40
+    assert CountingPlace.comparisons == 0
