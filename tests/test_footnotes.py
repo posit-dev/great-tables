@@ -9,16 +9,14 @@ from great_tables import GT, _utils_render_html, loc, md, html, style
 from great_tables._gt_data import FootnotePlacement, FootnoteInfo
 from great_tables._text import Text
 from great_tables._utils_render_html import (
+    _FootnoteLayout,
     _apply_footnote_placement,
     _create_footnote_mark_html,
     _generate_footnote_mark,
-    _get_column_index,
     _get_footnote_mark_string,
     _get_locnum_for_footnote_location,
-    _get_spanner_leftmost_column_index,
     _is_numeric_content,
     _process_footnotes_for_display,
-    _should_display_footnote,
 )
 
 from great_tables._locations import (
@@ -428,12 +426,13 @@ def test_tab_footnote_spanner_marks_go_from_the_top_level_down(ids):
     assert _footer_notes(gt_table.as_raw_html()) == [("1", "top note"), ("2", "low note")]
 
 
-def test_get_spanner_leftmost_column_index_uses_spanner_id():
+def test_footnote_layout_spanner_colnum_uses_spanner_id():
     df = pl.DataFrame({"a": [1], "b": [2], "c": [3]})
     gt_table = GT(df).tab_spanner(label="Shown Label", id="spanner_id", columns=["b", "c"])
-    data = gt_table._build_data("test")
+    layout = _FootnoteLayout(gt_table._build_data("test"))
 
-    assert _get_spanner_leftmost_column_index(data, "spanner_id") == 1
+    fn = FootnoteInfo(locname=LocSpannerLabels(ids=["spanner_id"]), grpname="spanner_id")
+    assert layout.colnum(fn) == 1
 
 
 def test_tab_footnote_with_text_object():
@@ -1346,54 +1345,28 @@ def test_footnote_mark_string_edge_cases():
     assert result == "1"
 
 
-def test_get_column_index_edge_cases():
-    df = pl.DataFrame({"col1": [1], "col2": [2], "col3": [3]})
-    gt_table = GT(df)
-    data = gt_table._build_data("test")
+@pytest.mark.parametrize(
+    "colname, expected",
+    [(None, 0), ("", 0), ("nonexistent_column", 0), ("col1", 0), ("col2", 1), ("col3", 2)],
+)
+def test_footnote_layout_column_colnum(colname, expected):
+    df = pl.DataFrame({"col1": [1], "col2": [2], "col3": [3], "": [4]})
+    layout = _FootnoteLayout(GT(df)._build_data("test"))
 
-    # Test situation where colname is None or empty
-    result = _get_column_index(data, None)
-    assert result == 0
-
-    result = _get_column_index(data, "")
-    assert result == 0
-
-    # Test situation where the column name is not found
-    result = _get_column_index(data, "nonexistent_column")
-    assert result == 0
-
-    # Tests of normal cases where the column provided exists
-    result = _get_column_index(data, "col1")
-    assert result == 0
-
-    result = _get_column_index(data, "col2")
-    assert result == 1
-
-    result = _get_column_index(data, "col3")
-    assert result == 2
+    assert layout.colnum(FootnoteInfo(locname=LocColumnLabels(), colname=colname)) == expected
 
 
-def test_get_spanner_leftmost_column_index_edge_cases():
+@pytest.mark.parametrize(
+    "grpname, expected",
+    [(None, 0), ("", 0), ("Nonexistent Spanner", 0), ("Test Spanner", 1)],
+)
+def test_footnote_layout_spanner_colnum(grpname, expected):
     df = pl.DataFrame({"col1": [1], "col2": [2], "col3": [3]})
     gt_table = GT(df).tab_spanner(label="Test Spanner", columns=["col2", "col3"])
-    data = gt_table._build_data("test")
+    layout = _FootnoteLayout(gt_table._build_data("test"))
 
-    # Test case 1: `spanner_grpname` is None
-    result = _get_spanner_leftmost_column_index(data, None)
-    assert result == 0
-
-    # Test case 2: `spanner_grpname` is empty string
-    result = _get_spanner_leftmost_column_index(data, "")
-    assert result == 0
-
-    # Test case 3: `spanner_grpname` doesn't exist
-    result = _get_spanner_leftmost_column_index(data, "Nonexistent Spanner")
-    assert result == 0
-
-    # Test normal case: existing spanner should return leftmost column index;
-    # col2 is at index 1, col3 at index 2, so leftmost is 1
-    result = _get_spanner_leftmost_column_index(data, "Test Spanner")
-    assert result == 1
+    fn = FootnoteInfo(locname=LocSpannerLabels(ids=[]), grpname=grpname)
+    assert layout.colnum(fn) == expected
 
 
 def test_tab_footnote_row_group_target_gets_mark():
@@ -1933,7 +1906,7 @@ def test_should_display_footnote_no_colname():
     # A footnote targeting the title (colname=None) should display
     fn = FootnoteInfo(locname=None, footnotes=["Note"])
 
-    assert _should_display_footnote(built, fn) is True
+    assert _FootnoteLayout(built).is_shown(fn) is True
 
 
 def test_should_display_footnote_unknown_column():
@@ -1942,7 +1915,7 @@ def test_should_display_footnote_unknown_column():
 
     fn = FootnoteInfo(colname="nonexistent_col", footnotes=["Note"])
 
-    assert _should_display_footnote(built, fn) is True
+    assert _FootnoteLayout(built).is_shown(fn) is True
 
 
 def test_process_footnotes_for_display_empty():
@@ -2641,3 +2614,84 @@ def test_footnotes_are_numbered_once_for_all_column_labels(monkeypatch):
         n_calls.append(len(calls))
 
     assert n_calls[0] == n_calls[1]
+
+
+def test_body_footnotes_do_not_rescan_boxhead_per_footnote(monkeypatch):
+    from great_tables._gt_data import Boxhead
+
+    n_calls: list[int] = []
+    for n_rows in (5, 50):
+        calls = 0
+        orig_default_cols = Boxhead._get_default_columns
+
+        def spy(self, _orig=orig_default_cols):
+            nonlocal calls
+            calls += 1
+            return _orig(self)
+
+        df = pl.DataFrame({f"c{i}": list(range(n_rows)) for i in range(6)})
+        gt = GT(df, id="t").tab_footnote("note", locations=loc.body())
+        with monkeypatch.context() as m:
+            m.setattr(Boxhead, "_get_default_columns", spy)
+            rendered = gt.as_raw_html()
+        assert rendered.count('class="gt_footnote_marks"') == n_rows * 6 + 1
+        n_calls.append(calls)
+
+    assert n_calls[0] == n_calls[1]
+
+
+def test_footnote_layout_respects_hidden_columns_spanners_and_preserve_order():
+    from great_tables._helpers import UnitStr
+
+    df = pl.DataFrame(
+        {
+            "g": ["A", "B"],
+            "r": ["r1", "r2"],
+            "x": [1, 2],
+            "y": [3, 4],
+            "z": [5, 6],
+        }
+    )
+    gt = (
+        GT(df, rowname_col="r", groupname_col="g", id="t")
+        .tab_spanner("HiddenSpan", columns=["z"])
+        .tab_spanner("VisibleSpan", columns=["x", "y"])
+        .cols_hide(columns=["z"])
+        .tab_footnote("hidden col", locations=loc.body(columns="z"))
+        .tab_footnote("hidden spanner", locations=loc.spanner_labels("HiddenSpan"))
+        .tab_footnote("second col", locations=loc.column_labels("y"))
+        .tab_footnote("visible spanner", locations=loc.spanner_labels("VisibleSpan"))
+        .tab_footnote("body x", locations=loc.body(columns="x", rows=[0]))
+    )
+    html_visual = gt.as_raw_html()
+    assert "hidden col" not in html_visual
+    assert "hidden spanner" not in html_visual
+    assert _footer_notes(html_visual) == [
+        ("1", "visible spanner"),
+        ("2", "second col"),
+        ("3", "body x"),
+    ]
+
+    html_preserve = gt.tab_options(footnotes_order="preserve_order").as_raw_html()
+    assert "hidden col" not in html_preserve
+    assert "hidden spanner" not in html_preserve
+    assert _footer_notes(html_preserve) == [
+        ("1", "second col"),
+        ("2", "visible spanner"),
+        ("3", "body x"),
+    ]
+
+    # Non-string BaseText spanner IDs (such as UnitStr) keep visibility and visual order
+    gt_units = (
+        GT(pl.DataFrame({"x": [1], "y": [2]}), id="u")
+        .tab_spanner(UnitStr.from_str("Mass {{kg}}"), columns=["x"])
+        .tab_spanner(UnitStr.from_str("Speed {{m/s}}"), columns=["y"])
+        .tab_footnote("Speed note", loc.spanner_labels(1))
+        .tab_footnote("Mass note", loc.spanner_labels(0))
+        .tab_footnote("Body note", loc.body("x"))
+    )
+    assert _footer_notes(gt_units.as_raw_html()) == [
+        ("1", "Mass note"),
+        ("2", "Speed note"),
+        ("3", "Body note"),
+    ]
