@@ -1350,7 +1350,7 @@ def test_footnote_mark_string_edge_cases():
     [(None, 0), ("", 0), ("nonexistent_column", 0), ("col1", 0), ("col2", 1), ("col3", 2)],
 )
 def test_footnote_layout_column_colnum(colname, expected):
-    df = pl.DataFrame({"col1": [1], "col2": [2], "col3": [3]})
+    df = pl.DataFrame({"col1": [1], "col2": [2], "col3": [3], "": [4]})
     layout = _FootnoteLayout(GT(df)._build_data("test"))
 
     assert layout.colnum(FootnoteInfo(locname=LocColumnLabels(), colname=colname)) == expected

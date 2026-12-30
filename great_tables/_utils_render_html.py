@@ -1964,8 +1964,9 @@ class _FootnoteLayout:
         self._col_visible: dict[str | None, bool] = {
             col.var: col.visible for col in data._boxhead._d
         }
+        # A column with an empty name sorts as the first column
         self._col_index: dict[str | None, int] = {
-            col.var: i for i, col in enumerate(data._boxhead._get_default_columns())
+            col.var: i for i, col in enumerate(data._boxhead._get_default_columns()) if col.var
         }
 
         # Stub columns sort between the row group column (-2) and the data columns, with the outer
@@ -1976,8 +1977,7 @@ class _FootnoteLayout:
             for n_levels_right, var in enumerate(reversed(stub_vars))
         }
 
-        # The ID, visibility, and leftmost column of each spanner. This is a list as an ID can be a
-        # text object (such as `md()`), which may not be hashable.
+        # The ID, visibility, and leftmost column of each spanner
         self._spanners = [
             (
                 spanner.spanner_id,
