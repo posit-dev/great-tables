@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import numpy as np
 import pandas as pd
 import polars as pl
@@ -67,6 +69,17 @@ def test_col_numeric_invalid_domain_raises(domain):
 def test_col_numeric_non_numeric_raises(val):
     with pytest.raises(TypeError, match="requires numeric values"):
         col_numeric()([1, val])
+
+
+@pytest.mark.parametrize("col_fn", [col_numeric, col_bin])
+def test_col_fns_decimal_values(col_fn):
+    fn = col_fn(palette=["red", "white", "green"])
+
+    vals = [Decimal("1.1"), Decimal("2.5"), None, Decimal(10)]
+    assert fn(vals) == fn([1.1, 2.5, None, 10.0])
+
+    colors = fill_colors(GT(pl.DataFrame({"x": vals})).data_color(columns="x", fn=fn))
+    assert colors == [color or "#808080" for color in fn(vals)]
 
 
 def test_col_numeric_infinite_raises():
