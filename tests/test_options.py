@@ -500,6 +500,8 @@ def test_opt_stylize_outline_present(style, snapshot):
 
 @pytest.mark.parametrize("part", ["title", "subtitle"])
 def test_heading_font_weight(part: str):
+    pytest.importorskip("css_inline")
+
     # With inlined CSS, a cell's `style=` has the declaration that wins for it
     html = (
         GT(exibble[["num"]].head(1))
