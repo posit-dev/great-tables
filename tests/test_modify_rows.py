@@ -562,6 +562,17 @@ def test_summary_rows_raises_no_groups():
     assert "requires row groups" in exc_info.value.args[0]
 
 
+@pytest.mark.parametrize("groups", [None, "A"])
+def test_summary_rows_table_without_rows(
+    frame_constructor: DataFrameConstructor, groups: str | None
+):
+    df = frame_constructor({"group": ["A"], "x": [1]})[:0]
+
+    res = GT(df, groupname_col="group").summary_rows(fns={"Sum": lambda df: df}, groups=groups)
+
+    assert "<td" not in render_only_body(res)
+
+
 def test_summary_rows_raises_columns_not_implemented():
     df = pd.DataFrame({"group": ["A", "A"], "x": [1, 2]})
 

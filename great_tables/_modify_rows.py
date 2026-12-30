@@ -584,6 +584,10 @@ def summary_rows(
     group_rows = self._stub.group_rows
 
     if not group_rows._d:
+        # A table without rows has no groups, even with a column for them
+        if self._boxhead._get_row_group_column() is not None:
+            return self
+
         raise ValueError(
             "summary_rows() requires row groups. Use `groupname_col=` in GT() or "
             "`tab_stub(groupname_col=...)` to define groups."
