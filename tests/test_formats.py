@@ -1147,7 +1147,9 @@ def test_cell_given_none_condenses_its_float(frame_constructor: DataFrameConstru
 
 
 @pytest.mark.parametrize("scale_by", [1000, np.int64(1000)])
-def test_large_integers_scale_by_doesnt_overflow(frame_constructor: DataFrameConstructor, scale_by):
+def test_large_integers_scale_by_doesnt_overflow(
+    frame_constructor: DataFrameConstructor, scale_by: Union[int, np.int64]
+):
     # A pandas `int64` cell is a NumPy integer, which would overflow and wrap around when scaled
     df = frame_constructor({"x": [1234567890123456789, -9007199254740993]})
 
@@ -1200,7 +1202,9 @@ def test_fmt_percent_and_partsper_decimal_column(frame_constructor: DataFrameCon
 @pytest.mark.parametrize(
     "scale_by", [2.5, np.float64(2.5), Decimal("2.5")], ids=["float", "np.float64", "Decimal"]
 )
-def test_decimal_column_float_scale_by(frame_constructor: DataFrameConstructor, scale_by):
+def test_decimal_column_float_scale_by(
+    frame_constructor: DataFrameConstructor, scale_by: Union[float, Decimal]
+):
     # `Decimal * float` raises, so a float factor is turned into a `Decimal` (2.5 stays exact)
     df = frame_constructor({"x": [Decimal("0.125"), Decimal("1.5")]})
 

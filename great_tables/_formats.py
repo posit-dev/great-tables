@@ -29,7 +29,15 @@ from babel.dates import PATTERN_CHARS, format_date, format_datetime, format_time
 
 from ._boxhead import cols_align_decimal
 from ._fontawesome import fa_svg
-from ._gt_data import FormatFn, FormatFns, FormatInfo, FormatterSkipElement, GTData, PFrameData
+from ._gt_data import (
+    FormatFn,
+    FormatFns,
+    FormatInfo,
+    FormatterSkipElement,
+    GTData,
+    PFrameData,
+    ScaleBy,
+)
 from ._helpers import px
 from ._locale import (
     FlagsDataDict,
@@ -340,7 +348,7 @@ def fmt_number(
     drop_trailing_dec_mark: bool = True,
     use_seps: bool = True,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -571,7 +579,7 @@ def _fmt_number_formatter(
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     pattern: str,
     sep_mark: str,
@@ -625,7 +633,7 @@ def fmt_number_context(
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     sep_mark: str,
     min_sep_threshold: int,
@@ -697,7 +705,7 @@ def fmt_integer(
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
     use_seps: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     accounting: bool = False,
     compact: bool = False,
     pattern: str = "{x}",
@@ -872,7 +880,7 @@ def _fmt_integer_formatter(
     data: PFrameData,
     *,
     use_seps: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     accounting: bool,
     compact: bool,
     pattern: str,
@@ -915,7 +923,7 @@ def fmt_integer_context(
     x: float | None,
     data: PFrameData,
     use_seps: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     accounting: bool,
     compact: bool,
     sep_mark: str,
@@ -991,7 +999,7 @@ def fmt_scientific(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -1178,7 +1186,7 @@ def _fmt_scientific_formatter(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     pattern: str,
     sep_mark: str,
@@ -1222,7 +1230,7 @@ def fmt_scientific_context(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     dec_mark: str,
     force_sign_m: bool,
@@ -1337,7 +1345,7 @@ def fmt_engineering(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     dec_mark: str = ".",
@@ -1574,7 +1582,7 @@ def _fmt_engineering_formatter(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     pattern: str,
     dec_mark: str,
@@ -1617,7 +1625,7 @@ def fmt_engineering_context(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     dec_mark: str,
     force_sign_m: bool,
@@ -1738,7 +1746,7 @@ def fmt_number_si(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     prefix_mode: str = "engineering",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -2026,7 +2034,7 @@ def _fmt_number_si_formatter(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     prefix_mode: str,
     pattern: str,
     sep_mark: str,
@@ -2174,7 +2182,7 @@ def fmt_number_si_context(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     prefix_mode: str,
     sep_mark: str,
     dec_mark: str,
@@ -2505,7 +2513,7 @@ def fmt_percent_context(
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     sep_mark: str,
     min_sep_threshold: int,
     dec_mark: str,
@@ -2887,7 +2895,7 @@ def fmt_partsper_context(
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
     use_seps: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     sep_mark: str,
     dec_mark: str,
     min_sep_threshold: int,
@@ -2969,7 +2977,7 @@ def fmt_currency(
     use_seps: bool = True,
     min_sep_threshold: int = 1,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -3223,7 +3231,7 @@ def _fmt_currency_formatter(
     use_seps: bool,
     min_sep_threshold: int,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     pattern: str,
     sep_mark: str,
@@ -3294,7 +3302,7 @@ def fmt_currency_context(
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     sep_mark: str,
     min_sep_threshold: int,
@@ -8754,7 +8762,7 @@ def _listify(
         return cast("Any", x)
 
 
-def _scale_value(value: float, scale_by: float) -> float:
+def _scale_value(value: float | Decimal, scale_by: ScaleBy) -> float | Decimal:
     """Multiply `value` by `scale_by`, exactly when both are integers.
 
     NumPy integers (e.g., the cells of a pandas `int64` column) are turned into Python integers
@@ -8790,7 +8798,8 @@ def _scale_value(value: float, scale_by: float) -> float:
         scale_by = Decimal(repr(float(scale_by)))
     elif isinstance(scale_by, Decimal) and not isinstance(value, (int, Decimal)):
         scale_by = float(scale_by)
-    return value * scale_by
+    # (checkers can't tell that `numbers.Integral` turned a `SupportsIndex` into an `int`)
+    return cast("float | Decimal", value * cast("Any", scale_by))
 
 
 def _exact_decimal(value: float | Decimal) -> Decimal:
@@ -12054,7 +12063,7 @@ def fmt_by_context(
     columns: SelectExpr,
     rows: RowSelectExpr,
     compat: Callable[[Any], bool] | None = None,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
 ) -> GTSelf:
     fns = _context_fns(pf_format, compat, self._tbl_data, scale_by)
 
@@ -12097,7 +12106,7 @@ def _context_fns(
     pf_format: Callable[..., Any],
     compat: Callable[[Any], bool] | None,
     tbl_data: DataFrameLike,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
 ) -> FormatFns:
     """The formatting functions of each output context, made from one that is given the context."""
     fns = FormatFns(
