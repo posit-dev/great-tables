@@ -936,3 +936,84 @@ def test_data_color_adds_its_styles_at_once(monkeypatch, direction, autocolor_te
         assert cells == [(col, i) for col in ("x", "y") for i in range(20)]
     else:
         assert cells == [(col, i) for i in range(20) for col in ("x", "y")]
+
+
+def test_data_color_reuses_palette_and_caches_contrast(monkeypatch):
+    import great_tables._data_color.base as dc_base
+    import great_tables._data_color.palettes as dc_palettes
+    import great_tables._data_color.utils as dc_utils
+    from great_tables import col_bin, col_numeric
+
+    for mod, name in [
+        (dc_utils, "_normalize_single_color"),
+        (dc_base, "_ideal_fgnd_color_cached"),
+    ]:
+        fn = getattr(mod, name, None)
+        if fn is not None and hasattr(fn, "cache_clear"):
+            fn.cache_clear()
+
+    pal_inits = 0
+    orig_init = dc_palettes.GradientPalette.__init__
+
+    def spy_init(self, *args, **kwargs):
+        nonlocal pal_inits
+        pal_inits += 1
+        return orig_init(self, *args, **kwargs)
+
+    apca_calls = 0
+    orig_apca = dc_base._get_apca_contrast_from_luminance
+
+    def spy_apca(*args, **kwargs):
+        nonlocal apca_calls
+        apca_calls += 1
+        return orig_apca(*args, **kwargs)
+
+    monkeypatch.setattr(dc_palettes.GradientPalette, "__init__", spy_init)
+    monkeypatch.setattr(dc_base, "_get_apca_contrast_from_luminance", spy_apca)
+
+    df = pd.DataFrame(
+        {"x": [float(i % 5) for i in range(20)], "y": [float(i % 5 + 1) for i in range(20)]}
+    )
+
+    GT(df).data_color(palette="Blues", direction="row")
+    assert pal_inits == 1
+
+    pal_inits = 0
+    GT(df).data_color(fn=col_numeric("Blues"), direction="row")
+    assert pal_inits == 1
+
+    pal_inits = 0
+    GT(df).data_color(fn=col_bin("Blues", bins=4), direction="row")
+    assert pal_inits == 1
+
+    # Warm theme background colors once, then check filled body cells do not recompute APCA per cell
+    GT(df.head(1)).tab_style(style.fill("#F5E6CC"), loc.body()).as_raw_html()
+    apca_calls = 0
+    GT(df).tab_style(style.fill("#F5E6CC"), loc.body()).as_raw_html()
+    assert apca_calls == 0
+
+
+def test_col_factor_and_rescale_factor_non_safe_hash_types():
+    from great_tables import col_factor
+    from great_tables._data_color.base import _get_domain_factor, _rescale_factor
+
+    # `np.float64(2**53) == 2**53 + 1` in Python, though their hashes differ
+    vals_mixed = [np.float64(2**53), 2**53 + 1, 2**53 + 2]
+    df = pd.DataFrame({"a": ["x", "y"]})
+    assert _get_domain_factor(df, vals_mixed) == [np.float64(2**53), 2**53 + 2]
+    assert _rescale_factor(
+        df, vals_mixed, [np.float64(2**53), 2**53 + 2], ["#FF0000", "#0000FF"]
+    ) == [0.0, 0.0, 1.0]
+
+    # `col_factor()` deduplicates with linear fallback for non-safe-hash types too
+    colors = col_factor(["#FF0000", "#00FF00", "#0000FF"])(vals_mixed)
+    assert colors[0] == "#FF0000"
+    assert colors[2] == "#00FF00"
+
+
+def test_col_bin_large_integer_boundaries():
+    from great_tables import col_bin
+
+    big = 2**53 + 3
+    assert col_bin(["#FF0000", "#0000FF"], bins=[0, big], right=True)([big]) == ["#FF0000"]
+    assert col_bin(["#FF0000", "#0000FF"], bins=[big, big + 10], right=False)([big]) == ["#FF0000"]

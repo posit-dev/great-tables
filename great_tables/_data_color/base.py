@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import math
 from bisect import bisect_right
+from datetime import date
 from decimal import Decimal
+from functools import lru_cache
 from math import isinf, isnan
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias
 
@@ -536,6 +538,9 @@ def data_color(
     # time that grows with the square of the number of cells
     color_styles: list[StyleInfo] = []
 
+    # Build the CIELAB gradient once for this call rather than per column or per row
+    base_gradient = GradientPalette(colors=palette) if fn is None and len(palette) >= 2 else None
+
     def map_colors(vals: list[Any], column: str | None = None, row: int | None = None) -> list[str]:
         return _map_data_colors(
             vals,
@@ -550,6 +555,7 @@ def data_color(
             truncate=truncate,
             fn=fn,
             in_order=in_order,
+            gradient=base_gradient,
         )
 
     if direction == "column":
@@ -618,6 +624,7 @@ def _map_data_colors(
     column: str | None = None,
     row: int | None = None,
     in_order: bool = True,
+    gradient: GradientPalette | None = None,
 ) -> list[str]:
     """
     Map the values of a column (given by `column=`) or of a row (given by `row=`) to colors.
@@ -697,6 +704,7 @@ def _map_data_colors(
         # color, and the gradient needs two)
         if in_order and factor_domain and len(palette) > len(factor_domain):
             palette = palette[: max(len(factor_domain), 2)]
+            gradient = None
 
         # Rescale only the non-NA values in `vals` to the range [0, 1]
         scaled_vals = _rescale_factor(
@@ -718,8 +726,8 @@ def _map_data_colors(
     # Replace NA values in `scaled_vals` with `None`
     scaled_vals = [None if is_na(data_table, x) else x for x in scaled_vals]
 
-    # Create a color scale function from the palette
-    color_scale_fn = GradientPalette(colors=palette)
+    # Reuse the prebuilt color scale function when the palette was not clipped
+    color_scale_fn = gradient if gradient is not None else GradientPalette(colors=palette)
 
     # Call the color scale function on the scaled values to get a list of colors
     color_vals = color_scale_fn(scaled_vals)
@@ -861,20 +869,51 @@ def _ideal_fgnd_color(
 ) -> str:
     _validate_contrast_algo(algo)
 
+    if type(bgnd_color) is str and type(light) is str and type(dark) is str and type(algo) is str:
+        return _ideal_fgnd_color_cached(bgnd_color, light, dark, algo)
+
+    return _compute_ideal_fgnd_color(bgnd_color, light, dark, algo)
+
+
+@lru_cache(maxsize=4096)
+def _ideal_fgnd_color_cached(
+    bgnd_color: str,
+    light: str,
+    dark: str,
+    algo: ContrastAlgo,
+) -> str:
+    return _compute_ideal_fgnd_color(bgnd_color, light, dark, algo)
+
+
+def _compute_ideal_fgnd_color(
+    bgnd_color: str,
+    light: str,
+    dark: str,
+    algo: ContrastAlgo,
+) -> str:
     # Compose alpha value from hexadecimal color value in `bgnd_color=`
     bgnd_color = _alpha_composite_with_white(bgnd_color)
+    bgnd_rgb = _hex_to_rgb(hex_color=bgnd_color)
+    dark_rgb = _hex_to_rgb(hex_color=dark)
+    light_rgb = _hex_to_rgb(hex_color=light)
 
     if algo == "apca":
         # The APCA contrast value is signed (its sign reflects polarity) so `abs()` is used below
-        contrast_dark = _get_apca_contrast(txt_color=dark, bgnd_color=bgnd_color)
-        contrast_light = _get_apca_contrast(txt_color=light, bgnd_color=bgnd_color)
+        bgnd_lum = _relative_luminance_apca(rgb=bgnd_rgb)
+        contrast_dark = _get_apca_contrast_from_luminance(
+            txt_lum=_relative_luminance_apca(rgb=dark_rgb), bgnd_lum=bgnd_lum
+        )
+        contrast_light = _get_apca_contrast_from_luminance(
+            txt_lum=_relative_luminance_apca(rgb=light_rgb), bgnd_lum=bgnd_lum
+        )
     else:
-        contrast_dark = _get_wcag_contrast_ratio(color_1=dark, color_2=bgnd_color)
-        contrast_light = _get_wcag_contrast_ratio(color_1=light, color_2=bgnd_color)
+        bgnd_lum = _relative_luminance(rgb=bgnd_rgb)
+        dark_lum = _relative_luminance(rgb=dark_rgb)
+        light_lum = _relative_luminance(rgb=light_rgb)
+        contrast_dark = (max(dark_lum, bgnd_lum) + 0.05) / (min(dark_lum, bgnd_lum) + 0.05)
+        contrast_light = (max(light_lum, bgnd_lum) + 0.05) / (min(light_lum, bgnd_lum) + 0.05)
 
-    fgnd_color = dark if abs(contrast_dark) >= abs(contrast_light) else light
-
-    return fgnd_color
+    return dark if abs(contrast_dark) >= abs(contrast_light) else light
 
 
 def _alpha_composite_with_white(color: str) -> str:
@@ -1197,6 +1236,10 @@ def _rescale_stops(
     return scaled
 
 
+# Exact types where equal values always share a hash, so dict/set lookup matches `==`
+_SAFE_HASH_TYPES = (str, int, float, bool, date, type(None))
+
+
 def _rescale_factor(
     df: DataFrameLike, vals: Sequence[str | None], domain: Sequence[object], palette: list[str]
 ) -> list[float | None]:
@@ -1216,9 +1259,24 @@ def _rescale_factor(
 
     # For each value in `vals`, get the index of the value in `domain` but if not present then
     # use NA; then scale these index values to the range [0, 1]
+    if all(type(item) in _SAFE_HASH_TYPES for item in domain):
+        domain_index: dict[Any, int] = {}
+        for idx, item in enumerate(domain):
+            domain_index.setdefault(item, idx)
+        indexed = [
+            None
+            if is_na(df, x)
+            else domain_index.get(x)
+            if type(x) in _SAFE_HASH_TYPES
+            else (domain.index(x) if x in domain else None)
+            for x in vals
+        ]
+    else:
+        indexed = [None if is_na(df, x) or x not in domain else domain.index(x) for x in vals]
+
     scaled_vals = _rescale_numeric(
         df=df,
-        vals=[None if is_na(df, x) or x not in domain else domain.index(x) for x in vals],
+        vals=indexed,
         domain=[0, domain_length - 1],
     )
 
@@ -1264,6 +1322,9 @@ def _get_domain_factor(df: DataFrameLike, vals: list[str]) -> list[str]:
     vals = [x for x in vals if not is_na(df, x)]
 
     # Create the domain by getting the unique values in `vals` in order provided
+    if all(type(item) in _SAFE_HASH_TYPES for item in vals):
+        return list(dict.fromkeys(vals))
+
     seen: list[str] = []
 
     for item in vals:

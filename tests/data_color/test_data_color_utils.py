@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import re
 from contextlib import nullcontext
+from enum import Enum
 from typing import Any
 
 import numpy as np
@@ -64,6 +65,20 @@ def assert_equal_with_na(df: DataFrameLike, x: list[Any], y: list[Any]) -> None:
 )
 def test_ideal_fgnd_color_contrast(bgnd_color: str, fgnd_color: str) -> None:
     assert _ideal_fgnd_color(bgnd_color) == fgnd_color
+
+
+def test_colors_as_str_subclasses() -> None:
+    class Color(str, Enum):
+        RED = "#FF0000"
+        WHITE = "#FFFFFF"
+
+    # Colors of these types skip the caches, which would mix them up with an equal `str`
+    for red in (Color.RED, np.str_("#FF0000"), "#FF0000"):
+        assert col_numeric([red, "blue"])([0, 1]) == ["#FF0000", "#0000FF"]
+
+    assert _ideal_fgnd_color(Color.WHITE) == "#000000"
+    assert _ideal_fgnd_color("#000000", light=Color.WHITE) is Color.WHITE
+    assert type(_ideal_fgnd_color("#000000", light="#FFFFFF")) is str
 
 
 @pytest.mark.parametrize(
