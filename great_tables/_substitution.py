@@ -11,7 +11,7 @@ from ._gt_data import FormatFns, FormatterSkipElement
 from ._helpers import html
 from ._tbl_data import DataFrameLike, SelectExpr, is_na
 from ._text import Text, _process_text
-from ._utils import _is_bool
+from ._utils import _is_bool, _with_decimals
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -797,6 +797,11 @@ class SubValues(Substitution):
     fn: Callable[[Any], bool] | None
     replacement: str | int | float
 
+    def __post_init__(self):
+        if self.values is not None:
+            values = self.values if isinstance(self.values, list) else [self.values]
+            self.values = _with_decimals(values)
+
     def substitute(self, x: Any, context: str) -> str | FormatterSkipElement:
         if self._is_match(x):
             return _process_text(str(self.replacement), context=context)
@@ -824,8 +829,7 @@ class SubValues(Substitution):
             return bool(re.search(self.pattern, x))
 
         if self.values is not None:
-            match_values = self.values if isinstance(self.values, list) else [self.values]
-            for value in match_values:
+            for value in self.values:
                 # `True == 1` in Python, but a boolean only matches a boolean
                 if _is_bool(x) != _is_bool(value):
                     continue
