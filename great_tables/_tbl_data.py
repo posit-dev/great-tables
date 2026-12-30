@@ -6,6 +6,7 @@ import warnings
 from bisect import bisect_right
 from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
+from decimal import Decimal
 from functools import singledispatch
 from itertools import accumulate
 from pathlib import Path
@@ -406,6 +407,9 @@ def _(data: Any, row: int, column: str, value: Any) -> None:
 # polars: native, as wrapping each cell in Narwhals made renders 2x slower
 @_set_cell.register(PlDataFrame)
 def _(data: PlDataFrame, row: int, column: str, value: Any) -> None:
+    # (A formatter passes a NaN through unchanged, and polars panics on a `Decimal` one)
+    if isinstance(value, Decimal) and value.is_nan():
+        value = "NaN"
     data[row, column] = value
 
 
@@ -832,7 +836,7 @@ def _(data: NwDataFrame, group_key: str) -> dict[Any, list[int]]:
     for row, (key, is_null) in enumerate(zip(column.to_list(), column.is_null().to_list())):
         if is_null:
             key = None
-        elif isinstance(key, float) and math.isnan(key):
+        elif _is_nan(key):
             # Renderers find a group with `==`, which NaN never satisfies; "NaN" also labels it
             key = "NaN"
         splits.setdefault(key, []).append(row)
@@ -1267,17 +1271,19 @@ def _(df: NwDataFrame, expr: PlExpr | NwExpr) -> dict[str, list[Any]]:
     return {name: res[name].to_list() for name in res.columns}
 
 
+def _is_nan(x: Any) -> bool:
+    """Whether a value is a NaN, of a float or of a `Decimal` (which isn't a float)."""
+    if isinstance(x, Decimal):
+        # (`math.isnan()` raises for a signaling NaN)
+        return x.is_nan()
+    return isinstance(x, float) and math.isnan(x)
+
+
 @singledispatch
 def is_na(df: DataFrameLike | Agnostic, x: Any) -> bool:
-    from math import isnan
-
     # Covers pandas-like frames with no registration (e.g. modin) without importing pandas, and
     # values with no frame at all (`Agnostic`), such as a list given to `vals.*`
-    return (
-        x is None
-        or (isinstance(x, float) and isnan(x))
-        or type(x).__name__ in ("NAType", "NaTType")
-    )
+    return x is None or _is_nan(x) or type(x).__name__ in ("NAType", "NaTType")
 
 
 @is_na.register
@@ -1292,17 +1298,13 @@ def _(df: PdDataFrame, x: object) -> bool:
 
 @is_na.register
 def _(df: PlDataFrame, x: Any) -> bool:
-    from math import isnan
-
-    return x is None or isinstance(x, PlNull) or (isinstance(x, float) and isnan(x))
+    return x is None or isinstance(x, PlNull) or _is_nan(x)
 
 
 @is_na.register
 def _(df: PyArrowTable, x: Any) -> bool:
-    from math import isnan
-
     # Cells leave a pyarrow table as Python values (`as_py()`), where a null is None
-    return x is None or (isinstance(x, float) and isnan(x))
+    return x is None or _is_nan(x)
 
 
 @is_na.register

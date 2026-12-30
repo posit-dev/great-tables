@@ -8430,6 +8430,11 @@ def _format_number_fixed_decimals(
     if isinstance(value, str):
         value = float(value)
 
+    # An infinite `Decimal` is spelled `Infinity`, which would be grouped as digits are
+    # (`In,fin,ity`), so it's formatted as the float infinity is (`inf`)
+    if isinstance(value, Decimal) and value.is_infinite():
+        value = float(value)
+
     is_negative = value < 0
 
     fmt_spec = f".{decimals}f"
