@@ -501,6 +501,7 @@ reference:
         - types.ThemeMode
         - types.SelectExpr
         - types.RowSelectExpr
+        - types.ScaleBy
         - types.FormatFn
         - types.SummaryFormatFn
         - types.CellStyle

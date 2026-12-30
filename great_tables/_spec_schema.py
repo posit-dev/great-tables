@@ -53,6 +53,7 @@ _TYPES = {
     "Path": "string",
     "int": "integer",
     "float": "number",
+    "ScaleBy": "number",
     "bool": "boolean",
     "None": "null",
 }

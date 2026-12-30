@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+from decimal import Decimal
 
 import narwhals as nw
 import narwhals.selectors as ncs
@@ -28,6 +29,7 @@ from great_tables import (
     style,
 )
 from great_tables._spec import _METHODS, _Context, _described, _Python
+from tests.utils import DataFrameConstructor
 
 SALES = {
     "region": ["North", "South", "East", "West", "Central"],
@@ -88,6 +90,14 @@ def test_the_calls_a_method_makes_itself_arent_recorded():
     assert [call.name for call in gt._recipe.calls] == ["opt_stylize", "cols_label"]
     # (`**kwargs` are recorded as arguments)
     assert gt._recipe.calls[1].args == {"num": "Number", "char": "Char"}
+
+
+def test_a_rotated_label_is_one_call_in_a_spec():
+    # (`cols_label_rotate()` also styles the labels, which isn't a call of its own)
+    gt = GT(exibble[["num"]]).cols_label_rotate(columns="num", dir="vertical-lr")
+    assert gt.to_spec()["calls"] == [
+        ["cols_label_rotate", {"columns": "num", "dir": "vertical-lr"}]
+    ]
 
 
 @pytest.mark.parametrize(
@@ -381,6 +391,26 @@ def test_rows_chosen_by_their_values(rows, expected, frame):
     found = spec(["tab_style", {"style": fill, "locations": {"body": {"rows": rows}}}])
     gt = GT.from_spec(found, data=frame(SALES))
     assert sorted({info.rownum for info in gt._styles}) == expected
+
+
+@pytest.mark.parametrize(
+    ("op", "target", "rows"),
+    [
+        ("==", 19.99, [0]),
+        ("!=", 19.99, [1, 2]),
+        ("<=", 19.99, [0, 1]),
+        (">", 19.99, [2]),
+        ("in", [19.99, 25], [0, 2]),
+        ("not in", [19.99], [1, 2]),
+    ],
+)
+def test_where_compares_decimals_with_numbers_as_written(
+    frame_constructor: DataFrameConstructor, op: str, target: object, rows: list[int]
+):
+    df = frame_constructor({"price": [Decimal("19.99"), Decimal("4.50"), Decimal("25.00"), None]})
+    where = {"where": ["price", op, target]}
+    found = spec(["fmt_number", {"columns": "price", "rows": where}])
+    assert GT.from_spec(found, data=df)._formats[0].cells.rows == rows
 
 
 def test_dates_are_compared_as_dates():

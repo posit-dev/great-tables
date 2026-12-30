@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import re
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 from ._gt_data import TextTransformInfo
 from ._helpers import GoogleFont
 from ._locations import Loc, set_style
 from ._styles import CellStyle
+from ._utils import _is_bool, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -150,14 +151,15 @@ def tab_style(
     # again (in this table or another one) and still bring its imports
     for s in style:
         font = getattr(s, "font", None) if isinstance(s, CellStyle) else None
-        for x in font if isinstance(font, list) else [font]:
+        for x in font if is_list(font) else [font]:
             if isinstance(x, GoogleFont):
                 new_data = new_data._replace(
                     _google_font_imports=new_data._google_font_imports.add(x.make_import_stmt())
                 )
 
     for loc in locations:
-        new_data = set_style(loc, new_data, style)
+        # (`set_style()` returns a copy of the table it gets, of the same class)
+        new_data = cast("GTSelf", set_style(loc, new_data, style))
 
     return new_data
 
@@ -215,8 +217,9 @@ def tab_style_body(
         indices or names, or a row selection expression. By default, all rows are considered.
     values
         A list of specific values to match against. A body cell whose value equals any element
-        in this list will be styled. Include `None` in the list to match missing cells. Ignored
-        when `pattern` or `fn` is supplied.
+        in this list will be styled. Include `None` in the list to match missing cells. Booleans
+        aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
+        supplied.
     pattern
         A regex pattern string. Body cells whose *string representation* matches this pattern
         will be styled. Missing cells are never matched. Takes precedence over `values`; ignored
@@ -324,6 +327,7 @@ def tab_style_body(
     from ._gt_data import ColInfoTypeEnum
     from ._locations import LocBody, LocStub, resolve_cols_i, resolve_rows_i
     from ._tbl_data import _get_cell, is_na
+    from ._utils import _with_decimals
 
     if fn is None and pattern is None and values is None:
         raise ValueError(
@@ -350,17 +354,19 @@ def tab_style_body(
     elif pattern is not None:
         compiled = re.compile(pattern)
 
-        def match_fn(x: Any) -> bool:
+        def match_fn(x: Any, /) -> bool:
             if x is None:
                 return False
             return compiled.search(str(x)) is not None
 
     else:
+        assert values is not None  # (checked above)
         # Normalized like the cells, so `pd.NA` or NaN in `values` matches a missing cell
-        values_set = {_none_if_missing(v) for v in values}
+        # (`True == 1` in Python, but a boolean only matches a boolean)
+        values_set = {(_is_bool(v), _none_if_missing(v)) for v in _with_decimals(values)}
 
-        def match_fn(x: Any) -> bool:
-            return x in values_set
+        def match_fn(x: Any, /) -> bool:
+            return (_is_bool(x), x) in values_set
 
     # Find all matching (column_name, row_index) pairs
     matched_cells: list[tuple[str, int]] = []

@@ -11,6 +11,7 @@ from ._gt_data import FormatFns, FormatterSkipElement
 from ._helpers import html
 from ._tbl_data import DataFrameLike, SelectExpr, is_na
 from ._text import Text, _process_text
+from ._utils import _is_bool, _with_decimals
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -540,10 +541,11 @@ def sub_values(
 
     With `values=`, a value (or a list of values) is compared with each cell's value in the data
     (before any formatting), so `values=[74, 500]` replaces `74`, `74.0`, and `500`, but not the
-    string `"74"`. With `pattern=`, a regular expression is searched for in string values, so
-    `pattern="^NR"` replaces any text that starts with `"NR"` (numbers and other values that aren't
-    strings are never matched by a pattern). For any other rule, `fn=` takes a function that gets
-    each value and returns `True` for those that should be replaced, as in
+    string `"74"`. Booleans aren't taken to be numbers, so `values=1` doesn't replace `True`. With
+    `pattern=`, a regular expression is searched for in string values, so `pattern="^NR"` replaces
+    any text that starts with `"NR"` (numbers and other values that aren't strings are never matched
+    by a pattern). For any other rule, `fn=` takes a function that gets each value and returns
+    `True` for those that should be replaced, as in
     `fn=lambda x: isinstance(x, float) and x < 0` for the negative floats. If more than one of these
     is given, `fn=` is used over `pattern=`, and `pattern=` is used over `values=`.
 
@@ -671,7 +673,7 @@ def _as_number(x: Any) -> float | None:
     PyArrow) or NumPy `bool_` (pandas), as in R gt where logical values aren't numeric.
     """
 
-    if isinstance(x, bool) or getattr(getattr(x, "dtype", None), "kind", None) == "b":
+    if _is_bool(x):
         return None
     if isinstance(x, Decimal):
         return float(x)
@@ -795,6 +797,11 @@ class SubValues(Substitution):
     fn: Callable[[Any], bool] | None
     replacement: str | int | float
 
+    def __post_init__(self):
+        if self.values is not None:
+            values = self.values if isinstance(self.values, list) else [self.values]
+            self.values = _with_decimals(values)
+
     def substitute(self, x: Any, context: str) -> str | FormatterSkipElement:
         if self._is_match(x):
             return _process_text(str(self.replacement), context=context)
@@ -822,8 +829,10 @@ class SubValues(Substitution):
             return bool(re.search(self.pattern, x))
 
         if self.values is not None:
-            match_values = self.values if isinstance(self.values, list) else [self.values]
-            for value in match_values:
+            for value in self.values:
+                # `True == 1` in Python, but a boolean only matches a boolean
+                if _is_bool(x) != _is_bool(value):
+                    continue
                 try:
                     is_equal = x == value
                     # An array-like cell is compared element-wise (`np.array([1]) == 1` gives

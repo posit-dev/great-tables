@@ -24,6 +24,7 @@ __all__ = (
     "PlacementOptions",
     "PlotType",
     "RowSelectExpr",
+    "ScaleBy",
     "SelectExpr",
     "SummaryFormatFn",
     "ThemeMode",
@@ -32,7 +33,7 @@ __all__ = (
 
 from ._data_color.base import ContrastAlgo
 from ._formats import DateStyle, DurationStyle, MissingVals, NumberSystem, PlotType, TimeStyle
-from ._gt_data import FormatFn, SummaryFormatFn
+from ._gt_data import FormatFn, ScaleBy, SummaryFormatFn
 from ._helpers import FontStackName
 from ._locations import Loc, PlacementOptions, RowSelectExpr
 from ._styles import CellStyle

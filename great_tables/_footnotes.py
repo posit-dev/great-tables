@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from ._gt_data import FootnoteInfo, FootnotePlacement
 from ._locations import FootnoteEntry, Loc, PlacementOptions, set_style
@@ -145,7 +145,7 @@ def tab_footnote(
         place = FootnotePlacement[placement]
         processed_footnote = _process_text(footnote_str)
         info = FootnoteInfo(locname=None, footnotes=[processed_footnote], placement=place)
-        return self._replace(_footnotes=[*self._footnotes, info])  # type: ignore
+        return self._replace(_footnotes=[*self._footnotes, info])
 
     # Ensure locations is a list
     if not isinstance(locations, list):
@@ -159,10 +159,11 @@ def tab_footnote(
             place = FootnotePlacement[placement]
             processed_footnote = _process_text(footnote_str)
             info = FootnoteInfo(locname=None, footnotes=[processed_footnote], placement=place)
-            result = result._replace(_footnotes=[*result._footnotes, info])  # type: ignore
+            result = result._replace(_footnotes=[*result._footnotes, info])
         else:
             # Use the new consolidated approach - FootnoteEntry will handle Text conversion internally
             footnote_entry = FootnoteEntry(footnote=footnote_str, placement=placement)
-            result = set_style(loc, result, [footnote_entry])  # type: ignore
+            # (`set_style()` returns a copy of the table it gets, of the same class)
+            result = cast("GTSelf", set_style(loc, result, [footnote_entry]))
 
-    return result  # type: ignore
+    return result

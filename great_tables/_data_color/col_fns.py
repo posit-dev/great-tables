@@ -362,7 +362,9 @@ def col_bin(
             raise ValueError("`bins=` must contain at least two boundaries when given as a list.")
         n_bins = len(fixed_breaks) - 1
 
-    bin_positions = [i / (n_bins - 1) if n_bins > 1 else 0.0 for i in range(n_bins)]
+    bin_positions: list[float | None] = [
+        i / (n_bins - 1) if n_bins > 1 else 0.0 for i in range(n_bins)
+    ]
     bin_colors = _scaled_to_colors(bin_positions, colors=colors, na_color=na_color)
 
     def color_fn(vals: list[Any]) -> list[str | None]:
@@ -672,6 +674,6 @@ def _scaled_to_colors(
         return [na_color if x is None else colors[0] for x in scaled]
 
     palette_fn = gradient if gradient is not None else GradientPalette(colors=colors)
-    mapped = palette_fn(scaled)  # type: ignore[arg-type]
+    mapped = palette_fn(scaled)
 
     return [na_color if x is None else x.upper() for x in mapped]

@@ -4,6 +4,7 @@ import importlib
 import re
 from collections.abc import Generator, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from decimal import Decimal
 from numbers import Real
 from typing import TYPE_CHECKING, Any, TypeGuard
 
@@ -205,6 +206,26 @@ def is_list(x: Any) -> TypeGuard[list[Any]]:
 
 def is_equal(x: Any, y: Any) -> bool:
     return x is not None and bool(x == y)
+
+
+def _with_decimals(values: list[Any]) -> list[Any]:
+    """The values to find in the data, with each float as a `Decimal` too, and the other way round.
+
+    A float isn't exactly the number it's written as, so `Decimal("1.10") == 1.1` is `False`.
+    """
+    found = list(values)
+    for value in tuple(found):
+        if isinstance(value, float):
+            # (with `str()`, as the `repr()` of a NumPy float has its type)
+            found.append(Decimal(str(value)))
+        elif isinstance(value, Decimal):
+            found.append(float(value))
+    return found
+
+
+def _is_bool(x: Any) -> bool:
+    """Whether a value is a boolean: a Python `bool` or a NumPy `bool_` (as pandas has)."""
+    return isinstance(x, bool) or getattr(getattr(x, "dtype", None), "kind", None) == "b"
 
 
 def _flatten_list(x: Any) -> list[Any]:

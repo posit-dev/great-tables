@@ -502,6 +502,17 @@ def test_data_color_midpoint_outside_domain_raises():
         GT(df).data_color(columns="x", domain=[0, 10], midpoint=50)
 
 
+@pytest.mark.parametrize("midpoint", [None, 1])
+@pytest.mark.parametrize("direction", ["column", "row"])
+def test_data_color_string_domain_for_numbers_raises(
+    direction: Literal["column", "row"], midpoint: float | None
+):
+    df = pd.DataFrame({"x": [1, 2]})
+
+    with pytest.raises(TypeError, match="`domain=` must contain numbers"):
+        GT(df).data_color(domain=["a", "b"], direction=direction, midpoint=midpoint)
+
+
 def test_data_color_invalid_column_type_raises():
     """data_color raises ValueError for mixed-type (non-numeric, non-string) columns."""
     df = pd.DataFrame({"x": [1, "two", 3]})
