@@ -42,6 +42,7 @@ from ._helpers import px
 from ._locale import (
     FlagsDataDict,
     _get_currencies_data,
+    _get_currency_symbols_data,
     _get_default_locales_data,
     _get_durations_data,
     _get_flags_data,
@@ -9240,6 +9241,11 @@ def _get_currency_str(currency: str) -> str:
         TypeError: If the currency symbol is not of type 'str'.
     """
 
+    # A common currency name (e.g., `"dollar"`) has its own symbol
+    for entry in _get_currency_symbols_data():
+        if entry["curr_symbol"] == currency:
+            return entry["symbol"]
+
     # Get the correct 'curr_code' value row from the `__x_currencies` lookup table
     pd_df_row = _filter_pd_df_to_row(
         pd_df=_get_currencies_data(), column="curr_code", filter_expr=currency
@@ -9273,9 +9279,10 @@ def _validate_currency(currency: str) -> None:
 
     # Get the currencies data
     codes = [entry["curr_code"] for entry in _get_currencies_data()]
+    names = [entry["curr_symbol"] for entry in _get_currency_symbols_data()]
 
     # Stop if the `currency` provided isn't a valid one
-    if currency not in codes:
+    if currency not in codes and currency not in names:
         raise ValueError(
             f"The supplied currency `{currency}` is not in the list of supported currencies. "
             "`info.currencies()` shows them all."
@@ -9324,8 +9331,8 @@ def _get_currency_exponent(currency: str) -> int:
     matches = [entry["exponent"] for entry in currencies if entry["curr_code"] == currency]
 
     if not matches:
-        # An unknown code uses the most common exponent (`fmt_currency()` validates the code
-        # first, so this only applies to internal callers)
+        # A common currency name (e.g., `"yen"`) has no entry here and uses the most common
+        # exponent, as in R gt; so does an unknown code from an internal caller
         return 2
 
     # The data is read as strings; some codes (e.g., `XAU` for gold) have no minor unit, which
