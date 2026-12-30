@@ -7709,7 +7709,7 @@ def fmt_tf(
 
 
 def fmt_tf_context(
-    x: Any,
+    x: bool | NpBool | None,
     data: GTData,
     tf_style: str,
     pattern: str,
@@ -7726,8 +7726,6 @@ def fmt_tf_context(
         x = bool(x)
     elif not isinstance(x, bool):
         raise ValueError(f"Expected boolean value or NA, but got {type(x)}.")
-
-    x = cast("bool | None", x)
 
     # Validate `tf_style=` value
     if tf_style not in TF_FORMATS:
