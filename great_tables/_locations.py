@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import itertools
 import operator
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 from functools import singledispatch
@@ -59,7 +60,7 @@ class FootnoteEntry:
 
 
 def footnotes_split_style_list(
-    entries: list[CellStyle | FootnoteEntry],
+    entries: Sequence[CellStyle | FootnoteEntry],
 ) -> tuple[list[CellStyle], list[FootnoteInfo]]:
     """Split a list containing both styles and footnote entries.
 
@@ -1940,7 +1941,7 @@ resolve.register(LocBody, _resolve_body)
 
 
 @singledispatch
-def set_style(loc: Loc, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
+def set_style(loc: Loc, data: GTData, style: Sequence[CellStyle | FootnoteEntry]) -> GTData:
     """Set style and footnotes for location."""
     raise NotImplementedError(f"Unsupported location type: {type(loc)}")
 
@@ -1967,7 +1968,7 @@ def _(
         | LocSourceNotes
     ),
     data: GTData,
-    style: list[CellStyle | FootnoteEntry],
+    style: Sequence[CellStyle | FootnoteEntry],
 ) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
@@ -1988,7 +1989,7 @@ def _(
 
 
 @set_style.register
-def _(loc: LocColumnLabels, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
+def _(loc: LocColumnLabels, data: GTData, style: Sequence[CellStyle | FootnoteEntry]) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
     # validate ----
@@ -2020,7 +2021,7 @@ def _(loc: LocColumnLabels, data: GTData, style: list[CellStyle | FootnoteEntry]
 
 
 @set_style.register
-def _(loc: LocSpannerLabels, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
+def _(loc: LocSpannerLabels, data: GTData, style: Sequence[CellStyle | FootnoteEntry]) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
     # validate ----
@@ -2046,7 +2047,7 @@ def _(loc: LocSpannerLabels, data: GTData, style: list[CellStyle | FootnoteEntry
 
 
 @set_style.register
-def _(loc: LocRowGroups, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
+def _(loc: LocRowGroups, data: GTData, style: Sequence[CellStyle | FootnoteEntry]) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
     # validate ----
@@ -2072,7 +2073,7 @@ def _(loc: LocRowGroups, data: GTData, style: list[CellStyle | FootnoteEntry]) -
 @set_style.register(LocStub)
 @set_style.register(LocGrandSummaryStub)
 def _(
-    loc: (LocStub | LocGrandSummaryStub), data: GTData, style: list[CellStyle | FootnoteEntry]
+    loc: (LocStub | LocGrandSummaryStub), data: GTData, style: Sequence[CellStyle | FootnoteEntry]
 ) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
@@ -2104,7 +2105,7 @@ def _(
 
 
 @set_style.register(LocSummaryStub)
-def _(loc: LocSummaryStub, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
+def _(loc: LocSummaryStub, data: GTData, style: Sequence[CellStyle | FootnoteEntry]) -> GTData:
     styles, new_footnotes = footnotes_split_style_list(style)
 
     # validate ----
@@ -2131,7 +2132,7 @@ def _(loc: LocSummaryStub, data: GTData, style: list[CellStyle | FootnoteEntry])
 
 
 @set_style.register(LocSummary)
-def _(loc: LocSummary, data: GTData, style: list[CellStyle | FootnoteEntry]) -> GTData:
+def _(loc: LocSummary, data: GTData, style: Sequence[CellStyle | FootnoteEntry]) -> GTData:
     positions = _resolve_summary(loc, data)  # list of (group_id, CellPos)
 
     styles, new_footnotes = footnotes_split_style_list(style)
@@ -2173,7 +2174,7 @@ def _(loc: LocSummary, data: GTData, style: list[CellStyle | FootnoteEntry]) -> 
 @set_style.register(LocBody)
 @set_style.register(LocGrandSummary)
 def _(
-    loc: (LocBody | LocGrandSummary), data: GTData, style: list[CellStyle | FootnoteEntry]
+    loc: (LocBody | LocGrandSummary), data: GTData, style: Sequence[CellStyle | FootnoteEntry]
 ) -> GTData:
     if isinstance(loc, LocBody):
         positions = _resolve_body(loc, data)

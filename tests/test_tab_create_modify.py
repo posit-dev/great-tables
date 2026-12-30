@@ -217,6 +217,14 @@ def test_tab_style_body_values_decimals_and_floats(
     assert styled_cells == {("x", 0), ("y", 1)}
 
 
+def test_tab_style_body_values_booleans(frame_constructor: DataFrameConstructor):
+    # `True == 1` in Python, but only the listed kind of value is styled
+    gt = GT(frame_constructor({"b": [True, False], "n": [1, 0]}))
+    for values, expected in [([1], {("n", 0)}), ([True], {("b", 0)})]:
+        new_gt = gt.tab_style_body(style=style.fill(color="orange"), values=values)
+        assert {(s.colname, s.rownum) for s in new_gt._styles} == expected
+
+
 def test_tab_style_body_pattern(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"name": ["alice", "bob", "anna"], "score": [1, 2, 3]})
     new_gt = GT(df).tab_style_body(style=style.fill(color="green"), pattern="^a")

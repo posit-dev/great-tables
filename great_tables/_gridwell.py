@@ -39,7 +39,7 @@ from ._spanners import spanners_print_matrix
 from ._tbl_data import (
     ColumnKind,
     DataFrameLike,
-    _get_cell,
+    _get_cells,
     _get_column_kind,
     is_na,
     n_rows,
@@ -653,11 +653,17 @@ def _build_tbody(
     else:
         listed = [(None, list(range(n_rows(tbl_data))))]
     spans = _stub_spans(tbl_data, stub, listed)
+    n_stub = len(stub.cols)
     # (Once per column, not per cell)
-    kinds = {
-        col.var: _get_column_kind(built._tbl_data, col.var)
+    kinds = {col.var: _get_column_kind(built._tbl_data, col.var) for col in all_cols[n_stub:]}
+    rows_order = [idx for _, indices in listed for idx in indices]
+    body_cells_by_col = {
+        col.var: _get_cells(tbl_data, col.var, rows_order)
         for col in all_cols
-        if col is not stub.added
+        if col is not stub.group and col is not stub.added
+    }
+    orig_cells_by_col = {
+        col.var: _get_cells(built._tbl_data, col.var, rows_order) for col in all_cols[n_stub:]
     }
 
     groups = []
@@ -683,9 +689,22 @@ def _build_tbody(
             lead = None
             if group_cell is not None:
                 lead = group_cell if k == 0 else _body_placeholder(is_stub=True)
+            row_cells = {col: next(cells) for col, cells in body_cells_by_col.items()}
+            row_orig_cells = {col: next(cells) for col, cells in orig_cells_by_col.items()}
             rows.append(
                 _build_row(
-                    tbl_data, idx, shown, all_cols, built, stub, decor, spans[shown], kinds, lead
+                    tbl_data,
+                    idx,
+                    shown,
+                    all_cols,
+                    built,
+                    stub,
+                    decor,
+                    spans[shown],
+                    kinds,
+                    row_cells,
+                    row_orig_cells,
+                    lead,
                 )
             )
             shown += 1
@@ -737,7 +756,8 @@ def _stub_spans(
     spans = [[(1, [idx]) for _ in names] for idx, _ in order]
     if len(names) < 2:
         return spans
-    values = [[str(_get_cell(tbl_data, idx, var)) for var in names] for idx, _ in order]
+    rows = [idx for idx, _ in order]
+    values = list(zip(*(map(str, _get_cells(tbl_data, var, rows)) for var in names)))
     for level in range(len(names) - 1):
         start = 0
         for j in range(1, len(order) + 1):
@@ -931,6 +951,8 @@ def _build_row(
     decor: _Decor,
     spans: list[tuple[int, list[int]]],
     kinds: dict[str, ColumnKind],
+    row_cells: dict[str, Any],
+    row_orig_cells: dict[str, Any],
     lead: dict | None = None,
 ) -> dict:
     """Build a single row: data row `row_idx`, the `shown`-th shown (from 0),
@@ -988,21 +1010,17 @@ def _build_row(
                 }
             )
             continue
-        value = _get_cell(tbl_data, row_idx, col.var)
+        value = row_cells[var]
         # The HTML Great Tables puts in the cell (`str()` of the built body: a
         # formatted value, or the data escaped), missing values included: GT shows
         # those as text too ("None", "nan").
-        missing = is_na(tbl_data, value)
-        label = _HtmlLabel(str(value))
-        text = _plain(label)
-
-        # The value's type, from the original data
-        orig_val = _get_cell(built._tbl_data, row_idx, col.var)
-        orig_missing = is_na(built._tbl_data, orig_val)
-        data_type = _infer_data_type(orig_val, kinds[col.var])
+        html_text = str(value)
+        lines = _lower_html(html_text)
+        nodes = _lines_to_nodes(lines, decor.registry)
+        content = decor.with_marks(_HtmlLabel(html_text), notes, nodes=nodes) if notes else nodes
 
         cell: dict[str, Any] = {
-            "content": decor.with_marks(label, notes),
+            "content": content,
             "colspan": 1,
             "rowspan": rowspan,
             "style_id": style_id,
@@ -1013,11 +1031,17 @@ def _build_row(
         if is_stub:
             # A stub cell heads its row, or the rows it spans (as Great Tables has it).
             cell["scope"] = "rowgroup" if rowspan > 1 else "row"
-        if not is_stub and text and not missing and not orig_missing:
-            scale_by = built._body.scales.get((col.var, row_idx), 1)
-            typed = _typed_value(orig_val, text, data_type, scale_by)
-            if typed is not None:
-                cell["typed_value"] = typed
+        elif lines and not is_na(tbl_data, value):
+            text = _lines_to_plain(lines)
+            if text:
+                # The value's type, from the original data
+                orig_val = row_orig_cells[var]
+                if not is_na(built._tbl_data, orig_val):
+                    data_type = _infer_data_type(orig_val, kinds[var])
+                    scale_by = built._body.scales.get((var, row_idx), 1)
+                    typed = _typed_value(orig_val, text, data_type, scale_by)
+                    if typed is not None:
+                        cell["typed_value"] = typed
 
         cells.append(cell)
 
@@ -1359,9 +1383,8 @@ def _label_html(label: Any) -> str:
         return str(to_html()) if callable(to_html) else html.escape(str(label))
 
 
-def _label_nodes(label: Any, styles: _StyleRegistry) -> list[dict]:
-    """A label's content nodes."""
-    lines = _lower_html(_label_html(label))
+def _lines_to_nodes(lines: list[_Line], styles: _StyleRegistry) -> list[dict]:
+    """Content nodes for already-lowered HTML lines."""
     nodes: list[dict] = []
     for k, line in enumerate(lines):
         if k > 0:
@@ -1371,6 +1394,9 @@ def _label_nodes(label: Any, styles: _StyleRegistry) -> list[dict]:
                 nodes.append(run)
                 continue
             text, style = run
+            if not style:
+                nodes.append({"type": "text", "value": text})
+                continue
             style = dict(style)
             href = style.pop("href", None)
             if style:
@@ -1381,6 +1407,18 @@ def _label_nodes(label: Any, styles: _StyleRegistry) -> list[dict]:
                 node["href"] = href
             nodes.append(node)
     return nodes
+
+
+def _lines_to_plain(lines: list[_Line]) -> str:
+    """Plain text for already-lowered HTML lines, without images and SVGs."""
+    return " ".join(
+        "".join(run[0] for run in line if isinstance(run, tuple)).strip(" ") for line in lines
+    ).strip(" ")
+
+
+def _label_nodes(label: Any, styles: _StyleRegistry) -> list[dict]:
+    """A label's content nodes."""
+    return _lines_to_nodes(_lower_html(_label_html(label)), styles)
 
 
 def _is_link(href: str) -> bool:
@@ -1402,10 +1440,7 @@ def _is_link(href: str) -> bool:
 def _plain(label: Any) -> str:
     """A label's plain text (for `column_spec` labels, a cell's sort key): its
     lines joined by spaces, without its images and SVGs."""
-    return " ".join(
-        "".join(run[0] for run in line if isinstance(run, tuple)).strip(" ")
-        for line in _lower_html(_label_html(label))
-    ).strip(" ")
+    return _lines_to_plain(_lower_html(_label_html(label)))
 
 
 # Tags that style the text inside them, and how.
@@ -1676,6 +1711,9 @@ def _lower_html(markup: str) -> list[_Line]:
     """HTML as lines of merged runs: white space runs one space, each line
     trimmed, empty lines at the start and end dropped. A content node keeps the
     spaces around it, as an inline image does."""
+    if "<" not in markup and "&" not in markup:
+        text = _SPACES.sub(" ", markup).strip(" ")
+        return [[(text, {})]] if text else []
     markup = _TEX_MATH.sub(lambda m: m.group(1), markup)
     markup = _STACKED_SCRIPTS.sub(
         lambda m: f"<sup>{m[1]}</sup>" + (f"<sub>{m[2]}</sub>" if m[2] else ""), markup
@@ -1769,12 +1807,16 @@ class _LocationIndex(Generic[_InfoT]):
     def on_cells(
         self, loc_name: _CellLocName, cells: Iterable[_Cell], group: object
     ) -> list[_InfoT]:
+        if not self._by_cell:
+            return []
         loc_class = _loc_class(loc_name)
         found = [
             placed
             for rownum, colname in cells
             for placed in self._by_cell.get((loc_class, rownum, colname, group), [])
         ]
+        if not found:
+            return []
         return [info for _, info in sorted(found, key=lambda placed: placed[0])]
 
 
@@ -1823,10 +1865,13 @@ class _Decor:
         """The id of the definitions `under` (each over the ones before it), overlaid
         by `styles` as the CSS Great Tables writes for them in the cell's `style`
         attribute (in order, later declarations winning); None if all are empty."""
+        if not styles and not any(under):
+            return None
         css = " ".join(el._to_html_style() for x in styles for el in x.styles)
         merged: dict[str, Any] = {}
-        for part in (*under, _css_style(css)):
-            merged = _merge_style(merged, part)
+        for part in (*under, _css_style(css) if css else {}):
+            if part:
+                merged = _merge_style(merged, part)
         return self.registry.id(merged) if merged else None
 
     def with_marks(

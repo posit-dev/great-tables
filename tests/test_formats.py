@@ -1560,6 +1560,13 @@ def test_fmt_scientific_rounding_carries_into_exponent(
     assert x == x_out
 
 
+# The same infinite values as `float` and as `Decimal` (a pandas `object` column)
+infinity_types = pytest.mark.parametrize(
+    "infinity", [float("inf"), Decimal("Infinity")], ids=["float", "Decimal"]
+)
+
+
+@infinity_types
 @pytest.mark.parametrize(
     "fmt_method,fmt_kwargs,x_out",
     [
@@ -1577,16 +1584,25 @@ def test_fmt_scientific_rounding_carries_into_exponent(
         ("fmt_number", dict(compact=True, accounting=True), ["inf", "(inf)"]),
         ("fmt_integer", dict(compact=True, force_sign=True), ["+inf", "−inf"]),
         ("fmt_currency", dict(compact=True), ["$inf", "−$inf"]),
+        ("fmt_number", dict(), ["inf", "−inf"]),
+        ("fmt_number", dict(locale="de", force_sign=True), ["+inf", "−inf"]),
+        ("fmt_integer", dict(accounting=True), ["inf", "(inf)"]),
+        ("fmt_percent", dict(), ["inf%", "−inf%"]),
+        ("fmt_partsper", dict(), ["inf‰", "−inf‰"]),
+        ("fmt_currency", dict(accounting=True), ["$inf", "($inf)"]),
     ],
 )
-def test_fmt_infinite_values(fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str]):
+def test_fmt_infinite_values(
+    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str], infinity: float | Decimal
+):
     # Infinite values have no exponent, unit or roman numeral, and should not raise
-    df = pd.DataFrame({"x": [float("inf"), float("-inf")]})
+    df = pd.DataFrame({"x": [infinity, -infinity]})
     gt = getattr(GT(df), fmt_method)(columns="x", **fmt_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="html")
     assert x == x_out
 
 
+@infinity_types
 @pytest.mark.parametrize(
     "fmt_method,fmt_kwargs,x_out",
     [
@@ -1598,8 +1614,10 @@ def test_fmt_infinite_values(fmt_method: str, fmt_kwargs: dict[str, Any], x_out:
         ("fmt_roman", dict(pattern="{x} %"), [r"ex terminis \%", r"ex terminis \%"]),
     ],
 )
-def test_fmt_infinite_values_latex(fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str]):
-    df = pd.DataFrame({"x": [float("inf"), float("-inf")]})
+def test_fmt_infinite_values_latex(
+    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str], infinity: float | Decimal
+):
+    df = pd.DataFrame({"x": [infinity, -infinity]})
     gt = getattr(GT(df), fmt_method)(columns="x", **fmt_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="latex")
     assert x == x_out
@@ -1615,6 +1633,7 @@ def test_fmt_infinite_values_scale_by_zero(fmt_method: str):
     assert x == ["nan"]
 
 
+@infinity_types
 @pytest.mark.parametrize(
     "fmt_method,fmt_kwargs,x_out",
     [
@@ -1626,13 +1645,24 @@ def test_fmt_infinite_values_scale_by_zero(fmt_method: str):
     ],
 )
 def test_fmt_infinite_values_no_digits_or_parts(
-    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str]
+    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str], infinity: float | Decimal
 ):
     # Infinite values have no significant digits, SI prefix or time parts, and should not raise
-    df = pd.DataFrame({"x": [float("inf"), float("-inf")]})
+    df = pd.DataFrame({"x": [infinity, -infinity]})
     gt = getattr(GT(df), fmt_method)(columns="x", **fmt_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="html")
     assert x == x_out
+
+
+def test_fmt_decimal_nan_polars_object_column():
+    # Polars' `Decimal` dtype can't hold a NaN, but an `Object` column can
+    df = pl.DataFrame({"x": pl.Series([Decimal("1.5"), Decimal("NaN")], dtype=pl.Object)})
+
+    gt = GT(df).fmt_number(columns="x")
+    assert _get_column_of_values(gt, column_name="x", context="html") == ["1.50", "NaN"]
+
+    gt = gt.sub_missing(columns="x")
+    assert _get_column_of_values(gt, column_name="x", context="html") == ["1.50", "&mdash;"]
 
 
 @pytest.mark.parametrize(
@@ -3127,9 +3157,11 @@ def test_fmt_image_height_int():
 
 def test_fmt_image_width_int():
     formatter = FmtImage(encode=False, width=20)
+    res = formatter.to_html("/a")
+    dst_img = '<img src="/a" alt="" style="width: 20px;vertical-align: middle;">'
+    dst = formatter.SPAN_TEMPLATE.format(dst_img)
 
-    with pytest.raises(NotImplementedError):
-        formatter.to_html("/a")
+    assert strip_windows_drive(res) == dst
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="uses linux specific paths")

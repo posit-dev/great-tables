@@ -194,7 +194,7 @@ class GradientPalette:
             self._create_coefficients(values, alphas) if any(a < 1 for a in alphas) else None
         )
 
-    def __call__(self, data: list[float]) -> list[str | None]:
+    def __call__(self, data: Sequence[float | None]) -> list[str | None]:
         """Return data transformed to hex color values."""
 
         rgb = self.vals_to_rgb(data)
@@ -205,7 +205,7 @@ class GradientPalette:
             return hex_colors
 
         return [
-            None if color is None else color + self._alpha_to_hex(x, alpha_coeffs)
+            None if x is None or color is None else color + self._alpha_to_hex(x, alpha_coeffs)
             for x, color in zip(data, hex_colors)
         ]
 

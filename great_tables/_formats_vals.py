@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextvars import ContextVar
+from decimal import Decimal
 from functools import partial, wraps
 from typing import (
     TYPE_CHECKING,
@@ -165,11 +166,12 @@ def _format_values(
 def _missing_text(x: Any, data: FramelessData) -> str:
     """
     The text of a missing value in a table's body: a Pandas DataFrame's is `<NA>`, and any other
-    table's is `None` (or `NaN` for a float NaN).
+    table's is `None` (or `NaN` for a float or `Decimal` NaN).
     """
     if isinstance(data._tbl_data, PdDataFrame):
         return "<NA>"
-    return "NaN" if isinstance(x, float) else str(x)
+    # (A missing float or `Decimal` is a NaN)
+    return "NaN" if isinstance(x, (float, Decimal)) else str(x)
 
 
 def _array_to_list(x: Any) -> Any:

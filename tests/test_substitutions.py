@@ -811,6 +811,22 @@ def test_sub_zero_skips_booleans(frame_constructor: DataFrameConstructor):
     assert _get_column_of_values(gt, column_name="n", context="html")[1] == "nil"
 
 
+@pytest.mark.filterwarnings("ignore:PyArrow Table support is currently experimental")
+def test_sub_values_booleans(frame_constructor: DataFrameConstructor):
+    # `True == 1` and `False == 0` are true in Python, but only the listed kind is replaced
+    from great_tables.gt import _get_column_of_values
+
+    gt = GT(frame_constructor({"b": [True, False], "n": [1, 0]}))
+
+    numbers = gt.sub_values(values=[0, 1.0], replacement="x")
+    assert _get_column_of_values(numbers, column_name="b", context="html") == ["True", "False"]
+    assert _get_column_of_values(numbers, column_name="n", context="html") == ["x", "x"]
+
+    booleans = gt.sub_values(values=[True, False], replacement="x")
+    assert _get_column_of_values(booleans, column_name="b", context="html") == ["x", "x"]
+    assert _get_column_of_values(booleans, column_name="n", context="html") == ["1", "0"]
+
+
 def test_sub_small_large_vals_decimal_values(frame_constructor: DataFrameConstructor):
     from decimal import Decimal
 
