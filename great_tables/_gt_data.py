@@ -4,11 +4,21 @@ import copy
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from datetime import date
+from decimal import Decimal
 from enum import Enum, auto
 from itertools import chain, groupby, product
 from numbers import Number
 from operator import itemgetter
-from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Literal,
+    Protocol,
+    SupportsIndex,
+    TypeAlias,
+    TypeVar,
+    overload,
+)
 
 from ._cols_merge import ColMergeInfo as ColMergeInfo  # noqa: PLC0414 (re-exported)
 from ._helpers import GoogleFontImports
@@ -338,9 +348,9 @@ class Body:
     body: TblData
     # What the numbers of cells were multiplied by before they were formatted, by column and row
     # (only of cells formatted with a `scale_by=` other than 1)
-    scales: dict[tuple[str, int], float]
+    scales: dict[tuple[str, int], ScaleBy]
 
-    def __init__(self, body: TblData, scales: dict[tuple[str, int], float] | None = None):
+    def __init__(self, body: TblData, scales: dict[tuple[str, int], ScaleBy] | None = None):
         self.body = body
         self.scales = {} if scales is None else scales
 
@@ -1233,6 +1243,14 @@ SummaryFormatFn: TypeAlias = Callable[[list[Any]], list[str]]
 """A function that formats summary values: it takes a list of values and returns their texts, as
 the `vals.fmt_*()` functions do."""
 
+# (`SupportsIndex` stands for NumPy's integers, which aren't `int`s to a type checker)
+ScaleBy: TypeAlias = float | Decimal | SupportsIndex
+"""A factor to multiply numbers by: a `float`, an integer (also a NumPy one) or a `Decimal`.
+
+The `scale_by=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and the other methods for
+numbers takes one.
+"""
+
 
 class FormatFns:
     html: FormatFn | None
@@ -1240,9 +1258,9 @@ class FormatFns:
     rtf: FormatFn | None
     default: FormatFn | None
     # What the functions multiply a number by before formatting it (a formatter's `scale_by=`)
-    scale_by: float
+    scale_by: ScaleBy
 
-    def __init__(self, *, scale_by: float = 1, **kwargs: FormatFn):
+    def __init__(self, *, scale_by: ScaleBy = 1, **kwargs: FormatFn):
         self.scale_by = scale_by
         for format in ("html", "latex", "rtf", "default"):
             if fmt := kwargs.get(format):

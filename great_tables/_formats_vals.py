@@ -53,6 +53,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ._formats import DateStyle, NumberSystem, TimeStyle
+    from ._gt_data import ScaleBy
     from ._text import BaseText
 
 
@@ -205,7 +206,7 @@ def val_fmt_number(
     drop_trailing_dec_mark: bool = True,
     use_seps: bool = True,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -367,7 +368,7 @@ def val_fmt_integer(
     x: X,
     use_seps: bool = True,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -499,7 +500,7 @@ def val_fmt_scientific(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -647,7 +648,7 @@ def val_fmt_engineering(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     dec_mark: str = ".",
@@ -793,7 +794,7 @@ def val_fmt_number_si(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     prefix_mode: str = "engineering",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -1252,7 +1253,7 @@ def val_fmt_currency(
     accounting: bool = False,
     use_seps: bool = True,
     min_sep_threshold: int = 1,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",

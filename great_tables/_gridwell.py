@@ -57,7 +57,7 @@ from ._utils_render_html import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
 
-    from ._gt_data import GTData
+    from ._gt_data import GTData, ScaleBy
     from .gt import GT
 
 
@@ -1189,7 +1189,7 @@ def _affix(s: str, after: bool) -> bool:
     )
 
 
-def _shown_number(text: str, raw: Any, scale_by: float = 1) -> tuple[str, int, bool] | None:
+def _shown_number(text: str, raw: Any, scale_by: ScaleBy = 1) -> tuple[str, int, bool] | None:
     """The number a cell's display shows, as the digits and power of ten of its
     value, and whether it's a plain integer (no decimals, exponent or scale).
 
@@ -1257,7 +1257,7 @@ def _shown_number(text: str, raw: Any, scale_by: float = 1) -> tuple[str, int, b
     return (("-" if negative else "") + digits, power, plain_int)
 
 
-def _typed_value(value: Any, text: str, data_type: str, scale_by: float = 1) -> dict | None:
+def _typed_value(value: Any, text: str, data_type: str, scale_by: ScaleBy = 1) -> dict | None:
     """The cell's typed value, as the R emitter gives it.
 
     A number is the number displayed, so a spreadsheet holds what the table

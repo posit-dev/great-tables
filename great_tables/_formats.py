@@ -4,7 +4,8 @@ import html
 import math
 import numbers
 import re
-from collections.abc import Callable
+import string
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
@@ -17,7 +18,6 @@ from typing import (
     ClassVar,
     Literal,
     TypeAlias,
-    TypedDict,
     TypeVar,
     cast,
     overload,
@@ -29,7 +29,15 @@ from babel.dates import PATTERN_CHARS, format_date, format_datetime, format_time
 
 from ._boxhead import cols_align_decimal
 from ._fontawesome import fa_svg
-from ._gt_data import FormatFn, FormatFns, FormatInfo, FormatterSkipElement, GTData, PFrameData
+from ._gt_data import (
+    FormatFn,
+    FormatFns,
+    FormatInfo,
+    FormatterSkipElement,
+    GTData,
+    PFrameData,
+    ScaleBy,
+)
 from ._helpers import px
 from ._locale import (
     FlagsDataDict,
@@ -79,6 +87,11 @@ if TYPE_CHECKING:
     from ._types import GTSelf
 
 T = TypeVar("T")
+
+# What the number formatters return for a missing value: the value itself, so `None` or a NaN
+# (or `pd.NA`, which can't be named without pandas)
+_MissingNumber: TypeAlias = float | Decimal | None
+
 DateStyle: TypeAlias = Literal[
     "iso",
     "wday_month_day_year",
@@ -196,7 +209,7 @@ The `missing_vals=` argument of [`fmt_nanoplot()`](`great_tables.GT.fmt_nanoplot
 
 def fmt(
     self: GTSelf,
-    fns: FormatFn,
+    fns: FormatFn | FormatFns,
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
     is_substitution: bool = False,
@@ -303,10 +316,10 @@ def fmt(
     # If a single function is supplied to `fns` then
     # repackage that into a list as the `default` function
     if isinstance(fns, FormatFns):
-        pass
-    elif isinstance(fns, Callable):
+        format_fns = fns
+    elif callable(fns):
         # `partial` of a module-level function, unlike a closure, keeps the GT object picklable
-        fns = FormatFns(default=partial(_call_with_missing_as_none, fns, self._tbl_data))
+        format_fns = FormatFns(default=partial(_call_with_missing_as_none, fns, self._tbl_data))
     else:
         raise TypeError("Input to fns= should be a callable.")
 
@@ -316,7 +329,7 @@ def fmt(
     # Formatters can target the stub and the row group column (which formats the group labels)
     col_res = resolve_cols_c(self, columns, excl_stub=False, excl_group=False)
 
-    formatter = FormatInfo(fns, col_res, row_pos)
+    formatter = FormatInfo(format_fns, col_res, row_pos)
 
     if is_substitution:
         return self._replace(_substitutions=[*self._substitutions, formatter])
@@ -340,7 +353,7 @@ def fmt_number(
     drop_trailing_dec_mark: bool = True,
     use_seps: bool = True,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -571,7 +584,7 @@ def _fmt_number_formatter(
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     pattern: str,
     sep_mark: str,
@@ -617,7 +630,7 @@ def _fmt_number_formatter(
 
 
 def fmt_number_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
@@ -625,7 +638,7 @@ def fmt_number_context(
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     sep_mark: str,
     min_sep_threshold: int,
@@ -634,8 +647,8 @@ def fmt_number_context(
     pattern: str,
     context: str,
     system: NumberSystem = "intl",
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -697,7 +710,7 @@ def fmt_integer(
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
     use_seps: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     accounting: bool = False,
     compact: bool = False,
     pattern: str = "{x}",
@@ -872,7 +885,7 @@ def _fmt_integer_formatter(
     data: PFrameData,
     *,
     use_seps: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     accounting: bool,
     compact: bool,
     pattern: str,
@@ -912,10 +925,10 @@ def _fmt_integer_formatter(
 
 
 def fmt_integer_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     use_seps: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     accounting: bool,
     compact: bool,
     sep_mark: str,
@@ -924,8 +937,8 @@ def fmt_integer_context(
     pattern: str,
     context: str,
     system: NumberSystem = "intl",
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -991,7 +1004,7 @@ def fmt_scientific(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -1178,7 +1191,7 @@ def _fmt_scientific_formatter(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     pattern: str,
     sep_mark: str,
@@ -1216,21 +1229,21 @@ def _fmt_scientific_formatter(
 
 # Generate a function that will operate on single `x` values in the table body
 def fmt_scientific_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     dec_mark: str,
     force_sign_m: bool,
     force_sign_n: bool,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -1258,7 +1271,7 @@ def fmt_scientific_context(
 
     # Remove trailing zeros (from the decimal part only) and decimal marks from the `m_part`; the
     # zeros are significant digits when formatting to `n_sigfig`, so they're kept then (as in gt)
-    if drop_trailing_zeros and not n_sigfig and dec_mark and dec_mark in m_part:
+    if drop_trailing_zeros and n_sigfig in (None, 0) and dec_mark and dec_mark in m_part:
         m_part = m_part.rstrip("0")
     if drop_trailing_dec_mark and dec_mark:
         m_part = m_part.rstrip(dec_mark)
@@ -1337,7 +1350,7 @@ def fmt_engineering(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     dec_mark: str = ".",
@@ -1574,7 +1587,7 @@ def _fmt_engineering_formatter(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     pattern: str,
     dec_mark: str,
@@ -1611,21 +1624,21 @@ def _fmt_engineering_formatter(
 
 # Generate a function that will operate on single `x` values in the table body
 def fmt_engineering_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     exp_style: str,
     dec_mark: str,
     force_sign_m: bool,
     force_sign_n: bool,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -1738,7 +1751,7 @@ def fmt_number_si(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     prefix_mode: str = "engineering",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -2026,7 +2039,7 @@ def _fmt_number_si_formatter(
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     prefix_mode: str,
     pattern: str,
     sep_mark: str,
@@ -2126,7 +2139,7 @@ _SI_PREFIXES_DECIMAL: list[tuple[int, str]] = [
 
 
 def _get_si_prefix(
-    abs_x: float, si_table: list[tuple[int, str]], prefix_mode: str
+    abs_x: float | Decimal, si_table: list[tuple[int, str]], prefix_mode: str
 ) -> tuple[int, str]:
     """Get the exponent and symbol of the SI prefix to use for an absolute value."""
 
@@ -2167,14 +2180,14 @@ def _get_next_si_prefix(exp: int, si_table: list[tuple[int, str]]) -> tuple[int,
 
 
 def fmt_number_si_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     unit: str | None,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     prefix_mode: str,
     sep_mark: str,
     dec_mark: str,
@@ -2183,8 +2196,8 @@ def fmt_number_si_context(
     incl_space: bool,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -2498,14 +2511,14 @@ def _fmt_percent_formatter(
 
 
 def fmt_percent_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     decimals: int,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     sep_mark: str,
     min_sep_threshold: int,
     dec_mark: str,
@@ -2514,8 +2527,8 @@ def fmt_percent_context(
     incl_space: bool,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -2881,13 +2894,13 @@ def _fmt_partsper_formatter(
 
 
 def fmt_partsper_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     decimals: int,
     drop_trailing_zeros: bool,
     drop_trailing_dec_mark: bool,
     use_seps: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     sep_mark: str,
     dec_mark: str,
     min_sep_threshold: int,
@@ -2896,8 +2909,8 @@ def fmt_partsper_context(
     incl_space: bool,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by the defined scale factor
@@ -2969,7 +2982,7 @@ def fmt_currency(
     use_seps: bool = True,
     min_sep_threshold: int = 1,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -3223,7 +3236,7 @@ def _fmt_currency_formatter(
     use_seps: bool,
     min_sep_threshold: int,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     pattern: str,
     sep_mark: str,
@@ -3287,14 +3300,14 @@ def _fmt_currency_formatter(
 
 
 def fmt_currency_context(
-    x: float | None,
+    x: float | Decimal | None,
     data: PFrameData,
     currency: str,
     decimals: int,
     drop_trailing_dec_mark: bool,
     use_seps: bool,
     accounting: bool,
-    scale_by: float,
+    scale_by: ScaleBy,
     compact: bool,
     sep_mark: str,
     min_sep_threshold: int,
@@ -3305,8 +3318,8 @@ def fmt_currency_context(
     pattern: str,
     context: str,
     system: NumberSystem = "intl",
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     # Scale `x` value by a defined `scale_by` value
@@ -3509,7 +3522,7 @@ def fmt_roman_context(
     case: str,
     pattern: str,
     context: str,
-) -> str:
+) -> str | _MissingNumber:
     if is_na(data._tbl_data, x):
         return x
 
@@ -3868,7 +3881,7 @@ def fmt_fraction_context(
     min_sep_threshold: int,
     pattern: str,
     context: str,
-) -> str:
+) -> str | _MissingNumber:
     if is_na(data._tbl_data, x):
         return x
 
@@ -4428,7 +4441,7 @@ def _chem_subscript_numbers(text: str, markup: _ChemMarkup) -> str:
     )
 
 
-_INDEX_LETTERS = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_INDEX_LETTERS: list[str] = list(string.ascii_uppercase)
 
 
 def fmt_index(
@@ -4642,14 +4655,14 @@ def _index_excel(x: int, idx_set: list[str]) -> str:
 
 
 def fmt_index_context(
-    x: float,
+    x: float | Decimal | None,
     data: PFrameData,
     case: str,
     index_algo: str,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     if not math.isfinite(x):
@@ -5565,7 +5578,7 @@ def _fmt_bytes_formatter(
 
 
 def fmt_bytes_context(
-    x: float,
+    x: float | Decimal | None,
     data: PFrameData,
     base: int,
     byte_units: list[str],
@@ -5581,8 +5594,8 @@ def fmt_bytes_context(
     incl_space: bool,
     pattern: str,
     context: str,
-) -> str:
-    if is_na(data._tbl_data, x):
+) -> str | _MissingNumber:
+    if x is None or is_na(data._tbl_data, x):
         return x
 
     if not math.isfinite(x):
@@ -5622,12 +5635,12 @@ def fmt_bytes_context(
     # `base` value raised to the power index minus 1 (we subtract 1 because the
     # power index is 1-based); the division is exact, so the value is rounded only once,
     # when it's formatted
-    x = _divide_by_power(x, base=base, power=num_power_idx - 1)
+    scaled_value = _divide_by_power(x, base=base, power=num_power_idx - 1)
 
     # Format the value to decimal notation; this is done before the `byte_units` text
     # is affixed to the value
     x_formatted = _value_to_decimal_notation(
-        value=x,
+        value=scaled_value,
         decimals=decimals,
         n_sigfig=n_sigfig,
         drop_trailing_zeros=drop_trailing_zeros,
@@ -7697,7 +7710,7 @@ def fmt_tf(
 
 
 def fmt_tf_context(
-    x: Any,
+    x: bool | NpBool | None,
     data: GTData,
     tf_style: str,
     pattern: str,
@@ -7714,8 +7727,6 @@ def fmt_tf_context(
         x = bool(x)
     elif not isinstance(x, bool):
         raise ValueError(f"Expected boolean value or NA, but got {type(x)}.")
-
-    x = cast("bool | None", x)
 
     # Validate `tf_style=` value
     if tf_style not in TF_FORMATS:
@@ -8248,7 +8259,9 @@ def _apply_value_pattern(
     return pattern.replace("{x}", x_formatted)
 
 
-def _format_nonfinite_value(x: float, force_sign: bool, pattern: str, context: str) -> str:
+def _format_nonfinite_value(
+    x: float | Decimal, force_sign: bool, pattern: str, context: str
+) -> str:
     """
     Format an infinite or NaN value the way `fmt_number()` does.
 
@@ -8266,7 +8279,7 @@ def _format_nonfinite_value(x: float, force_sign: bool, pattern: str, context: s
 
 
 def _value_to_decimal_notation(
-    value: float,
+    value: float | Decimal,
     decimals: int = 2,
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
@@ -8288,7 +8301,7 @@ def _value_to_decimal_notation(
     is_positive = value > 0
 
     # Infinity has no significant digits, so it always takes the conventional pathway
-    if n_sigfig and not math.isinf(value):
+    if n_sigfig is not None and n_sigfig != 0 and not math.isinf(value):
         # If there is a value provided to `n_sigfig` then number formatting proceeds through the
         # significant digits pathway, which ignores `decimals` and any removal of trailing zero values
         # in the decimal portion of the value
@@ -8340,7 +8353,7 @@ def _value_to_decimal_notation(
 
 
 def _value_to_scientific_notation(
-    value: float,
+    value: float | Decimal,
     decimals: int = 2,
     n_sigfig: int | None = None,
     dec_mark: str = ".",
@@ -8353,10 +8366,7 @@ def _value_to_scientific_notation(
     """
 
     # Transform value of `decimals` to `n_sigfig`
-    if n_sigfig:
-        pass
-    else:
-        n_sigfig = decimals + 1
+    n_sigfig = n_sigfig or decimals + 1
 
     is_negative, sig_digits, dot_power, ten_power = _get_sci_parts(value, n_sigfig)
 
@@ -8371,7 +8381,7 @@ def _value_to_scientific_notation(
 
 
 def _format_number_n_sigfig(
-    value: float,
+    value: float | Decimal,
     n_sigfig: int,
     use_seps: bool = True,
     sep_mark: str = ",",
@@ -8417,7 +8427,7 @@ def _format_number_n_sigfig(
 
 
 def _format_number_fixed_decimals(
-    value: float,
+    value: float | Decimal,
     decimals: int,
     drop_trailing_zeros: bool = False,
     use_seps: bool = True,
@@ -8515,7 +8525,7 @@ def _validate_number_system(system: str) -> None:
 
 
 def _rounds_up_to(
-    scaled_value: float, threshold: float, decimals: int, n_sigfig: int | None
+    scaled_value: float | Decimal, threshold: float, decimals: int, n_sigfig: int | None
 ) -> bool:
     """
     Check whether formatting a scaled value carries it up to the next unit.
@@ -8546,7 +8556,7 @@ _COMPACT_SUFFIXES: dict[str, list[tuple[int, str]]] = {
 
 
 def _format_number_compactly(
-    value: float,
+    value: float | Decimal,
     decimals: int,
     n_sigfig: int | None,
     drop_trailing_zeros: bool,
@@ -8630,7 +8640,7 @@ def _expand_exponential_to_full_string(str_number: str) -> str:
     return formatted_number
 
 
-def _get_number_profile(value: float, n_sigfig: int) -> tuple[str, int, bool]:
+def _get_number_profile(value: float | Decimal, n_sigfig: int) -> tuple[str, int, bool]:
     """
     Get key components of a number for decimal number formatting.
 
@@ -8672,7 +8682,7 @@ def _get_number_profile(value: float, n_sigfig: int) -> tuple[str, int, bool]:
     return sig_digits, -power, is_negative
 
 
-def _get_sci_parts(value: float, n_sigfig: int) -> tuple[bool, str, int, int]:
+def _get_sci_parts(value: float | Decimal, n_sigfig: int) -> tuple[bool, str, int, int]:
     """
     Returns the properties for constructing a number in scientific notation.
     """
@@ -8759,7 +8769,7 @@ def _listify(
         return cast("Any", x)
 
 
-def _scale_value(value: float, scale_by: float) -> float:
+def _scale_value(value: float | Decimal, scale_by: ScaleBy) -> float | Decimal:
     """Multiply `value` by `scale_by`, exactly when both are integers.
 
     NumPy integers (e.g., the cells of a pandas `int64` column) are turned into Python integers
@@ -8795,7 +8805,8 @@ def _scale_value(value: float, scale_by: float) -> float:
         scale_by = Decimal(repr(float(scale_by)))
     elif isinstance(scale_by, Decimal) and not isinstance(value, (int, Decimal)):
         scale_by = float(scale_by)
-    return value * scale_by
+    # (checkers can't tell that `numbers.Integral` turned a `SupportsIndex` into an `int`)
+    return cast("float | Decimal", value * cast("Any", scale_by))
 
 
 def _exact_decimal(value: float | Decimal) -> Decimal:
@@ -8834,7 +8845,8 @@ def _shift_decimal_point(value: float | Decimal, places: int) -> float | Decimal
     if places == 0:
         return value
     sign, digits, exponent = _exact_decimal(value).as_tuple()
-    return Decimal((sign, digits, exponent + places))
+    # (the exponent is a letter only for infinity and NaN)
+    return Decimal((sign, digits, cast("int", exponent) + places))
 
 
 def _divide_by_power(value: int, base: int, power: int) -> float | Decimal:
@@ -8853,7 +8865,7 @@ def _divide_by_power(value: int, base: int, power: int) -> float | Decimal:
     return _shift_decimal_point(value * 5**n, -n)
 
 
-def _has_negative_value(value: float) -> bool:
+def _has_negative_value(value: float | Decimal) -> bool:
     return value < 0
 
 
@@ -8866,11 +8878,11 @@ def _rounds_to_zero(x_formatted: str) -> bool:
     return bool(digits) and all(char == "0" for char in digits)
 
 
-def _has_positive_value(value: float) -> bool:
+def _has_positive_value(value: float | Decimal) -> bool:
     return value > 0
 
 
-def _has_zero_value(value: float) -> bool:
+def _has_zero_value(value: float | Decimal) -> bool:
     return value == 0
 
 
@@ -8951,7 +8963,7 @@ def _remove_minus(string: str) -> str:
     return _str_replace(string, "-", "")
 
 
-T_dict = TypeVar("T_dict", bound=TypedDict)
+T_dict = TypeVar("T_dict", bound="Mapping[str, object]")
 
 
 # TODO: remove pandas
@@ -8980,7 +8992,6 @@ def _get_locale_sep_mark(default: str, use_seps: bool, locale: str | None = None
     # Obtain a single cell value from the single row in `pd_df_row` that is below
     # the column named 'group'; this could potentially be of any type but we expect
     # it to be a string (and we'll check for that here)
-    sep_mark: Any
     sep_mark = pd_df_row["group"]
     if not isinstance(sep_mark, str):  # pragma: no cover
         raise TypeError(f"Variable type mismatch. Expected str, got {type(sep_mark)}.")
@@ -9003,7 +9014,6 @@ def _get_locale_dec_mark(default: str, locale: str | None = None) -> str:
     # Obtain a single cell value from the single row in `pd_df_row` that is below
     # the column named 'decimal'; this could potentially be of any type but we expect
     # it to be a string (and we'll check for that here)
-    dec_mark: Any
     dec_mark = pd_df_row["decimal"]
 
     # TODO: we control this data and should enforce this in the data schema
@@ -9056,7 +9066,6 @@ def _get_locales_list() -> list[str]:
 
     # Ensure that `locale_list` is of the type 'str'
     # TODO: we control this data and should enforce this in the data schema
-    locale_list: Any
     if not isinstance(locale_list[0], str):  # pragma: no cover
         raise TypeError("Variable type mismatch. Expected str, got something entirely different.")
     return locale_list
@@ -9163,7 +9172,7 @@ def _resolve_locale(x: GTData | PFrameData | None, locale: str | None = None) ->
 
         # Get the locale from the locale value set globally; note that this may also be None
         # but a None value will eventually be resolved to the 'en' locale
-        locale = x._locale._locale
+        locale = x._locale._locale if x._locale is not None else None
 
     # An 'undetermined' locale should map back to the 'en' locale
     if locale == "und":
@@ -9206,7 +9215,6 @@ def _get_locale_currency_code(locale: str | None = None) -> str:
 
     # Ensure that `currency_code` is of the type 'str'
     # TODO: we control this data and should enforce this in the data schema
-    currency_code: Any
     if not isinstance(currency_code, str):  # pragma: no cover
         raise TypeError("Variable type mismatch. Expected str, got something entirely different.")
 
@@ -9243,7 +9251,6 @@ def _get_currency_str(currency: str) -> str:
 
     # Ensure that `currency_str` is of the type 'str'
     # TODO: we control this data and should enforce this in our data schema
-    currency_str: Any
     if not isinstance(currency_str, str):  # pragma: no cover
         raise TypeError("Variable type mismatch. Expected str, got something entirely different.")
 
@@ -9296,17 +9303,8 @@ def _get_currency_decimals(currency: str, decimals: int | None, use_subunits: bo
     if decimals is not None:
         return decimals
 
-    # If `decimals` is None, then we need to determine the number of decimal places
-    if decimals is None and use_subunits:
-        # Get the number of decimal places from the currency's exponent
-        decimals = _get_currency_exponent(currency=currency)
-    elif decimals is None and not use_subunits:
-        # If `use_subunits` is False, then the number of decimal places is 0
-        decimals = 0
-
-    # Assert that `decimals` is not None and then return it
-    assert decimals is not None
-    return decimals
+    # Otherwise the currency's exponent gives it, or it's 0 if `use_subunits` is False
+    return _get_currency_exponent(currency=currency) if use_subunits else 0
 
 
 def _get_currency_exponent(currency: str) -> int:
@@ -9363,7 +9361,7 @@ def _validate_n_sigfig(n_sigfig: int) -> None:
         raise ValueError("The value for `n_sigfig` must be greater than or equal to `1`.")
 
 
-def _round_rhu(x: float, digits: int = 0) -> float:
+def _round_rhu(x: float | Decimal, digits: int = 0) -> float:
     """
     Rounds a number using the 'Round-Half-Up' (R-H-U) algorithm.
 
@@ -9381,7 +9379,7 @@ def _round_rhu(x: float, digits: int = 0) -> float:
     # Multiply the absolute value by 10^digits to move the decimal point to the right (`x` is
     # converted to a float first since NumPy scalars, like `float32` values, don't support
     # `math.trunc()`)
-    z = abs(float(x)) * 10**digits
+    z = abs(float(x)) * 10.0**digits
 
     # Add 0.5 + 2.220446049250313e-16 to the number to ensure that the number is rounded up
     z += 0.5 + math.sqrt(2.220446049250313e-16)
@@ -9390,13 +9388,13 @@ def _round_rhu(x: float, digits: int = 0) -> float:
     z = math.trunc(z)
 
     # Divide the number by 10^digits to move the decimal point back to the original position
-    z /= 10**digits
+    z /= 10.0**digits
 
     # Restore the sign of the original number (a value that rounds to zero stays at 0.0)
     return -z if x < 0 and z != 0 else z
 
 
-def _as_roman(x: int) -> str:
+def _as_roman(x: float) -> str:
     """
     Converts an integer to a Roman numeral string.
 
@@ -12051,15 +12049,15 @@ def _is_whole(x: Any) -> bool:
 
 def fmt_by_context(
     self: GTSelf,
-    pf_format: Callable[[Any], str],
+    pf_format: Callable[..., Any],
     columns: SelectExpr,
     rows: RowSelectExpr,
     compat: Callable[[Any], bool] | None = None,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
 ) -> GTSelf:
     fns = _context_fns(pf_format, compat, self._tbl_data, scale_by)
 
-    return fmt(self, fns=fns, columns=columns, rows=rows)  # type: ignore
+    return fmt(self, fns=fns, columns=columns, rows=rows)
 
 
 def _fmt_by_alt(
@@ -12098,7 +12096,7 @@ def _context_fns(
     pf_format: Callable[..., Any],
     compat: Callable[[Any], bool] | None,
     tbl_data: DataFrameLike,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
 ) -> FormatFns:
     """The formatting functions of each output context, made from one that is given the context."""
     fns = FormatFns(
