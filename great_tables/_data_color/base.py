@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from bisect import bisect_right
 from decimal import Decimal
 from math import isinf, isnan
@@ -23,15 +24,15 @@ from .constants import ALL_PALETTES, COLORBREWER_PALETTE_KINDS, DEFAULT_PALETTE
 from .palettes import GradientPalette
 from .utils import (
     RGBColor,
-    _add_alpha,  # noqa: F401 (gt-extras imports it from here)
     _float_to_hex,
     _hex_to_rgb,
     _html_color,
     rgb_to_hex,
 )
+from .utils import _add_alpha as _add_alpha  # noqa: PLC0414 (gt-extras imports it from here)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from great_tables._styles import CellStyle
     from great_tables._types import GTSelf
@@ -519,7 +520,7 @@ def data_color(
     palette = _resolve_palette(palette=palette, reverse=reverse, alpha=alpha)
 
     if midpoint is not None and fn is None:
-        _validate_midpoint(midpoint, domain=domain)
+        _validate_midpoint(midpoint, domain=_numeric_domain(domain))
 
     # Get the internal data table
     data_table = self._tbl_data
@@ -648,23 +649,25 @@ def _map_data_colors(
     # (1) numeric (integers or floats), then the method should be 'numeric'
     # (2) strings, then the method should be 'factor'
     if filtered_vals and all(isinstance(x, (int, float)) for x in filtered_vals):
+        numeric_domain = _numeric_domain(domain)
+
         if midpoint is not None:
             # Pin the midpoint to the center of the palette (an inferred domain is made
             # symmetric around the midpoint, a supplied one is scaled separately on each side)
             present_vals = [None if is_na(data_table, x) else x for x in vals]
-            stops, positions = _midpoint_stops(midpoint, domain=domain, vals=present_vals)
+            stops, positions = _midpoint_stops(midpoint, domain=numeric_domain, vals=present_vals)
             scaled_vals = _rescale_stops(
                 present_vals, stops=stops, positions=positions, truncate=truncate
             )
 
         else:
             # If `domain` is not provided, then infer it from the data values
-            if autocalc_domain:
-                domain = _get_domain_numeric(df=data_table, vals=vals)
+            if numeric_domain is None:
+                numeric_domain = _get_domain_numeric(df=data_table, vals=vals)
 
             # Rescale only the non-NA values in `vals` to the range [0, 1]
             scaled_vals = _rescale_numeric(
-                df=data_table, vals=vals, domain=domain, truncate=truncate
+                df=data_table, vals=vals, domain=numeric_domain, truncate=truncate
             )
 
         # Infinite values are left out of an inferred domain, so place them at either end of it
@@ -684,18 +687,21 @@ def _map_data_colors(
 
         # If `domain` is not provided, then infer it from the data values
         # (for ordered categorical columns, use the declared levels instead)
-        if autocalc_domain:
+        factor_domain: Sequence[object] | None = domain
+        if factor_domain is None:
             levels = _get_column_levels(data_table, column) if column is not None else None
-            domain = levels or _get_domain_factor(df=data_table, vals=vals)
+            factor_domain = levels or _get_domain_factor(df=data_table, vals=vals)
 
         # Clip the palette to the number of categories so that each category takes its own
         # color from the palette, as `col_factor()` does (a single category takes the first
         # color, and the gradient needs two)
-        if in_order and domain and len(palette) > len(domain):
-            palette = palette[: max(len(domain), 2)]
+        if in_order and factor_domain and len(palette) > len(factor_domain):
+            palette = palette[: max(len(factor_domain), 2)]
 
         # Rescale only the non-NA values in `vals` to the range [0, 1]
-        scaled_vals = _rescale_factor(df=data_table, vals=vals, domain=domain, palette=palette)
+        scaled_vals = _rescale_factor(
+            df=data_table, vals=vals, domain=factor_domain, palette=palette
+        )
 
     elif column is not None:
         raise ValueError(
@@ -979,11 +985,11 @@ def _get_apca_contrast_from_luminance(txt_lum: float, bgnd_lum: float) -> float:
 
     if bgnd_lum > txt_lum:
         # Normal polarity: dark text on a light background
-        ratio = (bgnd_lum ** c["normBG"] - txt_lum ** c["normTXT"]) * c["scaleBoW"]
+        ratio = (math.pow(bgnd_lum, c["normBG"]) - math.pow(txt_lum, c["normTXT"])) * c["scaleBoW"]
         ratio = 0.0 if ratio < 0.1 else ratio - c["loBoWoffset"]
     else:
         # Reverse polarity: light text on a dark background
-        ratio = (bgnd_lum ** c["revBG"] - txt_lum ** c["revTXT"]) * c["scaleWoB"]
+        ratio = (math.pow(bgnd_lum, c["revBG"]) - math.pow(txt_lum, c["revTXT"])) * c["scaleWoB"]
         ratio = 0.0 if ratio > -0.1 else ratio + c["loBoWoffset"]
 
     return ratio * 100
@@ -1006,12 +1012,12 @@ def _relative_luminance_apca(rgb: RGBColor) -> float:
 
     c = _APCA_COEFFS
 
-    r, g, b = ((x / 255) ** c["mainTRC"] for x in rgb)
+    r, g, b = (math.pow(x / 255, c["mainTRC"]) for x in rgb)
     lum = r * c["sRco"] + g * c["sGco"] + b * c["sBco"]
 
     # Soft clamp near-black colors
     if lum <= c["blkThrs"]:
-        lum += (c["blkThrs"] - lum) ** c["blkClmp"]
+        lum += math.pow(c["blkThrs"] - lum, c["blkClmp"])
 
     return lum
 
@@ -1057,13 +1063,16 @@ def _srgb(x: int) -> float:
 
     x_frac = x / 255
 
-    x_frac = x_frac / 12.92 if x_frac <= 0.03928 else ((x_frac + 0.055) / 1.055) ** 2.4
+    x_frac = x_frac / 12.92 if x_frac <= 0.03928 else math.pow((x_frac + 0.055) / 1.055, 2.4)
 
     return x_frac
 
 
 def _rescale_numeric(
-    df: DataFrameLike, vals: list[int | float], domain: list[float], truncate: bool = False
+    df: DataFrameLike,
+    vals: Sequence[float | None],
+    domain: Sequence[float],
+    truncate: bool = False,
 ) -> list[float | None]:
     """
     Rescale numeric values
@@ -1083,12 +1092,27 @@ def _rescale_numeric(
 
     # Rescale the values in `vals` to the range [0, 1], pass through NA values
     scaled: list[float | None] = [
-        None if is_na(df, x) else (x - domain_min) / domain_range for x in vals
+        None if x is None or is_na(df, x) else (x - domain_min) / domain_range for x in vals
     ]
 
     min_val, max_val = (0, 1) if truncate else (None, None)
 
     return [None if x is None else min_val if x < 0 else max_val if x > 1 else x for x in scaled]
+
+
+def _numeric_domain(domain: list[str] | list[int] | list[float] | None) -> list[float] | None:
+    """Get the `domain=` of numeric values, which can't contain strings."""
+    if domain is None:
+        return None
+
+    numbers: list[float] = [x for x in domain if not isinstance(x, str)]
+    if len(numbers) < len(domain):
+        raise TypeError(
+            "`domain=` must contain numbers to color numeric values or to use `midpoint=`, not "
+            f"strings: {domain!r}."
+        )
+
+    return numbers
 
 
 def _validate_midpoint(midpoint: Any, domain: list[float] | None) -> None:
@@ -1174,8 +1198,8 @@ def _rescale_stops(
 
 
 def _rescale_factor(
-    df: DataFrameLike, vals: list[int | float], domain: list[float], palette: list[str]
-) -> list[float]:
+    df: DataFrameLike, vals: Sequence[str | None], domain: Sequence[object], palette: list[str]
+) -> list[float | None]:
     """
     Rescale factor values
 

@@ -6,24 +6,25 @@ import warnings
 from collections import defaultdict
 from dataclasses import dataclass, replace
 from itertools import chain
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypedDict
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypedDict, cast, overload
 
 from ._boxhead import cols_label
 from ._gt_data import ColInfoTypeEnum, ColMergeInfo, SpannerInfo, Spanners
 from ._locations import RowSelectExpr, resolve_cols_c, resolve_rows_i
 from ._text import BaseText, Text
-from ._utils import OrderedSet, _assert_list_is_subset
+from ._utils import OrderedSet, _assert_list_is_subset, is_list
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from ._gt_data import Boxhead
+    from ._gt_data import Boxhead, GTData
     from ._helpers import UnitStr
     from ._tbl_data import SelectExpr
     from ._types import GTSelf
 
 
 SpannerMatrix: TypeAlias = list[dict[str, "str | None"]]
+SpannerLabelMatrix: TypeAlias = list[dict[str, "str | BaseText | None"]]
 
 
 def tab_spanner(
@@ -199,18 +200,17 @@ def tab_spanner(
 
     if id is None:
         # The label may contain HTML or Markdown, so we need to extract
-        # it from the Text object
-        id = label.text if isinstance(label, Text) else label
+        # it from the Text object. A `UnitStr` has no such text, so the label itself becomes the id,
+        # although ids are strings everywhere else.
+        id = label.text if isinstance(label, Text) else cast("str", label)
 
-    if isinstance(columns, (str, int)):
-        columns = [columns]
-    elif columns is None:
+    if columns is None:
         columns = []
 
-    if isinstance(spanners, (str, int)):
-        spanners = [spanners]
-    elif spanners is None:
-        spanners = []
+    if spanners is None:
+        spanner_ids: list[str] = []
+    else:
+        spanner_ids = [spanners] if isinstance(spanners, (str, int)) else spanners
 
     # validations ----
     if level is not None and level < 0:
@@ -225,11 +225,7 @@ def tab_spanner(
     # select spanner ids ----
     # TODO: this supports tidyselect
     # TODO: could we use something like resolve_vector_l
-    if spanners is not None:
-        assert set(spanners).issubset(set(crnt_spanner_ids))
-        spanner_ids = spanners
-    else:  # pragma: no cover
-        spanner_ids = []
+    assert set(spanner_ids).issubset(crnt_spanner_ids)
 
     # If no columns or spanners were selected, return the table unchanged (as in R's gt)
     if not len(selected_column_names) and not spanner_ids:
@@ -260,8 +256,7 @@ def tab_spanner(
         spanner_label=_new_spanner_label(label),
     )
 
-    spanners = self._spanners.append_entry(new_span)
-    new_data = self._replace(_spanners=spanners)
+    new_data = self._replace(_spanners=self._spanners.append_entry(new_span))
 
     if gather and not spanner_ids and level == 0 and column_names:
         return cols_move(new_data, columns=column_names, after=column_names[0])
@@ -485,7 +480,9 @@ def tab_spanner_delim(
         spanner_cfgs = spter.spanner_groups(col_labels)
         for cfg in spanner_cfgs:
             spanner_id = _unique_spanner_id(new_obj._spanners, cfg["label"])
-            new_obj = tab_spanner(new_obj, id=spanner_id, gather=False, **cfg)
+            new_obj = tab_spanner(
+                new_obj, id=spanner_id, gather=False, label=cfg["label"], columns=cfg["columns"]
+            )
     return new_obj
 
 
@@ -580,7 +577,7 @@ def tab_spanner_label_with(
     """
     sel_ids = _resolve_spanner_ids(self._spanners, spanners=spanners, levels=levels)
 
-    new_spans = []
+    new_spans: list[SpannerInfo] = []
     for span in self._spanners:
         if span.spanner_id in sel_ids and isinstance(span.spanner_label, str):
             span = replace(span, spanner_label=_new_spanner_label(fn(span.spanner_label)))
@@ -664,7 +661,7 @@ def _validate_sel_cols(columns: SelectExpr, sel_cols: list[str], col_vars: list[
     # `resolve_cols_c()` silently drops any string entries in `columns` that don't match a
     # column in the data, so `sel_cols` can never catch that case on its own; validate the
     # originally-requested string names directly against the table's columns as well.
-    if isinstance(columns, list):
+    if is_list(columns):
         requested_cols = [col for col in columns if isinstance(col, str)]
         if not all(col in col_vars for col in requested_cols):
             raise ValueError("All `columns` must exist and be visible in the input `data` table.")
@@ -673,7 +670,7 @@ def _validate_sel_cols(columns: SelectExpr, sel_cols: list[str], col_vars: list[
         raise ValueError("All `columns` must exist and be visible in the input `data` table.")
 
 
-def _check_movable(data: GTSelf, columns: SelectExpr, arg: str = "columns") -> None:
+def _check_movable(data: GTData, columns: SelectExpr, arg: str = "columns") -> None:
     """Raise if stub or row group columns are named in a `cols_move*()` method.
 
     Their position is set by `rowname_col=` / `groupname_col=` in `GT()`, so (as in R gt) they
@@ -681,7 +678,7 @@ def _check_movable(data: GTSelf, columns: SelectExpr, arg: str = "columns") -> N
     """
 
     named = [columns] if isinstance(columns, str) else columns
-    if not isinstance(named, list):
+    if not is_list(named):
         return
 
     stub_or_group = [
@@ -802,7 +799,7 @@ def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
 
 
 def _resolve_spanner_move_columns(
-    self: GTSelf,
+    self: GTData,
     by_spanners_id: str | list[str],
 ) -> list[str]:
     ids = [by_spanners_id] if isinstance(by_spanners_id, str) else by_spanners_id
@@ -1118,7 +1115,7 @@ def cols_hide(self: GTSelf, columns: SelectExpr) -> GTSelf:
 
     # The row group column is never drawn as a column, so it can't be hidden
     group_cols = self._boxhead.vars_from_type(ColInfoTypeEnum.row_group)
-    if isinstance(columns, list):
+    if is_list(columns):
         named_group = [col for col in columns if isinstance(col, str) and col in group_cols]
         if named_group:
             raise ValueError(
@@ -1203,13 +1200,34 @@ def cols_unhide(self: GTSelf, columns: SelectExpr) -> GTSelf:
     return self._replace(_boxhead=new_boxhead)
 
 
+@overload
+def spanners_print_matrix(
+    spanners: Spanners,
+    boxhead: Boxhead,
+    include_hidden: bool = False,
+    *,
+    ids: Literal[True],
+    omit_columns_row: bool = False,
+) -> tuple[SpannerMatrix, list[str]]: ...
+
+
+@overload
+def spanners_print_matrix(
+    spanners: Spanners,
+    boxhead: Boxhead,
+    include_hidden: bool = False,
+    ids: Literal[False] = False,
+    omit_columns_row: bool = False,
+) -> tuple[SpannerLabelMatrix, list[str]]: ...
+
+
 def spanners_print_matrix(
     spanners: Spanners,
     boxhead: Boxhead,
     include_hidden: bool = False,
     ids: bool = False,
     omit_columns_row: bool = False,
-) -> tuple[SpannerMatrix, list[str]]:
+) -> tuple[SpannerMatrix | SpannerLabelMatrix, list[str]]:
     if include_hidden:
         vars = [row.var for row in boxhead if not row.is_stub]
     else:
@@ -1238,7 +1256,7 @@ def spanners_print_matrix(
     spanner_reprs = [span.spanner_id if ids else span.built_label() for span in crnt_spans]
 
     # Create a matrix with dimension spanner_height x vars (e.g. presented columns)
-    label_matrix: SpannerMatrix = [dict.fromkeys(vars) for _ in range(spanner_height)]
+    label_matrix: SpannerLabelMatrix = [dict.fromkeys(vars) for _ in range(spanner_height)]
 
     for span_ii, span in enumerate(crnt_spans):
         label_matrix_spanner_level = label_matrix[span.spanner_level]
@@ -1496,7 +1514,7 @@ _BARE_NUMBER = re.compile(r"\d+\.?\d*|\.\d+")
 _CSS_LENGTH_FUNCTIONS = ("calc(", "min(", "max(", "clamp(", "var(")
 
 
-def _normalize_col_width(col: str, width: Any) -> str:
+def _normalize_col_width(col: str, width: float | str) -> str:
     """Check a `cols_width()` value, turning a number (or a number in a string) into pixels."""
 
     from ._fontawesome import CSS_LENGTH_UNITS
@@ -1706,18 +1724,18 @@ def cols_merge(
     # Determine which columns to hide
     # Default behavior: hide all columns except the first (target) column
     if hide_columns is None:
-        hide_columns = columns_resolved[1:]
+        hidden: list[str] = columns_resolved[1:]
     elif hide_columns is False:
-        hide_columns = []
+        hidden = []
     else:
         # Resolve hide_columns expression
-        hide_columns = resolve_cols_c(data=self, expr=hide_columns)
+        hidden = resolve_cols_c(data=self, expr=hide_columns)
 
     # Filter hide_columns to only include those in columns_resolved
-    hide_columns_filtered = [col for col in hide_columns if col in columns_resolved]
+    hide_columns_filtered = [col for col in hidden if col in columns_resolved]
 
     # Warn if some hide_columns are not in columns_resolved
-    if len(hide_columns_filtered) < len(hide_columns):
+    if len(hide_columns_filtered) < len(hidden):
         warnings.warn(
             "Only columns supplied in `columns` will be hidden. "
             "Use an additional `cols_hide()` call to hide any out-of-scope columns.",
@@ -2318,7 +2336,7 @@ def cols_reorder(self: GTSelf, columns: SelectExpr) -> GTSelf:
 
     _validate_sel_cols(columns, sel_cols, col_vars)
 
-    if isinstance(columns, list):
+    if is_list(columns):
         named = [col for col in columns if isinstance(col, str)]
         dupes = list(dict.fromkeys(col for col in named if named.count(col) > 1))
         if dupes:
