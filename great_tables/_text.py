@@ -118,11 +118,13 @@ def _md_html(x: str, safe: bool = False) -> str:
     )
     if safe:
         str_result = _with_units(str_result.replace("<!-- raw HTML omitted -->", ""), units)
-    # Only a single paragraph is unwrapped; with several blocks the tags would be left unbalanced
+    # Only a single paragraph is unwrapped; with several blocks the tags would be left unbalanced.
+    # (A lone `</p>` must close the paragraph that starts the text, so the HTML is parsed only when
+    # there's more than one)
     if (
         str_result.startswith("<p>")
         and str_result.endswith("</p>\n")
-        and _one_top_level_element(str_result)
+        and (str_result.count("</p>") == 1 or _one_top_level_element(str_result))
     ):
         return str_result[3:-5]
     return str_result
