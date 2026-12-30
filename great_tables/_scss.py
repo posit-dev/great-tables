@@ -11,7 +11,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color
 from ._gt_data import Options, default_fonts_list, is_user_set
-from ._helpers import css_escape_id, pct, px
+from ._helpers import css_escape_id, css_escape_value, pct, px
 from ._theme import (
     COLOR_TOKENS,
     DARK,
@@ -419,7 +419,9 @@ def substitute_vars(value: str, values: dict[str, str]) -> str:
 
 
 def _block(selector: str, declarations: dict[str, str], indent: str = "") -> str:
-    lines = "".join(f"{indent}  {name}: {value};\n" for name, value in declarations.items())
+    lines = "".join(
+        f"{indent}  {name}: {css_escape_value(value)};\n" for name, value in declarations.items()
+    )
     return f"{indent}{selector} {{\n{lines}{indent}}}\n"
 
 
@@ -586,6 +588,10 @@ def compile_scss(
             "heading_subtitle_padding_bottom": css_add(scss_params["heading_padding"], 1),
             "column_labels_padding_bottom": css_add(scss_params["column_labels_padding"], 1),
         }
+        final_params = {
+            key: css_escape_value(str(value)) if value is not None else value
+            for key, value in final_params.items()
+        }
 
     # TODO: need to implement a function to normalize color (`html_color()`)
 
@@ -658,8 +664,11 @@ def compile_scss(
     return finalized_css
 
 
-# A rule of GT's own CSS (which has no at-rules, comments or nesting), and a class in its selector
-_RULE = re.compile(r"([^{}]+)\{([^{}]*)\}")
+# A rule of GT's own CSS (which has no at-rules, comments or nesting), and a class in its selector.
+# An escaped character (like the `\}` and `\;` of `css_escape_value()`) doesn't end a rule or a
+# declaration
+_RULE = re.compile(r"((?:\\.|[^{}\\])+)\{((?:\\.|[^{}\\])*)\}")
+_DECLARATION_TEXT = re.compile(r"(?:\\.|[^;\\])+")
 _SELECTOR_CLASS = re.compile(r"\.(-?[_a-zA-Z][\w-]*)")
 
 
@@ -673,7 +682,7 @@ def lean_rules(css: str, used_classes: set[str]) -> str:
     for selector_list, body in _RULE.findall(css):
         selectors = [" ".join(selector.split()) for selector in selector_list.split(",")]
         kept = [s for s in selectors if set(_SELECTOR_CLASS.findall(s)) <= used_classes]
-        declarations = [_lean_declaration(d) for d in body.split(";") if d.strip()]
+        declarations = [_lean_declaration(d) for d in _DECLARATION_TEXT.findall(body) if d.strip()]
         if kept and declarations:
             lean.append(f"{','.join(kept)}{{{';'.join(declarations)}}}")
     return "\n".join(lean)
@@ -740,7 +749,11 @@ def _rules(
     )
 
     if all_important:
-        compiled_css = re.sub(r";", " !important;", compiled_css, count=0, flags=re.MULTILINE)
+        # (An escaped `;` in an option's value, as `css_escape_value()` writes it, isn't the end of
+        # a declaration)
+        compiled_css = re.sub(
+            r"\\.|;", lambda m: " !important;" if m[0] == ";" else m[0], compiled_css
+        )
 
     # (The rule for links is never important, so that what `fmt_url()` writes on a link, like a
     # color of its own, no underline, or a button's look, wins over it)

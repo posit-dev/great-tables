@@ -561,6 +561,34 @@ def css_escape_id(ident: str) -> str:
     return "".join(out)
 
 
+def css_escape_value(value: str) -> str:
+    """Escape a CSS declaration value so it can't end the declaration, the rule, or a `<style>` tag.
+
+    Ordinary values such as `100px` and `rgba(128,128,128,0.05)` are unchanged. Quotes are left
+    as they are, since a font stack writes them on purpose, and so is an escape that's already
+    there (like the `\\'` in `'O\\'Reilly Sans'`), so escaping a value twice changes nothing.
+    """
+    out: list[str] = []
+    chars = iter(value)
+    for char in chars:
+        code = ord(char)
+        if char == "\\":
+            escaped = next(chars, None)
+            if escaped is None:
+                out.append("\\\\")
+            elif escaped == "<" or ord(escaped) < 0x20 or ord(escaped) == 0x7F:
+                out.append(f"\\\\\\{ord(escaped):x} ")
+            else:
+                out.append(f"\\{escaped}")
+        elif char in ";{}":
+            out.append(f"\\{char}")
+        elif char == "<" or code < 0x20 or code == 0x7F:
+            out.append(f"\\{code:x} ")
+        else:
+            out.append(char)
+    return "".join(out)
+
+
 def letters() -> list[str]:
     """
     Lowercase letters of the Roman alphabet.

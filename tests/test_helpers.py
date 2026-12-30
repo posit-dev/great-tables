@@ -65,6 +65,24 @@ def test_random_id():
     assert len(random_id(5)) == 5
 
 
+def test_css_escape_value():
+    from great_tables._helpers import css_escape_value
+
+    assert css_escape_value("100px") == "100px"
+    assert css_escape_value("rgba(128,128,128,0.05)") == "rgba(128,128,128,0.05)"
+    assert css_escape_value('100px"') == '100px"'
+    assert css_escape_value("16px}") == r"16px\}"
+    assert css_escape_value("8px; color: red") == r"8px\; color: red"
+    assert css_escape_value("100px</style>") == r"100px\3c /style>"
+
+    # An escape that's already there is kept, so a value can be escaped twice
+    assert css_escape_value(r"'O\'Reilly Sans', serif") == r"'O\'Reilly Sans', serif"
+    assert css_escape_value("a\\") == "a\\\\"
+    for value in ["16px}", "8px; color: red", "100px</style>", "a\\", "a\\<b", "a\\\n"]:
+        once = css_escape_value(value)
+        assert css_escape_value(once) == once
+
+
 def test_css_escape_id():
     from great_tables._helpers import css_escape_id
 
