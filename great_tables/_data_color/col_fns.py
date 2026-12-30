@@ -657,6 +657,6 @@ def _scaled_to_colors(
     if len(colors) == 1:
         return [na_color if x is None else colors[0] for x in scaled]
 
-    mapped = GradientPalette(colors=colors)(scaled)  # type: ignore[arg-type]
+    mapped = GradientPalette(colors=colors)(scaled)
 
     return [na_color if x is None else x.upper() for x in mapped]
