@@ -9362,8 +9362,8 @@ def _validate_n_sigfig(n_sigfig: int) -> None:
     # Check that the input `n_sigfig` is a scalar value (not a list or tuple)
     if isinstance(n_sigfig, (list, tuple)):
         raise TypeError("Any input for `n_sigfig` must be a scalar value.")
-    # Check that the input `n_sigfig` is not `None`
-    if not isinstance(n_sigfig, int):
+    # Check that the input `n_sigfig` is an integer (a NumPy one, as from a computation, is too)
+    if not isinstance(n_sigfig, numbers.Integral):
         raise TypeError("Any input for `n_sigfig` must be an integer.")
     # The value of `n_sigfig` must be greater than or equal to 1
     if n_sigfig < 1:
