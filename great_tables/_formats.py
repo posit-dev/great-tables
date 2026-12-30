@@ -4,7 +4,7 @@ import html
 import math
 import numbers
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
@@ -17,7 +17,6 @@ from typing import (
     ClassVar,
     Literal,
     TypeAlias,
-    TypedDict,
     TypeVar,
     cast,
     overload,
@@ -8960,7 +8959,7 @@ def _remove_minus(string: str) -> str:
     return _str_replace(string, "-", "")
 
 
-T_dict = TypeVar("T_dict", bound=TypedDict)
+T_dict = TypeVar("T_dict", bound="Mapping[str, object]")
 
 
 # TODO: remove pandas
@@ -8989,7 +8988,6 @@ def _get_locale_sep_mark(default: str, use_seps: bool, locale: str | None = None
     # Obtain a single cell value from the single row in `pd_df_row` that is below
     # the column named 'group'; this could potentially be of any type but we expect
     # it to be a string (and we'll check for that here)
-    sep_mark: Any
     sep_mark = pd_df_row["group"]
     if not isinstance(sep_mark, str):  # pragma: no cover
         raise TypeError(f"Variable type mismatch. Expected str, got {type(sep_mark)}.")
@@ -9012,7 +9010,6 @@ def _get_locale_dec_mark(default: str, locale: str | None = None) -> str:
     # Obtain a single cell value from the single row in `pd_df_row` that is below
     # the column named 'decimal'; this could potentially be of any type but we expect
     # it to be a string (and we'll check for that here)
-    dec_mark: Any
     dec_mark = pd_df_row["decimal"]
 
     # TODO: we control this data and should enforce this in the data schema
@@ -9065,7 +9062,6 @@ def _get_locales_list() -> list[str]:
 
     # Ensure that `locale_list` is of the type 'str'
     # TODO: we control this data and should enforce this in the data schema
-    locale_list: Any
     if not isinstance(locale_list[0], str):  # pragma: no cover
         raise TypeError("Variable type mismatch. Expected str, got something entirely different.")
     return locale_list
@@ -9172,7 +9168,7 @@ def _resolve_locale(x: GTData | PFrameData | None, locale: str | None = None) ->
 
         # Get the locale from the locale value set globally; note that this may also be None
         # but a None value will eventually be resolved to the 'en' locale
-        locale = x._locale._locale
+        locale = x._locale._locale if x._locale is not None else None
 
     # An 'undetermined' locale should map back to the 'en' locale
     if locale == "und":
@@ -9215,7 +9211,6 @@ def _get_locale_currency_code(locale: str | None = None) -> str:
 
     # Ensure that `currency_code` is of the type 'str'
     # TODO: we control this data and should enforce this in the data schema
-    currency_code: Any
     if not isinstance(currency_code, str):  # pragma: no cover
         raise TypeError("Variable type mismatch. Expected str, got something entirely different.")
 
@@ -9252,7 +9247,6 @@ def _get_currency_str(currency: str) -> str:
 
     # Ensure that `currency_str` is of the type 'str'
     # TODO: we control this data and should enforce this in our data schema
-    currency_str: Any
     if not isinstance(currency_str, str):  # pragma: no cover
         raise TypeError("Variable type mismatch. Expected str, got something entirely different.")
 
@@ -9305,17 +9299,8 @@ def _get_currency_decimals(currency: str, decimals: int | None, use_subunits: bo
     if decimals is not None:
         return decimals
 
-    # If `decimals` is None, then we need to determine the number of decimal places
-    if decimals is None and use_subunits:
-        # Get the number of decimal places from the currency's exponent
-        decimals = _get_currency_exponent(currency=currency)
-    elif decimals is None and not use_subunits:
-        # If `use_subunits` is False, then the number of decimal places is 0
-        decimals = 0
-
-    # Assert that `decimals` is not None and then return it
-    assert decimals is not None
-    return decimals
+    # Otherwise the currency's exponent gives it, or it's 0 if `use_subunits` is False
+    return _get_currency_exponent(currency=currency) if use_subunits else 0
 
 
 def _get_currency_exponent(currency: str) -> int:
