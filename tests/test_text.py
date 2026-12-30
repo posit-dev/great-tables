@@ -425,6 +425,8 @@ def test_html_to_latex_line_breaks(src: str, dst: str):
         ("Intro\n\n- a\n- b", "<p>Intro</p>\n<ul>\n<li>a</li>\n<li>b</li>\n</ul>\n"),
         ("- a\n\nEnd", "<ul>\n<li>a</li>\n</ul>\n<p>End</p>\n"),
         ("Just *one*.", "Just <em>one</em>."),
+        ("One <p>x</p>", "One <p>x</p>"),
+        ("Line<br>break", "Line<br>break"),
     ],
 )
 def test_md_html_multiple_blocks_keep_balanced_paragraph_tags(text, expected):

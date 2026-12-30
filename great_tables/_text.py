@@ -122,11 +122,63 @@ def _md_html(x: str, safe: bool = False) -> str:
     if (
         str_result.startswith("<p>")
         and str_result.endswith("</p>\n")
-        and str_result.count("<p>") == 1
-        and str_result.count("</p>") == 1
+        and _one_top_level_element(str_result)
     ):
         return str_result[3:-5]
     return str_result
+
+
+_VOID_ELEMENTS = frozenset(
+    {
+        "area",
+        "base",
+        "br",
+        "col",
+        "embed",
+        "hr",
+        "img",
+        "input",
+        "link",
+        "meta",
+        "param",
+        "source",
+        "track",
+        "wbr",
+    }
+)
+
+
+class _TopLevelCounter(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.depth = 0
+        self.top_level = 0
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.depth == 0:
+            self.top_level += 1
+        if tag not in _VOID_ELEMENTS:
+            self.depth += 1
+
+    def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if self.depth == 0:
+            self.top_level += 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag not in _VOID_ELEMENTS:
+            self.depth = max(self.depth - 1, 0)
+
+    def handle_data(self, data: str) -> None:
+        if self.depth == 0 and data.strip():
+            self.top_level += 1
+
+
+def _one_top_level_element(html_text: str) -> bool:
+    """Whether the HTML is a single element (a paragraph may hold raw HTML such as `<p>x</p>`)."""
+    counter = _TopLevelCounter()
+    counter.feed(html_text)
+    counter.close()
+    return counter.top_level == 1
 
 
 # The placeholder for a unit in safe Markdown (characters from Unicode's private use area)
