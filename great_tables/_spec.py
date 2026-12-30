@@ -919,15 +919,18 @@ def _where(
         targets = [_comparable(t, kind, column, f"{at}[2][{k}]", ctx) for k, t in enumerate(items)]
     else:
         targets = [_comparable(target, kind, column, f"{at}[2]", ctx)]
+    # (For a decimal, the numbers as they're written, since `Decimal("19.99") == 19.99` is `False`)
+    decimals = [decimal.Decimal(str(t)) if isinstance(t, float) else t for t in targets]
     found: set[int] = set()
     for i, x in enumerate(values):
         if is_na(data, x):
             continue
+        wanted = decimals if isinstance(x, decimal.Decimal) else targets
         if op in ("in", "not in"):
-            hit = any(_same(x, t) for t in targets) == (op == "in")
+            hit = any(_same(x, t) for t in wanted) == (op == "in")
         else:
             try:
-                hit = bool(_COMPARE[op](x, targets[0]))
+                hit = bool(_COMPARE[op](x, wanted[0]))
             except TypeError:
                 raise ValueError(
                     f"{ctx.at(f'{at}[2]')} ({target!r}) can't be compared with the values of "
