@@ -205,12 +205,14 @@ def _get_stub_layout_l(data: GTData) -> list[str]:
     )
 
 
-def _latex_col_def(align: str, width: str | None) -> str:
+def _latex_col_def(align: str, width: str | None, table_width: str = "auto") -> str:
     """Get the LaTeX column definition for a column, using its `cols_width()` value if it has one.
 
     A column without a width is defined as `l`, `c`, or `r`. A width makes it a `p{}` column,
-    which wraps its text (this requires the `array` package). Percentages are taken as a fraction
-    of the line width. A width that can't be used in LaTeX is ignored, with a warning.
+    which wraps its text (this requires the `array` package). A percentage is taken as a share of
+    the table's width (the line width when `table_width` is `"auto"`). As in R gt, the width is the
+    column's full width, so the padding on either side of the cell is taken out of it. A width that
+    can't be used in LaTeX is ignored, with a warning.
     """
     letter = align[0]
 
@@ -220,7 +222,17 @@ def _latex_col_def(align: str, width: str | None) -> str:
     length = width.strip().lower()
 
     if length.endswith("%"):
-        latex_width = f"{round(float(length[:-1]) / 100, 6)}\\linewidth"
+        fraction = float(length[:-1]) / 100
+
+        if table_width.endswith("%"):
+            latex_width = f"{round(fraction * float(table_width[:-1]) / 100, 6)}\\linewidth"
+        elif table_width != "auto" and css_length_has_supported_units(
+            table_width, no_units_valid=False
+        ):
+            latex_width = f"{round(fraction * convert_to_pt(table_width), 6)}pt"
+        else:
+            latex_width = f"{round(fraction, 6)}\\linewidth"
+
     elif css_length_has_supported_units(length, no_units_valid=False):
         latex_width = f"{round(convert_to_pt(length), 6)}pt"
     else:
@@ -232,7 +244,24 @@ def _latex_col_def(align: str, width: str | None) -> str:
 
     ragged = {"l": "raggedright", "c": "centering", "r": "raggedleft"}[letter]
 
-    return f">{{\\{ragged}\\arraybackslash}}p{{{latex_width}}}"
+    return f">{{\\{ragged}\\arraybackslash}}p{{\\dimexpr {latex_width}-2\\tabcolsep\\relax}}"
+
+
+def _latex_stub_col_defs(data: GTData, stub_layout: list[str], table_width: str) -> list[str]:
+    """Get the LaTeX column definitions for the stub columns, which are always left-aligned."""
+    stub_columns = data._boxhead._get_stub_columns()
+    row_group_column = data._boxhead._get_row_group_column()
+
+    # The "rowname" entries match the stub columns, outermost first (a table with only summary
+    # rows has a "rowname" entry but no stub column)
+    rowname_columns = iter(stub_columns)
+
+    widths: list[str | None] = []
+    for label in stub_layout:
+        column = row_group_column if label == "group_label" else next(rowname_columns, None)
+        widths.append(column.column_width if column else None)
+
+    return [_latex_col_def("left", width, table_width) for width in widths]
 
 
 def create_table_start_l(
@@ -265,9 +294,12 @@ def create_table_start_l(
 
     longtable_post_length = "\\setlength{\\LTpost}{0mm}\n" if len(source_notes) > 0 else ""
 
+    # Obtain the table width value from the `table_width` options value
+    table_width = data._options.table_width.value
+
     # Get the column alignments for the visible columns as a list of `col_defs`
     col_defs = [
-        _latex_col_def(col.defaulted_align, col.column_width)
+        _latex_col_def(col.defaulted_align, col.column_width, table_width)
         for col in data._boxhead._get_default_columns()
     ]
 
@@ -281,15 +313,12 @@ def create_table_start_l(
     # Build stub column definitions (left-aligned with separator)
     stub_col_defs = ""
     if has_stub:
-        # Add 'l' for each stub column, with a '|' separator after the last one
-        stub_col_defs = "l" * len(stub_layout) + "|"
+        # Add a left-aligned column for each stub column, with a '|' separator after the last one
+        stub_col_defs = "".join(_latex_stub_col_defs(data, stub_layout, table_width)) + "|"
 
     # If a table width is specified, add an extra column
     # space to fill in enough space to match the width
     extra_sep = ""
-
-    # Obtain the table width value from the `table_width` options value
-    table_width = data._options.table_width.value
 
     if table_width != "auto":
         extra_sep = "@{\\extracolsep{\\fill}}"
