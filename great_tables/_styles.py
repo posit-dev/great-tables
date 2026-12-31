@@ -155,13 +155,13 @@ class CellStyle:
             if isinstance(attr, FromColumn):
                 # TODO: could validate that the value fetched from data is allowed.
                 # e.g. that color is a string, etc..
-                val = _get_cell(data, row, attr.column)
+                raw = _get_cell(data, row, attr.column)
+                val = None if is_na(data, raw) else raw
 
-                new_fields[field.name] = (
-                    val if attr.fn is None else attr.fn(None if is_na(data, val) else val)
-                )
+                new_fields[field.name] = val if attr.fn is None else attr.fn(val)
             elif isinstance(attr, FromValues):
-                new_fields[field.name] = attr.values[row]
+                raw = attr.values[row]
+                new_fields[field.name] = None if is_na(data, raw) else raw
 
         if not new_fields:
             return self
@@ -506,6 +506,8 @@ class CellStyleFill(CellStyle):
     # alpha: float | None = None
 
     def _to_html_style(self) -> str:
+        if self.color in (None, ""):
+            return ""
         return f"background-color: {self.color};"
 
 
@@ -616,6 +618,8 @@ class CellStyleBorders(CellStyle):
 
         color = self.color
         style = self.style
+        if color in (None, "") or style in (None, "") or weight in (None, ""):
+            return ""
 
         border_css_list: list[str] = []
         for side in self.sides:

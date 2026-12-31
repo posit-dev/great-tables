@@ -311,3 +311,65 @@ def test_tab_style_values_from_data_raise_outside_the_body(location: Loc, value:
 def test_cell_style_text_zero_renders_rule():
     # `0` is a valid size, and can come from a column of numbers
     assert CellStyleText(size=0)._to_html_style() == "font-size: 0;"  # type: ignore[arg-type]
+
+
+def test_from_column_missing_values_omitted(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"x": [1, 2], "color": ["red", None]})
+
+    assert CellStyleFill(color=from_column("color"))._from_row(df, 1)._to_html_style() == ""
+    assert CellStyleBorders(color=from_column("color"))._from_row(df, 1)._to_html_style() == ""
+    assert (
+        CellStyleText(color=from_column("color"), weight="bold")._from_row(df, 1)._to_html_style()
+        == "font-weight: bold;"
+    )
+
+
+def test_from_column_missing_pandas_na():
+    df = pd.DataFrame(
+        {
+            "x": [1, 2],
+            "color": pd.Series(["red", pd.NA], dtype="string"),
+            "fill": [None, float("nan")],
+        }
+    )
+
+    text_style = CellStyleText(color=from_column("color"), weight="bold")._from_row(df, 1)
+    assert text_style.color is None
+    assert text_style._to_html_style() == "font-weight: bold;"
+
+    fill_style = CellStyleFill(color=from_column("fill"))._from_row(df, 1)
+    assert fill_style.color is None
+    assert fill_style._to_html_style() == ""
+
+    expr_fill_style = CellStyleFill(color=nw.col("fill"))._evaluate_expressions(df)._from_row(df, 1)
+    assert expr_fill_style.color is None
+    assert expr_fill_style._to_html_style() == ""
+
+    fallback_style = CellStyleText(
+        color=from_column("color", fn=lambda c: c if c is not None else "blue"),
+        weight="bold",
+    )._from_row(df, 1)
+    assert fallback_style._to_html_style() == "color: blue;font-weight: bold;"
+
+
+def test_flatten_styles_skips_empty_entries():
+    from great_tables._gt_data import StyleInfo
+    from great_tables._locations import LocBody
+    from great_tables._utils_render_html import _flatten_styles
+
+    empty_fill = StyleInfo(
+        locname=LocBody(),
+        colname="x",
+        rownum=0,
+        styles=[CellStyleFill(color=None)],  # type: ignore[arg-type]
+    )
+    assert _flatten_styles([empty_fill], wrap=True) == ""
+    assert _flatten_styles([empty_fill], wrap=False) is None
+
+    bold_after_empty = StyleInfo(
+        locname=LocBody(),
+        colname="x",
+        rownum=0,
+        styles=[CellStyleFill(color=None), CellStyleText(weight="bold")],  # type: ignore[arg-type]
+    )
+    assert _flatten_styles([bold_after_empty], wrap=True) == ' style="font-weight: bold;"'

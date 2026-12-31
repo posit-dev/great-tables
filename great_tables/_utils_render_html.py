@@ -173,7 +173,11 @@ def _dark_aware_color(style_entries: list[Any]) -> tuple[int | None, str] | None
     text color in dark mode only, right after that color. Colors that aren't plain strings, or that
     can't be parsed, add nothing.
     """
-    fills = [el for el in style_entries if isinstance(el, CellStyleFill)]
+    fills = [
+        el
+        for el in style_entries
+        if isinstance(el, CellStyleFill) and el.color not in (None, "")
+    ]
     texts = [i for i, el in enumerate(style_entries) if isinstance(el, CellStyleText) and el.color]
 
     if fills and not texts:
@@ -247,6 +251,7 @@ def _flatten_styles(styles: Styles, wrap: bool = False) -> str | None:
             rendered_styles[after] = f"{authored} {declaration}{rest}"
 
     # TODO dedupe rendered styles in sequence
+    rendered_styles = [s for s in rendered_styles if s]
 
     if wrap:
         if rendered_styles:
