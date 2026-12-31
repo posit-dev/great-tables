@@ -6,7 +6,7 @@ import narwhals as nw
 import pandas as pd
 import polars as pl
 import pytest
-from multimark import extract_tables
+from multimark import extract_tables, markdown_to_html
 
 from great_tables import GT, GTI, html, loc, md, style
 from tests.utils import DataFrameConstructor
@@ -314,6 +314,58 @@ def test_text_styles():
     rows = [line.split(" | ") for line in tbl.as_markdown().splitlines()[2:]]
     assert [cell.strip("| ") for cell in rows[0]] == ["**bold** *it* `code\\|x`", "`1`"]
     assert [cell.strip("| ") for cell in rows[1]] == ["***styled***", "~~2~~"]
+
+
+@pytest.mark.parametrize(
+    "label",
+    [
+        "***p*-value**",
+        "***t*(9)**",
+        "***a**-b*",
+        "**`x`s**",
+        "**`x|y`s**",
+        "[***p*-value**](https://x.org)",
+    ],
+)
+def test_touching_text_shares_its_emphasis(label: str):
+    # (Markers that close and open again within a word, as in `***p*****-value**`, are shown as text)
+    written = GT(DF[["plan"]]).cols_label(plan=md(label)).as_markdown()
+    # (A table cell's `\|` is read as `|`)
+    label_written = written.splitlines()[0].strip("| ").replace("\\|", "|")
+    options = {"extensions": ["strikethrough"]}
+    assert markdown_to_html(label_written, **options) == markdown_to_html(label, **options)
+
+
+def test_text_with_a_space_between_has_emphasis_of_its_own():
+    tbl = GT(DF[["plan"]]).cols_label(plan=md("**total *n*-1** *x*"))
+    assert tbl.as_markdown().splitlines()[0] == "| **total** ***n*-1** *x* |"
+
+
+def test_touching_letters_have_emphasis_of_their_own():
+    # (`***a*b*c***` would be shown with its last markers as text)
+    tbl = GT(DF[["plan"]]).cols_label(plan=md("*a*b*c*"))
+    tbl = tbl.tab_style(style.text(weight="bold"), loc.column_labels())
+    assert tbl.as_markdown().splitlines()[0] == "| ***a*****b*****c*** |"
+
+
+def test_touching_text_that_cannot_share_keeps_its_emphasis():
+    # (`**a*-b***c*d*` has no marker shown as text, but its "a" isn't bold)
+    written = GT(DF[["plan"]]).cols_label(plan=md("__a__***-b***c*d*")).as_markdown()
+    label_written = written.splitlines()[0].strip("| ")
+    assert label_written == "**a*****-b***c*d*"
+    assert "<strong>a</strong>" in markdown_to_html(label_written)
+
+
+def test_touching_text_that_is_read_with_a_link():
+    # (`<1@example.org>` is read as a link to the email address)
+    tbl = GT(DF[["plan"]]).cols_label(plan=md("**&lt;1@example.org&gt; *p*-value**"))
+    assert tbl.as_markdown().splitlines()[0] == "| **<1@example.org>** ***p*****-value** |"
+
+
+def test_bold_label_shares_the_emphasis_of_its_text():
+    tbl = GT(DF[["plan"]]).cols_label(plan=md("*p*-value"))
+    tbl = tbl.tab_style(style.text(weight="bold"), loc.column_labels())
+    assert tbl.as_markdown().splitlines()[0] == "| ***p*-value** |"
 
 
 def test_links():
