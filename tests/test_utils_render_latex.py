@@ -1337,8 +1337,41 @@ def test_latex_cols_width():
 
     latex = gt.as_latex()
 
-    assert r">{\raggedleft\arraybackslash}p{75.0pt}" in latex
-    assert r">{\raggedright\arraybackslash}p{0.3\linewidth}r}" in latex
+    assert r">{\raggedleft\arraybackslash}p{\dimexpr 75.0pt-2\tabcolsep\relax}" in latex
+    assert r">{\raggedright\arraybackslash}p{\dimexpr 0.3\linewidth-2\tabcolsep\relax}r}" in latex
+
+
+@pytest.mark.parametrize(
+    "table_width, expected",
+    [
+        ("auto", r"p{\dimexpr 0.8\linewidth-2\tabcolsep\relax}"),
+        ("50%", r"p{\dimexpr 0.4\linewidth-2\tabcolsep\relax}"),
+        ("400px", r"p{\dimexpr 240.0pt-2\tabcolsep\relax}"),
+    ],
+)
+def test_latex_cols_width_pct_of_table_width(table_width: str, expected: str):
+    gt = GT(pd.DataFrame({"a": ["x"]})).cols_width({"a": "80%"})
+
+    latex = gt.tab_options(table_width=table_width).as_latex()
+
+    assert expected in latex
+
+
+def test_latex_cols_width_stub():
+    df = pd.DataFrame({"row": ["r1"], "grp": ["g"], "a": [1]})
+    gt = GT(df, rowname_col="row", groupname_col="grp").cols_width({"row": "20%", "a": "10%"})
+
+    latex = gt.as_latex()
+
+    assert (
+        r"{\raggedright\arraybackslash}p{\dimexpr 0.2\linewidth-2\tabcolsep\relax}|"
+        r">{\raggedleft\arraybackslash}p{\dimexpr 0.1\linewidth-2\tabcolsep\relax}}"
+    ) in latex
+
+    # With the row groups as a column, the group column comes first and has no width
+    latex = gt.tab_options(row_group_as_column=True).as_latex()
+
+    assert r"\extracolsep{\fill}}l>{\raggedright\arraybackslash}p{\dimexpr 0.2" in latex
 
 
 def test_latex_cols_width_unusable_unit_warns():
