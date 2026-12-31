@@ -24,9 +24,9 @@ import math
 import operator
 import re
 import typing
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, TypeAlias, cast
 
 from . import loc, style
 from ._gt_data import GTData, _Call
@@ -42,17 +42,26 @@ from ._tbl_data import (
     is_na,
 )
 from ._text import Html, Md, SandboxedMd, Text, _sandboxed
+from ._utils import is_dict, is_list
 
 if TYPE_CHECKING:
     from .gt import GT
 
 SPEC = "great_tables/1"
 
+_SelectorKind: TypeAlias = Literal["starts_with", "ends_with", "contains", "matches"]
+_RuleKind: TypeAlias = Literal["where", "top_n", "bottom_n"]
+_Operator: TypeAlias = Literal["==", "!=", "<", "<=", ">", ">=", "in", "not in"]
+_Module: TypeAlias = Literal["loc", "style"]
+_ParamKind: TypeAlias = Literal[
+    "locations", "names or locations", "styles", "rows", "columns", "mapping", "value"
+]
+
 _KEYS = ("spec", "data", "gt", "calls")
 _DATA = ("columns", "records", "dataset", "path")
 _TAGS = ("md", "html", "px", "pct", "google_font", "from_column")
-_SELECTORS = ("starts_with", "ends_with", "contains", "matches")
-_RULES = ("where", "top_n", "bottom_n")
+_SELECTORS: tuple[_SelectorKind, ...] = ("starts_with", "ends_with", "contains", "matches")
+_RULES: tuple[_RuleKind, ...] = ("where", "top_n", "bottom_n")
 _COMPARE = {
     "==": operator.eq,
     "!=": operator.ne,
@@ -61,7 +70,7 @@ _COMPARE = {
     ">": operator.gt,
     ">=": operator.ge,
 }
-_OPERATORS = (*_COMPARE, "in", "not in")
+_OPERATORS: tuple[_Operator, ...] = ("==", "!=", "<", "<=", ">", ">=", "in", "not in")
 
 # The GT methods that build a table (filled by `record_calls()`, with their functions)
 _METHODS: dict[str, Callable[..., Any]] = {}
@@ -81,6 +90,15 @@ class _Context:
 
     def at(self, path: str) -> str:
         return f"The {self.noun}'s `{path}`" if path else self.whole
+
+
+class _Condition(NamedTuple):
+    """A condition for rows. For `top_n` and `bottom_n`, `target` is the number of rows."""
+
+    column: str
+    op: _Operator | Literal["top_n", "bottom_n"]
+    target: Any
+    at: str
 
 
 # Recording calls ----
@@ -287,11 +305,10 @@ def from_spec(
     return gt
 
 
-def read_body(found: Any, keys: tuple[str, ...], ctx: _Context) -> dict[str, Any]:
+def read_body(body: Any, keys: tuple[str, ...], ctx: _Context) -> dict[str, Any]:
     """The spec (or directive), with its keys and its version checked."""
-    if not isinstance(found, dict):
+    if not is_dict(body):
         raise ValueError(f"{ctx.whole} must be a JSON object (`{{...}}`).")
-    body = cast(dict[str, Any], found)
     for key in body:
         if key not in keys:
             raise _unknown("key", key, keys, "", ctx)
@@ -308,17 +325,16 @@ def read_body(found: Any, keys: tuple[str, ...], ctx: _Context) -> dict[str, Any
 
 def check_gt_args(cls: type[GT], args: Any, ctx: _Context) -> dict[str, Any]:
     """The arguments for `GT()` (or for `cls()`), with their names checked."""
-    if not isinstance(args, dict):
+    if not is_dict(args):
         raise ValueError(f"{ctx.at('gt')} must be an object of arguments for `GT()`.")
-    found = cast(dict[str, Any], args)
     names = [name for name in inspect.signature(cls.__init__).parameters if name != "self"][1:]
-    for key in found:
+    for key in args:
         if key not in names:
             raise _unknown("argument", key, names, "gt", ctx)
     # (The table's `id` is written in its HTML and its CSS)
-    if not ctx.unsafe and "id" in found:
-        _check_plain(found["id"], "gt.id", ctx)
-    return dict(found)
+    if not ctx.unsafe and "id" in args:
+        _check_plain(args["id"], "gt.id", ctx)
+    return dict(args)
 
 
 _FILES = (".csv", ".tsv", ".parquet", ".json", ".ndjson", ".jsonl")
@@ -330,9 +346,9 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
         '`{"columns": {name: [values]}}`, `{"records": [{name: value}]}`, `{"dataset": name}` '
         'or `{"path": file}`'
     )
-    if not isinstance(found, dict) or len(cast(dict[str, Any], found)) != 1:
+    if not is_dict(found) or len(found) != 1:
         raise ValueError(f"{ctx.at('data')} must be one of {shapes}.")
-    key, value = next(iter(cast(dict[str, Any], found).items()))
+    key, value = next(iter(found.items()))
     at = f"data.{key}"
     if key not in _DATA:
         raise _unknown("kind of data", key, _DATA, "data", ctx)
@@ -351,16 +367,12 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
             raise ValueError(f"{ctx.at(at)} must be a file ending in one of {listed}.")
         return key, value
     if key == "records":
-        if not isinstance(value, list) or not all(
-            isinstance(record, dict) for record in cast(list[Any], value)
-        ):
+        if not is_list(value) or not all(isinstance(record, dict) for record in value):
             raise ValueError(f"{ctx.at(at)} must be a list of rows, each one `{{name: value}}`.")
         records = cast(list[dict[str, Any]], value)
-        names = list(dict.fromkeys(name for record in records for name in record))
-        value = {name: [record.get(name) for record in records] for name in names}
-    elif not isinstance(value, dict) or not all(
-        isinstance(values, list) for values in cast(dict[str, Any], value).values()
-    ):
+        keys = dict.fromkeys(name for record in records for name in record)
+        value = {name: [record.get(name) for record in records] for name in keys}
+    elif not is_dict(value) or not all(isinstance(values, list) for values in value.values()):
         raise ValueError(f"{ctx.at(at)} must be an object of columns, each one `name: [values]`.")
     columns = cast(dict[str, list[Any]], value)
     if len({len(values) for values in columns.values()}) > 1:
@@ -430,7 +442,7 @@ def apply_call(gt: GT, call: Any, path: str, ctx: _Context) -> GT:
     # (The formatters that the method sets up keep HTML out of the table, unless `unsafe=True`)
     token = _sandboxed.set(not ctx.unsafe)
     try:
-        result = getattr(gt, name)(*pos, **kwargs)
+        result = cast("GT", getattr(gt, name)(*pos, **kwargs))
     except Exception as e:
         raise ValueError(f"{ctx.at(path)} (`{name}()`) failed: {e}") from e
     finally:
@@ -444,7 +456,7 @@ def apply_call(gt: GT, call: Any, path: str, ctx: _Context) -> GT:
 
 
 def _call_parts(call: Any, path: str, ctx: _Context) -> tuple[str, dict[str, Any]]:
-    parts = cast(list[Any], call) if isinstance(call, list) else []
+    parts = call if is_list(call) else []
     if not 1 <= len(parts) <= 2:
         raise ValueError(f"{ctx.at(path)} must be a `[method, arguments]` list.")
     name: Any = parts[0]
@@ -459,9 +471,9 @@ def _call_parts(call: Any, path: str, ctx: _Context) -> tuple[str, dict[str, Any
             )
         others = "any GT method that builds a table, like `tab_header()` or `fmt_number()`"
         raise _unknown("method", name, list(_METHODS), f"{path}[0]", ctx, others)
-    if not isinstance(found, dict):
+    if not is_dict(found):
         raise ValueError(f"{ctx.at(f'{path}[1]')} must be an object of arguments.")
-    return name, cast(dict[str, Any], found)
+    return name, found
 
 
 # The arguments of a call ----
@@ -483,7 +495,7 @@ def _params(
 
 def _check_args(
     owner: str, fn: Callable[..., Any], found: dict[str, Any], path: str, ctx: _Context
-):
+) -> dict[str, inspect.Parameter]:
     """The parameter for each of the arguments (with their names and their values checked)."""
     named, any_name = _params(fn)
     params: dict[str, inspect.Parameter] = {}
@@ -533,7 +545,7 @@ def _arguments(
         at = f"{path}.{key}"
         value = _convert(gt, owner, key, str(param.annotation), found[key], at, ctx)
         if param.kind is inspect.Parameter.VAR_POSITIONAL:
-            pos.extend(tuple(v) if isinstance(v, list) else v for v in cast(list[Any], value))
+            pos.extend(tuple(v) if is_list(v) else v for v in cast(list[Any], value))
         else:
             kwargs[key] = value
     return pos, kwargs
@@ -584,23 +596,22 @@ def _check_plain(value: Any, at: str, ctx: _Context, nested: bool = False) -> No
                 f"in the table as it is (a {ctx.noun} can only have them here when it's read with "
                 "`unsafe=True`)."
             )
-    elif isinstance(value, list):
-        for k, item in enumerate(cast(list[Any], value)):
-            _check_plain(item, f"{at}[{k}]", ctx, nested=True)
-    elif isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        if not _is_tag(found):
-            for k, item in found.items():
+    elif is_list(value):
+        for i, item in enumerate(value):
+            _check_plain(item, f"{at}[{i}]", ctx, nested=True)
+    elif is_dict(value):
+        if not _is_tag(value):
+            for k, item in value.items():
                 _check_plain(k, at, ctx, nested=True)
                 _check_plain(item, f"{at}.{k}", ctx, nested=True)
         else:
             # (Markdown given where text isn't taken is written as Python writes it, too)
-            tag, arg = next(iter(found.items()))
+            tag, arg = next(iter(value.items()))
             if tag in ("md", "google_font"):
                 _check_plain(arg, f"{at}.{tag}", ctx, nested=True)
 
 
-def _kind(owner: str, key: str, annotation: str) -> str:
+def _kind(owner: str, key: str, annotation: str) -> _ParamKind:
     """What a parameter takes, as far as a spec is concerned."""
     if re.search(r"\bLoc\b|type\[Loc", annotation):
         return "names or locations" if "type[" in annotation else "locations"
@@ -633,19 +644,17 @@ def _convert(
     kind = _kind(owner, key, annotation)
     if kind in ("locations", "names or locations"):
         kinds = kind == "names or locations"
-        if isinstance(value, list):
-            items = cast(list[Any], value)
+        if is_list(value):
             return [
                 None
                 if _is_none(v, annotation, item=True)
                 else _place(gt, v, f"{at}[{k}]", ctx, kinds)
-                for k, v in enumerate(items)
+                for k, v in enumerate(value)
             ]
         return _place(gt, value, at, ctx, kinds)
     if kind == "styles":
-        if isinstance(value, list):
-            items = cast(list[Any], value)
-            return [_named(gt, "style", v, f"{at}[{k}]", ctx) for k, v in enumerate(items)]
+        if is_list(value):
+            return [_named(gt, "style", v, f"{at}[{k}]", ctx) for k, v in enumerate(value)]
         return _named(gt, "style", value, at, ctx)
     if kind == "rows":
         return _rows(gt, owner, value, at, ctx)
@@ -653,28 +662,25 @@ def _convert(
         return _columns(value, at, ctx)
     if not ctx.unsafe and not _TEXT_ANNOTATION.search(annotation):
         _check_plain(value, at, ctx)
-    if kind == "mapping" and isinstance(value, dict) and not _is_tag(value):
-        found = cast(dict[str, Any], value)
-        return {_stub_ref(k): _value(v, f"{at}.{k}", ctx) for k, v in found.items()}
+    if kind == "mapping" and is_dict(value) and not _is_tag(value):
+        return {_stub_ref(k): _value(v, f"{at}.{k}", ctx) for k, v in value.items()}
     return _value(value, at, ctx)
 
 
 def _value(value: Any, at: str, ctx: _Context) -> Any:
-    if isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        if _is_tag(found):
-            tag, arg = next(iter(found.items()))
+    if is_dict(value):
+        if _is_tag(value):
+            tag, arg = next(iter(value.items()))
             return _tag(tag, arg, at, ctx)
-        return {k: _value(v, f"{at}.{k}", ctx) for k, v in found.items()}
-    if isinstance(value, list):
-        return [_value(v, f"{at}[{k}]", ctx) for k, v in enumerate(cast(list[Any], value))]
+        return {k: _value(v, f"{at}.{k}", ctx) for k, v in value.items()}
+    if is_list(value):
+        return [_value(v, f"{at}[{k}]", ctx) for k, v in enumerate(value)]
     return value
 
 
-def _is_tag(value: Any) -> bool:
+def _is_tag(value: dict[str, Any]) -> bool:
     """Whether a value is `{"md": ...}` or one of the other tags."""
-    found = cast(dict[str, Any], value)
-    return len(found) == 1 and next(iter(found)) in _TAGS
+    return len(value) == 1 and next(iter(value)) in _TAGS
 
 
 def _tag(tag: str, arg: Any, at: str, ctx: _Context) -> Any:
@@ -696,18 +702,17 @@ def _tag(tag: str, arg: Any, at: str, ctx: _Context) -> Any:
         if isinstance(arg, bool) or not isinstance(arg, (int, float)):
             raise ValueError(f'{ctx.at(at)} must be `{{"{tag}": number}}`.')
         return px(arg) if tag == "px" else pct(arg)
-    args = {"column": arg} if isinstance(arg, str) else arg
+    args: Any = {"column": arg} if isinstance(arg, str) else arg
     if (
-        not isinstance(args, dict)
-        or not isinstance(cast(dict[str, Any], args).get("column"), str)
-        or set(cast(dict[str, Any], args)) - {"column", "na_value"}
+        not is_dict(args)
+        or not isinstance(args.get("column"), str)
+        or set(args) - {"column", "na_value"}
     ):
         raise ValueError(
             f'{ctx.at(at)} must be `{{"from_column": column}}`, or `{{"from_column": {{"column": '
             'column, "na_value": value}}`.'
         )
-    found = cast(dict[str, Any], args)
-    return FromColumn(column=found["column"], na_value=found.get("na_value"))
+    return FromColumn(column=args["column"], na_value=args.get("na_value"))
 
 
 def _stub_ref(value: Any) -> Any:
@@ -738,30 +743,30 @@ def _place_kind(value: Any, at: str, ctx: _Context) -> tuple[str, Any]:
 
 
 def _named_parts(
-    module: str, value: Any, at: str, ctx: _Context
+    module: _Module, value: Any, at: str, ctx: _Context
 ) -> tuple[str, Callable[..., Any], dict[str, Any]]:
     """A location's (or a style's) name, its class and its arguments."""
     what = "location" if module == "loc" else "style"
     names = list((loc if module == "loc" else style).__all__)
     if isinstance(value, str):
-        value = {value: {}}
-    if not isinstance(value, dict) or len(cast(dict[str, Any], value)) != 1:
+        value = {value: dict[str, Any]()}
+    if not is_dict(value) or len(value) != 1:
         example = (
             '{"body": {"columns": ["x"]}}' if what == "location" else '{"fill": {"color": "gray"}}'
         )
         raise ValueError(
             f"{ctx.at(at)} must be a {what} given as `{{name: arguments}}`, like `{example}`."
         )
-    name, found = next(iter(cast(dict[str, Any], value).items()))
+    name, found = next(iter(value.items()))
     if name not in names:
         raise _unknown(what, name, names, at, ctx)
-    if not isinstance(found, dict):
+    if not is_dict(found):
         raise ValueError(f"{ctx.at(f'{at}.{name}')} must be an object of arguments.")
     make = getattr(loc if module == "loc" else style, name)
-    return name, make, cast(dict[str, Any], found)
+    return name, make, found
 
 
-def _named(gt: GT, module: str, value: Any, at: str, ctx: _Context) -> Any:
+def _named(gt: GT, module: _Module, value: Any, at: str, ctx: _Context) -> Any:
     name, make, found = _named_parts(module, value, at, ctx)
     owner = f"{module}.{name}"
     pos, kwargs = _arguments(gt, owner, make, found, f"{at}.{name}", ctx)
@@ -778,7 +783,7 @@ def _named(gt: GT, module: str, value: Any, at: str, ctx: _Context) -> Any:
 class _Selector:
     """A spec's `{"starts_with": ...}` (or the like), as a test of a column's name."""
 
-    kind: str
+    kind: _SelectorKind
     texts: tuple[str, ...]
 
     def __call__(self, name: str) -> bool:
@@ -800,7 +805,7 @@ def _selector(value: dict[str, Any], at: str, ctx: _Context) -> _Selector:
             '`{"matches": regex}`.'
         )
     arg = value[key]
-    texts = cast(list[Any], [arg] if isinstance(arg, str) else arg)
+    texts: Any = [arg] if isinstance(arg, str) else arg
     if key == "matches":
         if not isinstance(arg, str):
             raise ValueError(f"{ctx.at(f'{at}.{key}')} must be a regular expression, as text.")
@@ -808,25 +813,24 @@ def _selector(value: dict[str, Any], at: str, ctx: _Context) -> _Selector:
             re.compile(arg)
         except re.error as e:
             raise ValueError(f"{ctx.at(f'{at}.{key}')} isn't a regular expression: {e}.") from e
-    elif not isinstance(texts, list) or not texts or not all(isinstance(t, str) for t in texts):
+    elif not is_list(texts) or not texts or not all(isinstance(t, str) for t in texts):
         raise ValueError(f"{ctx.at(f'{at}.{key}')} must be text, or a list of texts.")
     return _Selector(key, tuple(cast(list[str], texts)))
 
 
 def _columns(value: Any, at: str, ctx: _Context) -> Any:
-    if isinstance(value, dict):
-        return _selector(cast(dict[str, Any], value), at, ctx)
-    if isinstance(value, list):
-        return [_stub_ref(v) for v in cast(list[Any], value)]
+    if is_dict(value):
+        return _selector(value, at, ctx)
+    if is_list(value):
+        return [_stub_ref(v) for v in value]
     return _stub_ref(value)
 
 
 def _rule(
     value: dict[str, Any], owner: str, at: str, ctx: _Context
-) -> tuple[str, list[tuple[str, str, Any, str]]]:
+) -> tuple[_RuleKind, list[_Condition]]:
     """A spec's `{"where": ...}` (or `top_n`, or `bottom_n`) rule for rows, as its kind and its
-    conditions (`[column, operator, value, path]`, with `top_n` and `bottom_n` having one, with
-    the number of rows as its value)."""
+    conditions (with `top_n` and `bottom_n` having one)."""
     key = next(iter(value)) if len(value) == 1 else None
     if key not in _RULES:
         raise ValueError(
@@ -842,21 +846,21 @@ def _rule(
     arg: Any = value[key]
     at = f"{at}.{key}"
     if key != "where":
-        parts = cast(list[Any], arg) if isinstance(arg, list) else []
+        parts = arg if is_list(arg) else []
         n: Any = parts[1] if len(parts) == 2 else None
         if not isinstance(parts[0] if n is not None else None, str) or not _is_count(n):
             raise ValueError(
                 f"{ctx.at(at)} must be `[column, n]`, with n a number of rows (like "
                 '`["sales", 3]`).'
             )
-        return key, [(parts[0], key, n, at)]
-    items = cast(list[Any], arg) if isinstance(arg, list) else []
+        return key, [_Condition(parts[0], key, n, at)]
+    items = arg if is_list(arg) else []
     many = bool(items) and all(isinstance(item, list) for item in items)
     conditions = items if many else [arg]
-    found: list[tuple[str, str, Any, str]] = []
+    found: list[_Condition] = []
     for k, condition in enumerate(conditions):
         where = f"{at}[{k}]" if many else at
-        parts = cast(list[Any], condition) if isinstance(condition, list) else []
+        parts = condition if is_list(condition) else []
         if len(parts) != 3 or not isinstance(parts[0], str) or not isinstance(parts[1], str):
             raise ValueError(
                 f"{ctx.at(where)} must be a condition, `[column, operator, value]` (like "
@@ -865,9 +869,9 @@ def _rule(
         column, op, target = parts
         if op not in _OPERATORS:
             raise _unknown("operator", op, _OPERATORS, f"{where}[1]", ctx)
-        if op in ("in", "not in") and not isinstance(target, list):
+        if op in ("in", "not in") and not is_list(target):
             raise ValueError(f"{ctx.at(f'{where}[2]')} must be a list of values, for `{op}`.")
-        found.append((column, op, target, where))
+        found.append(_Condition(column, op, target, where))
     return key, found
 
 
@@ -876,9 +880,9 @@ def _is_count(n: Any) -> bool:
 
 
 def _rows(gt: GT, owner: str, value: Any, at: str, ctx: _Context) -> Any:
-    if not isinstance(value, dict):
+    if not is_dict(value):
         return _value(value, at, ctx)
-    key, conditions = _rule(cast(dict[str, Any], value), owner, at, ctx)
+    key, conditions = _rule(value, owner, at, ctx)
     data = gt._tbl_data
     names = get_column_names(data)
     chosen: set[int] | None = None
@@ -941,7 +945,7 @@ def _where(
     return found
 
 
-def _same(x: Any, target: Any) -> bool:
+def _same(x: object, target: object) -> bool:
     # (So that `True` isn't the same as `1`)
     return x == target and isinstance(x, bool) == isinstance(target, bool)
 
@@ -1056,7 +1060,7 @@ def _check_choices(annotation: str, value: Any, at: str, ctx: _Context) -> None:
     choices = _choices(annotation)
     if choices is None:
         return
-    items = cast(list[Any], value) if isinstance(value, list) else [value]
+    items = value if is_list(value) else [value]
     for k, item in enumerate(items):
         if isinstance(item, str) and item not in choices:
             raise _unknown("value", item, choices, f"{at}[{k}]" if items is value else at, ctx)
@@ -1201,12 +1205,11 @@ def _json(value: Any, at: str) -> Any:
         return {named.split(".")[1]: args}
     if isinstance(value, (list, tuple)):
         return [_json(v, at) for v in cast(list[Any], value)]
-    if isinstance(value, dict):
-        found = cast(dict[Any, Any], value)
-        keys = [_json(k, at) for k in found]
+    if is_dict(value):
+        keys = [_json(k, at) for k in value]
         if not all(isinstance(k, str) for k in keys):
             raise ValueError(f"{at} has keys that aren't strings, which a spec can't hold.")
-        return {k: _json(v, at) for k, v in zip(keys, found.values())}
+        return {k: _json(v, at) for k, v in zip(keys, value.values())}
     if isinstance(value, (datetime.date, datetime.time)):
         return value.isoformat()
     raise ValueError(f"{at} is {_described(value)}, which a spec can't hold.")
@@ -1409,9 +1412,9 @@ class _Python:
 
     def item(self, value: Any, at: str) -> str:
         """A value of `*args`, with a list as a tuple."""
-        if not isinstance(value, list):
+        if not is_list(value):
             return self.value(value, at)
-        items = [self.value(v, f"{at}[{k}]") for k, v in enumerate(cast(list[Any], value))]
+        items = [self.value(v, f"{at}[{k}]") for k, v in enumerate(value)]
         return "(" + ", ".join(items) + ("," if len(items) == 1 else "") + ")"
 
     def convert(self, owner: str, key: str, annotation: str, value: Any, at: str) -> str:
@@ -1419,32 +1422,29 @@ class _Python:
             return "None"
         kind = _kind(owner, key, annotation)
         if kind in ("locations", "names or locations", "styles"):
-            module = "style" if kind == "styles" else "loc"
+            module: _Module = "style" if kind == "styles" else "loc"
             kinds = kind == "names or locations"
-            if isinstance(value, list):
-                items = cast(list[Any], value)
+            if is_list(value):
                 return _list(
                     "None"
                     if _is_none(v, annotation, item=True)
                     else self.named(module, v, f"{at}[{k}]", kinds)
-                    for k, v in enumerate(items)
+                    for k, v in enumerate(value)
                 )
             return self.named(module, value, at, kinds)
-        if kind == "rows" and isinstance(value, dict):
-            return self.rows(owner, cast(dict[str, Any], value), at)
+        if kind == "rows" and is_dict(value):
+            return self.rows(owner, value, at)
         if kind == "columns":
-            if isinstance(value, dict):
-                selector = _selector(cast(dict[str, Any], value), at, self.ctx)
+            if is_dict(value):
+                selector = _selector(value, at, self.ctx)
                 self.selectors = True
                 return f"cs.{selector.kind}({', '.join(map(_text, selector.texts))})"
-            if isinstance(value, list):
-                items = cast(list[Any], value)
-                return _list(self.column(v, f"{at}[{k}]") for k, v in enumerate(items))
+            if is_list(value):
+                return _list(self.column(v, f"{at}[{k}]") for k, v in enumerate(value))
             return self.column(value, at)
-        if kind == "mapping" and isinstance(value, dict) and not _is_tag(value):
-            found = cast(dict[str, Any], value)
+        if kind == "mapping" and is_dict(value) and not _is_tag(value):
             items = (
-                f"{self.column(k, at)}: {self.value(v, f'{at}.{k}')}" for k, v in found.items()
+                f"{self.column(k, at)}: {self.value(v, f'{at}.{k}')}" for k, v in value.items()
             )
             return "{" + ", ".join(items) + "}"
         return self.value(value, at)
@@ -1456,7 +1456,7 @@ class _Python:
             return repr(ref)
         return self.value(value, at)
 
-    def named(self, module: str, value: Any, at: str, kinds: bool = False) -> str:
+    def named(self, module: _Module, value: Any, at: str, kinds: bool = False) -> str:
         if kinds:
             self.names.add(module)
             return f"{module}.{_place_kind(value, at, self.ctx)[0]}"
@@ -1516,10 +1516,9 @@ class _Python:
         return self.value(value, at)
 
     def value(self, value: Any, at: str) -> str:
-        if isinstance(value, dict):
-            found = cast(dict[str, Any], value)
-            if _is_tag(found):
-                tag, arg = next(iter(found.items()))
+        if is_dict(value):
+            if _is_tag(value):
+                tag, arg = next(iter(value.items()))
                 made = _tag(tag, arg, at, self.ctx)
                 self.names.add(tag)
                 if isinstance(made, FromColumn):
@@ -1528,11 +1527,10 @@ class _Python:
                         na_value = f", na_value={self.value(made.na_value, at)}"
                     return f"from_column({_text(made.column)}{na_value})"
                 return f"{tag}({_literal(arg)})"
-            items = (f"{_text(k)}: {self.value(v, f'{at}.{k}')}" for k, v in found.items())
+            items = (f"{_text(k)}: {self.value(v, f'{at}.{k}')}" for k, v in value.items())
             return "{" + ", ".join(items) + "}"
-        if isinstance(value, list):
-            items = cast(list[Any], value)
-            return _list(self.value(v, f"{at}[{k}]") for k, v in enumerate(items))
+        if is_list(value):
+            return _list(self.value(v, f"{at}[{k}]") for k, v in enumerate(value))
         return _literal(value)
 
 
@@ -1540,7 +1538,7 @@ def _text(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def _list(items: Any) -> str:
+def _list(items: Iterable[str]) -> str:
     return "[" + ", ".join(items) + "]"
 
 
@@ -1550,9 +1548,8 @@ def _literal(value: Any) -> str:
         return _text(value)
     if isinstance(value, float) and not math.isfinite(value):
         return f'float("{value}")'
-    if isinstance(value, list):
-        return _list(_literal(v) for v in cast(list[Any], value))
-    if isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        return "{" + ", ".join(f"{_text(k)}: {_literal(v)}" for k, v in found.items()) + "}"
+    if is_list(value):
+        return _list(_literal(v) for v in value)
+    if is_dict(value):
+        return "{" + ", ".join(f"{_text(k)}: {_literal(v)}" for k, v in value.items()) + "}"
     return repr(value)
