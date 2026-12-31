@@ -1840,6 +1840,8 @@ class _Decor:
         # (Numbered once, as numbering goes through all of the footnotes)
         self._mark_numbers = _get_footnote_mark_numbers(built)
         self.options = _OptionStyles(built, registry)
+        # The ids of the definitions made so far from CSS alone, by that CSS
+        self._style_ids: dict[str, str | None] = {}
 
     def styles(self, loc_name: str, pred: Callable[..., bool] | None = None) -> list[StyleInfo]:
         """The `tab_style()` entries at a kind of location (and matching `pred`)."""
@@ -1868,6 +1870,13 @@ class _Decor:
         if not styles and not any(under):
             return None
         css = " ".join(el._to_html_style() for x in styles for el in x.styles)
+        if any(under):
+            return self._merged_style_id(css, *under)
+        if css not in self._style_ids:
+            self._style_ids[css] = self._merged_style_id(css)
+        return self._style_ids[css]
+
+    def _merged_style_id(self, css: str, *under: dict[str, Any]) -> str | None:
         merged: dict[str, Any] = {}
         for part in (*under, _css_style(css) if css else {}):
             if part:
