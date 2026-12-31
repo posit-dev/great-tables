@@ -190,6 +190,77 @@ def test_with_rowname_col_unset():
     assert len(new_gt._stub.group_rows) == 1
 
 
+def test_tab_stub_keeps_group_order(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"g": ["a", "a", "b"], "row": ["r1", "r2", "r3"], "x": [1, 2, 3]})
+    gt = GT(df, groupname_col="g").row_group_order(["b", "a"])
+
+    new_gt = gt.tab_stub(rowname_col="row", groupname_col="g")
+
+    assert new_gt._stub.group_ids == ["b", "a"]
+    assert body_cells(new_gt) == body_cells(
+        GT(df, rowname_col="row", groupname_col="g").row_group_order(["b", "a"])
+    )
+
+    # The groups of another column are in the order of the data
+    assert gt.tab_stub(groupname_col="row")._stub.group_ids == ["r1", "r2", "r3"]
+
+
+@pytest.mark.parametrize(
+    "edited, groups",
+    [
+        (["a", "b", "b"], [("b", [1, 2]), ("a", [0])]),
+        # "b" is gone, and the new "c" comes after the groups that had an order
+        (["c", "a", "c"], [("a", [1]), ("c", [0, 2])]),
+    ],
+)
+@pytest.mark.parametrize("df_cls", [pd.DataFrame, pl.DataFrame])
+def test_tab_stub_group_order_data_edited_in_place(df_cls, edited, groups):
+    df = df_cls({"g": ["a", "a", "b"], "row": ["r1", "r2", "r3"], "x": [1, 2, 3]})
+    gt = GT(df, groupname_col="g").row_group_order(["b", "a"])
+
+    # The table holds the same DataFrame, so it sees the edit
+    for ii, group in enumerate(edited):
+        if isinstance(df, pd.DataFrame):
+            df.loc[ii, "g"] = group
+        else:
+            df[ii, "g"] = group
+
+    new_gt = gt.tab_stub(rowname_col="row", groupname_col="g")
+
+    assert [(grp.group_id, grp.indices) for grp in new_gt._stub.group_rows] == groups
+
+
+def test_tab_stub_keeps_indent(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"g": ["a", "a", "b"], "row": ["r1", "r2", "r3"], "x": [1, 2, 3]})
+    gt = GT(df, rowname_col="row").tab_stub_indent(rows=["r2"], indent=2)
+
+    new_gt = gt.tab_stub(rowname_col="row", groupname_col="g")
+
+    assert [row.indent for row in new_gt._stub.rows] == [0, 2, 0]
+    assert "gt_indent_2" in render_only_body(new_gt)
+
+    # Without row labels, there's nothing to indent
+    assert [row.indent for row in gt.tab_stub()._stub.rows] == [0, 0, 0]
+
+
+def test_tab_stub_indent_without_stub_has_no_effect(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"row": ["r1", "r2"], "x": [1, 2]})
+
+    new_gt = GT(df).tab_stub_indent(rows=[1], indent=3).tab_stub(rowname_col="row")
+
+    assert [row.indent for row in new_gt._stub.rows] == [0, 0]
+    assert "gt_indent_3" not in render_only_body(new_gt)
+
+
+def test_tab_stub_keeps_indent_hidden_stub():
+    # `cols_unhide()` also brings a hidden stub back with its indentation
+    df = pd.DataFrame({"row": ["r1", "r2"], "x": [1, 2]})
+    gt = GT(df, rowname_col="row").tab_stub_indent(rows=[1], indent=3).cols_hide("row")
+
+    assert "gt_indent_3" in render_only_body(gt.cols_unhide("row"))
+    assert "gt_indent_3" in render_only_body(gt.tab_stub(rowname_col="row"))
+
+
 def test_with_locale():
     gt = GT(pd.DataFrame({"x": [1]}), locale="es")
 
