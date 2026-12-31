@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal
 
 from ._gt_data import (
     GTData,
     Locale,
     RowGroups,
+    Stub,
     Styles,
     SummaryFormatFn,
     SummaryMissingText,
@@ -131,7 +133,9 @@ def tab_stub(
     settings as the `rowname_col=` and `groupname_col=` arguments of `GT()`, which are the usual
     place for them; `tab_stub()` is handy when a `GT` object is already made. Each call sets both
     arguments, so a call that leaves one out removes that part of the stub, and `tab_stub()` with
-    no arguments removes the stub and the row groups altogether.
+    no arguments removes the stub and the row groups altogether. The order given to the row groups
+    is kept if `groupname_col=` stays the same, and the rows' indentation is kept if the table had
+    row labels before the call and still has them after it.
 
     The stub can be labeled with [`tab_stubhead()`](`great_tables.GT.tab_stubhead`), its labels
     indented with [`tab_stub_indent()`](`great_tables.GT.tab_stub_indent`), and styled with
@@ -209,7 +213,21 @@ def tab_stub(
     # set new row and group name cols ----
     stub, boxhead = self._stub._set_cols(self._tbl_data, self._boxhead, rowname_col, groupname_col)
 
-    return self._replace(_stub=stub, _boxhead=boxhead)
+    # The new stub has its groups in the order of the data and no indentation, so keep what
+    # `row_group_order()` and `tab_stub_indent()` set before. Only the order of the old groups is
+    # used, as the data may have been edited in place since they were made
+    rows, group_rows = stub.rows, stub.group_rows
+    if groupname_col is not None and groupname_col == old_groupname_col:
+        new_ids = set(stub.group_ids)
+        group_rows = group_rows.reorder([g for g in self._stub.group_ids if g in new_ids])
+
+    # `tab_stub_indent()` has no effect without a stub (a hidden one still has its `stub_level`)
+    had_stub = any(col.stub_level is not None for col in self._boxhead)
+    if rowname_col is not None and had_stub:
+        indents = {row.rownum_i: row.indent for row in self._stub.rows}
+        rows = [replace(row, indent=indents.get(row.rownum_i, 0)) for row in rows]
+
+    return self._replace(_stub=Stub(rows, group_rows), _boxhead=boxhead)
 
 
 def with_locale(self: GTSelf, locale: str | None = None) -> GTSelf:
