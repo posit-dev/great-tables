@@ -799,6 +799,18 @@ def test_tab_spanner_delim_label_matches_existing_spanner_id():
     ]
 
 
+def test_tab_spanner_delim_keeps_labels_already_set():
+    df = pl.DataFrame({"city": ["x"], "area": [1], "pop_2001": [1], "pop_2006": [2]})
+    labels = {"city": "City", "area": md("**Area**"), "pop_2001": "First"}
+
+    gt = GT(df).cols_label(labels).tab_spanner_delim("_")
+
+    assert [col.column_label for col in gt._boxhead] == ["City", md("**Area**"), "First", "2006"]
+    assert [(span.spanner_id, span.vars) for span in gt._spanners] == [
+        ("pop", ["pop_2001", "pop_2006"])
+    ]
+
+
 @pytest.mark.parametrize("level", [0, 1])
 def test_tab_spanner_same_label_different_ids_are_separate_spanners(level):
     df = pl.DataFrame({"a": [1], "b": [2]})
