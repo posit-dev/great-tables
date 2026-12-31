@@ -16,7 +16,7 @@ import polars as pl
 import pyarrow as pa
 import pytest
 
-from great_tables import GT, GTI, loc, style
+from great_tables import GT, GTI, _utils_render_html, loc, style
 from great_tables._gt_data import Stub
 from great_tables._gti import _kernel, _render
 from great_tables._gti._kernel import KernelEngine, kernel_reasons
@@ -46,6 +46,11 @@ def make_gti(frame=pl.DataFrame, data=None) -> GTI:
 def make_engine(gti: GTI) -> KernelEngine:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.filterwarnings(
+            "ignore",
+            message="Specifying null_placement in SortOptions is deprecated",
+            category=FutureWarning,
+        )
         return KernelEngine(gti)
 
 
@@ -222,12 +227,58 @@ def test_page_html_has_the_rows_styles_and_footnotes(frame):
         assert body_trs(page) == [full[row] for row in rows]
 
 
+@pytest.mark.parametrize("frame", FRAMES)
+@pytest.mark.parametrize("sort", [None, "-num"])
+def test_every_page_has_the_footers_footnote_marks(frame, sort: str | None):
+    # (The footer is made once, with the first page, so a mark on any page has to be its note's)
+    data = {"id": list(range(9)), "num": [float(i % 4) for i in range(9)]}
+    notes = {8: "last", 5: "middle", 1: "early", 3: "early"}
+    gti = (
+        GTI(frame(data), rowname_col="id")
+        .tab_footnote("a label", locations=loc.column_labels("num"))
+        .i_pagination(page_size=3)
+        .i_view(sort=sort)
+    )
+    for row, note in notes.items():
+        gti = gti.tab_footnote(note, locations=loc.body("num", rows=[row]))
+    engine = make_engine(gti)
+    html, spec = engine.render()
+
+    def mark(html: str) -> str:
+        found = re.search(r'<span class="gt_footnote_marks"[^>]*>([^<]*)</span>', html)
+        return "" if found is None else found.group(1)
+
+    footer = {
+        re.sub(r"<[^>]*>", "", tr).removeprefix(mark(tr)).strip(): mark(tr)
+        for tr in re.findall(r'<tr class="gt_footnotes">.*?</tr>', html, re.DOTALL)
+    }
+    assert sorted(footer.values()) == ["1", "2", "3", "4"]
+
+    def marks(html: str) -> list[str]:
+        return [mark(tr) for tr in body_trs(html)]
+
+    def expected(rows: list[int]) -> list[str]:
+        return [footer[notes[row]] if row in notes else "" for row in rows]
+
+    assert spec["remote"] is not None
+    assert marks(html) == expected(spec["remote"]["rows"])
+    sorts = [{"column": "num", "descending": False}]
+    for query in (*({"start": start} for start in (0, 3, 6)), {"sort": sorts}):
+        page = engine.page(page_query(**query))
+        assert marks(f'<tbody class="gt_table_body">\n{page["html"]}</tbody>') == expected(
+            page["rows"]
+        )
+
+
 def test_page_html_work_does_not_grow_with_the_table(monkeypatch):
-    # (Only the page's styles and footnotes are looked through, and none of the stub's rows)
+    # (Only the page's styles and footnotes are looked through, and none of the stub's rows, even
+    # for the first page with rows, of a table whose own view has none)
     given = []
     scans = []
+    numbered = []
     make_rows = _kernel.create_body_rows_h
     components = Stub._get_stub_components
+    mark_numbers = _kernel._get_footnote_mark_numbers
 
     def counted_rows(data, *args, **kwargs):
         given.append((len(data._styles), len(data._footnotes)))
@@ -237,21 +288,31 @@ def test_page_html_work_does_not_grow_with_the_table(monkeypatch):
         scans.append(len(self.rows))
         return components(self)
 
+    def counted_numbers(data):
+        numbered.append(len(data._footnotes))
+        return mark_numbers(data)
+
     engines = [
         make_engine(
             GTI(pl.DataFrame({"x": range(n), "y": range(n)}))
             .tab_style(style.fill("red"), locations=loc.body(["x", "y"]))
             .tab_footnote("A note", locations=loc.body("x"))
+            .i_cols_filter("x")
+            .i_view(filter=filter)
         )
-        for n in (10, 200)
+        for n, filter in ((10, None), (200, None), (200, "x < 0"))
     ]
     monkeypatch.setattr(_kernel, "create_body_rows_h", counted_rows)
     monkeypatch.setattr(Stub, "_get_stub_components", counted_components)
+    # (Wherever they're numbered from)
+    monkeypatch.setattr(_kernel, "_get_footnote_mark_numbers", counted_numbers)
+    monkeypatch.setattr(_utils_render_html, "_get_footnote_mark_numbers", counted_numbers)
     for engine in engines:
         engine.page_html([4, 2, 3])
-    assert given[0] == given[1]
+    assert given[0] == given[1] == given[2]
     assert given[0][1] == 3
     assert scans == []
+    assert numbered == []
 
 
 def test_page_html_tints_missing_values():
