@@ -7141,6 +7141,11 @@ def fmt_time_context(
         # Format the time object to a string using Babel's `format_time()` function
         x_formatted = format_time(x, format=time_pattern.for_value(x, locale), locale=babel_locale)
 
+    # The name of a time zone can hold characters LaTeX treats as special (e.g., "St. Pierre &
+    # Miquelon Time")
+    if context == "latex":
+        x_formatted = _latex_escape(x_formatted)
+
     # Use a supplied pattern specification to decorate the formatted value
     x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)
 
@@ -7548,6 +7553,11 @@ def fmt_datetime_context(
         time_str = format_datetime(x, format=time_pattern.for_value(x, locale), locale=babel_locale)
 
         x_formatted = f"{date_str}{sep}{time_str}"
+
+    # The text of `sep=` and `format_str=`, and the name of a time zone (e.g.,
+    # "America/New_York"), can hold characters LaTeX treats as special
+    if context == "latex":
+        x_formatted = _latex_escape(x_formatted)
 
     # Use a supplied pattern specification to decorate the formatted value
     x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)

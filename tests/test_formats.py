@@ -2319,6 +2319,39 @@ def test_fmt_datetime_sep_is_literal(sep: str, date_style: str):
     ]
 
 
+@pytest.mark.parametrize(
+    "kwargs, zone, expected",
+    [
+        ({"sep": " & "}, "UTC", r"2000-02-29 \& 14:35:00"),
+        ({"format_str": "%d_%m #%Y"}, "UTC", r"29\_02 \#2000"),
+        ({"format_str": "d MMM '&' HH:mm"}, "UTC", r"29 Feb \& 14:35"),
+        ({"format_str": "HH:mm VV"}, "America/New_York", r"14:35 America/New\_York"),
+        (
+            {"time_style": "Hmv"},
+            "America/Miquelon",
+            r"2000-02-29 14:35 St. Pierre \& Miquelon Time",
+        ),
+    ],
+)
+def test_fmt_datetime_latex_escapes_text(kwargs: dict[str, Any], zone: str, expected: str):
+    # (an object column keeps the `tzinfo` as given)
+    x = datetime(2000, 2, 29, 14, 35, tzinfo=ZoneInfo(zone))
+    df = pd.DataFrame({"x": pd.Series([x], dtype=object)})
+    gt = GT(df).fmt_datetime(columns="x", **kwargs)
+
+    assert _get_column_of_values(gt, column_name="x", context="latex") == [expected]
+
+
+def test_fmt_time_latex_escapes_zone_name():
+    x = datetime(2000, 2, 29, 14, 35, tzinfo=ZoneInfo("America/Miquelon"))
+    df = pd.DataFrame({"x": pd.Series([x], dtype=object)})
+    gt = GT(df).fmt_time(columns="x", time_style="Hmv")
+
+    assert _get_column_of_values(gt, column_name="x", context="latex") == [
+        r"14:35 St. Pierre \& Miquelon Time"
+    ]
+
+
 # ------------------------------------------------------------------------------
 # Test the flexible date and time styles
 # ------------------------------------------------------------------------------
