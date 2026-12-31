@@ -514,6 +514,42 @@ def test_heading_font_weight(part: str):
     assert re.findall(r"font-weight: ?([^;\"]+)", cell.group()) == ["bold"]
 
 
+@pytest.mark.parametrize(
+    "subtitle, classes",
+    [
+        (None, ["gt_heading gt_title gt_bottom_border"]),
+        ("Subtitle", ["gt_heading gt_title", "gt_heading gt_subtitle gt_bottom_border"]),
+    ],
+)
+def test_heading_border_bottom(subtitle: str | None, classes: list[str]):
+    # The `heading_border_bottom_*` options are for the last row of the heading
+    html = GT(exibble[["num"]].head(1)).tab_header("Title", subtitle).as_raw_html()
+    assert re.findall(r'<td [^>]*class="(gt_heading [^"]*)"', html) == classes
+
+
+def test_heading_border_bottom_without_subtitle():
+    pytest.importorskip("css_inline")
+
+    # With inlined CSS, a cell's `style=` has the declarations that win for it
+    html = (
+        GT(exibble[["num"]].head(1))
+        .tab_header("Title")
+        .tab_options(
+            heading_border_bottom_style="dashed",
+            heading_border_bottom_width="4px",
+            heading_border_bottom_color="red",
+        )
+        .as_raw_html(inline_css=True)
+    )
+    cell = re.search(r'<td [^>]*class="[^"]*\bgt_title\b[^>]*>', html)
+    assert cell is not None
+    assert dict(re.findall(r"border-bottom-(\w+): ?([^;\"]+)", cell.group())) == {
+        "style": "dashed",
+        "width": "4px",
+        "color": "red",
+    }
+
+
 @pytest.mark.parametrize("align", ["left", "center", "right"])
 def test_opt_align_table_header(gt_tbl: GT, align: list[str]):
     tbl = gt_tbl.opt_align_table_header(align=align)

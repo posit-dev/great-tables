@@ -512,9 +512,10 @@ def create_heading_component_h(data: GTData) -> str:
     <td colspan="{n_cols_total}" class="gt_heading gt_subtitle gt_bottom_border"{subtitle_id}{subtitle_style}>{subtitle}</td>
   </tr>"""
     else:
+        # (The heading's bottom border goes under the title when there's no subtitle)
         heading = f"""
   <tr class="gt_heading">
-    <td colspan="{n_cols_total}" class="gt_heading gt_title"{title_id}{title_style}>{title}</td>
+    <td colspan="{n_cols_total}" class="gt_heading gt_title gt_bottom_border"{title_id}{title_style}>{title}</td>
   </tr>"""
 
     return heading
