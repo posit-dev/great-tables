@@ -4,7 +4,7 @@ Substitute targeted values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L522-L664)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L522-L666)
 
 ```python
 GT.sub_values(
@@ -72,9 +72,11 @@ been formatted (rather than replace values), use
     `pd.NA`) too, as `None`, so `fn=lambda x: x is None` targets them. A value for which `fn`
     raises a `TypeError` or `ValueError` isn't replaced. If either of `values` or `pattern` is
     also supplied, `fn` will take precedence.
-* `replacement: str | float | None = None`
+* `replacement: str | float | Text | None = None`
   - The replacement value for any cell values matched by either `values`, `pattern`, or `fn`.
-    Must be a string or numeric value.
+    Must be a string or numeric value. We can optionally use the [`md()`](md.md#great_tables.md) or
+    [`html()`](html.md#great_tables.md) helper functions to style the text as Markdown or to retain
+    HTML elements in the text.
 
 :::
 

@@ -9230,7 +9230,7 @@ neg_vals_df = pl.DataFrame(
 )
 ```
 
-sub_values(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, values: list[Any] | Any | None = None, pattern: str | None = None, fn: Callable[[Any], bool] | None = None, replacement: str | float | None = None) -> GTSelf
+sub_values(self: GTSelf, columns: SelectExpr = None, rows: RowSelectExpr = None, values: list[Any] | Any | None = None, pattern: str | None = None, fn: Callable[[Any], bool] | None = None, replacement: str | float | Text | None = None) -> GTSelf
 
 Substitute targeted values in the table body.
 
@@ -9301,10 +9301,12 @@ been formatted (rather than replace values), use
     raises a `TypeError` or `ValueError` isn't replaced. If either of `values` or `pattern` is
     also supplied, `fn` will take precedence.
 
-`<code>`{=html}[replacement]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [float](`float`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[replacement]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [float](`float`){.gd-type-link} | [Text](`great_tables._text.Text`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The replacement value for any cell values matched by either `values`, `pattern`, or `fn`.
-    Must be a string or numeric value.
+    Must be a string or numeric value. We can optionally use the [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) helper functions to style the text as Markdown or to retain
+    HTML elements in the text.
 :::
 
 ## Returns {.doc-returns}

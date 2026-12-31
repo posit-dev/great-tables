@@ -2,11 +2,11 @@
   "content": [
     {
       "content": null,
-      "created": "2026-12-31T18:31:53.134739Z",
+      "created": "2026-12-31T18:33:12.126963Z",
       "format": null,
       "hash": null,
       "hash_algorithm": null,
-      "last_modified": "2026-12-31T18:31:53.134739Z",
+      "last_modified": "2026-12-31T18:33:12.126963Z",
       "mimetype": null,
       "name": "_notebooks",
       "path": "_notebooks",
@@ -15,11 +15,11 @@
       "writable": true
     }
   ],
-  "created": "2026-12-31T18:31:53.133440Z",
+  "created": "2026-12-31T18:33:12.125601Z",
   "format": "json",
   "hash": null,
   "hash_algorithm": null,
-  "last_modified": "2026-12-31T18:31:53.133440Z",
+  "last_modified": "2026-12-31T18:33:12.125601Z",
   "mimetype": null,
   "name": "",
   "path": "",
