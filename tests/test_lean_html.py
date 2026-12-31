@@ -11,6 +11,7 @@ import pytest
 
 import great_tables
 from great_tables import GT, GTI, google_font, loc, style
+from great_tables._gt_data import StyleInfo
 from great_tables._scss import _RULE, compile_scss, html_classes, lean_rules
 
 EXIBBLE = pl.read_csv(Path(great_tables.__file__).parent / "data" / "06-exibble.csv")
@@ -181,6 +182,24 @@ _REPORT_VIOLATIONS = (
     '<script>document.addEventListener("securitypolicyviolation", (e) => '
     'console.error("CSP violation:", e.effectiveDirective, e.blockedURI));</script>'
 )
+
+
+def test_body_cells_only_look_through_their_own_styles(monkeypatch):
+    """Rendering time shouldn't grow with the square of the number of columns."""
+    n_reads = 0
+
+    def count_reads(self, name):
+        nonlocal n_reads
+        n_reads += name == "colname"
+        return object.__getattribute__(self, name)
+
+    df = pl.DataFrame({f"c{i}": [1, 2] for i in range(30)})
+    gt = GT(df).tab_style(style.fill("red"), loc.body()).tab_style(style.borders(), loc.body())
+    monkeypatch.setattr(StyleInfo, "__getattribute__", count_reads)
+    gt.as_raw_html(css="lean")
+
+    # Each of the styles is read about once, not once for each column
+    assert 0 < n_reads <= 4 * len(gt._styles)
 
 
 def browser_page(fragment: str, csp: str | None = None) -> str:

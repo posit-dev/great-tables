@@ -1649,6 +1649,12 @@ def _create_row_component_h(
                 elif isinstance(x.locname, loc.LocGrandSummaryStub) and x.rownum == row_index:
                     stub_fn.append(x)
 
+    # Index the row's body styles once by column too
+    body_styles_by_col: dict[str | None, list[StyleInfo]] = {}
+    for x in styles_cells:
+        if x.rownum == row_index:
+            body_styles_by_col.setdefault(x.colname, []).append(x)
+
     for colinfo in column_vars_to_process:
         if is_summary_row and colinfo.is_stub and stub_cell_idx > 0:
             # The summary label cell already spans this stub column
@@ -1702,9 +1708,7 @@ def _create_row_component_h(
                 cell_str = _apply_footnotes_to_text(footnotes_i, data, cell_str, mark_numbers)
 
         # Get styles
-        _body_styles = [
-            x for x in styles_cells if x.rownum == row_index and x.colname == colinfo.var
-        ]
+        _body_styles = body_styles_by_col.get(colinfo.var, [])
         _rowname_styles = (
             [
                 x
