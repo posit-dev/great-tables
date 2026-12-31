@@ -16,6 +16,7 @@ from babel.dates import format_datetime
 from great_tables import GT, _locale, loc, nanoplot_options, vals
 from great_tables._data_color.utils import _html_color
 from great_tables._formats import (
+    FmtIcon,
     FmtImage,
     _apply_value_pattern,
     _check_colors,
@@ -3351,6 +3352,99 @@ def test_fmt_icon_fill_color_dict_none():
             column_vals[2],
         )
     )
+
+
+def test_fmt_icon_draws_each_icon_once(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import _formats
+
+    drawn: list[tuple[str, str | None]] = []
+    fa_svg = _formats.fa_svg
+
+    def counting_fa_svg(name: str, **kwargs: Any) -> str:
+        drawn.append((name, kwargs["fill"]))
+        return fa_svg(name, **kwargs)
+
+    monkeypatch.setattr(_formats, "fa_svg", counting_fa_svg)
+
+    fill_color = {"star": "gold"}
+    df = pl.DataFrame({"x": ["star,star", "fish", "star,fish", None] * 5})
+    gt = GT(df).fmt_icon("x", fill_color=fill_color)
+
+    column_vals = _get_column_of_values(gt, column_name="x", context="html")
+
+    assert drawn == [("star", "gold"), ("fish", None)]
+    assert column_vals[0].count('style="fill:gold;') == 2
+    assert column_vals[2].count('style="fill:gold;') == 1
+    assert column_vals[2].count('style="fill:currentColor;') == 1
+
+    # A color changed between two renders is used, not the icon drawn before
+    fill_color["star"] = "red"
+
+    assert 'style="fill:red;' in _get_column_of_values(gt, column_name="x", context="html")[0]
+    assert drawn[2:] == [("star", "red")]
+
+    # A color of a `str` subclass may not be hashable
+    class Text(str):
+        __hash__ = None
+
+    gt = GT(df).fmt_icon("x", fill_color=Text("red"))
+
+    assert 'style="fill:red;' in _get_column_of_values(gt, column_name="x", context="html")[0]
+
+
+def test_fmt_icon_changed_options_are_used():
+    fmt_icon = FmtIcon()
+
+    assert 'aria-label="Star" role="img"' in fmt_icon.to_html("star")
+
+    fmt_icon.a11y = "decorative"
+
+    assert 'aria-hidden="true" role="img"' in fmt_icon.to_html("star")
+
+    # Equal numbers can be written differently
+    fmt_icon.stroke_alpha = 1
+
+    assert "stroke-opacity:1;" in fmt_icon.to_html("star")
+
+    fmt_icon.stroke_alpha = 1.0
+
+    assert "stroke-opacity:1.0;" in fmt_icon.to_html("star")
+
+
+def test_fmt_icon_str_subclass_options_are_not_reused():
+    # A color that is written differently each time
+    class Color(str):
+        colors = iter(["red", "blue"])
+
+        def __format__(self, format_spec: str) -> str:
+            return next(self.colors)
+
+    gt = GT(pl.DataFrame({"x": ["star", "star"]})).fmt_icon("x", stroke_color=Color("red"))
+
+    column_vals = _get_column_of_values(gt, column_name="x", context="html")
+
+    assert "stroke:red;" in column_vals[0]
+    assert "stroke:blue;" in column_vals[1]
+
+
+def test_fmt_icon_str_subclass_names_are_looked_up_again():
+    # A name that stops being equal to that of a known icon
+    class Icon(str):
+        known = True
+        __hash__ = str.__hash__
+
+        def __eq__(self, other: object) -> bool:
+            return self.known and str.__eq__(self, other)
+
+    icon = Icon("star")
+    gt = GT(pd.DataFrame({"x": pd.Series([icon], dtype=object)})).fmt_icon("x")
+
+    assert "<title>Star</title>" in _get_column_of_values(gt, column_name="x", context="html")[0]
+
+    icon.known = False
+
+    with pytest.raises(ValueError, match="does not correspond to a known icon"):
+        _get_column_of_values(gt, column_name="x", context="html")
 
 
 def test_fmt_icon_multiple_attrs():

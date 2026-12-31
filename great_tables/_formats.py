@@ -10712,6 +10712,11 @@ class FmtIcon:
     margin_left: str | None = None
     margin_right: str | None = None
     a11y: Literal["semantic", "decorative", "none"] = "semantic"
+    # The SVG of each icon, fill color and other options drawn so far (a column often repeats a few
+    # icons)
+    _svgs: dict[tuple[str, str | None, str], str] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
 
@@ -10739,6 +10744,21 @@ class FmtIcon:
         else:
             stroke_width = self.stroke_width
 
+        options = (
+            height,
+            stroke_width,
+            self.stroke_color,
+            self.stroke_alpha,
+            self.fill_alpha,
+            self.margin_left,
+            self.margin_right,
+            self.a11y,
+        )
+        # (Values of other types, like a subclass of `str`, may be written differently each time)
+        keep_options = all(_is_plain_value(x) for x in options)
+        # (`1`, `1.0` and `True` are equal, but aren't written the same)
+        options_key = repr(options) if keep_options else ""
+
         out: list[str] = []
 
         for icon in icon_list:
@@ -10746,6 +10766,17 @@ class FmtIcon:
                 fill_color = self.fill_color.get(icon, None)
             else:
                 fill_color = self.fill_color
+
+            key = (icon, fill_color, options_key)
+            keep = (
+                keep_options
+                and type(icon) is str
+                and (fill_color is None or type(fill_color) is str)
+            )
+
+            if keep and key in self._svgs:
+                out.append(self._svgs[key])
+                continue
 
             icon_svg = fa_svg(
                 icon,
@@ -10760,6 +10791,8 @@ class FmtIcon:
                 a11y=self.A11Y_MODES[self.a11y],
             )
 
+            if keep:
+                self._svgs[key] = icon_svg
             out.append(icon_svg)
 
         img_tags = self.sep.join(out)
@@ -12213,6 +12246,12 @@ def _is_datetime(x: Any) -> bool:
 
 def _is_bool(x: Any) -> bool:
     return isinstance(x, (bool, NpBool))
+
+
+def _is_plain_value(x: Any) -> bool:
+    """Whether `x` is `None`, or a string or number that isn't of a subclass."""
+    cls = type(x)
+    return x is None or cls is str or cls is int or cls is float or cls is bool
 
 
 def _is_str(x: Any) -> bool:
