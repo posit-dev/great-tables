@@ -4,7 +4,7 @@ Move one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L697-L798)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L704-L805)
 
 ```python
 GT.cols_move(

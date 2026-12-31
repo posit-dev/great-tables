@@ -4,7 +4,7 @@ Insert spanners by splitting column names with a delimiter.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L338-L486)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L338-L493)
 
 ```python
 GT.tab_spanner_delim(
@@ -30,6 +30,9 @@ splits, `split=` says whether they're taken from the end of the name (the defaul
 from the start (`"first"`), and `reverse=True` flips the order of the pieces, so that the first
 piece becomes the column label. With `limit=1` and `split="first"`, for example, `a.b.c` is
 split once, into a spanner `"a"` above the column label `"b.c"`.
+
+A column that was already given a label (with [`cols_label()`](GT.cols_label.md#great_tables.GT.cols_label),
+for example) keeps that label, and only its spanners are taken from its name.
 
 Columns aren't moved here, so a group of columns is best kept side by side beforehand (a
 spanner over columns that aren't adjacent is drawn in pieces). Each spanner gets its label as

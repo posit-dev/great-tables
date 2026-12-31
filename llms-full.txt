@@ -790,6 +790,9 @@ from the start (`"first"`), and `reverse=True` flips the order of the pieces, so
 piece becomes the column label. With `limit=1` and `split="first"`, for example, `a.b.c` is
 split once, into a spanner `"a"` above the column label `"b.c"`.
 
+A column that was already given a label (with [`cols_label()`](`great_tables.GT.cols_label`),
+for example) keeps that label, and only its spanners are taken from its name.
+
 Columns aren't moved here, so a group of columns is best kept side by side beforehand (a
 spanner over columns that aren't adjacent is drawn in pieces). Each spanner gets its label as
 its ID, with a numeric suffix (`"sales-1"`) when that ID is already taken, so it can be targeted
@@ -1992,7 +1995,7 @@ from great_tables import GT, style, loc, exibble
 )
 ```
 
-tab_style_body(self: GTSelf, style: CellStyle | list[CellStyle], columns: SelectExpr = None, rows: RowSelectExpr = None, values: list[Any] | None = None, pattern: str | None = None, fn: Callable[[Any], bool] | None = None, targets: Literal['cell', 'row', 'column'] | list[Literal['cell', 'row', 'column']] = 'cell', extents: Literal['body', 'stub'] | list[Literal['body', 'stub']] = 'body') -> GTSelf
+tab_style_body(self: GTSelf, style: CellStyle | list[CellStyle], columns: SelectExpr = None, rows: RowSelectExpr = None, values: list[Any] | Any | None = None, pattern: str | None = None, fn: Callable[[Any], bool] | None = None, targets: Literal['cell', 'row', 'column'] | list[Literal['cell', 'row', 'column']] = 'cell', extents: Literal['body', 'stub'] | list[Literal['body', 'stub']] = 'body') -> GTSelf
 
 Apply styles to body cells based on their data values.
 
@@ -2005,7 +2008,7 @@ the data does. The `tab_style_body()` method finds the matching body cells itsel
 them.
 
 There are three ways to match a cell. With `values=`, a cell matches if its value equals one of
-those given (`values=[0]`, or `values=[None]` for missing cells). With `pattern=`, it matches if
+those given (`values=0`, or `values=[None]` for missing cells). With `pattern=`, it matches if
 the regular expression is found in the value converted to a string. With `fn=`, it matches if
 the function returns `True` for its value, and a function that raises an error (like
 `lambda x: x > 10` on a text cell) counts as no match. Only one is used, in the order `fn=`,
@@ -2044,12 +2047,11 @@ Styling](../user-guide/styling-the-table-body.qmd#value-driven-styling-with-tab_
 :   The rows to consider for matching. Can be a single row index or name, a list of row
     indices or names, or a row selection expression. By default, all rows are considered.
 
-`<code>`{=html}[values]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[values]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\] | [Any](`typing.Any`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   A list of specific values to match against. A body cell whose value equals any element
-    in this list will be styled. Include `None` in the list to match missing cells. Booleans
-    aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
-    supplied.
+:   The value, or list of values, to match against. A body cell whose value equals any of them
+    will be styled. Include `None` in a list to match missing cells. Booleans aren't taken to be
+    numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is supplied.
 
 `<code>`{=html}[pattern]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 

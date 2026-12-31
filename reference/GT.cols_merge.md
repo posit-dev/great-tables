@@ -4,7 +4,7 @@ Merge data from two or more columns into a single column.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1552-L1759)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1559-L1766)
 
 ```python
 GT.cols_merge(

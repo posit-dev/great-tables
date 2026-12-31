@@ -4,7 +4,7 @@ Hide one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1056-L1136)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L1063-L1143)
 
 ```python
 GT.cols_hide(columns)
