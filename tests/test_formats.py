@@ -4189,7 +4189,7 @@ def test_known_locale_is_not_looked_up_again(monkeypatch: pytest.MonkeyPatch):
     # Non-exact strings (subclasses and UserString) bypass the cache
     class Switching(str):
         current = "de-DE"
-        __hash__ = None
+        __hash__ = None  # pyright: ignore[reportAssignmentType]
 
         def replace(self, *args: Any) -> str:
             return self.current
@@ -4202,7 +4202,9 @@ def test_known_locale_is_not_looked_up_again(monkeypatch: pytest.MonkeyPatch):
 
     # The lookup of a locale's marks doesn't need a hash either
     assert _get_locale_sep_mark("zzz", use_seps=True, locale=Switching("de")) == "."
-    assert vals.fmt_currency(1234.5, locale=UserString("de-DE")) == ["&#8364;1.234,50"]
+    # (A `UserString` isn't a `str`, though it's read as one)
+    user_string: Any = UserString("de-DE")
+    assert vals.fmt_currency(1234.5, locale=user_string) == ["&#8364;1.234,50"]
 
 
 def test_get_locale_sep_mark_lookup():
