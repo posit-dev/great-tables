@@ -8076,9 +8076,9 @@ With `plot_type=`, a nanoplot can be a line plot (`"line"`, the default), a bar 
 or a box plot that summarizes the distribution of the values (`"boxplot"`). The values in a cell
 can be a list (as in a list column of a Polars DataFrame) or a string of numbers separated by
 spaces or commas (like `"20 23 6 7 37"`), and a dictionary of `"x"` and `"y"` lists gives a line
-plot with paired *x* and *y* values, where the *x* values can also be strings with ISO 8601 dates
-or datetimes. A column with a single number per cell gives horizontal bars or lines that are all
-on one scale, so the cells can be compared like the bars of a bar chart.
+plot with paired *x* and *y* values. A column with a single number per cell gives horizontal
+bars or lines that are all on one scale, so the cells can be compared like the bars of a bar
+chart.
 
 Each nanoplot can have a reference line or a reference area, set from a number or from a
 statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`, or a
