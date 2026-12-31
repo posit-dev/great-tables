@@ -1330,3 +1330,21 @@ def test_render_latex_auto_align_false_with_cols_align():
 
     assert "\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}lcc}" in latex
     assert "NN" not in latex
+
+
+def test_latex_cols_width():
+    gt = GT(pd.DataFrame({"a": [1], "b": ["x"], "c": [2]})).cols_width({"a": "100px", "b": "30%"})
+
+    latex = gt.as_latex()
+
+    assert r">{\raggedleft\arraybackslash}p{75.0pt}" in latex
+    assert r">{\raggedright\arraybackslash}p{0.3\linewidth}r}" in latex
+
+
+def test_latex_cols_width_unusable_unit_warns():
+    gt = GT(pd.DataFrame({"a": [1]})).cols_width({"a": "3rem"})
+
+    with pytest.warns(UserWarning, match="can't be used in LaTeX"):
+        latex = gt.as_latex()
+
+    assert r"\extracolsep{\fill}}r}" in latex

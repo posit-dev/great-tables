@@ -205,6 +205,36 @@ def _get_stub_layout_l(data: GTData) -> list[str]:
     )
 
 
+def _latex_col_def(align: str, width: str | None) -> str:
+    """Get the LaTeX column definition for a column, using its `cols_width()` value if it has one.
+
+    A column without a width is defined as `l`, `c`, or `r`. A width makes it a `p{}` column,
+    which wraps its text (this requires the `array` package). Percentages are taken as a fraction
+    of the line width. A width that can't be used in LaTeX is ignored, with a warning.
+    """
+    letter = align[0]
+
+    if width is None:
+        return letter
+
+    length = width.strip().lower()
+
+    if length.endswith("%"):
+        latex_width = f"{round(float(length[:-1]) / 100, 6)}\\linewidth"
+    elif css_length_has_supported_units(length, no_units_valid=False):
+        latex_width = f"{round(convert_to_pt(length), 6)}pt"
+    else:
+        warnings.warn(
+            f"The column width {width!r} can't be used in LaTeX output, so it is ignored.",
+            stacklevel=2,
+        )
+        return letter
+
+    ragged = {"l": "raggedright", "c": "centering", "r": "raggedleft"}[letter]
+
+    return f">{{\\{ragged}\\arraybackslash}}p{{{latex_width}}}"
+
+
 def create_table_start_l(
     data: GTData, use_longtable: bool, stub_layout: list[str] | None = None
 ) -> str:
@@ -236,7 +266,10 @@ def create_table_start_l(
     longtable_post_length = "\\setlength{\\LTpost}{0mm}\n" if len(source_notes) > 0 else ""
 
     # Get the column alignments for the visible columns as a list of `col_defs`
-    col_defs = [align[0] for align in data._boxhead._get_default_alignments()]
+    col_defs = [
+        _latex_col_def(col.defaulted_align, col.column_width)
+        for col in data._boxhead._get_default_columns()
+    ]
 
     # Check if stub is present and determine layout
     if stub_layout is None:
