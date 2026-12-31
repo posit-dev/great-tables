@@ -10,9 +10,11 @@ from typing import TYPE_CHECKING, Literal
 
 from .._gt_data import ColInfoTypeEnum, Options
 from .._locale import page_lang
+from .._locations import LocBody, LocStub
 from .._render_checks import RenderWarning
+from .._tbl_data import _get_cells, null_to_none
 from .._text import _process_text
-from .._theme import color_scheme_style_attr
+from .._theme import color_scheme_style_attr, uses_variables
 from .._utils_render_html import _get_header_ids
 from ._details import details_template, leave_out_details_column, render_details
 from ._query import js_trim, label_text
@@ -158,10 +160,14 @@ def _render_element(
     if lazy:
         gt = collected(gt)  # type: ignore[arg-type]
     built = _build(gt)
-    table_html = built._render_as_html(all_important=all_important)
     details = render_details(built)
     spec = build_spec(built, details=sorted(details))
-    table_html, payload = off_page_rows(table_html, spec)
+    direct = _direct_off_page_rows(built, spec, all_important=all_important)
+    if direct is not None:
+        table_html, payload = direct
+    else:
+        table_html = built._render_as_html(all_important=all_important)
+        table_html, payload = off_page_rows(table_html, spec)
     rows = asset = None
     if payload is not None:
         # (With `rows_src`, the element has only which rows they are)
@@ -240,6 +246,92 @@ def gti_element(
         f'<script type="application/json" data-gti-spec>{spec_json}</script>\n'
         "</gt-table>\n"
     )
+
+
+_UNSAFE_CELL = re.compile(r"\x00|<table|<tr|</tr|</tbody|</t[dh]|rowspan=", re.IGNORECASE)
+_UNSAFE_SLICE = re.compile(r"<table|<tr|</tr|</tbody", re.IGNORECASE)
+
+
+def _direct_off_page_rows(
+    built: GTData, spec: Spec, *, all_important: bool
+) -> tuple[str, dict] | None:
+    """Render page 1 plus two template rows and build the off-page payload directly when off-page
+    rows have uniform tags and no per-row styles, footnotes, or indents."""
+    from ._kernel import _PageStub
+
+    size, nrows, ncols = spec["pagination"]["page_size"], spec["nrows"], len(spec["columns"])
+    if (
+        not spec["pagination"]["enabled"]
+        or (nrows <= MAX_ROWS and nrows * ncols <= MAX_CELLS)
+        or not (size > 0 and nrows - size >= 2 and uses_variables())
+        or _responsive(spec) == "collapse"
+        or any((spec["colors"], spec["details"], built._stub.group_ids))
+        or any((built._summary_rows, built._summary_rows_grand))
+        or len(spec["stub"]["columns"]) > 1
+        or spec["body"] != list(range(nrows))
+        or any(c["id"] is None for c in spec["columns"])
+        or any(
+            isinstance(e.locname, (LocBody, LocStub)) and (e.rownum is None or e.rownum >= size)
+            for e in (*built._styles, *built._footnotes)
+        )
+        or any(1 <= r.indent <= 5 for r in built._stub.rows[size:])
+    ):
+        return None
+    if spec["stub"]["columns"]:
+        reg = _get_header_ids(built).registry
+        if any(f"{reg.prefix}stub-" in u for u in reg.used):
+            return None
+
+    body_tbl = null_to_none(built._body.body)
+    col_htmls: list[list[str]] = []
+    for col in spec["columns"]:
+        cid = col["id"]
+        if any(_UNSAFE_SLICE.search(str(v)) for v in _get_cells(body_tbl, cid, range(size))):
+            return None
+        vals = [str(v) for v in _get_cells(body_tbl, cid, range(size, nrows))]
+        if any(_UNSAFE_CELL.search(h) or ("<svg" in h and " id=" in h) for h in vals):
+            return None
+        col_htmls.append(vals)
+
+    stub = _PageStub(built._stub, list(range(size + 2)), built._stub._get_stub_components())
+    slice_html = built._replace(_stub=stub)._render_as_html(all_important=all_important)
+    start = slice_html.find('<tbody class="gt_table_body">')
+    end = slice_html.find("</tbody>", start)
+    if (
+        start == -1
+        or end == -1
+        or "</tbody>" in slice_html[end + 8 :]
+        or "<table" in slice_html[start:end].lower()
+    ):
+        return None
+    trs = [m.start() for m in _TR.finditer(slice_html, start, end)]
+    if len(trs) != size + 2 or _MERGED.search(slice_html, start, end) is not None:
+        return None
+    row0 = _payload_row(slice_html, trs[size], trs[size + 1])
+    row1 = _payload_row(slice_html, trs[size + 1], end)
+    if not row0 or not row1 or row0[0] != row1[0] or len(row0[2]) != ncols or len(row1[2]) != ncols:
+        return None
+    key = _key_column([size, size + 1], [row0[1], row1[1]]) if (row0[1] or row1[1]) else None
+    if key is not None and "prefix" not in key:
+        return None
+
+    n_off = nrows - size
+    cells = []
+    for j, htmls in enumerate(col_htmls):
+        tag0, tag1 = row0[2][j][0], row1[2][j][0]
+        if tag0 == tag1:
+            tag_col: dict = {"v": [tag0]}
+        else:
+            raw_len = ((n_off + 1) // 2) * len(tag0) + (n_off // 2) * len(tag1) + n_off * 3
+            tag_col = (
+                {"v": [tag0, tag1], "i": [i & 1 for i in range(n_off)]}
+                if len(tag0) + len(tag1) + 6 + n_off * 2 < raw_len
+                else {"v": [tag0 if i % 2 == 0 else tag1 for i in range(n_off)]}
+            )
+        cells.append({"tag": tag_col, "html": _column(htmls)})
+
+    payload = {"rows": [size, n_off], "tr": {"v": [row0[0]]}, "key": key, "cells": cells}
+    return slice_html[: trs[size]] + slice_html[end:], payload
 
 
 def off_page_rows(table_html: str, spec: Spec) -> tuple[str, dict | None]:

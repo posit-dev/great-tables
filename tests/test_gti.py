@@ -1373,3 +1373,227 @@ def test_polars_lazyframe_order_by_needs_polars_1_30(monkeypatch: pytest.MonkeyP
         GTI(lf, order_by="x")
     # (Without `order_by=`, Polars 1.20 does)
     GTI(lf)
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame, pa.Table.from_pydict])
+@pytest.mark.parametrize("rowname_col", [None, "id"])
+@pytest.mark.parametrize("page_size", [2, 3])
+def test_off_page_rows_renders_only_first_page_and_template_rows(
+    frame, rowname_col: str | None, page_size: int, monkeypatch: pytest.MonkeyPatch
+):
+    from great_tables import _utils_render_html
+
+    data = frame(
+        {
+            "id": [f"r{i}" for i in range(10)],
+            "x": [float(i) * 1.5 for i in range(10)],
+            "g": ["a", "b", "c", "a", "b", "c", "a", "b", "c", "a"],
+        }
+    )
+    gti = (
+        GTI(data, id="t", rowname_col=rowname_col)
+        .opt_row_striping()
+        .i_pagination(page_size=page_size)
+    )
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+
+    rendered_rows = []
+    orig_create_row = _utils_render_html._create_row_component_h
+
+    def counted_row(*args, **kwargs):
+        rendered_rows.append(1)
+        return orig_create_row(*args, **kwargs)
+
+    monkeypatch.setattr(_utils_render_html, "_create_row_component_h", counted_row)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTISizeWarning)
+        direct_html = gti.as_raw_html(runtime="none")
+
+    assert len(rendered_rows) == page_size + 2
+
+    # Output must match the full-render + off_page_rows() fallback byte-for-byte
+    monkeypatch.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTISizeWarning)
+        fallback_html = gti.as_raw_html(runtime="none")
+    assert direct_html == fallback_html
+
+
+def _render_with_row_count(gti: GTI, monkeypatch: pytest.MonkeyPatch) -> tuple[str, int]:
+    from great_tables import _utils_render_html
+
+    rendered_rows: list[int] = []
+    orig_create_row = _utils_render_html._create_row_component_h
+
+    def counted_row(*args, **kwargs):
+        rendered_rows.append(1)
+        return orig_create_row(*args, **kwargs)
+
+    monkeypatch.setattr(_utils_render_html, "_create_row_component_h", counted_row)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", GTISizeWarning)
+        html = gti.as_raw_html(runtime="none")
+    monkeypatch.setattr(_utils_render_html, "_create_row_component_h", orig_create_row)
+    return html, len(rendered_rows)
+
+
+def test_off_page_rows_falls_back_for_svg_ids_and_stub_id_collisions(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from great_tables import gt as gt_mod
+
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+
+    # Unescaped SVG with an id must trigger fallback so per-row SVG id rewriting runs
+    svg_df = pd.DataFrame(
+        {
+            "id": [f"r{i}" for i in range(6)],
+            "icon": ['<svg><defs><clipPath id="c"/></defs></svg>'] * 6,
+        }
+    )
+    gti_svg = (
+        GTI(svg_df, id="t", rowname_col="id")
+        .fmt_passthrough(columns="icon", escape=False)
+        .i_pagination(page_size=2)
+    )
+    html_svg_fast, n_svg_rows = _render_with_row_count(gti_svg, monkeypatch)
+    assert n_svg_rows == 6
+    svg_payload = payload_of(html_svg_fast)
+    assert svg_payload is not None
+    assert any('id="t-icon-2-c"' in cell for cell in svg_payload["cells"][1]["html"]["v"])
+    with monkeypatch.context() as m:
+        m.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            html_svg_fallback = gti_svg.as_raw_html(runtime="none")
+    assert html_svg_fast == html_svg_fallback
+
+    # Column colliding with stub row id (`t-stub-4`) must fall back and match byte-for-byte
+    col_df = pd.DataFrame({"id": [f"r{i}" for i in range(6)], "stub-4": list(range(6))})
+    gti_col = GTI(col_df, id="t", rowname_col="id").i_pagination(page_size=2)
+    html_col_fast, n_col_rows = _render_with_row_count(gti_col, monkeypatch)
+    assert n_col_rows == 6
+    with monkeypatch.context() as m:
+        m.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            html_col_fallback = gti_col.as_raw_html(runtime="none")
+    assert html_col_fast == html_col_fallback
+
+    # Substring collision on non-stub column id (`foo-stub-11`) must fall back so `headers`
+    # on later rows (`stub-13 foo-stub-11`) is never corrupted to `stub-13 foo-stub-13`
+    sub_df = pd.DataFrame({"id": [f"r{i}" for i in range(15)], "foo-stub-11": list(range(15))})
+    gti_sub = GTI(sub_df, rowname_col="id").i_pagination(page_size=10)
+    monkeypatch.setattr(gt_mod, "random_id", lambda: "fixed")
+    html_sub_fast, n_sub_rows = _render_with_row_count(gti_sub, monkeypatch)
+    assert n_sub_rows == 15
+    with monkeypatch.context() as m:
+        m.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            html_sub_fallback = gti_sub.as_raw_html(runtime="none")
+    assert html_sub_fast == html_sub_fallback
+    payload = payload_of(html_sub_fast)
+    assert payload is not None
+    col_tags = payload["cells"][1]["tag"]
+    row_12_tag = col_tags["v"][col_tags["i"][2]] if "i" in col_tags else col_tags["v"][2]
+    assert 'headers="\x00 foo-stub-11"' in row_12_tag
+
+
+def test_off_page_rows_falls_back_for_nested_table_in_first_page(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    nested = GT(pd.DataFrame({"a": list(range(10))}), id="inner").as_raw_html()
+    df = pd.DataFrame(
+        {
+            "id": [f"r{i}" for i in range(15)],
+            "content": [nested] + [f"row-{i}" for i in range(1, 15)],
+        }
+    )
+    gti = (
+        GTI(df, id="outer", rowname_col="id")
+        .fmt_passthrough(columns="content", escape=False)
+        .i_pagination(page_size=10)
+    )
+    html_fast, n_rows = _render_with_row_count(gti, monkeypatch)
+    assert n_rows == 15
+    with monkeypatch.context() as m:
+        m.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            html_fallback = gti.as_raw_html(runtime="none")
+    assert html_fast == html_fallback
+    assert payload_of(html_fast) is None
+
+
+def test_off_page_rows_falls_back_when_css_variables_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    from great_tables import quarto
+
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    monkeypatch.setenv("QUARTO_BIN_PATH", "/usr/bin/quarto")
+    monkeypatch.delenv("QUARTO_EXECUTE_INFO", raising=False)
+    monkeypatch.setattr(quarto, "_kernel_format", None)
+
+    df = pd.DataFrame(
+        {
+            "id": [f"r{i}" for i in range(6)],
+            "swatch": ['<span style="color: var(--_gt-text-dark);">hi</span>'] * 6,
+        }
+    )
+    gti = (
+        GTI(df, id="t", rowname_col="id")
+        .fmt_passthrough(columns="swatch", escape=False)
+        .i_pagination(page_size=2)
+    )
+    html_fast, n_rows = _render_with_row_count(gti, monkeypatch)
+    assert n_rows == 6
+    with monkeypatch.context() as m:
+        m.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", GTISizeWarning)
+            html_fallback = gti.as_raw_html(runtime="none")
+    assert html_fast == html_fallback
+    payload = payload_of(html_fast)
+    assert payload is not None
+    off_page_html = payload["cells"][1]["html"]["v"]
+    assert all("#333333" in cell and "var(--_gt-text-dark)" not in cell for cell in off_page_html)
+
+
+@pytest.mark.parametrize(
+    "slice_html",
+    [
+        "<table><tbody><tr><td>a</td></tr></tbody></table>",
+        '<table><tbody class="gt_table_body"><tr><td>0</td></tr></tbody></table>',
+        (
+            '<table><tbody class="gt_table_body">'
+            "<tr><td>0</td></tr><tr><td>1</td></tr>"
+            '<tr><td>2</td></tr><tr class="alt"><td>3</td></tr>'
+            "</tbody></table>"
+        ),
+        (
+            '<table><tbody class="gt_table_body">\n'
+            '  <tr>\n    <th id="a">0</th>\n    <td>0</td>\n  </tr>\n'
+            '  <tr>\n    <th id="b">1</th>\n    <td>1</td>\n  </tr>\n'
+            '  <tr>\n    <th id="alpha">2</th>\n    <td>2</td>\n  </tr>\n'
+            '  <tr>\n    <th id="beta">3</th>\n    <td>3</td>\n  </tr>\n'
+            "</tbody></table>"
+        ),
+    ],
+)
+def test_direct_off_page_rows_returns_none_on_unexpected_slice_html(
+    monkeypatch: pytest.MonkeyPatch, slice_html: str
+):
+    from great_tables import GT
+    from great_tables._gti._render import _build
+    from great_tables._gti._spec import build_spec
+
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    df = pd.DataFrame({"id": [f"r{i}" for i in range(6)], "x": list(range(6))})
+    gti = GTI(df, id="t", rowname_col="id").i_pagination(page_size=2)
+    built = _build(gti)
+    spec = build_spec(built)
+    monkeypatch.setattr(GT, "_render_as_html", lambda self, *a, **kw: slice_html)
+    assert _render._direct_off_page_rows(built, spec, all_important=False) is None
