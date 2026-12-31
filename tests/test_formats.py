@@ -5415,6 +5415,8 @@ def test_format_number_compactly_rounding_carries_into_next_suffix(value, kwargs
     "currency,x_out",
     [
         ("dollar", "$5.00"),
+        # (as `EUR` has it; `&#128;` is a control character outside of HTML)
+        ("euro", "&#8364;5.00"),
         ("pound", "&#163;5.00"),
         ("rupee", "&#8377;5.00"),
         ("yen", "&#165;5.00"),
