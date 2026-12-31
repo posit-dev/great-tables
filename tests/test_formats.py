@@ -13,7 +13,7 @@ import polars as pl
 import pytest
 import sys
 from babel.dates import format_datetime
-from great_tables import GT, _locale, loc, vals
+from great_tables import GT, _locale, loc, nanoplot_options, vals
 from great_tables._data_color.utils import _html_color
 from great_tables._formats import (
     FmtImage,
@@ -5434,6 +5434,25 @@ def test_format_number_compactly_rounding_carries_into_next_suffix(value, kwargs
         force_sign=False,
     )
     assert result == x_out
+
+
+@pytest.mark.parametrize(
+    "currency,x_out",
+    [
+        ("dollar", "$5.00"),
+        # (as `EUR` has it; `&#128;` is a control character outside of HTML)
+        ("euro", "&#8364;5.00"),
+        ("pound", "&#163;5.00"),
+        ("rupee", "&#8377;5.00"),
+        ("yen", "&#165;5.00"),
+    ],
+)
+def test_fmt_currency_common_name(currency: str, x_out: str):
+    assert vals.fmt_currency(5, currency=currency) == [x_out]
+
+    df = pl.DataFrame({"x": [[5.0, 1.0]]})
+    res = GT(df).fmt_nanoplot("x", options=nanoplot_options(currency=currency)).as_raw_html()
+    assert x_out in res
 
 
 def test_has_zero_value():
