@@ -201,6 +201,20 @@ def test_to_spec_writes_the_data_as_json():
     assert GT.from_spec(found).to_spec(data=True)["data"] == {"dataset": "exibble"}
 
 
+def test_data_color_dates():
+    # (A spec has dates as text, which `data_color()` reads)
+    df = pl.DataFrame({"d": [datetime.date(2024, 1, 1), None, datetime.date(2024, 6, 1)]})
+    gt = GT(df).data_color(
+        domain=[datetime.date(2024, 1, 1), datetime.date(2025, 1, 1)],
+        midpoint=datetime.date(2024, 3, 1),
+    )
+    found = json.loads(json.dumps(gt.to_spec()))
+    assert found["calls"] == [
+        ["data_color", {"domain": ["2024-01-01", "2025-01-01"], "midpoint": "2024-03-01"}]
+    ]
+    assert html_of(GT.from_spec(found, data=df)) == html_of(gt)
+
+
 def test_to_spec_writes_numpy_values_as_python_has_them():
     df = pd.DataFrame({"x": [1.5, 2.5], "o": pd.Series([np.float64(0.5), "a"], dtype="object")})
     gt = (
