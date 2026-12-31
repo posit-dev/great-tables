@@ -225,6 +225,19 @@ def test_tab_style_body_values_booleans(frame_constructor: DataFrameConstructor)
         assert {(s.colname, s.rownum) for s in new_gt._styles} == expected
 
 
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("apple", ("name", 0)), ("", ("name", 3)), (20, ("n", 1))],
+)
+def test_tab_style_body_values_single_value(
+    frame_constructor: DataFrameConstructor, value: Any, expected: tuple[str, int]
+):
+    # As in `sub_values()`, a value can be given by itself: a string isn't read letter by letter
+    gt = GT(frame_constructor({"name": ["apple", "a", "p", ""], "n": [10, 20, 30, 40]}))
+    new_gt = gt.tab_style_body(style=style.fill(color="orange"), values=value)
+    assert [(s.colname, s.rownum) for s in new_gt._styles] == [expected]
+
+
 def test_tab_style_body_pattern(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"name": ["alice", "bob", "anna"], "score": [1, 2, 3]})
     new_gt = GT(df).tab_style_body(style=style.fill(color="green"), pattern="^a")
