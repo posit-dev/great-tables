@@ -6850,28 +6850,30 @@ def _fmt_date_formatter(
 
 
 def fmt_date_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     date_format_str: str,
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
     # If `x` is a string, we assume it is an ISO date string and convert it to a date object
     if isinstance(x, str):
         # Convert the ISO date string to a date object
-        x = _iso_str_to_date(x)
+        value = _iso_str_to_date(x)
 
     else:
         # Stop if `x` is not a valid date object
-        _validate_date_obj(x=x)
+        value = _validate_date_obj(x=x)
 
     # Format the date object to a string using Babel's `format_date()` function
     x_formatted = format_date(
-        x, format=_resolve_iso_week(date_format_str, x), locale=_get_babel_locale(locale)
+        value,
+        format=_resolve_iso_week(date_format_str, value),
+        locale=_get_babel_locale(locale),
     )
 
     # Use a supplied pattern specification to decorate the formatted value
@@ -7098,49 +7100,54 @@ def _fmt_time_formatter(
         time_pattern=time_pattern,
         pattern=pattern,
         locale=locale,
-        context=None,  # Ensure the 'context' parameter is explicitly handled
     )
 
     return pf_format
 
 
 def fmt_time_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     time_pattern: _DatetimePattern,
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
     # If `x` is a string, assume it is an ISO time (or datetime) string and convert it
+    value: time | datetime
     if isinstance(x, str):
-        x = _iso_str_to_time(x)
+        value = _iso_str_to_time(x)
 
-    elif not isinstance(x, datetime):
+    elif isinstance(x, datetime):
+        value = x
+
+    else:
         # Stop if `x` is not a valid time object
-        _validate_time_obj(x=x)
+        value = _validate_time_obj(x=x)
 
     babel_locale = _get_babel_locale(locale)
 
-    if isinstance(x, datetime):
+    if isinstance(value, datetime):
         # Babel's `format_time()` would drop the date, which a style showing the weekday needs
         x_formatted = format_datetime(
-            x, format=time_pattern.for_value(x, locale), locale=babel_locale
+            value, format=time_pattern.for_value(value, locale), locale=babel_locale
         )
 
     elif time_pattern.has_date_fields:
         # Babel would take the date as today
         raise ValueError(
-            f"Invalid time: '{x}' has no date, so it can't be formatted with a time style that "
+            f"Invalid time: '{value}' has no date, so it can't be formatted with a time style that "
             "shows the weekday. Use datetime values or a time style without the weekday."
         )
 
     else:
         # Format the time object to a string using Babel's `format_time()` function
-        x_formatted = format_time(x, format=time_pattern.for_value(x, locale), locale=babel_locale)
+        x_formatted = format_time(
+            value, format=time_pattern.for_value(value, locale), locale=babel_locale
+        )
 
     # Use a supplied pattern specification to decorate the formatted value
     x_formatted = _apply_value_pattern(x_formatted, pattern=pattern, context=context)
@@ -7509,7 +7516,7 @@ def _fmt_datetime_formatter(
 
 
 def fmt_datetime_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     date_format_str: str,
     time_pattern: _DatetimePattern,
@@ -7519,34 +7526,38 @@ def fmt_datetime_context(
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
     # If `x` is a string, assume it is an ISO datetime string and convert it to a datetime object
     if isinstance(x, str):
         # Convert the ISO datetime string to a datetime object
-        x = _iso_str_to_datetime(x)
+        value = _iso_str_to_datetime(x)
 
     else:
         # Stop if `x` is not a valid datetime object
-        _validate_datetime_obj(x=x)
+        value = _validate_datetime_obj(x=x)
 
     babel_locale = _get_babel_locale(locale)
 
     if strftime_str is not None:
-        x_formatted = x.strftime(strftime_str)
+        x_formatted = value.strftime(strftime_str)
 
     elif format_pattern is not None:
         x_formatted = format_datetime(
-            x, format=format_pattern.for_value(x, locale), locale=babel_locale
+            value, format=format_pattern.for_value(value, locale), locale=babel_locale
         )
 
     else:
         # Format the date and the time separately and join them with `sep` (which, as literal
         # text, can't safely be put into one CLDR pattern with them)
-        date_str = format_date(x, format=_resolve_iso_week(date_format_str, x), locale=babel_locale)
-        time_str = format_datetime(x, format=time_pattern.for_value(x, locale), locale=babel_locale)
+        date_str = format_date(
+            value, format=_resolve_iso_week(date_format_str, value), locale=babel_locale
+        )
+        time_str = format_datetime(
+            value, format=time_pattern.for_value(value, locale), locale=babel_locale
+        )
 
         x_formatted = f"{date_str}{sep}{time_str}"
 
@@ -9611,7 +9622,7 @@ def _get_date_format(date_style: str, locale: str | None) -> str:
     _validate_date_style(date_style=date_style)
 
     if date_style in _FLEXIBLE_DATE_STYLES:
-        return _get_babel_locale(locale).datetime_skeletons[date_style].pattern
+        return cast("str", _get_babel_locale(locale).datetime_skeletons[date_style].pattern)
 
     return _get_date_formats_dict()[date_style]
 
@@ -9635,7 +9646,7 @@ def _get_time_format(time_style: str, locale: str | None) -> str:
     _validate_time_style(time_style=time_style)
 
     if time_style in _FLEXIBLE_TIME_STYLES:
-        return _get_babel_locale(locale).datetime_skeletons[time_style].pattern
+        return cast("str", _get_babel_locale(locale).datetime_skeletons[time_style].pattern)
 
     return _get_time_formats_dict()[time_style]
 
@@ -9663,7 +9674,8 @@ _CLDR_DATE_FIELDS = frozenset("GyYuQqMLwWdDFgEec")
 
 def _unquoted_cldr_text(pattern: str) -> str:
     """Get the unquoted text of a CLDR pattern (i.e., its fields and any punctuation)."""
-    return "".join(part for part in _CLDR_PATTERN_PARTS.findall(pattern) if part[0] != "'")
+    parts = cast("list[str]", _CLDR_PATTERN_PARTS.findall(pattern))
+    return "".join(part for part in parts if part[0] != "'")
 
 
 def _validate_cldr_pattern(pattern: str) -> None:
@@ -9709,7 +9721,7 @@ def _split_cldr_pattern(pattern: str) -> list[tuple[str, bool]]:
     `[("h ", False), ("o'clock", True), (" a", False)]`).
     """
 
-    parts = []
+    parts: list[tuple[str, bool]] = []
     i = 0
 
     while i < len(pattern):
@@ -9726,7 +9738,7 @@ def _split_cldr_pattern(pattern: str) -> list[tuple[str, bool]]:
 
         else:
             # Quoted text, where `''` is a quote; it ends at the next lone quote
-            text = []
+            text: list[str] = []
             i += 1
             while i < len(pattern):
                 if pattern.startswith("''", i):
@@ -9746,13 +9758,13 @@ def _split_cldr_pattern(pattern: str) -> list[tuple[str, bool]]:
 def _join_cldr_pattern(parts: list[tuple[str, bool]]) -> str:
     """Join the parts from `_split_cldr_pattern()` into a CLDR pattern, quoting the literal text."""
 
-    pattern = []
-    literal = []
+    pattern: list[str] = []
+    literal: list[str] = []
 
     # Adjacent literal parts are quoted together (`'a''b'` would be the text `a'b`); Babel reads
     # each `''` as a quote before it looks for the quoted text, so text made only of quotes can't
     # be quoted (`''''` would be two quotes) and is written as one `''` per quote
-    def append_literal():
+    def append_literal() -> None:
         literal_text = "".join(literal)
         literal.clear()
 
@@ -9784,7 +9796,7 @@ _MJD_EPOCH_ORDINAL = date(1858, 11, 17).toordinal()
 def _fill_in_cldr_fields(pattern: str, x: datetime | time, locale: str | None) -> str:
     """Replace the fields of a CLDR pattern that Babel can't format with their values for `x`."""
 
-    parts = []
+    parts: list[tuple[str, bool]] = []
 
     for text, is_literal in _split_cldr_pattern(pattern):
         if is_literal:
@@ -9808,7 +9820,7 @@ def _format_cldr_field(field: str, x: datetime | time, locale: str | None) -> st
         # The short localized GMT format: the hours without a leading zero, and the minutes (and
         # seconds) only when they aren't zero; a naive value is in UTC, as elsewhere in Babel
         offset = x.utcoffset() or timedelta(0)
-        gmt_format = _get_babel_locale(locale).zone_formats["gmt"]
+        gmt_format = cast("str", _get_babel_locale(locale).zone_formats["gmt"])
 
         if not offset:
             # CLDR's `gmtZeroFormat` (e.g., `"GMT"`, `"UTC"` in `fr`), which Babel doesn't have; it
@@ -9829,7 +9841,7 @@ def _format_cldr_field(field: str, x: datetime | time, locale: str | None) -> st
 
     # The modified Julian day of the date (days since 1858-11-17), zero-padded to the field's length
     # (a time without a date is rejected before formatting, as for the other date fields)
-    days = x.toordinal() - _MJD_EPOCH_ORDINAL
+    days = cast("datetime", x).toordinal() - _MJD_EPOCH_ORDINAL
     sign = "-" if days < 0 else ""
 
     return f"{sign}{abs(days):0{len(field)}d}"
@@ -9842,10 +9854,10 @@ def _has_generic_zone_name(x: datetime | time) -> bool:
     The zones without one include those of naive values (formatted as UTC), fixed offsets, and the
     `Etc/*` zones; Babel names them as "Unknown Region (UTC) Time" and the like.
     """
-    zone = getattr(x.tzinfo, "zone", None) or getattr(x.tzinfo, "key", None)
+    zone = getattr(x.tzinfo, "zone", None) or getattr(x.tzinfo, "key", None) or ""
     zone = get_global("zone_aliases").get(zone, zone)
 
-    return get_global("zone_territories").get(zone, "ZZ") != "ZZ"
+    return bool(get_global("zone_territories").get(zone, "ZZ") != "ZZ")
 
 
 # The generic zone names (`v`, `vvvv`) and the generic location format (`V`, `VVVV`; Babel gives
@@ -10024,55 +10036,58 @@ def _iso_str_to_date(x: str) -> date:
     return datetime.fromisoformat(x).date()
 
 
-def _validate_date_obj(x: Any) -> None:
+def _validate_date_obj(x: object) -> date:
     """
     Validate if the given object is a valid date object.
 
     Args:
-        x (Any): The object to be validated.
+        x (object): The object to be validated.
 
     Raises:
         ValueError: If the object is not a valid date object.
 
     Returns:
-        None
+        date: The given object.
     """
     if not isinstance(x, date):
         raise ValueError(f"Invalid date object: '{x}'. The object must be a date object.")
+    return x
 
 
-def _validate_time_obj(x: Any) -> None:
+def _validate_time_obj(x: object) -> time:
     """
     Validate if the given object is a valid time object.
 
     Args:
-        x (Any): The object to be validated.
+        x (object): The object to be validated.
 
     Raises:
         ValueError: If the object is not a valid time object.
 
     Returns:
-        None
+        time: The given object.
     """
     if not isinstance(x, time):
         raise ValueError(f"Invalid time object: '{x}'. The object must be a time object.")
+    return x
 
 
-def _validate_datetime_obj(x: Any) -> None:
+def _validate_datetime_obj(x: object) -> datetime:
     """
     Validate if the given object is a valid datetime object.
 
     Args:
-        x (Any): The object to be validated.
+        x (object): The object to be validated.
 
     Raises:
         ValueError: If the object is not a valid datetime object.
 
     Returns:
-        None
+        datetime: The given object.
     """
     if not isinstance(x, datetime):
         raise ValueError(f"Invalid datetime object: '{x}'. The object must be a datetime object.")
+    return x
 
 
 def _check_alt(alt: object, method: str) -> None:
