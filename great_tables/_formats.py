@@ -5777,7 +5777,7 @@ def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str
                     unit_patterns: dict[str, str] = {}
                     for plural in ("zero", "one", "two", "few", "many", "other"):
                         col = f"{cldr_unit}_{plural}"
-                        val = row.get(col, "")
+                        val = cast("str", row.get(col, ""))
                         if val:
                             unit_patterns[plural] = val
                     if unit_patterns:
@@ -6190,6 +6190,7 @@ def _fmt_duration_formatter(
         raise ValueError("`max_output_units` must be an integer >= 1 or None.")
 
     # Resolve trim_zero_units to a list of keywords (also before the style overrides)
+    resolved_trim: list[str]
     if isinstance(trim_zero_units, str):
         trim_zero_units = [trim_zero_units]
     if isinstance(trim_zero_units, bool):
@@ -6209,7 +6210,7 @@ def _fmt_duration_formatter(
         )
 
     # Sort output_units from largest to smallest
-    unit_order = list(_DURATION_OUTPUT_UNITS)
+    unit_order: list[str] = list(_DURATION_OUTPUT_UNITS)
     resolved_output_units = sorted(resolved_output_units, key=lambda u: unit_order.index(u))
 
     # Handle colon-sep params
@@ -6269,7 +6270,7 @@ def _fmt_duration_formatter(
 
 
 def fmt_duration_context(
-    x: float | None,
+    x: T,
     data: PFrameData,
     input_units: str | None,
     output_units: list[str],
@@ -6284,7 +6285,7 @@ def fmt_duration_context(
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     """Format a single value as a duration string."""
 
     if is_na(data._tbl_data, x):
@@ -6456,7 +6457,7 @@ def _format_number_for_duration(value: int, sep_mark: str, min_sep_threshold: in
     if sep_mark and value >= 10 ** (min_sep_threshold + 2):
         # Apply thousands separator
         s = str(value)
-        groups = []
+        groups: list[str] = []
         while s:
             groups.append(s[-3:])
             s = s[:-3]
@@ -6474,10 +6475,10 @@ def _format_duration_narrow(
     """Format duration in narrow style (e.g., '1d 8h 24m')."""
     locale_patterns = _get_duration_patterns(locale, "narrow")
 
-    parts = []
+    parts: list[str] = []
     for unit, value in time_parts:
         formatted_value = _format_number_for_duration(value, sep_mark, min_sep_threshold)
-        if locale_patterns and unit in locale_patterns:
+        if locale_patterns is not None and unit in locale_patterns:
             parts.append(
                 _apply_duration_pattern(locale_patterns[unit], value, formatted_value, locale)
             )
@@ -6490,7 +6491,7 @@ def _format_duration_narrow(
     if has_sub_unit_remainder and len(time_parts) == 1 and time_parts[0][1] == 0:
         # Value is smaller than the smallest output unit
         unit_key = time_parts[0][0]
-        if locale_patterns and unit_key in locale_patterns:
+        if locale_patterns is not None and unit_key in locale_patterns:
             result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1", locale)
         else:
             abbrev = _NARROW_UNITS[unit_key]
@@ -6509,10 +6510,10 @@ def _format_duration_wide(
     """Format duration in wide style (e.g., '1 day 8 hours 24 minutes')."""
     locale_patterns = _get_duration_patterns(locale, "wide")
 
-    parts = []
+    parts: list[str] = []
     for unit, value in time_parts:
         formatted_value = _format_number_for_duration(value, sep_mark, min_sep_threshold)
-        if locale_patterns and unit in locale_patterns:
+        if locale_patterns is not None and unit in locale_patterns:
             parts.append(
                 _apply_duration_pattern(locale_patterns[unit], value, formatted_value, locale)
             )
@@ -6526,7 +6527,7 @@ def _format_duration_wide(
     if has_sub_unit_remainder and len(time_parts) == 1 and time_parts[0][1] == 0:
         # Value is smaller than the smallest output unit
         unit_key = time_parts[0][0]
-        if locale_patterns and unit_key in locale_patterns:
+        if locale_patterns is not None and unit_key in locale_patterns:
             result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1", locale)
         else:
             singular, plural = _WIDE_UNITS[unit_key]
@@ -6537,8 +6538,8 @@ def _format_duration_wide(
 
 def _format_duration_iso(time_parts: list[tuple[str, int]]) -> str:
     """Format duration in ISO 8601 style (e.g., 'P1DT8H24M')."""
-    date_parts = []
-    time_parts_iso = []
+    date_parts: list[str] = []
+    time_parts_iso: list[str] = []
 
     for unit, value in time_parts:
         letter = _ISO_UNITS[unit]
@@ -6602,7 +6603,7 @@ def _format_duration_colon_sep(
 
     # Format: days get slash separator, rest get colon with zero-padding
     day_part = ""
-    hms_parts = []
+    hms_parts: list[str] = []
 
     for unit, value in filtered_parts:
         if unit == "days":
