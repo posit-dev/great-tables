@@ -526,7 +526,7 @@ def sub_values(
     values: list[Any] | Any | None = None,
     pattern: str | None = None,
     fn: Callable[[Any], bool] | None = None,
-    replacement: str | float | None = None,
+    replacement: str | float | Text | None = None,
 ) -> GTSelf:
     """
     Substitute targeted values in the table body.
@@ -586,7 +586,9 @@ def sub_values(
         also supplied, `fn` will take precedence.
     replacement
         The replacement value for any cell values matched by either `values`, `pattern`, or `fn`.
-        Must be a string or numeric value.
+        Must be a string or numeric value. We can optionally use the [`md()`](`great_tables.md`) or
+        [`html()`](`great_tables.html`) helper functions to style the text as Markdown or to retain
+        HTML elements in the text.
 
     Returns
     -------
@@ -795,7 +797,7 @@ class SubValues(Substitution):
     values: list[Any] | Any | None
     pattern: str | None
     fn: Callable[[Any], bool] | None
-    replacement: str | int | float
+    replacement: str | int | float | Text
 
     def __post_init__(self):
         if self.values is not None:
@@ -804,7 +806,10 @@ class SubValues(Substitution):
 
     def substitute(self, x: Any, context: str) -> str | FormatterSkipElement:
         if self._is_match(x):
-            return _process_text(str(self.replacement), context=context)
+            replacement = self.replacement
+            if not isinstance(replacement, Text):
+                replacement = str(replacement)
+            return _process_text(replacement, context=context)
 
         return FormatterSkipElement()
 
