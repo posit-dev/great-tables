@@ -4,7 +4,7 @@ Add a table stub, to emphasize row and group information.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L114-L212)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L116-L230)
 
 ```python
 GT.tab_stub(
@@ -28,7 +28,9 @@ in the order the values first appear (see
 settings as the `rowname_col=` and `groupname_col=` arguments of [GT()](GT.md#great_tables.GT), which are the usual
 place for them; [tab\_stub()](GT.tab_stub.md#great_tables.GT.tab_stub) is handy when a [GT](GT.md#great_tables.GT) object is already made. Each call sets both
 arguments, so a call that leaves one out removes that part of the stub, and [tab\_stub()](GT.tab_stub.md#great_tables.GT.tab_stub) with
-no arguments removes the stub and the row groups altogether.
+no arguments removes the stub and the row groups altogether. The order given to the row groups
+is kept if `groupname_col=` stays the same, and the rows\' indentation is kept if the table had
+row labels before the call and still has them after it.
 
 The stub can be labeled with [`tab_stubhead()`](GT.tab_stubhead.md#great_tables.GT.tab_stubhead), its labels
 indented with [`tab_stub_indent()`](GT.tab_stub_indent.md#great_tables.GT.tab_stub_indent), and styled with

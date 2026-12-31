@@ -4,7 +4,7 @@ Add group-wise summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L326-L633)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L344-L651)
 
 ```python
 GT.summary_rows(
