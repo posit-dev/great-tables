@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import re
 import warnings
+from html.parser import HTMLParser
 from itertools import chain
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from ._spanners import spanners_print_matrix
 from ._tbl_data import _get_cell, null_to_none
@@ -40,6 +41,9 @@ LENGTH_TRANSLATIONS_TO_PT = {
     "emu": 1 / 12700,
     "em": 12.0,
 }
+
+# The whitespace that HTML doesn't show around a `<br>` (a non-breaking space is shown)
+_HTML_WHITESPACE = " \t\n\r\f"
 
 
 def _not_implemented(msg: str) -> None:
@@ -859,6 +863,35 @@ def _create_summary_row_l(
     return _latex_row(cells) + " \\\\"
 
 
+class _HtmlLines(HTMLParser):
+    """The text of some HTML (without its tags and comments), split into lines at each `<br>`."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.lines = [""]
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "br":
+            self.lines[-1] = self.lines[-1].rstrip(_HTML_WHITESPACE)
+            self.lines.append("")
+
+    def handle_data(self, data: str) -> None:
+        self.lines[-1] += data
+
+
+def _source_notes_sep_latex(sep: str) -> str:
+    """Write the separator of the source notes, which is HTML (as in the HTML output), as LaTeX."""
+
+    parser = _HtmlLines()
+    # (`str.__str__()` gives the value of a `str` enum's member, where `str()` can give its name)
+    parser.feed(str.__str__(sep))
+    parser.close()
+
+    first, *rest = parser.lines
+    rest = [_protect_row_start(_latex_escape(line.lstrip(_HTML_WHITESPACE))) for line in rest]
+    return "\\\\\n".join([_latex_escape(first), *rest])
+
+
 def create_footer_component_l(data: GTData) -> str:
     """
     Create the footer component for LaTeX output.
@@ -886,8 +919,13 @@ def create_footer_component_l(data: GTData) -> str:
     # Ensure that the source notes are processed for LaTeX
     source_notes = [_protect_row_start(_process_text(x, context="latex")) for x in source_notes]
 
-    # Create a formatted source notes string
-    source_notes = "\\\\\n".join(source_notes) + "\\\\"
+    # Put each note on a line of its own, or all of them on one line with a separator between them
+    if data._options.source_notes_multiline.value:
+        separator = "\\\\\n"
+    else:
+        separator = _source_notes_sep_latex(cast("str", data._options.source_notes_sep.value))
+
+    source_notes = separator.join(source_notes) + "\\\\"
 
     # Create the footer block
     footer_block = f"""\\begin{{minipage}}{{\\linewidth}}
