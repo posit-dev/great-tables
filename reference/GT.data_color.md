@@ -4,7 +4,7 @@ Perform data cell colorization.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L69-L611)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L69-L630)
 
 ```python
 GT.data_color(
@@ -76,19 +76,22 @@ shows every palette and goes through each of these options.
     available in the *Color palette access from ColorBrewer* section). If `None`, then a default
     palette will be used. Colors for values between those of the palette are interpolated in
     the CIELAB color space, giving the same colors as R's gt.
-* `domain: list[str] | list[int] | list[float] | None = None`
+* `domain: (     list[str]     | list[int]     | list[float]     | list[date]     | list[datetime]     | list[time]     | list[timedelta]     | None ) = None`
   - The domain of values to use for the color scheme. This can be a list of floats, integers, or
-    strings. If `None`, then the domain will be inferred from the data values (see the
-    *How column values are mapped to colors* section for details).
-* `midpoint: float | None = None`
+    strings, or of two dates, datetimes, times or durations for a column of these (where all but
+    durations can also be ISO 8601 strings, like `"2024-05-01"`). If `None`, then the domain
+    will be inferred from the data values (see the *How column values are mapped to colors*
+    section for details).
+* `midpoint: float | str | date | time | timedelta | None = None`
   - A value to center the color scale on, for numeric columns (e.g., `0` for values that
-    represent a change). The midpoint receives the color at the center of the palette, which
-    makes this most useful with a diverging palette like `["red", "white", "green"]` or
-    `"RdBu"`. If `domain=` is `None`, then the domain is made symmetric around the midpoint so
-    that values equally far from it on either side are equally strong in color. If `domain=`
-    is supplied, then each side of the midpoint is scaled separately to its end of the domain
-    (and the midpoint must lie within the domain). See the *Centering colors on a midpoint*
-    section for details.
+    represent a change) and for columns of dates, datetimes, times or durations (e.g., a due
+    date, which can be an ISO 8601 string like `"2024-05-01"`). The midpoint receives the color
+    at the center of the palette, which makes this most useful with a diverging palette like
+    `["red", "white", "green"]` or `"RdBu"`. If `domain=` is `None`, then the domain is made
+    symmetric around the midpoint so that values equally far from it on either side are equally
+    strong in color. If `domain=` is supplied, then each side of the midpoint is scaled
+    separately to its end of the domain (and the midpoint must lie within the domain). See the
+    *Centering colors on a midpoint* section for details.
 * `na_color: str | None = None`
   - The color to use for missing values. If `None`, then the default color (`"#808080"`) will be
     used.
@@ -148,13 +151,15 @@ values it contains (missing values are set aside first):
 
 * numeric values (integers, floats, and `Decimal` values) are spread along the palette as a
   continuous gradient, from the lowest value in the domain to the highest
+* dates, datetimes, times and durations are spread along the palette in the same way, from the
+  earliest (or shortest) to the latest (or longest)
 * string values (including categorical columns) are treated as categories, with each one
   taking its own color from the palette: the palette's colors in order, when there are no more
   categories than colors and the palette is a list of colors, the default palette or a
   qualitative ColorBrewer palette (like `"Set2"`), and otherwise colors spread evenly along the
   palette (so a sequential, diverging or viridis palette, like `"Blues"`, is used from end to end)
 
-Columns of any other type (e.g., dates) or with a mix of types will raise an error. To color
+Columns of any other type (e.g., lists) or with a mix of types will raise an error. To color
 these, supply a color-mapping function to `fn=` (see the *Custom color-mapping functions*
 section). Some further details on how values are handled:
 
@@ -258,8 +263,8 @@ become colors. Here's how such a function is used:
   so the function must handle them
 * returning `None` at any position gives that cell the `na_color=` color, which is the easiest
   way to deal with missing values
-* columns of any type can be colored (e.g., booleans or dates), since the numeric-or-string
-  requirement of the built-in mapping doesn't apply
+* columns of any type can be colored (e.g., lists), since the requirements of the built-in
+  mapping don't apply
 
 When `fn=` is used, the `palette=`, `domain=`, `reverse=`, `truncate=`, and `midpoint=`
 arguments are ignored because the function takes over their roles. The `na_color=`, `alpha=`,
