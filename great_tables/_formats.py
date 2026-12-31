@@ -11042,9 +11042,9 @@ def fmt_nanoplot(
     or a box plot that summarizes the distribution of the values (`"boxplot"`). The values in a cell
     can be a list (as in a list column of a Polars DataFrame) or a string of numbers separated by
     spaces or commas (like `"20 23 6 7 37"`), and a dictionary of `"x"` and `"y"` lists gives a line
-    plot with paired *x* and *y* values. A column with a single number per cell gives horizontal
-    bars or lines that are all on one scale, so the cells can be compared like the bars of a bar
-    chart.
+    plot with paired *x* and *y* values, where the *x* values can also be strings with ISO 8601 dates
+    or datetimes. A column with a single number per cell gives horizontal bars or lines that are all
+    on one scale, so the cells can be compared like the bars of a bar chart.
 
     Each nanoplot can have a reference line or a reference area, set from a number or from a
     statistic of the values (like `reference_line="mean"` or `reference_area=["q1", "q3"]`, or a
@@ -11592,9 +11592,7 @@ def _generate_data_vals(
                 raise ValueError("Only the x-axis of a nanoplot allows strings.")
             if re.search(r"\d{1,4}-\d{2}-\d{2}", present_vals[0]):
                 # Transform the date values to numeric values, keeping missing values in place
-                data_vals = [
-                    None if val is None else _iso_str_to_date(val).toordinal() for val in data_vals
-                ]
+                data_vals = [None if val is None else _iso_str_to_us(val) for val in data_vals]
 
         # If the cell value is a list of floats/ints, then return the same value
 
@@ -11701,22 +11699,41 @@ def _process_number_stream(data_vals: str) -> list[float]:
     return result
 
 
-def _process_time_stream(data_vals: str) -> list[float]:
+def _process_time_stream(data_vals: str) -> list[int | float]:
     """
-    Process a string of time values and convert to a list of floats.
+    Process a string of ISO dates or datetimes and convert to integer microseconds.
 
     Args:
-        data_vals (str): The string of time values.
+        data_vals (str): The string of dates or datetimes, separated by commas or semicolons.
 
     Returns:
-        list[float]: A list of time values.
+        list[int | float]: Microsecond timestamps (see `_iso_str_to_us()`), or `nan` for `"NA"`.
     """
 
-    time_stream = re.split(r"\s*[;,]\s*", data_vals)
-    time_stream = [val.replace("T", " ") for val in time_stream]
-    time_stream_vals = [float(val) for val in time_stream]
+    # (An `NA` marks a missing value, as in `_process_number_stream()`)
+    time_stream = [val.strip() for val in re.split(r"[;,]", data_vals)]
+    return [
+        float("nan") if val.upper() == "NA" else _iso_str_to_us(val) for val in time_stream if val
+    ]
 
-    return time_stream_vals
+
+def _iso_str_to_us(x: str) -> int:
+    """
+    Convert an ISO date or datetime string to integer microseconds, for the x-axis of a nanoplot.
+
+    Using exact integers preserves microsecond spacing across midnight, where adding fractional
+    days to a float ordinal loses precision. A datetime with a UTC offset is converted to UTC, and
+    one without is taken to be in UTC.
+    """
+
+    val = _iso_str_to_datetime(x)
+    since_midnight = timedelta(
+        hours=val.hour, minutes=val.minute, seconds=val.second, microseconds=val.microsecond
+    ) - (val.utcoffset() or timedelta(0))
+
+    return (
+        (val.toordinal() + since_midnight.days) * 86_400 + since_midnight.seconds
+    ) * 1_000_000 + since_midnight.microseconds
 
 
 def fmt_passthrough(

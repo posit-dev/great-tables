@@ -355,6 +355,44 @@ def test_generate_data_vals_fails_invalid_with_missing(x: list[Any], y: list[Any
 
 
 @pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
+@pytest.mark.parametrize(
+    "x, days",
+    [
+        (["2024-01-01T00:00", "2024-01-01T06:00", "2024-01-02 12:00"], [0.0, 0.25, 1.5]),
+        (["2024-01-01T00:00+00:00", "2024-01-01T08:00+02:00", "2024-01-02"], [0.0, 0.25, 1.0]),
+        (
+            [
+                "2024-01-01T23:59:59.999999",
+                "2024-01-02T00:00:00.000000",
+                "2024-01-02T00:00:00.000001",
+            ],
+            [0.0, 1.0, 2.0],
+        ),
+        ("2024-01-01, 2024-01-02, 2024-01-09", [0.0, 1.0, 8.0]),
+        ("2024-01-01T00:00; 2024-01-01 06:00; 2024-01-01T18:00", [0.0, 0.25, 0.75]),
+        (
+            "2024-01-01T00:00+00:00, 2024-01-01T08:00+02:00, 2024-01-02T00:00+00:00",
+            [0.0, 0.25, 1.0],
+        ),
+    ],
+    ids=[
+        "list",
+        "utc_offsets",
+        "microsecond_midnight",
+        "date_string",
+        "datetime_string",
+        "utc_offset_string",
+    ],
+)
+def test_fmt_nanoplot_x_dates_are_spaced_by_time(frame: str, x: Any, days: list[float]):
+    def draw(x_vals: Any) -> str:
+        cells = [{"x": x_vals, "y": [3.0, 1.0, 2.0]}]
+        return GT(_nanoplot_frame(frame, cells), id="t").fmt_nanoplot("v").as_raw_html()
+
+    assert draw(x) == draw(days)
+
+
+@pytest.mark.parametrize("frame", ["polars", "pandas", "pyarrow"])
 @pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
 @pytest.mark.parametrize(
     "vals, n_plots",
