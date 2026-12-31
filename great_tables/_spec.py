@@ -26,7 +26,7 @@ import re
 import typing
 from collections.abc import Callable, Iterable
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, TypeAlias, cast
 
 from . import loc, style
 from ._gt_data import GTData, _Call
@@ -49,11 +49,19 @@ if TYPE_CHECKING:
 
 SPEC = "great_tables/1"
 
+_SelectorKind: TypeAlias = Literal["starts_with", "ends_with", "contains", "matches"]
+_RuleKind: TypeAlias = Literal["where", "top_n", "bottom_n"]
+_Operator: TypeAlias = Literal["==", "!=", "<", "<=", ">", ">=", "in", "not in"]
+_Module: TypeAlias = Literal["loc", "style"]
+_ParamKind: TypeAlias = Literal[
+    "locations", "names or locations", "styles", "rows", "columns", "mapping", "value"
+]
+
 _KEYS = ("spec", "data", "gt", "calls")
 _DATA = ("columns", "records", "dataset", "path")
 _TAGS = ("md", "html", "px", "pct", "google_font", "from_column")
-_SELECTORS = ("starts_with", "ends_with", "contains", "matches")
-_RULES = ("where", "top_n", "bottom_n")
+_SELECTORS: tuple[_SelectorKind, ...] = ("starts_with", "ends_with", "contains", "matches")
+_RULES: tuple[_RuleKind, ...] = ("where", "top_n", "bottom_n")
 _COMPARE = {
     "==": operator.eq,
     "!=": operator.ne,
@@ -62,7 +70,7 @@ _COMPARE = {
     ">": operator.gt,
     ">=": operator.ge,
 }
-_OPERATORS = (*_COMPARE, "in", "not in")
+_OPERATORS: tuple[_Operator, ...] = ("==", "!=", "<", "<=", ">", ">=", "in", "not in")
 
 # The GT methods that build a table (filled by `record_calls()`, with their functions)
 _METHODS: dict[str, Callable[..., Any]] = {}
@@ -82,6 +90,15 @@ class _Context:
 
     def at(self, path: str) -> str:
         return f"The {self.noun}'s `{path}`" if path else self.whole
+
+
+class _Condition(NamedTuple):
+    """A condition for rows. For `top_n` and `bottom_n`, `target` is the number of rows."""
+
+    column: str
+    op: _Operator | Literal["top_n", "bottom_n"]
+    target: Any
+    at: str
 
 
 # Recording calls ----
@@ -594,7 +611,7 @@ def _check_plain(value: Any, at: str, ctx: _Context, nested: bool = False) -> No
                 _check_plain(arg, f"{at}.{tag}", ctx, nested=True)
 
 
-def _kind(owner: str, key: str, annotation: str) -> str:
+def _kind(owner: str, key: str, annotation: str) -> _ParamKind:
     """What a parameter takes, as far as a spec is concerned."""
     if re.search(r"\bLoc\b|type\[Loc", annotation):
         return "names or locations" if "type[" in annotation else "locations"
@@ -726,7 +743,7 @@ def _place_kind(value: Any, at: str, ctx: _Context) -> tuple[str, Any]:
 
 
 def _named_parts(
-    module: str, value: Any, at: str, ctx: _Context
+    module: _Module, value: Any, at: str, ctx: _Context
 ) -> tuple[str, Callable[..., Any], dict[str, Any]]:
     """A location's (or a style's) name, its class and its arguments."""
     what = "location" if module == "loc" else "style"
@@ -749,7 +766,7 @@ def _named_parts(
     return name, make, found
 
 
-def _named(gt: GT, module: str, value: Any, at: str, ctx: _Context) -> Any:
+def _named(gt: GT, module: _Module, value: Any, at: str, ctx: _Context) -> Any:
     name, make, found = _named_parts(module, value, at, ctx)
     owner = f"{module}.{name}"
     pos, kwargs = _arguments(gt, owner, make, found, f"{at}.{name}", ctx)
@@ -766,7 +783,7 @@ def _named(gt: GT, module: str, value: Any, at: str, ctx: _Context) -> Any:
 class _Selector:
     """A spec's `{"starts_with": ...}` (or the like), as a test of a column's name."""
 
-    kind: str
+    kind: _SelectorKind
     texts: tuple[str, ...]
 
     def __call__(self, name: str) -> bool:
@@ -811,10 +828,9 @@ def _columns(value: Any, at: str, ctx: _Context) -> Any:
 
 def _rule(
     value: dict[str, Any], owner: str, at: str, ctx: _Context
-) -> tuple[str, list[tuple[str, str, Any, str]]]:
+) -> tuple[_RuleKind, list[_Condition]]:
     """A spec's `{"where": ...}` (or `top_n`, or `bottom_n`) rule for rows, as its kind and its
-    conditions (`[column, operator, value, path]`, with `top_n` and `bottom_n` having one, with
-    the number of rows as its value)."""
+    conditions (with `top_n` and `bottom_n` having one)."""
     key = next(iter(value)) if len(value) == 1 else None
     if key not in _RULES:
         raise ValueError(
@@ -837,11 +853,11 @@ def _rule(
                 f"{ctx.at(at)} must be `[column, n]`, with n a number of rows (like "
                 '`["sales", 3]`).'
             )
-        return key, [(parts[0], key, n, at)]
+        return key, [_Condition(parts[0], key, n, at)]
     items = arg if is_list(arg) else []
     many = bool(items) and all(isinstance(item, list) for item in items)
     conditions = items if many else [arg]
-    found: list[tuple[str, str, Any, str]] = []
+    found: list[_Condition] = []
     for k, condition in enumerate(conditions):
         where = f"{at}[{k}]" if many else at
         parts = condition if is_list(condition) else []
@@ -855,7 +871,7 @@ def _rule(
             raise _unknown("operator", op, _OPERATORS, f"{where}[1]", ctx)
         if op in ("in", "not in") and not is_list(target):
             raise ValueError(f"{ctx.at(f'{where}[2]')} must be a list of values, for `{op}`.")
-        found.append((column, op, target, where))
+        found.append(_Condition(column, op, target, where))
     return key, found
 
 
@@ -1406,7 +1422,7 @@ class _Python:
             return "None"
         kind = _kind(owner, key, annotation)
         if kind in ("locations", "names or locations", "styles"):
-            module = "style" if kind == "styles" else "loc"
+            module: _Module = "style" if kind == "styles" else "loc"
             kinds = kind == "names or locations"
             if is_list(value):
                 return _list(
@@ -1440,7 +1456,7 @@ class _Python:
             return repr(ref)
         return self.value(value, at)
 
-    def named(self, module: str, value: Any, at: str, kinds: bool = False) -> str:
+    def named(self, module: _Module, value: Any, at: str, kinds: bool = False) -> str:
         if kinds:
             self.names.add(module)
             return f"{module}.{_place_kind(value, at, self.ctx)[0]}"
