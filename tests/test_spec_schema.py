@@ -86,6 +86,13 @@ def test_the_specs_of_tables_follow_the_schema(make):
     assert errors_of({**found, "data": {"dataset": "exibble"}}) == []
 
 
+def test_a_spec_with_one_value_to_find_follows_the_schema():
+    gt = GT(exibble).tab_style_body(style=style.fill(color="lightblue"), values="apricot")
+    found = gt.to_spec()
+    assert [name for name, _ in found["calls"]] == ["tab_style_body"]
+    assert errors_of({**found, "data": {"dataset": "exibble"}}) == []
+
+
 @pytest.mark.parametrize(
     "calls",
     [

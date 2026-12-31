@@ -169,7 +169,7 @@ def tab_style_body(
     style: CellStyle | list[CellStyle],
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
-    values: list[Any] | None = None,
+    values: list[Any] | Any | None = None,
     pattern: str | None = None,
     fn: Callable[[Any], bool] | None = None,
     targets: Literal["cell", "row", "column"] | list[Literal["cell", "row", "column"]] = "cell",
@@ -184,7 +184,7 @@ def tab_style_body(
     them.
 
     There are three ways to match a cell. With `values=`, a cell matches if its value equals one of
-    those given (`values=[0]`, or `values=[None]` for missing cells). With `pattern=`, it matches if
+    those given (`values=0`, or `values=[None]` for missing cells). With `pattern=`, it matches if
     the regular expression is found in the value converted to a string. With `fn=`, it matches if
     the function returns `True` for its value, and a function that raises an error (like
     `lambda x: x > 10` on a text cell) counts as no match. Only one is used, in the order `fn=`,
@@ -216,10 +216,9 @@ def tab_style_body(
         The rows to consider for matching. Can be a single row index or name, a list of row
         indices or names, or a row selection expression. By default, all rows are considered.
     values
-        A list of specific values to match against. A body cell whose value equals any element
-        in this list will be styled. Include `None` in the list to match missing cells. Booleans
-        aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
-        supplied.
+        The value, or list of values, to match against. A body cell whose value equals any of them
+        will be styled. Include `None` in a list to match missing cells. Booleans aren't taken to be
+        numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is supplied.
     pattern
         A regex pattern string. Body cells whose *string representation* matches this pattern
         will be styled. Missing cells are never matched. Takes precedence over `values`; ignored
@@ -361,9 +360,14 @@ def tab_style_body(
 
     else:
         assert values is not None  # (checked above)
+        from collections.abc import Iterable
+
+        # As in `sub_values()`, a value can be given by itself (a string isn't a list of letters)
+        if isinstance(values, (str, bytes)) or not isinstance(values, Iterable):
+            values = [values]
         # Normalized like the cells, so `pd.NA` or NaN in `values` matches a missing cell
         # (`True == 1` in Python, but a boolean only matches a boolean)
-        values_set = {(_is_bool(v), _none_if_missing(v)) for v in _with_decimals(values)}
+        values_set = {(_is_bool(v), _none_if_missing(v)) for v in _with_decimals(list(values))}
 
         def match_fn(x: Any, /) -> bool:
             return (_is_bool(x), x) in values_set
