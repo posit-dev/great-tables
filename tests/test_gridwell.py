@@ -23,7 +23,7 @@ import pandas as pd
 import pytest
 from syrupy.assertion import SnapshotAssertion
 
-from great_tables import GT, exibble, html, loc, md, style
+from great_tables import GT, _gridwell, exibble, from_column, html, loc, md, style
 from great_tables._gridwell import (
     _SCRIPTS,
     _css_style,
@@ -1910,6 +1910,37 @@ def test_footnotes_are_numbered_once_for_all_marks(monkeypatch: pytest.MonkeyPat
         n_calls.append(len(calls))
 
     assert n_calls[0] == n_calls[1]
+
+
+def test_styles_shared_by_cells_are_read_once(monkeypatch: pytest.MonkeyPatch):
+    read: list[str] = []
+    css_style = _gridwell._css_style
+
+    def spy(css: str) -> dict[str, Any]:
+        read.append(css)
+        return css_style(css)
+
+    monkeypatch.setattr(_gridwell, "_css_style", spy)
+
+    df = pd.DataFrame({"a": range(20), "b": range(20), "c": ["blue", "lime"] * 10})
+    tbl = (
+        GT(df)
+        .tab_style(style.fill("yellow"), loc.body())
+        .tab_style(style.text(weight="bold"), loc.body(columns="b"))
+        .tab_style(style.text(color=from_column("c")), loc.body(columns="c"))
+    )
+    ir = build_ir(tbl)
+
+    # The cells of `a` have one style, those of `b` have two and those of `c` have one of two colors
+    assert len(read) == 1 + 1 + 2
+
+    defs = ir["styles"]["defs"]
+    for i, row in enumerate(ir["table"]["tbody"][0]["rows"]):
+        assert [defs[cell["style_id"]] for cell in row["cells"]] == [
+            {"background_color": "yellow"},
+            {"background_color": "yellow", "font_weight": "bold"},
+            {"background_color": "yellow", "color": ["blue", "lime"][i % 2]},
+        ]
 
 
 def test_a_cell_only_goes_through_its_own_styles_and_footnotes(monkeypatch: pytest.MonkeyPatch):
