@@ -4,7 +4,7 @@ A style specification for cell text.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L248-L424)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L250-L426)
 
 ```python
 style.text(

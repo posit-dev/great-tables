@@ -4,7 +4,7 @@ Specify that a style value should be fetched from a column in the data.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L24-L112)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L24-L114)
 
 ```python
 from_column(
@@ -27,7 +27,9 @@ It works for any argument of [`style.text()`](style.text.md#great_tables.style.t
 from). The column can be hidden with [`cols_hide()`](GT.cols_hide.md#great_tables.GT.cols_hide) and still be
 used, so the data can carry styling that isn't shown. The column's values are used as they are,
 unless `fn=` is given to turn each value into a style value (as with `fn=px` for sizes), which
-is how a missing value (given to `fn=` as `None`) can be given a style of its own.
+is how a missing value (given to `fn=` as `None`) can be given a style of its own. Without
+`fn=`, a missing value leaves that part of the style out of the cell (a missing color in
+[`style.borders()`](style.borders.md#great_tables.style.borders) leaves the cell without a border).
 
 A Narwhals expression (like `nw.col("color")`, or one that works out the values) can be given
 instead, with any DataFrame, and so can a Polars expression with a Polars DataFrame. The images

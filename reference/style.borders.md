@@ -4,7 +4,7 @@ A style specification for cell borders.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L518-L626)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_styles.py#L522-L632)
 
 ```python
 style.borders(

@@ -1995,7 +1995,7 @@ from great_tables import GT, style, loc, exibble
 )
 ```
 
-tab_style_body(self: GTSelf, style: CellStyle | list[CellStyle], columns: SelectExpr = None, rows: RowSelectExpr = None, values: list[Any] | None = None, pattern: str | None = None, fn: Callable[[Any], bool] | None = None, targets: Literal['cell', 'row', 'column'] | list[Literal['cell', 'row', 'column']] = 'cell', extents: Literal['body', 'stub'] | list[Literal['body', 'stub']] = 'body') -> GTSelf
+tab_style_body(self: GTSelf, style: CellStyle | list[CellStyle], columns: SelectExpr = None, rows: RowSelectExpr = None, values: list[Any] | Any | None = None, pattern: str | None = None, fn: Callable[[Any], bool] | None = None, targets: Literal['cell', 'row', 'column'] | list[Literal['cell', 'row', 'column']] = 'cell', extents: Literal['body', 'stub'] | list[Literal['body', 'stub']] = 'body') -> GTSelf
 
 Apply styles to body cells based on their data values.
 
@@ -2008,7 +2008,7 @@ the data does. The `tab_style_body()` method finds the matching body cells itsel
 them.
 
 There are three ways to match a cell. With `values=`, a cell matches if its value equals one of
-those given (`values=[0]`, or `values=[None]` for missing cells). With `pattern=`, it matches if
+those given (`values=0`, or `values=[None]` for missing cells). With `pattern=`, it matches if
 the regular expression is found in the value converted to a string. With `fn=`, it matches if
 the function returns `True` for its value, and a function that raises an error (like
 `lambda x: x > 10` on a text cell) counts as no match. Only one is used, in the order `fn=`,
@@ -2047,12 +2047,11 @@ Styling](../user-guide/styling-the-table-body.qmd#value-driven-styling-with-tab_
 :   The rows to consider for matching. Can be a single row index or name, a list of row
     indices or names, or a row selection expression. By default, all rows are considered.
 
-`<code>`{=html}[values]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[values]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[list](`list`){.gd-type-link}\[[Any](`typing.Any`){.gd-type-link}\] | [Any](`typing.Any`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
-:   A list of specific values to match against. A body cell whose value equals any element
-    in this list will be styled. Include `None` in the list to match missing cells. Booleans
-    aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
-    supplied.
+:   The value, or list of values, to match against. A body cell whose value equals any of them
+    will be styled. Include `None` in a list to match missing cells. Booleans aren't taken to be
+    numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is supplied.
 
 `<code>`{=html}[pattern]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -14655,7 +14654,9 @@ It works for any argument of [`style.text()`](`great_tables.style.text`),
 from). The column can be hidden with [`cols_hide()`](`great_tables.GT.cols_hide`) and still be
 used, so the data can carry styling that isn't shown. The column's values are used as they are,
 unless `fn=` is given to turn each value into a style value (as with `fn=px` for sizes), which
-is how a missing value (given to `fn=` as `None`) can be given a style of its own.
+is how a missing value (given to `fn=` as `None`) can be given a style of its own. Without
+`fn=`, a missing value leaves that part of the style out of the cell (a missing color in
+[`style.borders()`](`great_tables.style.borders`) leaves the cell without a border).
 
 A Narwhals expression (like `nw.col("color")`, or one that works out the values) can be given
 instead, with any DataFrame, and so can a Polars expression with a Polars DataFrame. The images
