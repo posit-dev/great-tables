@@ -108,6 +108,11 @@ class CurrenciesDataDict(TypedDict):
     symbol: str
 
 
+class CurrencySymbolsDataDict(TypedDict):
+    curr_symbol: str
+    symbol: str
+
+
 class FlagsDataDict(TypedDict):
     country_code_2: str
     country_code_3: str
@@ -136,6 +141,13 @@ def _get_currencies_data() -> list[CurrenciesDataDict]:
     fname = DATA_MOD / "x_currencies.csv"
 
     return read_csv(fname, CurrenciesDataDict)
+
+
+@cache
+def _get_currency_symbols_data() -> list[CurrencySymbolsDataDict]:
+    fname = DATA_MOD / "x_currency_symbols.csv"
+
+    return read_csv(fname, CurrencySymbolsDataDict)
 
 
 @cache

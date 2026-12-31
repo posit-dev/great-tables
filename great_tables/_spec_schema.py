@@ -33,6 +33,9 @@ from ._spec import (
 # (The parts of annotations that a spec can't give, since they're objects made in Python)
 _SKIPPED = ("PlExpr", "NwExpr", "PlSelectExpr", "Theme", "FormatFn", "FormatFns", "FromValues")
 
+# (Dates and times, which a spec gives as text)
+_TEMPORAL = ("date", "datetime", "time", "timedelta")
+
 # (The parts of annotations that are one of the schema's definitions)
 _REFS = {
     "Text": "text",
@@ -53,6 +56,7 @@ _TYPES = {
     "Path": "string",
     "int": "integer",
     "float": "number",
+    "ScaleBy": "number",
     "bool": "boolean",
     "None": "null",
 }
@@ -278,6 +282,8 @@ class _Schema:
         if branch == "RowGroups":
             return {"type": "array", "items": {"type": "string"}}
         if "Callable" in branch or branch in _SKIPPED:
+            return None
+        if branch.removeprefix("list[").removesuffix("]") in _TEMPORAL:
             return None
         if branch.startswith("Literal["):
             return _enum(ast.literal_eval(f"[{branch[8:-1]}]"))

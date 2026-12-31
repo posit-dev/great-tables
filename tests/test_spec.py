@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+from decimal import Decimal
 
 import narwhals as nw
 import narwhals.selectors as ncs
@@ -28,6 +29,7 @@ from great_tables import (
     style,
 )
 from great_tables._spec import _METHODS, _Context, _described, _Python
+from tests.utils import DataFrameConstructor
 
 SALES = {
     "region": ["North", "South", "East", "West", "Central"],
@@ -197,6 +199,20 @@ def test_to_spec_writes_the_data_as_json():
     # (a table made from a spec has its data written as the spec gave them)
     found = spec(data={"dataset": "exibble"})
     assert GT.from_spec(found).to_spec(data=True)["data"] == {"dataset": "exibble"}
+
+
+def test_data_color_dates():
+    # (A spec has dates as text, which `data_color()` reads)
+    df = pl.DataFrame({"d": [datetime.date(2024, 1, 1), None, datetime.date(2024, 6, 1)]})
+    gt = GT(df).data_color(
+        domain=[datetime.date(2024, 1, 1), datetime.date(2025, 1, 1)],
+        midpoint=datetime.date(2024, 3, 1),
+    )
+    found = json.loads(json.dumps(gt.to_spec()))
+    assert found["calls"] == [
+        ["data_color", {"domain": ["2024-01-01", "2025-01-01"], "midpoint": "2024-03-01"}]
+    ]
+    assert html_of(GT.from_spec(found, data=df)) == html_of(gt)
 
 
 def test_to_spec_writes_numpy_values_as_python_has_them():
@@ -389,6 +405,26 @@ def test_rows_chosen_by_their_values(rows, expected, frame):
     found = spec(["tab_style", {"style": fill, "locations": {"body": {"rows": rows}}}])
     gt = GT.from_spec(found, data=frame(SALES))
     assert sorted({info.rownum for info in gt._styles}) == expected
+
+
+@pytest.mark.parametrize(
+    ("op", "target", "rows"),
+    [
+        ("==", 19.99, [0]),
+        ("!=", 19.99, [1, 2]),
+        ("<=", 19.99, [0, 1]),
+        (">", 19.99, [2]),
+        ("in", [19.99, 25], [0, 2]),
+        ("not in", [19.99], [1, 2]),
+    ],
+)
+def test_where_compares_decimals_with_numbers_as_written(
+    frame_constructor: DataFrameConstructor, op: str, target: object, rows: list[int]
+):
+    df = frame_constructor({"price": [Decimal("19.99"), Decimal("4.50"), Decimal("25.00"), None]})
+    where = {"where": ["price", op, target]}
+    found = spec(["fmt_number", {"columns": "price", "rows": where}])
+    assert GT.from_spec(found, data=df)._formats[0].cells.rows == rows
 
 
 def test_dates_are_compared_as_dates():

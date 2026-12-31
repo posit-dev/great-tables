@@ -10,10 +10,12 @@ from __future__ import annotations
 import itertools
 from bisect import bisect_left, bisect_right
 from collections.abc import Callable
+from decimal import Decimal
 from math import isinf, isnan
 from typing import Any
 
 from .base import (
+    _SAFE_HASH_TYPES,
     _midpoint_stops,
     _rescale_stops,
     _resolve_palette,
@@ -63,9 +65,10 @@ def col_numeric(
     `col_numeric()`*](../user-guide/colorizing-with-data.qmd#continuous-gradients-with-col_numeric)
     section of the **User Guide** has more examples.
 
-    The function only accepts numeric values (integers and floats) and missing values (`None`,
-    `NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a
-    number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
+    The function only accepts numeric values (integers, floats, and `Decimal` values, which are
+    taken as floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other
+    type, including a boolean or a number stored as a string, raises a `TypeError`, and an infinite
+    value raises a `ValueError`.
 
     Parameters
     ----------
@@ -198,8 +201,10 @@ def col_numeric(
     if midpoint is not None:
         _validate_midpoint(midpoint, domain=domain)
 
+    gradient = GradientPalette(colors=colors) if len(colors) > 1 else None
+
     def color_fn(vals: list[Any]) -> list[str | None]:
-        vals = list(vals)
+        vals = _decimals_as_floats(vals)
         _validate_numeric_vals(vals, fn_name="col_numeric")
 
         present = [x for x in vals if not _is_missing(x)]
@@ -221,7 +226,7 @@ def col_numeric(
                 present_vals, stops=knots, positions=positions, truncate=truncate
             )
 
-            return _scaled_to_colors(scaled, colors=colors, na_color=na_color)
+            return _scaled_to_colors(scaled, colors=colors, na_color=na_color, gradient=gradient)
 
         if domain is not None:
             domain_min, domain_max = domain
@@ -244,7 +249,7 @@ def col_numeric(
             else:
                 scaled.append((x - domain_min) / domain_range)
 
-        return _scaled_to_colors(scaled, colors=colors, na_color=na_color)
+        return _scaled_to_colors(scaled, colors=colors, na_color=na_color, gradient=gradient)
 
     return color_fn
 
@@ -285,9 +290,10 @@ def col_bin(
     `col_bin()`*](../user-guide/colorizing-with-data.qmd#bins-with-col_bin) section of the
     **User Guide** has more examples.
 
-    The function only accepts numeric values (integers and floats) and missing values (`None`,
-    `NaN`, `NaT`, and `pd.NA`). A value of any other type, including a boolean, a `Decimal`, or a
-    number stored as a string, raises a `TypeError`, and an infinite value raises a `ValueError`.
+    The function only accepts numeric values (integers, floats, and `Decimal` values, which are
+    taken as floats) and missing values (`None`, `NaN`, `NaT`, and `pd.NA`). A value of any other
+    type, including a boolean or a number stored as a string, raises a `TypeError`, and an infinite
+    value raises a `ValueError`.
 
     Parameters
     ----------
@@ -352,17 +358,24 @@ def col_bin(
         if bins < 1:
             raise ValueError(f"`bins=` must be at least 1 when given as an integer, not {bins}.")
         fixed_breaks = None
+        n_bins = bins
     else:
         fixed_breaks = sorted(bins)
         if len(fixed_breaks) < 2:
             raise ValueError("`bins=` must contain at least two boundaries when given as a list.")
+        n_bins = len(fixed_breaks) - 1
+
+    bin_positions: list[float | None] = [
+        i / (n_bins - 1) if n_bins > 1 else 0.0 for i in range(n_bins)
+    ]
+    bin_colors = _scaled_to_colors(bin_positions, colors=colors, na_color=na_color)
 
     def color_fn(vals: list[Any]) -> list[str | None]:
-        vals = list(vals)
+        vals = _decimals_as_floats(vals)
         _validate_numeric_vals(vals, fn_name="col_bin")
 
         # The space around a boundary in which a value counts as being on it
-        tol = 0.0
+        tol: int | float = 0
 
         if fixed_breaks is not None:
             breaks = fixed_breaks
@@ -384,16 +397,15 @@ def col_bin(
             # would put a value that's on the boundary in the bin on the other side of it
             tol = step * 1e-9
 
-        n_bins = len(breaks) - 1
         lower, upper = breaks[0], breaks[-1]
 
-        scaled: list[float | None] = []
+        out: list[str | None] = []
         for x in vals:
             if not _is_missing(x) and truncate:
                 x = min(max(x, lower), upper)
 
             if _is_missing(x) or x < lower or x > upper:
-                scaled.append(None)
+                out.append(na_color)
                 continue
 
             if right:
@@ -401,9 +413,9 @@ def col_bin(
             else:
                 idx = min(bisect_right(breaks, x + tol) - 1, n_bins - 1)
 
-            scaled.append(idx / (n_bins - 1) if n_bins > 1 else 0.0)
+            out.append(bin_colors[idx])
 
-        return _scaled_to_colors(scaled, colors=colors, na_color=na_color)
+        return out
 
     return color_fn
 
@@ -501,10 +513,14 @@ def col_factor(
         if domain is not None:
             levels = list(domain)
         else:
-            levels: list[Any] = []
-            for x in vals:
-                if not _is_missing(x) and x not in levels:
-                    levels.append(x)
+            present = [x for x in vals if not _is_missing(x)]
+            if all(type(x) in _SAFE_HASH_TYPES for x in present):
+                levels = list(dict.fromkeys(present))
+            else:
+                levels = []
+                for x in present:
+                    if x not in levels:
+                        levels.append(x)
 
         n_levels = len(levels)
 
@@ -621,6 +637,11 @@ def _resolve_stops(stops: list[int | float | str], vals: list[float]) -> list[fl
     return resolved
 
 
+def _decimals_as_floats(vals: list[Any]) -> list[Any]:
+    """Convert `Decimal` values to floats, as `data_color()` does without `fn=`."""
+    return [float(x) if isinstance(x, Decimal) else x for x in vals]
+
+
 def _validate_numeric_vals(vals: list[Any], fn_name: str) -> None:
     for x in vals:
         if _is_missing(x):
@@ -650,13 +671,17 @@ def _sample_palette(colors: list[str], n: int) -> list[str]:
 
 
 def _scaled_to_colors(
-    scaled: list[float | None], colors: list[str], na_color: str | None
+    scaled: list[float | None],
+    colors: list[str],
+    na_color: str | None,
+    gradient: GradientPalette | None = None,
 ) -> list[str | None]:
     """Map values in the range [0, 1] (or `None`) to colors along a palette."""
 
     if len(colors) == 1:
         return [na_color if x is None else colors[0] for x in scaled]
 
-    mapped = GradientPalette(colors=colors)(scaled)  # type: ignore[arg-type]
+    palette_fn = gradient if gradient is not None else GradientPalette(colors=colors)
+    mapped = palette_fn(scaled)
 
     return [na_color if x is None else x.upper() for x in mapped]

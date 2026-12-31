@@ -13,7 +13,7 @@ import polars as pl
 import pytest
 import sys
 from babel.dates import format_datetime
-from great_tables import GT, _locale, loc, vals
+from great_tables import GT, _locale, loc, nanoplot_options, vals
 from great_tables._data_color.utils import _html_color
 from great_tables._formats import (
     FmtImage,
@@ -1147,7 +1147,9 @@ def test_cell_given_none_condenses_its_float(frame_constructor: DataFrameConstru
 
 
 @pytest.mark.parametrize("scale_by", [1000, np.int64(1000)])
-def test_large_integers_scale_by_doesnt_overflow(frame_constructor: DataFrameConstructor, scale_by):
+def test_large_integers_scale_by_doesnt_overflow(
+    frame_constructor: DataFrameConstructor, scale_by: Union[int, np.int64]
+):
     # A pandas `int64` cell is a NumPy integer, which would overflow and wrap around when scaled
     df = frame_constructor({"x": [1234567890123456789, -9007199254740993]})
 
@@ -1200,7 +1202,9 @@ def test_fmt_percent_and_partsper_decimal_column(frame_constructor: DataFrameCon
 @pytest.mark.parametrize(
     "scale_by", [2.5, np.float64(2.5), Decimal("2.5")], ids=["float", "np.float64", "Decimal"]
 )
-def test_decimal_column_float_scale_by(frame_constructor: DataFrameConstructor, scale_by):
+def test_decimal_column_float_scale_by(
+    frame_constructor: DataFrameConstructor, scale_by: Union[float, Decimal]
+):
     # `Decimal * float` raises, so a float factor is turned into a `Decimal` (2.5 stays exact)
     df = frame_constructor({"x": [Decimal("0.125"), Decimal("1.5")]})
 
@@ -1560,6 +1564,13 @@ def test_fmt_scientific_rounding_carries_into_exponent(
     assert x == x_out
 
 
+# The same infinite values as `float` and as `Decimal` (a pandas `object` column)
+infinity_types = pytest.mark.parametrize(
+    "infinity", [float("inf"), Decimal("Infinity")], ids=["float", "Decimal"]
+)
+
+
+@infinity_types
 @pytest.mark.parametrize(
     "fmt_method,fmt_kwargs,x_out",
     [
@@ -1577,16 +1588,25 @@ def test_fmt_scientific_rounding_carries_into_exponent(
         ("fmt_number", dict(compact=True, accounting=True), ["inf", "(inf)"]),
         ("fmt_integer", dict(compact=True, force_sign=True), ["+inf", "−inf"]),
         ("fmt_currency", dict(compact=True), ["$inf", "−$inf"]),
+        ("fmt_number", dict(), ["inf", "−inf"]),
+        ("fmt_number", dict(locale="de", force_sign=True), ["+inf", "−inf"]),
+        ("fmt_integer", dict(accounting=True), ["inf", "(inf)"]),
+        ("fmt_percent", dict(), ["inf%", "−inf%"]),
+        ("fmt_partsper", dict(), ["inf‰", "−inf‰"]),
+        ("fmt_currency", dict(accounting=True), ["$inf", "($inf)"]),
     ],
 )
-def test_fmt_infinite_values(fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str]):
+def test_fmt_infinite_values(
+    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str], infinity: float | Decimal
+):
     # Infinite values have no exponent, unit or roman numeral, and should not raise
-    df = pd.DataFrame({"x": [float("inf"), float("-inf")]})
+    df = pd.DataFrame({"x": [infinity, -infinity]})
     gt = getattr(GT(df), fmt_method)(columns="x", **fmt_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="html")
     assert x == x_out
 
 
+@infinity_types
 @pytest.mark.parametrize(
     "fmt_method,fmt_kwargs,x_out",
     [
@@ -1598,8 +1618,10 @@ def test_fmt_infinite_values(fmt_method: str, fmt_kwargs: dict[str, Any], x_out:
         ("fmt_roman", dict(pattern="{x} %"), [r"ex terminis \%", r"ex terminis \%"]),
     ],
 )
-def test_fmt_infinite_values_latex(fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str]):
-    df = pd.DataFrame({"x": [float("inf"), float("-inf")]})
+def test_fmt_infinite_values_latex(
+    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str], infinity: float | Decimal
+):
+    df = pd.DataFrame({"x": [infinity, -infinity]})
     gt = getattr(GT(df), fmt_method)(columns="x", **fmt_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="latex")
     assert x == x_out
@@ -1615,6 +1637,7 @@ def test_fmt_infinite_values_scale_by_zero(fmt_method: str):
     assert x == ["nan"]
 
 
+@infinity_types
 @pytest.mark.parametrize(
     "fmt_method,fmt_kwargs,x_out",
     [
@@ -1626,13 +1649,24 @@ def test_fmt_infinite_values_scale_by_zero(fmt_method: str):
     ],
 )
 def test_fmt_infinite_values_no_digits_or_parts(
-    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str]
+    fmt_method: str, fmt_kwargs: dict[str, Any], x_out: list[str], infinity: float | Decimal
 ):
     # Infinite values have no significant digits, SI prefix or time parts, and should not raise
-    df = pd.DataFrame({"x": [float("inf"), float("-inf")]})
+    df = pd.DataFrame({"x": [infinity, -infinity]})
     gt = getattr(GT(df), fmt_method)(columns="x", **fmt_kwargs)
     x = _get_column_of_values(gt, column_name="x", context="html")
     assert x == x_out
+
+
+def test_fmt_decimal_nan_polars_object_column():
+    # Polars' `Decimal` dtype can't hold a NaN, but an `Object` column can
+    df = pl.DataFrame({"x": pl.Series([Decimal("1.5"), Decimal("NaN")], dtype=pl.Object)})
+
+    gt = GT(df).fmt_number(columns="x")
+    assert _get_column_of_values(gt, column_name="x", context="html") == ["1.50", "NaN"]
+
+    gt = gt.sub_missing(columns="x")
+    assert _get_column_of_values(gt, column_name="x", context="html") == ["1.50", "&mdash;"]
 
 
 @pytest.mark.parametrize(
@@ -3127,9 +3161,11 @@ def test_fmt_image_height_int():
 
 def test_fmt_image_width_int():
     formatter = FmtImage(encode=False, width=20)
+    res = formatter.to_html("/a")
+    dst_img = '<img src="/a" alt="" style="width: 20px;vertical-align: middle;">'
+    dst = formatter.SPAN_TEMPLATE.format(dst_img)
 
-    with pytest.raises(NotImplementedError):
-        formatter.to_html("/a")
+    assert strip_windows_drive(res) == dst
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="uses linux specific paths")
@@ -4289,6 +4325,31 @@ def test_validate_n_sigfig_less_than_one_raises():
         _validate_n_sigfig(0)
 
 
+@pytest.mark.parametrize("fmt", [vals.fmt_number, vals.fmt_scientific, vals.fmt_engineering])
+@pytest.mark.parametrize("n_sigfig", [0, -1])
+def test_fmt_n_sigfig_less_than_one_raises(fmt, n_sigfig):
+    # `fmt_number_si()` and `fmt_bytes()` already reject these values; the
+    # other `n_sigfig=` formatters must not silently fall back to `decimals=`
+    # (for 0) or fail with a format-specifier error (for negative values).
+    with pytest.raises(ValueError, match="greater than or equal"):
+        fmt([1234.5], n_sigfig=n_sigfig)
+
+
+@pytest.mark.parametrize(
+    "fmt",
+    [
+        vals.fmt_number,
+        vals.fmt_scientific,
+        vals.fmt_engineering,
+        vals.fmt_number_si,
+        vals.fmt_bytes,
+    ],
+)
+def test_fmt_n_sigfig_numpy_integer(fmt):
+    # A NumPy integer is a valid `n_sigfig=`, as a Python one is
+    assert fmt([1234.5], n_sigfig=np.int64(3)) == fmt([1234.5], n_sigfig=3)
+
+
 @pytest.mark.parametrize(
     "pattern,context,x_out",
     [
@@ -5373,6 +5434,25 @@ def test_format_number_compactly_rounding_carries_into_next_suffix(value, kwargs
         force_sign=False,
     )
     assert result == x_out
+
+
+@pytest.mark.parametrize(
+    "currency,x_out",
+    [
+        ("dollar", "$5.00"),
+        # (as `EUR` has it; `&#128;` is a control character outside of HTML)
+        ("euro", "&#8364;5.00"),
+        ("pound", "&#163;5.00"),
+        ("rupee", "&#8377;5.00"),
+        ("yen", "&#165;5.00"),
+    ],
+)
+def test_fmt_currency_common_name(currency: str, x_out: str):
+    assert vals.fmt_currency(5, currency=currency) == [x_out]
+
+    df = pl.DataFrame({"x": [[5.0, 1.0]]})
+    res = GT(df).fmt_nanoplot("x", options=nanoplot_options(currency=currency)).as_raw_html()
+    assert x_out in res
 
 
 def test_has_zero_value():
@@ -6640,6 +6720,46 @@ def test_svg_ids_in_cells_are_unique():
     assert len(ids) == len(set(ids))
     assert refs and all(ref in ids for ref in refs)
     assert "t-c-0-a" in ids and "t-c-2-a" in ids
+
+
+def test_svg_ids_and_references_in_a_cell():
+    # `x-0-a` is also what `a` becomes, and each id gets the prefix once, as it's written;
+    # stray `href="#` inside comments must not swallow later references, and an id containing
+    # `url(#a)` must stay matched with its `href`
+    svg = (
+        r'<svg><path id="a"/><path id="x-0-a"/><path id="b\q"/><path id="url(#a)"/>'
+        r'<!-- href="# --><use href="#a"/><use xlink:href="#x-0-a"/><use href="#url(#a)"/>'
+        r'<g clip-path="url(#a)" mask="url(#b\q)" filter="url(#other)"/></svg><a href="#a" id="a">a</a>'
+    )
+    html_str = GT(pl.DataFrame({"x": [svg]})).fmt_passthrough("x", escape=False).as_raw_html()
+
+    assert (
+        r'<svg><path id="x-0-a"/><path id="x-0-x-0-a"/><path id="x-0-b\q"/><path id="x-0-url(#x-0-a)"/>'
+        r'<!-- href="# --><use href="#x-0-a"/><use xlink:href="#x-0-x-0-a"/><use href="#x-0-url(#x-0-a)"/>'
+        r'<g clip-path="url(#x-0-a)" mask="url(#x-0-b\q)" '
+        r'filter="url(#other)"/></svg><a href="#a" id="a">a</a>'
+    ) in html_str
+
+
+def test_svg_ids_are_made_unique_together(monkeypatch: pytest.MonkeyPatch):
+    # Each id used to take three searches of the whole SVG, which was slow for a chart with many
+    calls: list[Any] = []
+    re_sub = re.sub
+
+    def counted(*args: Any, **kwargs: Any) -> str:
+        calls.append(args)
+        return re_sub(*args, **kwargs)
+
+    monkeypatch.setattr(re, "sub", counted)
+
+    def n_calls(n_ids: int) -> int:
+        paths = "".join(f'<path id="p{i}"/><use href="#p{i}"/>' for i in range(n_ids))
+        gt = GT(pl.DataFrame({"x": [f"<svg>{paths}</svg>"]})).fmt_passthrough("x", escape=False)
+        calls.clear()
+        assert f'<path id="x-0-p{n_ids - 1}"/>' in gt.as_raw_html()
+        return len(calls)
+
+    assert n_calls(2) == n_calls(20)
 
 
 def test_fmt_nanoplot_accessible_name(frame_constructor: DataFrameConstructor):

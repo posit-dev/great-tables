@@ -172,6 +172,79 @@ def test_table_id_leading_digit_does_not_break_css_scoping():
     assert r"#\31 a" in html
 
 
+def test_table_style_quote_is_escaped():
+    html = (
+        GT(exibble[["num"]].head(1), id="tbl")
+        .cols_width(num="40px")
+        .tab_options(table_width='100px"', table_layout='fixed"')
+        .as_raw_html()
+    )
+    table_tag = next(line for line in html.splitlines() if line.startswith("<table"))
+
+    assert 'width: 100px&quot;"' in table_tag
+    assert "table-layout: fixed&quot;" in table_tag
+    assert 'width: 100px""' not in table_tag
+    assert table_tag.endswith(">")
+
+
+def test_table_style_ordinary_width_is_unchanged():
+    html = (
+        GT(exibble[["num"]].head(1), id="tbl")
+        .cols_width(num="40px")
+        .tab_options(table_width="100px")
+        .as_raw_html()
+    )
+    table_tag = next(line for line in html.splitlines() if line.startswith("<table"))
+
+    assert 'style="table-layout: fixed;; width: 100px"' in table_tag
+
+
+def test_option_value_cannot_close_the_style_element():
+    html = (
+        GT(exibble[["num"]].head(1), id="tbl")
+        .tab_options(table_width="100px</style><b>x")
+        .as_raw_html()
+    )
+
+    assert html.count("</style>") == 1
+    assert "100px</style>" not in html
+    assert r"100px\3c /style>" in html
+
+
+def test_option_value_cannot_end_a_css_rule():
+    html = GT(exibble[["num"]].head(1), id="tbl").tab_options(table_font_size="16px}").as_raw_html()
+
+    assert "--gt-table-font-size: 16px};" not in html
+    assert r"--gt-table-font-size: 16px\};" in html
+
+    inline = (
+        GT(exibble[["num"]].head(1), id="tbl")
+        .tab_options(table_font_size="16px}")
+        .as_raw_html(inline_css=True)
+    )
+    assert "16px}" not in inline
+    assert r"16px\}" in inline
+
+
+def test_escaped_option_value_stays_in_its_declaration():
+    gt = GT(exibble[["num"]].head(1), id="tbl").tab_options(
+        table_font_size="16px}", column_labels_border_top_style="solid; color: red"
+    )
+
+    # Lean CSS keeps the rule's other declarations, and its own stays whole
+    lean = gt.as_raw_html(css="lean")
+    assert r"font-size:16px\};font-weight:normal" in lean
+    assert r"border-top-style:solid\; color: red;" in lean
+
+    # `!important` goes at the end of the declaration, not at its escaped `;`
+    for html in (
+        gt.as_raw_html(css="lean", all_important=True),
+        gt.as_raw_html(inline_css=True, all_important=True),
+    ):
+        assert r"solid\ !important" not in html
+        assert r"solid\; color: red !important;" in html
+
+
 def test_container_style_quote_is_escaped():
     html = (
         GT(exibble[["num"]].head(1), id="tbl")

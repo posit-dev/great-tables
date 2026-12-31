@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import math
 from bisect import bisect_right
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
+from functools import lru_cache
 from math import isinf, isnan
-from typing import TYPE_CHECKING, Any, Literal, TypeAlias
+from typing import TYPE_CHECKING, Any, Literal, TypeAlias, cast
 
 from great_tables._gt_data import DataColorInfo, StyleInfo
 from great_tables._locations import RowSelectExpr, resolve_cols_c, resolve_rows_i
@@ -23,15 +26,15 @@ from .constants import ALL_PALETTES, COLORBREWER_PALETTE_KINDS, DEFAULT_PALETTE
 from .palettes import GradientPalette
 from .utils import (
     RGBColor,
-    _add_alpha,  # noqa: F401 (gt-extras imports it from here)
     _float_to_hex,
     _hex_to_rgb,
     _html_color,
     rgb_to_hex,
 )
+from .utils import _add_alpha as _add_alpha  # noqa: PLC0414 (gt-extras imports it from here)
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from great_tables._styles import CellStyle
     from great_tables._types import GTSelf
@@ -68,8 +71,17 @@ def data_color(
     columns: SelectExpr = None,
     rows: RowSelectExpr = None,
     palette: str | list[str] | None = None,
-    domain: list[str] | list[int] | list[float] | None = None,
-    midpoint: float | None = None,
+    domain: (
+        list[str]
+        | list[int]
+        | list[float]
+        | list[date]
+        | list[datetime]
+        | list[time]
+        | list[timedelta]
+        | None
+    ) = None,
+    midpoint: float | str | date | time | timedelta | None = None,
     na_color: str | None = None,
     alpha: float | None = None,
     reverse: bool = False,
@@ -135,17 +147,20 @@ def data_color(
         the CIELAB color space, giving the same colors as R's gt.
     domain
         The domain of values to use for the color scheme. This can be a list of floats, integers, or
-        strings. If `None`, then the domain will be inferred from the data values (see the
-        *How column values are mapped to colors* section for details).
+        strings, or of two dates, datetimes, times or durations for a column of these (where all but
+        durations can also be ISO 8601 strings, like `"2024-05-01"`). If `None`, then the domain
+        will be inferred from the data values (see the *How column values are mapped to colors*
+        section for details).
     midpoint
         A value to center the color scale on, for numeric columns (e.g., `0` for values that
-        represent a change). The midpoint receives the color at the center of the palette, which
-        makes this most useful with a diverging palette like `["red", "white", "green"]` or
-        `"RdBu"`. If `domain=` is `None`, then the domain is made symmetric around the midpoint so
-        that values equally far from it on either side are equally strong in color. If `domain=`
-        is supplied, then each side of the midpoint is scaled separately to its end of the domain
-        (and the midpoint must lie within the domain). See the *Centering colors on a midpoint*
-        section for details.
+        represent a change) and for columns of dates, datetimes, times or durations (e.g., a due
+        date, which can be an ISO 8601 string like `"2024-05-01"`). The midpoint receives the color
+        at the center of the palette, which makes this most useful with a diverging palette like
+        `["red", "white", "green"]` or `"RdBu"`. If `domain=` is `None`, then the domain is made
+        symmetric around the midpoint so that values equally far from it on either side are equally
+        strong in color. If `domain=` is supplied, then each side of the midpoint is scaled
+        separately to its end of the domain (and the midpoint must lie within the domain). See the
+        *Centering colors on a midpoint* section for details.
     na_color
         The color to use for missing values. If `None`, then the default color (`"#808080"`) will be
         used.
@@ -199,13 +214,15 @@ def data_color(
 
     - numeric values (integers, floats, and `Decimal` values) are spread along the palette as a
     continuous gradient, from the lowest value in the domain to the highest
+    - dates, datetimes, times and durations are spread along the palette in the same way, from the
+    earliest (or shortest) to the latest (or longest)
     - string values (including categorical columns) are treated as categories, with each one
     taking its own color from the palette: the palette's colors in order, when there are no more
     categories than colors and the palette is a list of colors, the default palette or a
     qualitative ColorBrewer palette (like `"Set2"`), and otherwise colors spread evenly along the
     palette (so a sequential, diverging or viridis palette, like `"Blues"`, is used from end to end)
 
-    Columns of any other type (e.g., dates) or with a mix of types will raise an error. To color
+    Columns of any other type (e.g., lists) or with a mix of types will raise an error. To color
     these, supply a color-mapping function to `fn=` (see the *Custom color-mapping functions*
     section). Some further details on how values are handled:
 
@@ -309,8 +326,8 @@ def data_color(
     so the function must handle them
     - returning `None` at any position gives that cell the `na_color=` color, which is the easiest
     way to deal with missing values
-    - columns of any type can be colored (e.g., booleans or dates), since the numeric-or-string
-    requirement of the built-in mapping doesn't apply
+    - columns of any type can be colored (e.g., lists), since the requirements of the built-in
+    mapping don't apply
 
     When `fn=` is used, the `palette=`, `domain=`, `reverse=`, `truncate=`, and `midpoint=`
     arguments are ignored because the function takes over their roles. The `na_color=`, `alpha=`,
@@ -519,7 +536,12 @@ def data_color(
     palette = _resolve_palette(palette=palette, reverse=reverse, alpha=alpha)
 
     if midpoint is not None and fn is None:
-        _validate_midpoint(midpoint, domain=domain)
+        # (a string is a date, datetime or time in ISO 8601 form, and so are those of its domain)
+        midpoint = cast("float | date | time | timedelta", _read_temporal(midpoint))
+        if _temporal_kind(midpoint) is not None and domain is not None:
+            domain = [_read_temporal(x) for x in domain]
+        _numeric_domain(domain)
+        _validate_midpoint(midpoint, domain=domain, allow_temporal=True)
 
     # Get the internal data table
     data_table = self._tbl_data
@@ -535,6 +557,9 @@ def data_color(
     # time that grows with the square of the number of cells
     color_styles: list[StyleInfo] = []
 
+    # Build the CIELAB gradient once for this call rather than per column or per row
+    base_gradient = GradientPalette(colors=palette) if fn is None and len(palette) >= 2 else None
+
     def map_colors(vals: list[Any], column: str | None = None, row: int | None = None) -> list[str]:
         return _map_data_colors(
             vals,
@@ -543,12 +568,13 @@ def data_color(
             data_table=data_table,
             palette=palette,
             domain=domain,
-            midpoint=midpoint,
+            midpoint=cast("float | date | time | timedelta | None", midpoint),
             na_color=na_color,
             alpha=alpha,
             truncate=truncate,
             fn=fn,
             in_order=in_order,
+            gradient=base_gradient,
         )
 
     if direction == "column":
@@ -594,7 +620,7 @@ def data_color(
             rows=row_pos,
             palette=[color[:7] for color in palette],
             alpha="" if alpha is None else _float_to_hex(float(alpha)),
-            midpoint=midpoint,
+            midpoint=_temporal_number(midpoint),
             contrast_algo=contrast_algo if autocolor_text else None,
             last=gt_obj._styles[-1],
             in_order=in_order,
@@ -608,8 +634,8 @@ def _map_data_colors(
     vals: list[Any],
     data_table: DataFrameLike,
     palette: list[str],
-    domain: list[str] | list[int] | list[float] | None,
-    midpoint: float | None,
+    domain: Sequence[Any] | None,
+    midpoint: float | date | time | timedelta | None,
     na_color: str,
     alpha: float | None,
     truncate: bool,
@@ -617,6 +643,7 @@ def _map_data_colors(
     column: str | None = None,
     row: int | None = None,
     in_order: bool = True,
+    gradient: GradientPalette | None = None,
 ) -> list[str]:
     """
     Map the values of a column (given by `column=`) or of a row (given by `row=`) to colors.
@@ -644,27 +671,50 @@ def _map_data_colors(
     # Filter out NA values from `vals`
     filtered_vals = [x for x in vals if not is_na(data_table, x)]
 
+    # Dates, datetimes, times and durations are scaled as numbers, along with the domain and the
+    # midpoint (which have to be of the same kind)
+    kinds = {_temporal_kind(x) for x in filtered_vals}
+    if len(kinds) == 1:
+        kind = kinds.pop()
+        if kind is not None and domain is not None:
+            domain = [_read_temporal(x) for x in domain]
+        for bound in [*(domain or []), *([] if midpoint is None else [midpoint])]:
+            if _temporal_kind(bound) != kind and not (kind is None and isinstance(bound, str)):
+                raise TypeError(
+                    f"`domain=` and `midpoint=` can't have {bound!r} for the values in {label}, "
+                    f"which are {_KIND_NAMES[kind]}."
+                )
+
+        if kind is not None:
+            vals = [None if is_na(data_table, x) else _temporal_number(x) for x in vals]
+            filtered_vals = [x for x in vals if x is not None]
+        domain = None if domain is None else [_temporal_number(x) for x in domain]
+
+    center: float | None = _temporal_number(midpoint)
+
     # The methodology for domain calculation and rescaling depends on the values being:
     # (1) numeric (integers or floats), then the method should be 'numeric'
     # (2) strings, then the method should be 'factor'
     if filtered_vals and all(isinstance(x, (int, float)) for x in filtered_vals):
-        if midpoint is not None:
+        numeric_domain = _numeric_domain(domain)
+
+        if center is not None:
             # Pin the midpoint to the center of the palette (an inferred domain is made
             # symmetric around the midpoint, a supplied one is scaled separately on each side)
             present_vals = [None if is_na(data_table, x) else x for x in vals]
-            stops, positions = _midpoint_stops(midpoint, domain=domain, vals=present_vals)
+            stops, positions = _midpoint_stops(center, domain=numeric_domain, vals=present_vals)
             scaled_vals = _rescale_stops(
                 present_vals, stops=stops, positions=positions, truncate=truncate
             )
 
         else:
             # If `domain` is not provided, then infer it from the data values
-            if autocalc_domain:
-                domain = _get_domain_numeric(df=data_table, vals=vals)
+            if numeric_domain is None:
+                numeric_domain = _get_domain_numeric(df=data_table, vals=vals)
 
             # Rescale only the non-NA values in `vals` to the range [0, 1]
             scaled_vals = _rescale_numeric(
-                df=data_table, vals=vals, domain=domain, truncate=truncate
+                df=data_table, vals=vals, domain=numeric_domain, truncate=truncate
             )
 
         # Infinite values are left out of an inferred domain, so place them at either end of it
@@ -684,36 +734,40 @@ def _map_data_colors(
 
         # If `domain` is not provided, then infer it from the data values
         # (for ordered categorical columns, use the declared levels instead)
-        if autocalc_domain:
+        factor_domain: Sequence[object] | None = domain
+        if factor_domain is None:
             levels = _get_column_levels(data_table, column) if column is not None else None
-            domain = levels or _get_domain_factor(df=data_table, vals=vals)
+            factor_domain = levels or _get_domain_factor(df=data_table, vals=vals)
 
         # Clip the palette to the number of categories so that each category takes its own
         # color from the palette, as `col_factor()` does (a single category takes the first
         # color, and the gradient needs two)
-        if in_order and domain and len(palette) > len(domain):
-            palette = palette[: max(len(domain), 2)]
+        if in_order and factor_domain and len(palette) > len(factor_domain):
+            palette = palette[: max(len(factor_domain), 2)]
+            gradient = None
 
         # Rescale only the non-NA values in `vals` to the range [0, 1]
-        scaled_vals = _rescale_factor(df=data_table, vals=vals, domain=domain, palette=palette)
+        scaled_vals = _rescale_factor(
+            df=data_table, vals=vals, domain=factor_domain, palette=palette
+        )
 
     elif column is not None:
         raise ValueError(
             f"Invalid column type provided ({column}). Please ensure that all columns are either "
-            "numeric or strings."
+            "numeric, strings, dates, datetimes, times or durations."
         )
 
     else:
         raise ValueError(
             f'Invalid values in {label}. With `direction="row"`, please ensure that the targeted '
-            "columns are either all numeric or all strings."
+            "columns are either all numeric, all strings, or all of the same type of date or time."
         )
 
     # Replace NA values in `scaled_vals` with `None`
     scaled_vals = [None if is_na(data_table, x) else x for x in scaled_vals]
 
-    # Create a color scale function from the palette
-    color_scale_fn = GradientPalette(colors=palette)
+    # Reuse the prebuilt color scale function when the palette was not clipped
+    color_scale_fn = gradient if gradient is not None else GradientPalette(colors=palette)
 
     # Call the color scale function on the scaled values to get a list of colors
     color_vals = color_scale_fn(scaled_vals)
@@ -855,20 +909,51 @@ def _ideal_fgnd_color(
 ) -> str:
     _validate_contrast_algo(algo)
 
+    if type(bgnd_color) is str and type(light) is str and type(dark) is str and type(algo) is str:
+        return _ideal_fgnd_color_cached(bgnd_color, light, dark, algo)
+
+    return _compute_ideal_fgnd_color(bgnd_color, light, dark, algo)
+
+
+@lru_cache(maxsize=4096)
+def _ideal_fgnd_color_cached(
+    bgnd_color: str,
+    light: str,
+    dark: str,
+    algo: ContrastAlgo,
+) -> str:
+    return _compute_ideal_fgnd_color(bgnd_color, light, dark, algo)
+
+
+def _compute_ideal_fgnd_color(
+    bgnd_color: str,
+    light: str,
+    dark: str,
+    algo: ContrastAlgo,
+) -> str:
     # Compose alpha value from hexadecimal color value in `bgnd_color=`
     bgnd_color = _alpha_composite_with_white(bgnd_color)
+    bgnd_rgb = _hex_to_rgb(hex_color=bgnd_color)
+    dark_rgb = _hex_to_rgb(hex_color=dark)
+    light_rgb = _hex_to_rgb(hex_color=light)
 
     if algo == "apca":
         # The APCA contrast value is signed (its sign reflects polarity) so `abs()` is used below
-        contrast_dark = _get_apca_contrast(txt_color=dark, bgnd_color=bgnd_color)
-        contrast_light = _get_apca_contrast(txt_color=light, bgnd_color=bgnd_color)
+        bgnd_lum = _relative_luminance_apca(rgb=bgnd_rgb)
+        contrast_dark = _get_apca_contrast_from_luminance(
+            txt_lum=_relative_luminance_apca(rgb=dark_rgb), bgnd_lum=bgnd_lum
+        )
+        contrast_light = _get_apca_contrast_from_luminance(
+            txt_lum=_relative_luminance_apca(rgb=light_rgb), bgnd_lum=bgnd_lum
+        )
     else:
-        contrast_dark = _get_wcag_contrast_ratio(color_1=dark, color_2=bgnd_color)
-        contrast_light = _get_wcag_contrast_ratio(color_1=light, color_2=bgnd_color)
+        bgnd_lum = _relative_luminance(rgb=bgnd_rgb)
+        dark_lum = _relative_luminance(rgb=dark_rgb)
+        light_lum = _relative_luminance(rgb=light_rgb)
+        contrast_dark = (max(dark_lum, bgnd_lum) + 0.05) / (min(dark_lum, bgnd_lum) + 0.05)
+        contrast_light = (max(light_lum, bgnd_lum) + 0.05) / (min(light_lum, bgnd_lum) + 0.05)
 
-    fgnd_color = dark if abs(contrast_dark) >= abs(contrast_light) else light
-
-    return fgnd_color
+    return dark if abs(contrast_dark) >= abs(contrast_light) else light
 
 
 def _alpha_composite_with_white(color: str) -> str:
@@ -979,11 +1064,11 @@ def _get_apca_contrast_from_luminance(txt_lum: float, bgnd_lum: float) -> float:
 
     if bgnd_lum > txt_lum:
         # Normal polarity: dark text on a light background
-        ratio = (bgnd_lum ** c["normBG"] - txt_lum ** c["normTXT"]) * c["scaleBoW"]
+        ratio = (math.pow(bgnd_lum, c["normBG"]) - math.pow(txt_lum, c["normTXT"])) * c["scaleBoW"]
         ratio = 0.0 if ratio < 0.1 else ratio - c["loBoWoffset"]
     else:
         # Reverse polarity: light text on a dark background
-        ratio = (bgnd_lum ** c["revBG"] - txt_lum ** c["revTXT"]) * c["scaleWoB"]
+        ratio = (math.pow(bgnd_lum, c["revBG"]) - math.pow(txt_lum, c["revTXT"])) * c["scaleWoB"]
         ratio = 0.0 if ratio > -0.1 else ratio + c["loBoWoffset"]
 
     return ratio * 100
@@ -1006,12 +1091,12 @@ def _relative_luminance_apca(rgb: RGBColor) -> float:
 
     c = _APCA_COEFFS
 
-    r, g, b = ((x / 255) ** c["mainTRC"] for x in rgb)
+    r, g, b = (math.pow(x / 255, c["mainTRC"]) for x in rgb)
     lum = r * c["sRco"] + g * c["sGco"] + b * c["sBco"]
 
     # Soft clamp near-black colors
     if lum <= c["blkThrs"]:
-        lum += (c["blkThrs"] - lum) ** c["blkClmp"]
+        lum += math.pow(c["blkThrs"] - lum, c["blkClmp"])
 
     return lum
 
@@ -1057,13 +1142,16 @@ def _srgb(x: int) -> float:
 
     x_frac = x / 255
 
-    x_frac = x_frac / 12.92 if x_frac <= 0.03928 else ((x_frac + 0.055) / 1.055) ** 2.4
+    x_frac = x_frac / 12.92 if x_frac <= 0.03928 else math.pow((x_frac + 0.055) / 1.055, 2.4)
 
     return x_frac
 
 
 def _rescale_numeric(
-    df: DataFrameLike, vals: list[int | float], domain: list[float], truncate: bool = False
+    df: DataFrameLike,
+    vals: Sequence[float | None],
+    domain: Sequence[float],
+    truncate: bool = False,
 ) -> list[float | None]:
     """
     Rescale numeric values
@@ -1083,7 +1171,7 @@ def _rescale_numeric(
 
     # Rescale the values in `vals` to the range [0, 1], pass through NA values
     scaled: list[float | None] = [
-        None if is_na(df, x) else (x - domain_min) / domain_range for x in vals
+        None if x is None or is_na(df, x) else (x - domain_min) / domain_range for x in vals
     ]
 
     min_val, max_val = (0, 1) if truncate else (None, None)
@@ -1091,16 +1179,98 @@ def _rescale_numeric(
     return [None if x is None else min_val if x < 0 else max_val if x > 1 else x for x in scaled]
 
 
-def _validate_midpoint(midpoint: Any, domain: list[float] | None) -> None:
+# The kinds of `_temporal_kind()`, in words
+_KIND_NAMES = {
+    None: "numbers or strings",
+    "naive": "dates or datetimes without a time zone",
+    "aware": "datetimes with a time zone",
+    "time": "times",
+    "duration": "durations",
+}
+
+
+def _temporal_kind(x: Any) -> str | None:
+    """The kind of a date, datetime, time or duration, or `None` for any other value (as a missing
+    one, `NaT`). Values of the same kind can be compared."""
+    if isinstance(x, datetime) and x == x:
+        return "naive" if x.utcoffset() is None else "aware"
+    if isinstance(x, date) and x == x:
+        return "naive"
+    if isinstance(x, time):
+        return "time"
+    if isinstance(x, timedelta) and x == x:
+        return "duration"
+    return None
+
+
+def _read_temporal(x: Any) -> Any:
+    """The date, datetime or time that a string has in ISO 8601 form. Other values are kept, as is a
+    string that has none."""
+    if isinstance(x, str) and ("-" in x or ":" in x):
+        for read in (datetime.fromisoformat, time.fromisoformat):
+            try:
+                return read(x)
+            except ValueError:
+                pass
+    return x
+
+
+def _temporal_number(x: Any) -> Any:
+    """A date, datetime, time or duration as a number of seconds. Other values are kept."""
+    if _temporal_kind(x) is None:
+        return x
+    if isinstance(x, datetime):
+        epoch = datetime(1970, 1, 1, tzinfo=None if x.utcoffset() is None else timezone.utc)
+        return (x - epoch).total_seconds()
+    if isinstance(x, date):
+        return float((x - date(1970, 1, 1)).days * 86400)
+    if isinstance(x, time):
+        return x.hour * 3600 + x.minute * 60 + x.second + x.microsecond / 1e6
+    if isinstance(x, timedelta):
+        return x.total_seconds()
+    return x
+
+
+def _numeric_domain(domain: Sequence[Any] | None) -> list[float] | None:
+    """Get the `domain=` of numeric values, which can't contain strings."""
+    if domain is None:
+        return None
+
+    numbers: list[float] = [x for x in domain if not isinstance(x, str)]
+    if len(numbers) < len(domain):
+        raise TypeError(
+            "`domain=` must contain numbers to color numeric values or to use `midpoint=`, not "
+            f"strings: {domain!r}."
+        )
+
+    return numbers
+
+
+def _validate_midpoint(
+    midpoint: Any, domain: Sequence[Any] | None, allow_temporal: bool = False
+) -> None:
+    # (dates and times are compared as numbers)
+    number = _temporal_number(midpoint) if allow_temporal else midpoint
     if (
-        isinstance(midpoint, bool)
-        or not isinstance(midpoint, (int, float))
-        or isinf(midpoint)
-        or isnan(midpoint)
+        isinstance(number, bool)
+        or not isinstance(number, (int, float))
+        or isinf(number)
+        or isnan(number)
     ):
         raise ValueError(f"`midpoint=` must be a finite number, not {midpoint!r}.")
 
-    if domain is not None and not domain[0] <= midpoint <= domain[1]:
+    if domain is None:
+        return
+
+    if allow_temporal:
+        kind = _temporal_kind(midpoint)
+        if any(_temporal_kind(x) != kind for x in domain if not isinstance(x, str)):
+            raise TypeError(
+                f"`midpoint=` ({midpoint!r}) must be of the same type as `domain=` ({domain!r})."
+            )
+
+    lower, upper = (_temporal_number(x) for x in domain)
+    if not lower <= number <= upper:
         raise ValueError(
             f"`midpoint=` ({midpoint!r}) must lie within the range of `domain=` ({domain!r})."
         )
@@ -1173,9 +1343,13 @@ def _rescale_stops(
     return scaled
 
 
+# Exact types where equal values always share a hash, so dict/set lookup matches `==`
+_SAFE_HASH_TYPES = (str, int, float, bool, date, type(None))
+
+
 def _rescale_factor(
-    df: DataFrameLike, vals: list[int | float], domain: list[float], palette: list[str]
-) -> list[float]:
+    df: DataFrameLike, vals: Sequence[str | None], domain: Sequence[object], palette: list[str]
+) -> list[float | None]:
     """
     Rescale factor values
 
@@ -1192,9 +1366,24 @@ def _rescale_factor(
 
     # For each value in `vals`, get the index of the value in `domain` but if not present then
     # use NA; then scale these index values to the range [0, 1]
+    if all(type(item) in _SAFE_HASH_TYPES for item in domain):
+        domain_index: dict[Any, int] = {}
+        for idx, item in enumerate(domain):
+            domain_index.setdefault(item, idx)
+        indexed = [
+            None
+            if is_na(df, x)
+            else domain_index.get(x)
+            if type(x) in _SAFE_HASH_TYPES
+            else (domain.index(x) if x in domain else None)
+            for x in vals
+        ]
+    else:
+        indexed = [None if is_na(df, x) or x not in domain else domain.index(x) for x in vals]
+
     scaled_vals = _rescale_numeric(
         df=df,
-        vals=[None if is_na(df, x) or x not in domain else domain.index(x) for x in vals],
+        vals=indexed,
         domain=[0, domain_length - 1],
     )
 
@@ -1240,6 +1429,9 @@ def _get_domain_factor(df: DataFrameLike, vals: list[str]) -> list[str]:
     vals = [x for x in vals if not is_na(df, x)]
 
     # Create the domain by getting the unique values in `vals` in order provided
+    if all(type(item) in _SAFE_HASH_TYPES for item in vals):
+        return list(dict.fromkeys(vals))
+
     seen: list[str] = []
 
     for item in vals:

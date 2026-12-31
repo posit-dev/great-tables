@@ -2,7 +2,9 @@ from collections.abc import Generator
 from datetime import datetime
 import re
 
+import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 
@@ -153,6 +155,42 @@ def test_migrate_unformatted_to_output_html():
     rendered = gt_tbl._render_formats(context="html")
 
     assert rendered._body.body["char"].tolist() == ["apricot", "banana"]
+
+
+FLOAT32_VALUES = [0.1, -3.3, 1.005, 100.0, None]
+
+
+@pytest.mark.parametrize(
+    "df",
+    [
+        pytest.param(pl.DataFrame({"x": FLOAT32_VALUES}, schema={"x": pl.Float32}), id="polars"),
+        pytest.param(pa.table({"x": pa.array(FLOAT32_VALUES, pa.float32())}), id="pyarrow"),
+        pytest.param(pd.DataFrame({"x": FLOAT32_VALUES}, dtype="float32"), id="pandas"),
+        pytest.param(
+            pd.DataFrame({"x": FLOAT32_VALUES}, dtype="float32[pyarrow]"), id="pandas-pyarrow"
+        ),
+    ],
+)
+@pytest.mark.parametrize("formatter_skips_all", [False, True])
+def test_unformatted_float32_cells_show_float32_digits(df, formatter_skips_all: bool):
+    gt_tbl = GT(df)
+    if formatter_skips_all:
+        # a cell a formatter returns `None` for shows its unformatted text too
+        gt_tbl = gt_tbl.fmt(lambda x: None)
+
+    cells = re.findall(r">([^<>]*)</td>", gt_tbl.as_raw_html())
+
+    # (as a 64-bit float, `0.1` reads `0.10000000149011612`)
+    assert cells == ["0.1", "-3.3", "1.005", "100.0", "None"]
+
+
+def test_unformatted_float32_whole_number_keeps_its_digits():
+    # the shortest text of 2**25 as a `float32` is `3.355443e7`
+    df = pl.DataFrame({"x": [33554432.0, float("nan"), float("-inf")]}, schema={"x": pl.Float32})
+
+    cells = re.findall(r">([^<>]*)</td>", GT(df).as_raw_html())
+
+    assert cells == ["33554432.0", "NaN", "-inf"]
 
 
 def test_cells_read_by_column(monkeypatch: pytest.MonkeyPatch):

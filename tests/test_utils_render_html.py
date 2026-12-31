@@ -449,28 +449,6 @@ def test_get_footnote_marks_option_fallback_none_value():
     assert result == "numbers"
 
 
-def test_get_column_index_invalid_column():
-    from great_tables._utils_render_html import _get_column_index
-
-    gt = GT(small_exibble)
-    built = gt._build_data("html")
-
-    # Column not found returns 0
-    result = _get_column_index(built, "nonexistent_column")
-
-    assert result == 0
-
-
-def test_get_column_index_no_colname():
-    from great_tables._utils_render_html import _get_column_index
-
-    gt = GT(small_exibble)
-    built = gt._build_data("html")
-    result = _get_column_index(built, None)
-
-    assert result == 0
-
-
 def test_source_notes_empty_returns_empty_string():
     from great_tables._utils_render_html import create_source_notes_component_h
 
@@ -1174,3 +1152,41 @@ def test_group_heading_width_is_worked_out_once(monkeypatch):
         n_calls.append(len(calls))
 
     assert n_calls[0] == n_calls[1]
+
+
+def test_spanned_column_labels_auto_align_false_default_center():
+    df = pd.DataFrame({"a": [1], "b": [2]})
+    gt = GT(df, auto_align=False).tab_spanner("Group", columns=["a", "b"])
+    html_out = gt.as_raw_html()
+
+    assert "gt_None" not in html_out
+
+    cols_el = create_columns_component_h(gt._build_data("html"))
+    spanned_row = cols_el.children[1]
+    assert [th.attrs["class"] for th in spanned_row.children] == [
+        "gt_col_heading gt_columns_bottom_border gt_center",
+        "gt_col_heading gt_columns_bottom_border gt_center",
+    ]
+
+
+def test_spanned_column_labels_auto_align_false_with_cols_align():
+    df = pd.DataFrame({"a": [1], "b": [2], "c": [3]})
+    gt = (
+        GT(df, auto_align=False)
+        .cols_align("left", columns=["a"])
+        .tab_spanner("Group", columns=["a", "b"])
+    )
+    html_out = gt.as_raw_html()
+
+    assert "gt_None" not in html_out
+
+    cols_el = create_columns_component_h(gt._build_data("html"))
+    unspanned_row = cols_el.children[0]
+    spanned_row = cols_el.children[1]
+    assert unspanned_row.children[1].attrs["class"] == (
+        "gt_col_heading gt_columns_bottom_border gt_center"
+    )
+    assert [th.attrs["class"] for th in spanned_row.children] == [
+        "gt_col_heading gt_columns_bottom_border gt_left",
+        "gt_col_heading gt_columns_bottom_border gt_center",
+    ]

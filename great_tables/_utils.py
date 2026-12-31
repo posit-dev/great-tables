@@ -4,10 +4,19 @@ import importlib
 import re
 from collections.abc import Generator, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from decimal import Decimal
 from numbers import Real
 from typing import TYPE_CHECKING, Any, TypeGuard
 
-from ._tbl_data import _get_cells, _set_cells, _to_nw, get_column_names, is_na, n_rows
+from ._tbl_data import (
+    _dtype_name,
+    _get_cells,
+    _set_cells,
+    _to_nw,
+    get_column_names,
+    is_na,
+    n_rows,
+)
 from ._text import BaseText, _process_text
 
 if TYPE_CHECKING:
@@ -207,6 +216,26 @@ def is_equal(x: Any, y: Any) -> bool:
     return x is not None and bool(x == y)
 
 
+def _with_decimals(values: list[Any]) -> list[Any]:
+    """The values to find in the data, with each float as a `Decimal` too, and the other way round.
+
+    A float isn't exactly the number it's written as, so `Decimal("1.10") == 1.1` is `False`.
+    """
+    found = list(values)
+    for value in tuple(found):
+        if isinstance(value, float):
+            # (with `str()`, as the `repr()` of a NumPy float has its type)
+            found.append(Decimal(str(value)))
+        elif isinstance(value, Decimal):
+            found.append(float(value))
+    return found
+
+
+def _is_bool(x: Any) -> bool:
+    """Whether a value is a boolean: a Python `bool` or a NumPy `bool_` (as pandas has)."""
+    return isinstance(x, bool) or getattr(getattr(x, "dtype", None), "kind", None) == "b"
+
+
 def _flatten_list(x: Any) -> list[Any]:
     """
     Flatten a list of values.
@@ -249,7 +278,7 @@ def _migrate_unformatted_to_output(
         # as values
         values = {
             row: _unformatted_text(cell_value, context, condense_floats)
-            for row, cell_value in zip(rows, _get_cells(data_tbl, col, rows))
+            for row, cell_value in zip(rows, _unformatted_cells(data_tbl, col, rows))
             if not (cell_value is None or is_na(data_tbl, cell_value))
         }
         if values:
@@ -268,6 +297,35 @@ def _unformatted_text(value: Any, context: str, condense_floats: bool) -> str:
     else:
         text = str(value)
     return _process_text(text, context=context)
+
+
+def _unformatted_cells(data_tbl: TblData, col: str, rows: list[int]) -> Iterable[Any]:
+    """The values of a column's cells at `rows`, as their unformatted text shows them."""
+    cells = _get_cells(data_tbl, col, rows)
+    if _dtype_name(_to_nw(data_tbl).get_column(col).dtype) != "float32":
+        return cells
+
+    # polars and pyarrow give a `float32` cell as a Python float, whose text has the digits of a
+    # 64-bit one (`0.1` reads `0.10000000149011612`). pandas gives a NumPy `float32`, kept as is
+    return (_shortest_float32(x) if isinstance(x, float) else x for x in cells)
+
+
+def _shortest_float32(value: float) -> float:
+    """The float with a short text that reads back as the same `float32` as `value`."""
+    from array import array
+
+    # A whole number is kept, as all of its digits are exact
+    if value % 1 == 0:  # (false for infinity and NaN)
+        return value
+
+    # `g` drops trailing zeros, so 6 digits also finds any shorter text (except for some of the
+    # subnormals, below 1.2e-38, which keep a few more), and 9 digits always read back
+    for n_digits in (6, 7, 8, 9):
+        shortest = float(f"{value:.{n_digits}g}")
+        if array("f", [shortest])[0] == value:
+            return shortest
+
+    return value  # (NaN)
 
 
 def _fill_null_cells(
@@ -289,7 +347,7 @@ def _fill_null_cells(
         rows = to_fill.arg_true().to_list()
         values = {
             row: _unformatted_text(cell_value, context, condense_floats)
-            for row, cell_value in zip(rows, _get_cells(data_tbl, col, rows))
+            for row, cell_value in zip(rows, _unformatted_cells(data_tbl, col, rows))
         }
         if values:
             body = _set_cells(body, col, values)

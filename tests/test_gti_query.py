@@ -1787,6 +1787,101 @@ def test_query_code_needs_a_backend():
         query_code(GTI(DF), "duckdb")  # type: ignore[arg-type]
 
 
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_view_rows_and_query_code_avoid_html_render(backend: str, monkeypatch: pytest.MonkeyPatch):
+    from great_tables import GT
+    from great_tables._gti import _query
+
+    data = frame(
+        backend,
+        {
+            "name": ("str", ["Alpha", "Beta & Co", "Gamma", None]),
+            "num": ("float", [1.5, 2.0, math.nan, 3.0]),
+            "flag": ("bool", [True, False, True, None]),
+        },
+    )
+    rendered = []
+    parsed = []
+    built = []
+    details_called = []
+
+    orig_render = GT._render_as_html
+    orig_parse = _query._body_trs
+    orig_build = GT._build_data
+
+    monkeypatch.setattr(
+        GT,
+        "_render_as_html",
+        lambda self, *a, **kw: rendered.append(1) or orig_render(self, *a, **kw),
+    )
+    monkeypatch.setattr(_query, "_body_trs", lambda html: parsed.append(1) or orig_parse(html))
+    monkeypatch.setattr(
+        GT, "_build_data", lambda self, *a, **kw: built.append(1) or orig_build(self, *a, **kw)
+    )
+
+    gti = (
+        GTI(data)
+        .i_cols_filter()
+        .i_row_details(lambda row: details_called.append(row) or "detail")
+        .i_view(filter="num >= 2", sort="-num")
+    )
+    assert view_rows(gti) == [3, 1]
+    assert query_code(gti, "polars").startswith("import polars as pl")
+    assert rendered == [] and parsed == [] and built == [] and details_called == []
+
+    # Text clauses build the body once, still skip full-table HTML rendering/parsing, and preserve
+    # SVG id rewriting before text matching
+    text_gti = (
+        GTI(data)
+        .fmt(lambda x: f'<b>{x}</b><img alt="icon">', columns="name")
+        .i_cols_filter("name", type="text")
+        .i_view(filter='name contains "beta & co" and name matches /icon$/')
+    )
+    assert view_rows(text_gti) == [1]
+    assert rendered == [] and parsed == [] and len(built) == 1
+
+    svg_gti = (
+        GTI(data)
+        .fmt(lambda _: '<svg><title>url(#x)</title><path id="x"/></svg>', columns="name")
+        .i_cols_filter("name", type="text")
+        .i_view(filter='name contains "url(#x)"')
+    )
+    assert view_rows(svg_gti) == []
+    assert rendered == [] and parsed == []
+
+
+def test_view_rows_subset_body_and_row_count_mismatch(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import loc
+    from great_tables._gti import _query
+
+    df = pl.DataFrame({"name": ["alpha", "beta", "gamma", "delta"]})
+    gti = (
+        GTI(df)
+        .i_cols_filter("name", type="text")
+        .i_view(filter='name contains "beta" or name contains "alpha"')
+    )
+    orig_spec_for_query = _query._spec_for_query
+
+    def subset_spec(gt, *, needs_body: bool = False):
+        built, spec = orig_spec_for_query(gt, needs_body=needs_body)
+        return built, {**spec, "body": [0, 2]}
+
+    with monkeypatch.context() as m:
+        m.setattr(_query, "_spec_for_query", subset_spec)
+        assert view_rows(gti) == [0]
+
+    footnoted = (
+        GTI(df)
+        .tab_footnote("Note", locations=loc.body("name", rows=[0]))
+        .i_cols_filter("name", type="text")
+        .i_view(filter='name contains "alpha"')
+    )
+    with monkeypatch.context() as m:
+        m.setattr(_query, "_body_trs", lambda html: [])
+        with pytest.raises(ValueError, match="The table body has 0 rows"):
+            view_rows(footnoted)
+
+
 # the runtime ----
 
 

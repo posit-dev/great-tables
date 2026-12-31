@@ -3,11 +3,17 @@ from __future__ import annotations
 import colorsys
 import math
 import re
+from functools import lru_cache
 from typing import TypeAlias
 
 from .constants import COLOR_NAME_TO_HEX
 
 RGBColor: TypeAlias = tuple[int, int, int]
+
+_SHORT_HEX_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F])?$")
+_HEX_COL_RE = re.compile(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$")
+_STD_HEX_COL_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+_COLOR_FN_RE = re.compile(r"\s*(rgba?|hsla?)\((.*)\)\s*", flags=re.IGNORECASE | re.DOTALL)
 
 
 def _hex_to_rgb(hex_color: str) -> RGBColor:
@@ -53,6 +59,19 @@ def rgb_to_hex(rgb: RGBColor) -> str:
     return f"#{rgb[0]:02x}{rgb[1]:02x}{rgb[2]:02x}"
 
 
+@lru_cache(maxsize=4096)
+def _normalize_single_color(color: str) -> str:
+    hex_color = _expand_short_hex(hex_color=_color_function_to_hex(color))
+    if _HEX_COL_RE.match(hex_color) is not None:
+        return hex_color
+    try:
+        return COLOR_NAME_TO_HEX[hex_color.lower()]
+    except KeyError:
+        raise ValueError(
+            f"Invalid color name provided ({hex_color}). Please ensure that all colors are valid CSS3 or X11 color names."
+        ) from None
+
+
 def _html_color(colors: list[str], alpha: float | None = None) -> list[str]:
     """
     Normalize HTML colors.
@@ -80,6 +99,10 @@ def _html_color(colors: list[str], alpha: float | None = None) -> list[str]:
         If a color is not a hexadecimal color, a known color name or a valid color function, or if
         `alpha` is not between `0` and `1`.
     """
+
+    if all(type(color) is str for color in colors):
+        normalized = [_normalize_single_color(color) for color in colors]
+        return _add_alpha(colors=normalized, alpha=alpha) if alpha is not None else normalized
 
     # Convert any `rgb()` or `hsl()` colors, then expand any shorthand hexadecimal color values to
     # the `RRGGBB` form
@@ -250,8 +273,7 @@ def _is_short_hex(color: str) -> bool:
         `True` if the string matches `#RGB` or `#RGBA`, otherwise `False`.
     """
 
-    pattern = r"^#[0-9a-fA-F]{3}([0-9a-fA-F])?$"
-    return re.match(pattern, color) is not None
+    return _SHORT_HEX_RE.match(color) is not None
 
 
 def _is_hex_col(colors: list[str]) -> list[bool]:
@@ -269,7 +291,7 @@ def _is_hex_col(colors: list[str]) -> list[bool]:
         A list of booleans indicating whether each color is valid `#RRGGBB` or `#RRGGBBAA`.
     """
 
-    return [bool(re.match(r"^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$", color)) for color in colors]
+    return [_HEX_COL_RE.match(color) is not None for color in colors]
 
 
 def _is_standard_hex_col(colors: list[str]) -> list[bool]:
@@ -287,7 +309,7 @@ def _is_standard_hex_col(colors: list[str]) -> list[bool]:
         A list of booleans indicating whether each color is valid `#RRGGBB`.
     """
 
-    return [bool(re.match(r"^#[0-9a-fA-F]{6}$", color)) for color in colors]
+    return [_STD_HEX_COL_RE.match(color) is not None for color in colors]
 
 
 def _expand_short_hex(hex_color: str) -> str:
@@ -353,7 +375,7 @@ def _color_function_to_hex(color: str) -> str:
     if not isinstance(color, str):
         return color
 
-    match = re.fullmatch(r"\s*(rgba?|hsla?)\((.*)\)\s*", color, flags=re.IGNORECASE | re.DOTALL)
+    match = _COLOR_FN_RE.fullmatch(color)
     if match is None:
         return color
 

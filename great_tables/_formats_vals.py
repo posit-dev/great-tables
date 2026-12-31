@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from contextvars import ContextVar
+from decimal import Decimal
 from functools import partial, wraps
 from typing import (
     TYPE_CHECKING,
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
     from pathlib import Path
 
     from ._formats import DateStyle, NumberSystem, TimeStyle
+    from ._gt_data import ScaleBy
     from ._text import BaseText
 
 
@@ -165,11 +167,12 @@ def _format_values(
 def _missing_text(x: Any, data: FramelessData) -> str:
     """
     The text of a missing value in a table's body: a Pandas DataFrame's is `<NA>`, and any other
-    table's is `None` (or `NaN` for a float NaN).
+    table's is `None` (or `NaN` for a float or `Decimal` NaN).
     """
     if isinstance(data._tbl_data, PdDataFrame):
         return "<NA>"
-    return "NaN" if isinstance(x, float) else str(x)
+    # (A missing float or `Decimal` is a NaN)
+    return "NaN" if isinstance(x, (float, Decimal)) else str(x)
 
 
 def _array_to_list(x: Any) -> Any:
@@ -203,7 +206,7 @@ def val_fmt_number(
     drop_trailing_dec_mark: bool = True,
     use_seps: bool = True,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -365,7 +368,7 @@ def val_fmt_integer(
     x: X,
     use_seps: bool = True,
     accounting: bool = False,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -497,7 +500,7 @@ def val_fmt_scientific(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -645,7 +648,7 @@ def val_fmt_engineering(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     exp_style: str = "x10n",
     pattern: str = "{x}",
     dec_mark: str = ".",
@@ -791,7 +794,7 @@ def val_fmt_number_si(
     n_sigfig: int | None = None,
     drop_trailing_zeros: bool = False,
     drop_trailing_dec_mark: bool = True,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     prefix_mode: str = "engineering",
     pattern: str = "{x}",
     sep_mark: str = ",",
@@ -1250,7 +1253,7 @@ def val_fmt_currency(
     accounting: bool = False,
     use_seps: bool = True,
     min_sep_threshold: int = 1,
-    scale_by: float = 1,
+    scale_by: ScaleBy = 1,
     compact: bool = False,
     pattern: str = "{x}",
     sep_mark: str = ",",

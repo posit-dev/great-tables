@@ -1,3 +1,4 @@
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Literal, Type, TypeVar
 
@@ -502,11 +503,143 @@ def test_data_color_midpoint_outside_domain_raises():
         GT(df).data_color(columns="x", domain=[0, 10], midpoint=50)
 
 
+@pytest.mark.parametrize("midpoint", [None, 1])
+@pytest.mark.parametrize("direction", ["column", "row"])
+def test_data_color_string_domain_for_numbers_raises(
+    direction: Literal["column", "row"], midpoint: float | None
+):
+    df = pd.DataFrame({"x": [1, 2]})
+
+    with pytest.raises(TypeError, match="`domain=` must contain numbers"):
+        GT(df).data_color(domain=["a", "b"], direction=direction, midpoint=midpoint)
+
+
 def test_data_color_invalid_column_type_raises():
     """data_color raises ValueError for mixed-type (non-numeric, non-string) columns."""
     df = pd.DataFrame({"x": [1, "two", 3]})
     with pytest.raises(ValueError, match="Invalid column type"):
         GT(df).data_color(columns="x").as_raw_html()
+
+
+DATES = [date(2024, 1, 1), date(2024, 1, 6), None, date(2024, 1, 11)]
+
+
+def _fills(gt: GT) -> list[str]:
+    return [get_first_style(info, style.fill).color.upper() for info in gt._styles]
+
+
+@pytest.mark.parametrize(
+    "vals",
+    [
+        DATES,
+        [datetime(2024, 1, 1), datetime(2024, 1, 1, 6), None, datetime(2024, 1, 1, 12)],
+        [datetime(2024, 1, d, tzinfo=timezone.utc) if d else None for d in (1, 2, 0, 3)],
+        [timedelta(hours=-1), timedelta(0), None, timedelta(hours=1)],
+    ],
+)
+def test_data_color_dates(frame_constructor: DataFrameConstructor, vals: list[Any]):
+    """Dates, datetimes and durations are colored as the numbers they're as far apart as."""
+    palette = ["white", "red", "black"]
+    df = frame_constructor({"x": vals})
+    expected = GT(pl.DataFrame({"x": [0, 1, None, 2]})).data_color(palette=palette)
+
+    assert _fills(GT(df).data_color(palette=palette)) == _fills(expected)
+    assert _fills(expected) == ["#FFFFFF", "#FF0000", "#808080", "#000000"]
+
+
+def test_data_color_times():
+    df = pl.DataFrame({"x": [time(6), time(7, 30), time(9)]})
+
+    gt = GT(df).data_color(palette=["white", "red", "black"])
+    assert _fills(gt) == ["#FFFFFF", "#FF0000", "#000000"]
+
+
+def test_data_color_dates_domain():
+    # A date and a datetime can be compared
+    gt = GT(pl.DataFrame({"x": DATES}))
+    kwargs: dict[str, Any] = {
+        "palette": ["white", "black"],
+        "domain": [datetime(2024, 1, 1), date(2024, 1, 6)],
+    }
+
+    assert _fills(gt.data_color(**kwargs)) == ["#FFFFFF", "#000000", "#808080", "#808080"]
+    truncated = gt.data_color(**kwargs, truncate=True)
+    assert _fills(truncated) == ["#FFFFFF", "#000000", "#808080", "#000000"]
+
+
+def test_data_color_dates_midpoint():
+    gt = GT(pl.DataFrame({"x": DATES}))
+    palette = ["red", "white", "blue"]
+
+    colored = gt.data_color(palette=palette, midpoint=date(2024, 1, 11))
+    assert _fills(colored)[0] == "#FF0000"
+    assert _fills(colored)[2:] == ["#808080", "#FFFFFF"]
+
+    domain = [date(2023, 1, 1), date(2024, 1, 11)]
+    colored = gt.data_color(palette=palette, midpoint=date(2024, 1, 1), domain=domain)
+    assert _fills(colored)[0] == "#FFFFFF"
+    assert _fills(colored)[3] == "#0000FF"
+
+
+def test_data_color_dates_bounds_as_text():
+    gt = GT(pl.DataFrame({"x": DATES}))
+    palette = ["red", "white", "blue"]
+
+    as_dates = gt.data_color(palette=palette, domain=DATES[:2], midpoint=date(2024, 1, 3))
+    as_text = gt.data_color(
+        palette=palette, domain=["2024-01-01", "2024-01-06T00:00:00"], midpoint="2024-01-03"
+    )
+    assert _fills(as_text) == _fills(as_dates)
+
+    gt = GT(pl.DataFrame({"x": [time(6), time(9)]}))
+    colored = gt.data_color(palette=["white", "black"], domain=["03:00", "09:00"])
+    assert _fills(colored)[1] == "#000000"
+
+    with pytest.raises(ValueError, match="must be a finite number, not 'soon'"):
+        gt.data_color(midpoint="soon")
+
+
+def test_data_color_dates_by_row():
+    df = pl.DataFrame({"a": DATES[:1], "b": DATES[1:2], "c": DATES[3:]})
+
+    gt = GT(df).data_color(palette=["white", "red", "black"], direction="row")
+    assert _fills(gt) == ["#FFFFFF", "#FF0000", "#000000"]
+
+
+@pytest.mark.parametrize(
+    "vals, kwargs",
+    [
+        (DATES, {"domain": [0, 1]}),
+        (DATES, {"domain": ["2024-01-01", "soon"]}),
+        (DATES, {"domain": ["2024-01-01", "10:00"]}),
+        ([1, 2], {"midpoint": "2024-01-01"}),
+        (DATES, {"midpoint": 0}),
+        (DATES, {"domain": [timedelta(0), timedelta(1)]}),
+        ([datetime(2024, 1, 1, tzinfo=timezone.utc)], {"domain": DATES[:2]}),
+        ([1, 2], {"domain": DATES[:2]}),
+        ([1, 2], {"midpoint": DATES[0]}),
+    ],
+)
+def test_data_color_dates_other_bounds_raise(vals: list[Any], kwargs: dict[str, Any]):
+    with pytest.raises(TypeError, match="`domain=` and `midpoint=` can't have"):
+        GT(pl.DataFrame({"x": vals})).data_color(**kwargs)
+
+
+def test_data_color_dates_midpoint_and_domain_differ_raises():
+    gt = GT(pl.DataFrame({"x": DATES}))
+
+    with pytest.raises(TypeError, match="must be of the same type as `domain=`"):
+        gt.data_color(domain=DATES[:2], midpoint=0)
+    with pytest.raises(ValueError, match="must lie within the range of `domain=`"):
+        gt.data_color(domain=DATES[:2], midpoint=DATES[3])
+    with pytest.raises(ValueError, match="must be a finite number, not NaT"):
+        gt.data_color(midpoint=pd.NaT)
+
+
+def test_data_color_mixed_dates_raise():
+    df = pd.DataFrame({"x": [date(2024, 1, 1), timedelta(1)]})
+    with pytest.raises(ValueError, match="Invalid column type"):
+        GT(df).data_color()
 
 
 def test_data_color_fn(df: DataFrameLike):
@@ -925,3 +1058,84 @@ def test_data_color_adds_its_styles_at_once(monkeypatch, direction, autocolor_te
         assert cells == [(col, i) for col in ("x", "y") for i in range(20)]
     else:
         assert cells == [(col, i) for i in range(20) for col in ("x", "y")]
+
+
+def test_data_color_reuses_palette_and_caches_contrast(monkeypatch):
+    import great_tables._data_color.base as dc_base
+    import great_tables._data_color.palettes as dc_palettes
+    import great_tables._data_color.utils as dc_utils
+    from great_tables import col_bin, col_numeric
+
+    for mod, name in [
+        (dc_utils, "_normalize_single_color"),
+        (dc_base, "_ideal_fgnd_color_cached"),
+    ]:
+        fn = getattr(mod, name, None)
+        if fn is not None and hasattr(fn, "cache_clear"):
+            fn.cache_clear()
+
+    pal_inits = 0
+    orig_init = dc_palettes.GradientPalette.__init__
+
+    def spy_init(self, *args, **kwargs):
+        nonlocal pal_inits
+        pal_inits += 1
+        return orig_init(self, *args, **kwargs)
+
+    apca_calls = 0
+    orig_apca = dc_base._get_apca_contrast_from_luminance
+
+    def spy_apca(*args, **kwargs):
+        nonlocal apca_calls
+        apca_calls += 1
+        return orig_apca(*args, **kwargs)
+
+    monkeypatch.setattr(dc_palettes.GradientPalette, "__init__", spy_init)
+    monkeypatch.setattr(dc_base, "_get_apca_contrast_from_luminance", spy_apca)
+
+    df = pd.DataFrame(
+        {"x": [float(i % 5) for i in range(20)], "y": [float(i % 5 + 1) for i in range(20)]}
+    )
+
+    GT(df).data_color(palette="Blues", direction="row")
+    assert pal_inits == 1
+
+    pal_inits = 0
+    GT(df).data_color(fn=col_numeric("Blues"), direction="row")
+    assert pal_inits == 1
+
+    pal_inits = 0
+    GT(df).data_color(fn=col_bin("Blues", bins=4), direction="row")
+    assert pal_inits == 1
+
+    # Warm theme background colors once, then check filled body cells do not recompute APCA per cell
+    GT(df.head(1)).tab_style(style.fill("#F5E6CC"), loc.body()).as_raw_html()
+    apca_calls = 0
+    GT(df).tab_style(style.fill("#F5E6CC"), loc.body()).as_raw_html()
+    assert apca_calls == 0
+
+
+def test_col_factor_and_rescale_factor_non_safe_hash_types():
+    from great_tables import col_factor
+    from great_tables._data_color.base import _get_domain_factor, _rescale_factor
+
+    # `np.float64(2**53) == 2**53 + 1` in Python, though their hashes differ
+    vals_mixed = [np.float64(2**53), 2**53 + 1, 2**53 + 2]
+    df = pd.DataFrame({"a": ["x", "y"]})
+    assert _get_domain_factor(df, vals_mixed) == [np.float64(2**53), 2**53 + 2]
+    assert _rescale_factor(
+        df, vals_mixed, [np.float64(2**53), 2**53 + 2], ["#FF0000", "#0000FF"]
+    ) == [0.0, 0.0, 1.0]
+
+    # `col_factor()` deduplicates with linear fallback for non-safe-hash types too
+    colors = col_factor(["#FF0000", "#00FF00", "#0000FF"])(vals_mixed)
+    assert colors[0] == "#FF0000"
+    assert colors[2] == "#00FF00"
+
+
+def test_col_bin_large_integer_boundaries():
+    from great_tables import col_bin
+
+    big = 2**53 + 3
+    assert col_bin(["#FF0000", "#0000FF"], bins=[0, big], right=True)([big]) == ["#FF0000"]
+    assert col_bin(["#FF0000", "#0000FF"], bins=[big, big + 10], right=False)([big]) == ["#FF0000"]

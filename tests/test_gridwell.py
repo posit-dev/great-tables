@@ -2272,3 +2272,49 @@ def test_the_kit_has_every_case_and_its_expected_grid():
         assert (grid["case"], grid["tier"]) == (name, "L3")
         assert grid["producer"]["package"] == "great_tables"
     assert (KIT / "SYNCED_FROM").read_text().startswith("gridwell ")
+
+
+def test_build_ir_reads_columns_once_and_skips_html_parser_for_plain_cells(
+    monkeypatch, frame_constructor: DataFrameConstructor
+):
+    import functools
+
+    from great_tables import _gridwell, _tbl_data
+
+    get_cell_calls = 0
+    lowerer_inits = 0
+    orig_get_cell = _tbl_data._get_cell
+    orig_lowerer_init = _gridwell._Lowerer.__init__
+
+    @functools.wraps(orig_get_cell)
+    def count_get_cell(*args, **kwargs):
+        nonlocal get_cell_calls
+        get_cell_calls += 1
+        return orig_get_cell(*args, **kwargs)
+
+    def count_lowerer(self, *args, **kwargs):
+        nonlocal lowerer_inits
+        lowerer_inits += 1
+        return orig_lowerer_init(self, *args, **kwargs)
+
+    df = frame_constructor(
+        {
+            "grp": ["A", "A", "B", "B"],
+            "row": ["r1", "r2", "r3", "r4"],
+            "num": [1.5, 2.5, None, float("nan")],
+            "txt": ["hello", "<b>bold</b>", "a & b", "plain"],
+        }
+    )
+    gt = GT(df, rowname_col=["grp", "row"])
+    expected = build_ir(gt)
+
+    monkeypatch.setattr(_tbl_data, "_get_cell", count_get_cell)
+    if hasattr(_gridwell, "_get_cell"):
+        monkeypatch.setattr(_gridwell, "_get_cell", count_get_cell)
+    monkeypatch.setattr(_gridwell._Lowerer, "__init__", count_lowerer)
+
+    ir = build_ir(gt)
+    assert ir == expected
+    assert get_cell_calls == 0
+    # Only the 2 cells with `<` or `&` invoke `_Lowerer`, and each is lowered once (not twice)
+    assert lowerer_inits == 2

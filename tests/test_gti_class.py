@@ -2081,6 +2081,15 @@ def test_data_color_recompute():
     assert colors["m"]["palette"][0] == "#67001F"
 
 
+def test_data_color_recompute_dates():
+    # (As the numbers they're colored as, in seconds)
+    df = pl.DataFrame({"d": [dt.date(1970, 1, 2), None, dt.date(1970, 1, 3)]})
+    gti = GTI(df).data_color(midpoint=dt.date(1970, 1, 2), palette="RdBu")
+    colors = colors_of(gti.i_cols_controls(data_color="recompute"))["d"]
+    assert (colors["rows"], colors["values"]) == ([0, 2], [86400.0, 172800.0])
+    assert (colors["midpoint"], colors["levels"]) == (86400.0, None)
+
+
 def test_data_color_recompute_for_the_columns_named():
     gti = GTI(COLOR_DF).data_color(columns=["n", "s", "m"]).i_cols_controls(data_color="recompute")
     assert list(colors_of(gti.i_cols_controls(["n", "m"], data_color="keep"))) == ["s"]

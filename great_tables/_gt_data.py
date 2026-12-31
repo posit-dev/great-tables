@@ -4,11 +4,21 @@ import copy
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields, replace
 from datetime import date
+from decimal import Decimal
 from enum import Enum, auto
 from itertools import chain, groupby, product
 from numbers import Number
 from operator import itemgetter
-from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeAlias, TypeVar, overload
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Literal,
+    Protocol,
+    SupportsIndex,
+    TypeAlias,
+    TypeVar,
+    overload,
+)
 
 from ._cols_merge import ColMergeInfo as ColMergeInfo  # noqa: PLC0414 (re-exported)
 from ._helpers import GoogleFontImports
@@ -319,6 +329,9 @@ class _Sequence(Sequence[T]):
     def __len__(self) -> int:
         return len(self._d)
 
+    def __iter__(self) -> Iterator[T]:
+        return iter(self._d)
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}({self._d.__repr__()})"
 
@@ -338,9 +351,9 @@ class Body:
     body: TblData
     # What the numbers of cells were multiplied by before they were formatted, by column and row
     # (only of cells formatted with a `scale_by=` other than 1)
-    scales: dict[tuple[str, int], float]
+    scales: dict[tuple[str, int], ScaleBy]
 
-    def __init__(self, body: TblData, scales: dict[tuple[str, int], float] | None = None):
+    def __init__(self, body: TblData, scales: dict[tuple[str, int], ScaleBy] | None = None):
         self.body = body
         self.scales = {} if scales is None else scales
 
@@ -675,7 +688,7 @@ class Boxhead(_Sequence[ColInfo]):
 
     def _get_default_alignments(self) -> list[str]:
         # Extract alignment strings to only include 'default'-type columns
-        alignments = [str(x.column_align) for x in self._d if x.type == ColInfoTypeEnum.default]
+        alignments = [x.defaulted_align for x in self._d if x.type == ColInfoTypeEnum.default]
         return alignments
 
     # Get the alignment for a specific var value
@@ -684,14 +697,13 @@ class Boxhead(_Sequence[ColInfo]):
         boxh = self._d
 
         # Filter boxh to only include visible columns
-        alignment = [x.column_align for x in boxh if x.visible if x.var == var]
+        alignment = [x.defaulted_align for x in boxh if x.visible if x.var == var]
 
         # Check for length of alignment and raise error if not 1
         if len(alignment) != 1:  # pragma: no cover
             raise ValueError("Alignment must be length 1.")
 
-        # Convert the single alignment value in the list to a string
-        return str(alignment[0])
+        return alignment[0]
 
     # Get the number of columns for the visible (not hidden) data; this
     # excludes the number of columns required for the table stub
@@ -839,6 +851,61 @@ class Stub:
         new_rows = [self.rows[ii] for ii in indices]
 
         return self.__class__(new_rows, self.group_rows)
+
+    def _rowname_exact_index(self) -> dict[Any, list[int]] | None:
+        """Lazily index row positions by exact rowname.
+
+        Returns `None` if any rowname has a type where equal values may not share a hash.
+        """
+        cached = self.__dict__.get("_rowname_exact_pos")
+        if cached is not None:
+            return None if cached is False else cached
+
+        exact: dict[Any, list[int]] = {}
+        has_text_candidates = False
+        for ii, row in enumerate(self.rows):
+            name = row.rowname
+            name_type = type(name)
+            if name_type is str:
+                exact.setdefault(name, []).append(ii)
+                continue
+            if name_type not in _SAFE_HASH_TYPES:
+                self._rowname_exact_pos = False
+                return None
+            if name != name:
+                continue
+            exact.setdefault(name, []).append(ii)
+            if name_type is not type(None):
+                has_text_candidates = True
+
+        self._rowname_exact_pos = exact
+        if not has_text_candidates:
+            self._rowname_text_pos = {}
+        return exact
+
+    def _rowname_text_index(self) -> dict[str, list[int]] | None:
+        """Lazily index row positions by `str(rowname)` for number/bool/date rownames.
+
+        Returns `None` if string conversion fails (for example a huge integer exceeding
+        `sys.get_int_max_str_digits()`), so callers fall back to the linear scan.
+        """
+        cached = self.__dict__.get("_rowname_text_pos")
+        if cached is not None:
+            return None if cached is False else cached
+
+        by_text: dict[str, list[int]] = {}
+        for ii, row in enumerate(self.rows):
+            name = row.rowname
+            if isinstance(name, (Number, NpBool, date)) and name == name:
+                try:
+                    text = str(name)
+                except ValueError:
+                    self._rowname_text_pos = False
+                    return None
+                by_text.setdefault(text, []).append(ii)
+
+        self._rowname_text_pos = by_text
+        return by_text
 
     def set_row_indent(self, row_positions: list[int], indent: int) -> Self:
         """Return a new Stub with the indent set on the specified row positions."""
@@ -1014,6 +1081,10 @@ class MISSING_GROUP:
     """Represent a category of all missing group levels in data."""
 
 
+# Exact types where equal values always share a hash, so dict/set lookup matches `==`
+_SAFE_HASH_TYPES = (str, int, float, bool, date, type(None))
+
+
 class GroupRows(_Sequence[GroupRowInfo]):
     _d: list[GroupRowInfo]
 
@@ -1033,6 +1104,25 @@ class GroupRows(_Sequence[GroupRowInfo]):
                 for group_id, ind in group_splits(data, group_key=group_key).items()
             ]
 
+    def _id_map(self) -> dict[Any, Any]:
+        ids = self.__dict__.get("_id_lookup")
+        if ids is None:
+            has_decimal = False
+            ids_by_text: dict[str, list[Any]] = {}
+            for grp in self._d:
+                gid = grp.group_id
+                if isinstance(gid, Decimal):
+                    has_decimal = True
+                # (NaN isn't equal to itself, and has no text to match)
+                if isinstance(gid, (Number, NpBool, date)) and gid == gid:
+                    ids_by_text.setdefault(str(gid), []).append(gid)
+
+            ids = {text: x[0] for text, x in ids_by_text.items() if len(x) == 1}
+            ids.update((grp.group_id, grp.group_id) for grp in self._d)
+            if not has_decimal:
+                self._id_lookup = ids
+        return ids
+
     def match_ids(self, groups: Iterable[Any]) -> list[Any]:
         """Return `groups` with the text of a number or date replaced by the group ID it stands for.
 
@@ -1043,17 +1133,27 @@ class GroupRows(_Sequence[GroupRowInfo]):
         if isinstance(groups, str):
             groups = [groups]
 
-        ids_by_text: dict[str, list[Any]] = {}
-        for grp in self:
-            gid = grp.group_id
-            # (NaN isn't equal to itself, and has no text to match)
-            if isinstance(gid, (Number, NpBool, date)) and gid == gid:
-                ids_by_text.setdefault(str(gid), []).append(gid)
-
-        ids: dict[Any, Any] = {text: x[0] for text, x in ids_by_text.items() if len(x) == 1}
-        ids.update((grp.group_id, grp.group_id) for grp in self)
-
+        ids = self._id_map()
         return [ids.get(g, g) for g in groups]
+
+    def _resolve_id_names(self, names: Iterable[str]) -> set[Any]:
+        """Return the group IDs in this table that match `names` (exact ID or unique text)."""
+        if not self._d:
+            return set()
+        ids = self._id_map()
+        matched = {ids.get(name, name) for name in names}
+        safe_ids = self.__dict__.get("_safe_id_set")
+        if safe_ids is None:
+            if all(type(grp.group_id) in _SAFE_HASH_TYPES for grp in self._d):
+                safe_ids = {grp.group_id for grp in self._d}
+            else:
+                safe_ids = False
+            self._safe_id_set = safe_ids
+
+        if safe_ids is not False:
+            return {g for g in matched if type(g) in _SAFE_HASH_TYPES and g in safe_ids}
+
+        return {grp.group_id for grp in self._d if grp.group_id in matched}
 
     def reorder(self, group_ids: Sequence[str | MISSING_GROUP]) -> Self:
         # TODO: validate all group_ids are in data
@@ -1233,6 +1333,14 @@ SummaryFormatFn: TypeAlias = Callable[[list[Any]], list[str]]
 """A function that formats summary values: it takes a list of values and returns their texts, as
 the `vals.fmt_*()` functions do."""
 
+# (`SupportsIndex` stands for NumPy's integers, which aren't `int`s to a type checker)
+ScaleBy: TypeAlias = float | Decimal | SupportsIndex
+"""A factor to multiply numbers by: a `float`, an integer (also a NumPy one) or a `Decimal`.
+
+The `scale_by=` argument of [`fmt_number()`](`great_tables.GT.fmt_number`) and the other methods for
+numbers takes one.
+"""
+
 
 class FormatFns:
     html: FormatFn | None
@@ -1240,9 +1348,9 @@ class FormatFns:
     rtf: FormatFn | None
     default: FormatFn | None
     # What the functions multiply a number by before formatting it (a formatter's `scale_by=`)
-    scale_by: float
+    scale_by: ScaleBy
 
-    def __init__(self, *, scale_by: float = 1, **kwargs: FormatFn):
+    def __init__(self, *, scale_by: ScaleBy = 1, **kwargs: FormatFn):
         self.scale_by = scale_by
         for format in ("html", "latex", "rtf", "default"):
             if fmt := kwargs.get(format):

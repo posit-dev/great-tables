@@ -42,9 +42,9 @@ from .._tbl_data_align import ALIGNMENT_MAP, number_like_expr
 from .._utils_render_html import create_body_rows_h
 from ._kernel import _TERM_SPLIT, KernelEngine, _js_string, _warn_dropped
 from ._pattern import pattern_code
-from ._query import _free_name, _leaves, _value_key, filter_exprs, fold, label_text
-from ._render import MAX_ROWS, _build
-from ._spec import _json_value, build_spec
+from ._query import _free_name, _leaves, _plan, _value_key, filter_exprs, fold, label_text
+from ._render import MAX_ROWS, _build, gti_element
+from ._spec import FACET_MAX_VALUES, Spec, _json_value, build_spec
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -393,13 +393,17 @@ class _Rows:
         self._row = row
         self._schema = schema
         self.nrows = nrows
+        self._distinct: dict[str, list[Any]] = {}
 
     def distinct(self, column: str) -> int:
-        # (One column at a time, as counting them takes memory; DuckDB and Ibis give `None` if there
-        # are none)
+        # (Only needs to know whether there are more than `FACET_MAX_VALUES` distinct values; if
+        # not, keep them in backend sort order so `_distinct_values()` won't scan a second time)
         col = nw.col(column)
-        found = self._frame.filter(~col.is_null()).select(col.n_unique()).collect()
-        return int(found.item() or 0)
+        found = self._frame.select(col).filter(~col.is_null()).unique()
+        found = found.head(FACET_MAX_VALUES + 1).sort(column).collect()
+        if (n := len(found)) <= FACET_MAX_VALUES:
+            self._distinct[column] = [_json_value(v) for v in found.get_column(column).to_list()]
+        return n
 
     def found(self, types: Mapping[str, str]) -> dict[str, tuple[list[Any] | None, list[int]]]:
         # The first missing row of each column, and the ends of a range or date filter's, are found
@@ -443,6 +447,8 @@ class _Rows:
         return found
 
     def _distinct_values(self, column: str) -> list[Any]:
+        if column in self._distinct:
+            return self._distinct[column]
         # (Sorted as the backend sorts them, as the ranks of a DataFrame's column are)
         col = nw.col(column)
         found = self._frame.select(col).filter(~col.is_null()).unique().sort(column)
@@ -466,11 +472,13 @@ class LazyEngine(KernelEngine):
         self._refold = refolder(self._frame)
         rows = _Rows(self._frame, self._row, count(gti), schema)
         self.spec = spec = build_spec(self._built, details=[], rows=rows)
+        self._first_rows: dict[str, dict[int, int]] = {}
         _warn_dropped(gti, spec)
         self._nrows = spec["nrows"]
         self._found: dict[str, list[int]] = {}
-        # (The last page made, and its rows)
-        self._made: tuple[list[int], GTData, list[set[int]]] | None = None
+        # (The last page made, its rows, and its collected frame)
+        self._made: tuple[list[int], GTData, list[set[int]], nwt.IntoDataFrame] | None = None
+        self._label_sources: list[tuple[dict[int, int], Any]] | None = None
 
     # -----
     # Finding rows
@@ -541,6 +549,11 @@ class LazyEngine(KernelEngine):
         dropped = [*added, *patterns, *kept]
         return frame.drop(dropped) if dropped else frame
 
+    def _is_unfiltered(self, filter: Any, search: str) -> bool:
+        return not any(t != "" for t in _TERM_SPLIT.split(fold(search))) and not _plan(
+            filter, self.spec, self._schema
+        )
+
     def find(self, query: Any, sort: bool = True) -> list[int]:
         import json
 
@@ -549,20 +562,23 @@ class LazyEngine(KernelEngine):
         if key in self._found:
             return self._found[key]
 
-        frame = self._filtered(filter, search, hidden)
-        if sort and keys:
-            # (By the columns' values, as the backend sorts them, missing values last, in either
-            # direction, and ties in data order: as the ranks of a DataFrame's column sort)
-            frame = frame.sort(
-                [*(k["column"] for k in keys), self._row],
-                descending=[*(k.get("descending", False) for k in keys), False],
-                nulls_last=True,
-            )
-        elif self._numbered:
-            # (Rows numbered by their columns are found in any order)
-            frame = frame.sort(self._row)
-        found = frame.select(self._row).collect().get_column(self._row).to_list()
-        rows = [int(row) for row in found]
+        if self._is_unfiltered(filter, search) and not (sort and keys):
+            rows = list(range(self._nrows))
+        else:
+            frame = self._filtered(filter, search, hidden)
+            if sort and keys:
+                # (By the columns' values, as the backend sorts them, missing values last, in either
+                # direction, and ties in data order: as the ranks of a DataFrame's column sort)
+                frame = frame.sort(
+                    [*(k["column"] for k in keys), self._row],
+                    descending=[*(k.get("descending", False) for k in keys), False],
+                    nulls_last=True,
+                )
+            elif self._numbered:
+                # (Rows numbered by their columns are found in any order)
+                frame = frame.sort(self._row)
+            found = frame.select(self._row).collect().get_column(self._row).to_list()
+            rows = [int(row) for row in found]
 
         if len(self._found) >= 4:
             del self._found[next(iter(self._found))]
@@ -617,7 +633,7 @@ class LazyEngine(KernelEngine):
             else {rows[i] for i in _get_column_missing(frame, column["id"])}
             for column in self.spec["columns"]
         ]
-        self._made = (list(rows), built, missing)
+        self._made = (list(rows), built, missing, frame)
         return built, missing
 
     def page_data(self, rows: list[int]) -> GTData:
@@ -633,9 +649,128 @@ class LazyEngine(KernelEngine):
     # -----
     # The table, as the browser starts with it
 
+    def render(self, all_important: bool = False, attrs: str = "") -> tuple[str, Spec]:
+        view, size = self.spec["view"], self.spec["pagination"]["page_size"]
+        if self._is_unfiltered(view["filter"], "") and not view["sort"]:
+            count, shown = self._nrows, list(range(min(size, self._nrows)))
+        else:
+            q = {
+                "filter": view["filter"],
+                "search": "",
+                "hidden": view["hidden"],
+                "links": [],
+                "sort": view["sort"],
+            }
+            rows = self.find(q)
+            count, shown = len(rows), rows[:size]
+        data, _ = self._make(shown)
+        remote = self._remote_spec({"count": count, "start": 0, "rows": shown})
+        table_html = data._render_as_html(all_important=all_important)
+        return gti_element(data, table_html, remote, {}, attrs=attrs), remote
+
+    def _can_batch_labels(self) -> bool:
+        if self._gti._transforms:
+            return False
+        lazy = lazy_of(self._gti)
+        assert lazy is not None
+        from ..gt import GT
+
+        slice_dependent = {"pipe", "fmt_nanoplot", "fmt_auto", "cols_align_decimal"}
+        for name, args, kwargs in lazy.calls:
+            if name in slice_dependent or name.startswith("text_"):
+                return False
+            if name.startswith(("fmt", "sub_", "cols_merge")):
+                bound = inspect.signature(getattr(GT, name)).bind_partial(None, *args, **kwargs)
+                if bound.arguments.get("rows") is not None:
+                    return False
+        return True
+
+    def _label_source(self, rows: list[int]) -> tuple[dict[int, int], Any]:
+        built = _build(materialize(self._gti, self._collect(rows)))
+        return {r: i for i, r in enumerate(rows)}, null_to_none(built._body.body)
+
+    def _resolve_first_rows(
+        self,
+        facets: list[tuple[str, list[Any]]],
+        page_rows: list[int],
+        page_frame: nwt.IntoDataFrame | None,
+    ) -> None:
+        nw_page = (
+            nw.from_native(page_frame, eager_only=True)
+            if page_frame is not None and page_rows == list(range(len(page_rows)))
+            else None
+        )
+        resolved: dict[str, dict[int, int]] = {}
+        batched: list[tuple[str, int, Any]] = []
+        fallback_cols: list[tuple[str, dict[Any, int]]] = []
+        for column, values in facets:
+            if column in self._first_rows or column in resolved:
+                continue
+            indices = {_value_key(v): i for i, v in enumerate(values)}
+            first: dict[int, int] = {}
+            if nw_page is not None:
+                for row, val in enumerate(nw_page.get_column(column).to_list()):
+                    if (
+                        val is not None
+                        and (k := indices.get(_value_key(_json_value(val)))) is not None
+                    ):
+                        first.setdefault(k, row)
+            resolved[column] = first
+            missing = [k for k in range(len(values)) if k not in first]
+            if not missing:
+                continue
+            if (
+                len(missing) <= FACET_MAX_VALUES
+                and isinstance(self._schema[column], (nw.String, nw.Boolean))
+                and all(values[k] is not None for k in missing)
+            ):
+                batched.extend((column, k, values[k]) for k in missing)
+            else:
+                fallback_cols.append((column, indices))
+        for start in range(0, len(batched), 100):
+            chunk = batched[start : start + 100]
+            exprs = [
+                nw.when(nw.col(c) == v).then(nw.col(self._row)).min().alias(f"{i}")
+                for i, (c, _, v) in enumerate(chunk)
+            ]
+            [found_row] = self._frame.select(exprs).collect().rows(named=True)
+            for i, (col, k, _) in enumerate(chunk):
+                if found_row[f"{i}"] is not None:
+                    resolved[col][k] = int(found_row[f"{i}"])
+        for column, indices in fallback_cols:
+            first = resolved[column]
+            for val, row in (
+                self._frame.group_by(column).agg(nw.col(self._row).min()).collect().rows()
+            ):
+                if val is not None and (k := indices.get(_value_key(_json_value(val)))) is not None:
+                    first[k] = min(int(row), first.get(k, int(row)))
+        self._first_rows = {**self._first_rows, **resolved}
+
     def _remote_spec(self, first: dict[str, Any]) -> Any:
-        spec = super()._remote_spec(first)
-        missing = self._missing_on(first["rows"])
+        page_rows = first["rows"]
+        page_built, missing = self._make(page_rows)
+        assert self._made is not None
+        facets = [
+            (f["column"], f["values"])
+            for f in self.spec["filters"]
+            if f["type"] in ("facet", "bool") and f["values"] is not None
+        ]
+        if facets:
+            self._resolve_first_rows(facets, page_rows, self._made[3] if page_rows else None)
+            if self._can_batch_labels():
+                page_places = {row: i for i, row in enumerate(page_rows)}
+                sources: list[tuple[dict[int, int], Any]] = (
+                    [(page_places, null_to_none(page_built._body.body))] if page_rows else []
+                )
+                needed = {row for col, _ in facets for row in self._first_rows[col].values()}
+                extra_rows = sorted(needed - page_places.keys())
+                if extra_rows:
+                    sources.append(self._label_source(extra_rows))
+                self._label_sources = sources
+        try:
+            spec = super()._remote_spec(first)
+        finally:
+            self._label_sources = None
         spec["columns"] = [
             {**column, "missing": None if column["missing"] is None else sorted(rows)}
             for column, rows in zip(spec["columns"], missing)
@@ -643,28 +778,21 @@ class LazyEngine(KernelEngine):
         return spec
 
     def _labels(self, column: str, count: int) -> list[str]:
-        # Each value's label: the text of the first cell with it (in the table made again from
-        # those rows)
         values = next(f["values"] for f in self.spec["filters"] if f["column"] == column) or []
-        indices = {_value_key(value): i for i, value in enumerate(values)}
-        firsts = self._frame.group_by(column).agg(nw.col(self._row).min()).collect()
-        first: dict[int, int] = {}
-        for value, row in firsts.rows():
-            if value is not None:
-                k = indices.get(_value_key(_json_value(value)))
-                if k is not None:
-                    first[k] = min(int(row), first.get(k, int(row)))
-        rows = sorted(set(first.values()))
-        cells = None
-        if rows:
-            built = self._make(rows)[0]
-            cells = null_to_none(built._body.body)
-        places = {row: i for i, row in enumerate(rows)}
+        if column not in self._first_rows:
+            self._resolve_first_rows([(column, values)], [], None)
+        first = self._first_rows[column]
+        sources = self._label_sources
+        if sources is None:
+            rows = sorted(set(first.values()))
+            sources = [self._label_source(rows)] if rows else []
         labels = []
         for k in range(count):
-            row = first.get(k)
-            label = ""
-            if row is not None and cells is not None:
-                label = label_text(str(_get_cell(cells, places[row], column)))
+            row, label = first.get(k), ""
+            if row is not None:
+                for places, cells in sources:
+                    if row in places:
+                        label = label_text(str(_get_cell(cells, places[row], column)))
+                        break
             labels.append(label or _js_string(values[k] if k < len(values) else None))
         return labels

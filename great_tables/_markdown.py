@@ -355,8 +355,9 @@ class _Directive:
         group = gt._boxhead._get_row_group_column()
         self.group = None if group is None else group.var
         self.group_as_column = self.group is not None and self.group in self.ids
-        # (Each footnote's locations, by the footnote's id)
+        # (Each footnote's locations, by the footnote's id, and seen keys to avoid quadratic dedup)
         self.places: dict[str, list[dict[str, Any]]] = {}
+        self._seen_places: dict[str, set[Any]] = {}
 
     def write(
         self,
@@ -497,11 +498,24 @@ class _Directive:
 
     def _marks(self, nodes: list[dict[str, Any]], place: dict[str, Any]) -> None:
         """Note the content's footnote marks as being at `place`."""
+        key: Any = None
         for node in nodes:
             if node.get("type") == "footnote_mark":
-                found = self.places.setdefault(node["ref"], [])
-                if place not in found:
-                    found.append(place)
+                if key is None:
+                    key = _place_key(place)
+                seen = self._seen_places.setdefault(node["ref"], set())
+                if key not in seen:
+                    seen.add(key)
+                    self.places.setdefault(node["ref"], []).append(place)
+
+
+def _place_key(value: Any) -> Any:
+    """Hashable key for a directive location dict (whose leaves are strings and ints)."""
+    if isinstance(value, dict):
+        return tuple((k, _place_key(v)) for k, v in sorted(value.items()))
+    if isinstance(value, list):
+        return tuple(_place_key(v) for v in value)
+    return value
 
 
 def _plain(nodes: list[dict[str, Any]]) -> str:
