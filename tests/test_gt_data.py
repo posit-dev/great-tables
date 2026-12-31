@@ -43,6 +43,24 @@ def test_boxhead_reorder():
     assert new_boxh == Boxhead([ColInfo("b"), ColInfo("a"), ColInfo("c")])
 
 
+def test_boxhead_default_alignments_with_unset_column_align():
+    from great_tables._gt_data import ColInfoTypeEnum
+
+    boxh = Boxhead(
+        [
+            ColInfo("s", type=ColInfoTypeEnum.stub),
+            ColInfo("a"),
+            ColInfo("b", column_align="right"),
+            ColInfo("h", type=ColInfoTypeEnum.hidden),
+        ]
+    )
+
+    assert boxh._get_default_alignments() == ["center", "right"]
+    assert boxh._get_boxhead_get_alignment_by_var("a") == "center"
+    assert boxh._get_boxhead_get_alignment_by_var("b") == "right"
+    assert boxh._get_boxhead_get_alignment_by_var("s") == "center"
+
+
 def test_google_font_imports_is_set():
     gt_table = GT(pd.DataFrame())
     from great_tables._helpers import GoogleFontImports

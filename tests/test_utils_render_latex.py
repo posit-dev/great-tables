@@ -1314,3 +1314,19 @@ def test_summary_row_missing_text_dash_latex(missing_text: str, dst: str):
     )
 
     assert f"Sum & 1 & {dst} \\\\" in gt.as_latex()
+
+
+def test_render_latex_auto_align_false_defaults_to_center():
+    df = pd.DataFrame({"a": [1], "b": [2]})
+    latex = GT(df, auto_align=False).as_latex()
+
+    assert "\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}cc}" in latex
+    assert "NN" not in latex
+
+
+def test_render_latex_auto_align_false_with_cols_align():
+    df = pd.DataFrame({"a": [1], "b": [2], "c": [3]})
+    latex = GT(df, auto_align=False).cols_align("left", columns=["a"]).as_latex()
+
+    assert "\\begin{tabular*}{\\linewidth}{@{\\extracolsep{\\fill}}lcc}" in latex
+    assert "NN" not in latex
