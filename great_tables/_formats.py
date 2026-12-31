@@ -5740,6 +5740,7 @@ _UNIT_TO_CLDR = {
 }
 
 
+@cache
 def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str, str]] | None:
     """Get locale-specific duration unit patterns.
 
@@ -6289,9 +6290,6 @@ def fmt_duration_context(
 
     if is_na(data._tbl_data, x):
         return x
-
-    import numbers
-    from datetime import timedelta
 
     # Handle timedelta input
     if isinstance(x, timedelta):
