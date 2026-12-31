@@ -174,9 +174,7 @@ def _dark_aware_color(style_entries: list[Any]) -> tuple[int | None, str] | None
     can't be parsed, add nothing.
     """
     fills = [
-        el
-        for el in style_entries
-        if isinstance(el, CellStyleFill) and el.color not in (None, "")
+        el for el in style_entries if isinstance(el, CellStyleFill) and el.color not in (None, "")
     ]
     texts = [i for i, el in enumerate(style_entries) if isinstance(el, CellStyleText) and el.color]
 
