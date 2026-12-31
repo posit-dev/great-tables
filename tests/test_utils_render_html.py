@@ -4,7 +4,7 @@ import pandas as pd
 import polars as pl
 import pytest
 from great_tables import GT, _utils_render_html, exibble, html, loc, md, style
-from great_tables._gt_data import Boxhead
+from great_tables._gt_data import Boxhead, StyleInfo
 from great_tables._utils_render_html import (
     create_body_component_h,
     create_columns_component_h,
@@ -179,6 +179,24 @@ def test_styling_data_10(snapshot):
     )
 
     assert_rendered_body(snapshot, new_gt)
+
+
+def test_body_cells_only_look_through_their_own_styles(monkeypatch):
+    """Rendering time shouldn't grow with the square of the number of columns."""
+    n_reads = 0
+
+    def count_reads(self, name):
+        nonlocal n_reads
+        n_reads += name == "colname"
+        return object.__getattribute__(self, name)
+
+    df = pl.DataFrame({f"c{i}": [1, 2] for i in range(30)})
+    gt = GT(df).tab_style(style.fill("red"), loc.body()).tab_style(style.borders(), loc.body())
+    monkeypatch.setattr(StyleInfo, "__getattribute__", count_reads)
+    gt.as_raw_html(css="lean")
+
+    # Each of the styles is read about once, not once for each column
+    assert 0 < n_reads <= 4 * len(gt._styles)
 
 
 def test_render_polars_list_col(snapshot):
