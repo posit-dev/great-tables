@@ -5104,6 +5104,43 @@ def test_fmt_units_latex():
     assert result == ["kg m\\textsuperscript{\\ensuremath{-}3} \\& more"]
 
 
+def test_fmt_units_converts_each_unit_once(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import _helpers
+
+    converted = []
+    define_units = _helpers.define_units
+
+    def counting_define_units(units_notation: str):
+        converted.append(units_notation)
+        return define_units(units_notation)
+
+    monkeypatch.setattr(_helpers, "define_units", counting_define_units)
+
+    class Unhashable(str):
+        __hash__ = None  # pyright: ignore
+
+    units = ["m^2", "s^-1", Unhashable("m^2")] * 20
+    df = pd.DataFrame({"units": pd.Series(units, dtype=object)})
+    gt = GT(df).fmt_units(columns="units")
+
+    # HTML and LaTeX output each have their own text
+    html = _get_column_of_values(gt, column_name="units", context="html")
+    assert sorted(converted) == ["m^2", "s^-1"]
+    latex = _get_column_of_values(gt, column_name="units", context="latex")
+    assert sorted(converted) == ["m^2", "m^2", "s^-1", "s^-1"]
+
+    assert html[:3] == [
+        'm<span style="white-space:nowrap;"><sup style="line-height:0;">2</sup></span>',
+        's<span style="white-space:nowrap;"><sup style="line-height:0;">&minus;1</sup></span>',
+        html[0],
+    ]
+    assert latex[:3] == [
+        "m\\textsuperscript{2}",
+        "s\\textsuperscript{\\ensuremath{-}1}",
+        latex[0],
+    ]
+
+
 def test_fmt_units_as_latex_has_no_html():
     df = pl.DataFrame({"units": ["kg m^-3"]})
     latex = (
