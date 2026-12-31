@@ -422,7 +422,8 @@ class FilterRows(Protocol):
     nrows: int
 
     def distinct(self, column: str) -> int:
-        """How many distinct values (not missing) a column has."""
+        """How many distinct values (not missing) a column has: at most `FACET_MAX_VALUES + 1`, as
+        a filter needs to know only whether there are more than `FACET_MAX_VALUES`."""
         ...
 
     def found(self, types: Mapping[str, str]) -> dict[str, tuple[list[Any] | None, list[int]]]:
