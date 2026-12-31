@@ -3,6 +3,7 @@ import sys
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from enum import Enum, IntEnum
+from typing import Any
 
 import narwhals.selectors as ncs
 import narwhals.stable.v2 as nw
@@ -13,7 +14,7 @@ import polars.selectors as cs
 import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
-from great_tables import GT, _locations, loc, stub, style
+from great_tables import GT, _locations, _styles, from_column, loc, stub, style
 from great_tables._gt_data import Spanners
 from great_tables._locations import (
     CellPos,
@@ -35,7 +36,7 @@ from great_tables._locations import (
     resolve_vector_i,
     set_style,
 )
-from great_tables._styles import CellStyleText, FromColumn
+from great_tables._styles import CellStyleFill, CellStyleText, FromColumn
 from tests.utils import DataFrameConstructor, by_backend
 
 
@@ -889,6 +890,60 @@ def _assert_body_color_from_column(gt: GT, color: FromColumn | pl.Expr) -> None:
 def test_set_style_loc_body_from_column(frame_constructor: DataFrameConstructor):
     df = frame_constructor({"x": [1, 2], "color": ["red", "blue"]})
     _assert_body_color_from_column(GT(df), FromColumn("color"))
+
+
+def test_set_style_loc_body_from_column_reads_rows_once(
+    monkeypatch: pytest.MonkeyPatch, frame_constructor: DataFrameConstructor
+):
+    # Each styled cell used to read its row's value again
+    n_reads = 0
+
+    def counted(*args: Any) -> Any:
+        nonlocal n_reads
+        n_reads += 1
+        return get_cell(*args)
+
+    get_cell = _styles._get_cell
+    monkeypatch.setattr(_styles, "_get_cell", counted)
+
+    df = frame_constructor({"x": [1, 2], "y": [3, 4], "z": [5, 6], "color": ["red", "blue"]})
+    gt = GT(df).tab_style(style.fill(from_column("color")), loc.body(["x", "y", "z"]))
+
+    assert n_reads == 2
+    assert [(info.colname, info.rownum, info.styles) for info in gt._styles] == [
+        (col, row, [CellStyleFill(color)])
+        for col in ("x", "y", "z")
+        for row, color in enumerate(["red", "blue"])
+    ]
+
+
+def test_set_style_loc_body_from_column_fn_runs_for_each_cell():
+    from dataclasses import dataclass
+
+    @dataclass(slots=True)
+    class SlottedFill(CellStyleFill):
+        pass
+
+    df = pl.DataFrame({"x": [1, 2], "y": [3, 4], "color": ["red", "blue"]})
+    for fill_cls in (CellStyleFill, SlottedFill):
+        calls: list[str] = []
+
+        def color_fn(value: str, _calls: list[str] = calls) -> str:
+            _calls.append(value)
+            return f"{value}-{len(_calls)}"
+
+        gt = GT(df).tab_style(fill_cls(from_column("color", fn=color_fn)), loc.body(["x", "y"]))
+
+        assert [info.styles for info in gt._styles] == [
+            [fill_cls(color)] for color in ["red-1", "blue-2", "red-3", "blue-4"]
+        ]
+
+    # Shared border styles must not mutate `sides` when rendered
+    gt_b = GT(df).tab_style(
+        style.borders(sides="top", color=from_column("color")), loc.body(["x", "y"])
+    )
+    _ = gt_b.as_raw_html()
+    assert all(info.styles[0].sides == "top" for info in gt_b._styles)
 
 
 @pytest.mark.parametrize(

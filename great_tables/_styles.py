@@ -597,12 +597,11 @@ class CellStyleBorders(CellStyle):
         if isinstance(self.sides, list) and not self.sides:
             return ""
 
-        # If self.sides is a string, convert to a list
-        if isinstance(self.sides, str):
-            self.sides = [self.sides]
+        # Normalize string sides into a local list so shared style instances are not mutated
+        sides = [self.sides] if isinstance(self.sides, str) else self.sides
 
         # If 'all' is provided then call the function recursively with all sides
-        if "all" in self.sides:
+        if "all" in sides:
             return CellStyleBorders(
                 sides=["top", "bottom", "left", "right"],
                 color=self.color,
@@ -618,7 +617,7 @@ class CellStyleBorders(CellStyle):
         style = self.style
 
         border_css_list: list[str] = []
-        for side in self.sides:
+        for side in sides:
             if side not in ("top", "bottom", "left", "right"):
                 raise ValueError(f"Invalid side '{side}' provided.")
             border_css_list.append(f"border-{side}: {weight} {style} {color};")
