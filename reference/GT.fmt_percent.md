@@ -4,7 +4,7 @@ Format values as a percentage.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2285-L2470)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L2286-L2471)
 
 ```python
 GT.fmt_percent(

@@ -4,7 +4,7 @@ Format True and False values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7557-L7721)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L7558-L7722)
 
 ```python
 GT.fmt_tf(
