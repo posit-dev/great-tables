@@ -1,3 +1,4 @@
+import functools
 import math
 import re
 from datetime import datetime
@@ -415,6 +416,31 @@ def test_tab_style_body_pyarrow_map_and_uint64_cells():
     new_gt = GT(tbl).tab_style_body(style=style.fill(color="red"), values=[1])
     styled_cells = {(s.colname, s.rownum) for s in new_gt._styles}
     assert styled_cells == {("x", 0)}
+
+
+def test_tab_style_body_reads_each_column_once(
+    monkeypatch: pytest.MonkeyPatch, frame_constructor: DataFrameConstructor
+):
+    # Looking up each cell in the table by itself made this up to 5x slower
+    from great_tables import _tbl_data
+
+    reads: list[tuple[str, list[int]]] = []
+
+    # (`wraps()` keeps the attributes of `singledispatch`, which a Narwhals frame's lookup uses)
+    @functools.wraps(_tbl_data._get_cells)
+    def counted(data: Any, column: str, rows: list[int]) -> Any:
+        if data is gt._tbl_data:
+            reads.append((column, list(rows)))
+        return get_cells(data, column, rows)
+
+    get_cells = _tbl_data._get_cells
+    monkeypatch.setattr(_tbl_data, "_get_cells", counted)
+
+    gt = GT(frame_constructor({"x": [1, 2, 3], "y": [3, 1, 3]}))
+    new_gt = gt.tab_style_body(style=style.fill("red"), values=[3], rows=[0, 2])
+
+    assert reads == [("x", [0, 2]), ("y", [0, 2])]
+    assert {(s.colname, s.rownum) for s in new_gt._styles} == {("x", 2), ("y", 0), ("y", 2)}
 
 
 def test_tab_style_body_fn_skips_missing(frame_constructor: DataFrameConstructor):
@@ -872,3 +898,27 @@ def test_text_case_match_with_default_no_match():
     assert "OTHER" in html
     assert "cat" not in html
     assert "dog" not in html
+
+
+def test_tab_style_body_sparse_chunked_pyarrow(monkeypatch: pytest.MonkeyPatch):
+    import pyarrow as pa
+    from great_tables import _tbl_data
+
+    orig_accumulate = _tbl_data.accumulate
+    acc_calls = 0
+
+    def counted_accumulate(*args: Any, **kwargs: Any):
+        nonlocal acc_calls
+        acc_calls += 1
+        return orig_accumulate(*args, **kwargs)
+
+    monkeypatch.setattr(_tbl_data, "accumulate", counted_accumulate)
+
+    tbl = pa.table({"x": pa.chunked_array([[i] for i in range(100)])})
+    gt_sparse = GT(tbl).tab_style_body(style.fill("red"), rows=[0, 1, 2, 3, 4], values=[0, 4])
+    assert len(gt_sparse._styles) == 2
+    assert acc_calls == 0
+
+    gt_full = GT(tbl).tab_style_body(style.fill("red"), values=[0, 99])
+    assert len(gt_full._styles) == 2
+    assert acc_calls == 1

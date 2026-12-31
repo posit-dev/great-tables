@@ -326,7 +326,7 @@ def tab_style_body(
     """
     from ._gt_data import ColInfoTypeEnum
     from ._locations import LocBody, LocStub, resolve_cols_i, resolve_rows_i
-    from ._tbl_data import _get_cell, is_na
+    from ._tbl_data import _get_cells, is_na
     from ._utils import _with_decimals
 
     if fn is None and pattern is None and values is None:
@@ -370,9 +370,10 @@ def tab_style_body(
 
     # Find all matching (column_name, row_index) pairs
     matched_cells: list[tuple[str, int]] = []
+    row_positions = [row_idx for _row_name, row_idx in resolved_rows]
     for col_name, _col_idx in cols:
-        for _row_name, row_idx in resolved_rows:
-            cell_value = _none_if_missing(_get_cell(data, row_idx, col_name))
+        for row_idx, cell in zip(row_positions, _get_cells(data, col_name, row_positions)):
+            cell_value = _none_if_missing(cell)
             try:
                 is_match = match_fn(cell_value)
             except Exception:  # noqa: BLE001
