@@ -6199,9 +6199,10 @@ def test_fmt_url_markdown_link():
     assert ">My Site</a>" in x[0]
 
 
-def test_fmt_url_target_none():
+@pytest.mark.parametrize("target", [None, ""])
+def test_fmt_url_no_target(target: str | None):
     df = pd.DataFrame({"x": ["https://example.com"]})
-    gt = GT(df).fmt_url(columns="x", target=None)
+    gt = GT(df).fmt_url(columns="x", target=target)
     x = _get_column_of_values(gt, column_name="x", context="html")
 
     assert "target=" not in x[0]

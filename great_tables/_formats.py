@@ -90,7 +90,7 @@ if TYPE_CHECKING:
 T = TypeVar("T")
 
 # What the number formatters return for a missing value: the value itself, so `None` or a NaN
-# (or `pd.NA`, which can't be named without pandas)
+# (or `pd.NA`, which can't be named without pandas). Text formatters declare only `None`
 _MissingNumber: TypeAlias = float | Decimal | None
 
 DateStyle: TypeAlias = Literal[
@@ -4201,8 +4201,8 @@ def _fmt_chem_formatter(data: PFrameData) -> Callable[..., Any]:
     the value and the output context).
     """
 
-    def fmt_chem_fn(x: str, context: str = "html"):
-        if is_na(data._tbl_data, x):
+    def fmt_chem_fn(x: str | None, context: str = "html") -> str | None:
+        if x is None or is_na(data._tbl_data, x):
             return x
 
         return _chem_to_latex(x) if context == "latex" else _chem_to_html(x)
@@ -4387,7 +4387,7 @@ def _chem_token(token: str, markup: _ChemMarkup) -> str:
     if stoich_m:
         coeff = stoich_m.group(1)
         rest = stoich_m.group(2)
-        return coeff + markup.thin_space + _chem_simple_formula(rest, markup)
+        return f"{coeff}{markup.thin_space}{_chem_simple_formula(rest, markup)}"
 
     bond_m = re.match(r"^([^-=]+)([-=])([^-=]+)$", token)
     if bond_m and re.search(r"[A-Z]", bond_m.group(1)) and re.search(r"[A-Z]", bond_m.group(3)):
@@ -4403,7 +4403,7 @@ def _chem_token(token: str, markup: _ChemMarkup) -> str:
         result = markup.em(letter)
         if rest:
             if rest.startswith(("-", "=")):
-                result += rest[0]
+                result = f"{result}{rest[0]}"
                 rest = rest[1:]
             if rest:
                 result += _chem_simple_formula(rest, markup)
@@ -4417,23 +4417,23 @@ def _chem_token(token: str, markup: _ChemMarkup) -> str:
 
 def _chem_simple_formula(token: str, markup: _ChemMarkup) -> str:
     charge_m = re.match(r"^(.*?)(?:\^(?:\{([^}]+)\}|([0-9]*[+-]|n[+-]?)))$", token)
-    charge = None
+    formula, charge = token, None
     if charge_m:
-        token = charge_m.group(1)
+        formula = charge_m.group(1)
         charge = charge_m.group(2) or charge_m.group(3)
 
-    if not charge:
-        single_charge_m = re.match(r"^(.*[A-Za-z\])][0-9]*)([+-])$", token)
+    if charge is None:
+        single_charge_m = re.match(r"^(.*[A-Za-z\])][0-9]*)([+-])$", formula)
         if single_charge_m:
-            token = single_charge_m.group(1)
+            formula = single_charge_m.group(1)
             charge = single_charge_m.group(2)
 
-    italic_sub_m = re.match(r"^(.+)_([a-z])$", token)
+    italic_sub_m = re.match(r"^(.+)_([a-z])$", formula)
     if italic_sub_m:
         base = _chem_subscript_numbers(italic_sub_m.group(1), markup)
         result = base + markup.sub(markup.em(italic_sub_m.group(2)))
     else:
-        result = _chem_subscript_numbers(token, markup)
+        result = _chem_subscript_numbers(formula, markup)
 
     if charge is not None:
         charge_text = markup.escape(charge).replace("-", markup.minus)
@@ -4762,7 +4762,7 @@ def _build_link_html(
 
     style_str = ";".join(styles)
 
-    target_attr = f' target="{html.escape(target)}"' if target else ""
+    target_attr = f' target="{html.escape(target)}"' if target is not None and target != "" else ""
 
     # A page opened in a new tab can't reach back to this one through `window.opener`
     if target == "_blank":
@@ -5026,22 +5026,23 @@ def _fmt_url_formatter(
 
     sandboxed = _sandboxed.get()
 
-    def fmt_url_fn(x: str, context: str):
-        if is_na(data._tbl_data, x):
+    def fmt_url_fn(x: str | None, context: str) -> str | None:
+        if x is None or is_na(data._tbl_data, x):
             return x
 
         url = str(x).strip()
 
         # Handle Markdown-style links: [label](url)
+        display: str | BaseText
         md_match = re.match(r"^\[(.+?)\]\((.+?)\)$", url)
         if md_match:
-            display = md_match.group(1)
+            display = cast("str", md_match.group(1))
             href = md_match.group(2)
         else:
             href = url
             if label is None:
                 display = url
-            elif callable(label):
+            elif callable(label) and not isinstance(label, (str, BaseText)):
                 display = label(url)
             else:
                 display = label
@@ -5305,15 +5306,16 @@ def _fmt_email_formatter(
 
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
-    def fmt_email_fn(x: str, context: str):
-        if is_na(data._tbl_data, x):
+    def fmt_email_fn(x: str | None, context: str) -> str | None:
+        if x is None or is_na(data._tbl_data, x):
             return x
 
         email = str(x).strip()
 
+        display: str | BaseText
         if display_name is None:
             display = email
-        elif callable(display_name):
+        elif callable(display_name) and not isinstance(display_name, (str, BaseText)):
             display = display_name(email)
         else:
             display = display_name
@@ -8051,11 +8053,11 @@ def _fmt_markdown_formatter(data: PFrameData) -> Callable[..., Any]:
 
 
 def fmt_markdown_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     context: str,
     safe: bool = False,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
@@ -8238,12 +8240,12 @@ def fmt_units(
     """
 
     def fmt_units_fn(
-        x: str,
+        x: str | None,
         pattern: str = pattern,
         context: str = "html",
-    ):
+    ) -> str | None:
         # If the `x` value is a missing value, then return the same value
-        if is_na(self._tbl_data, x):
+        if x is None or is_na(self._tbl_data, x):
             return x
 
         from great_tables._helpers import define_units
@@ -8791,7 +8793,7 @@ def _listify(
     elif not isinstance(x, list):
         return [x]
     else:
-        return cast("Any", x)
+        return cast("list[T]", x)
 
 
 def _scale_value(value: float | Decimal, scale_by: ScaleBy) -> float | Decimal:
@@ -10320,7 +10322,7 @@ def _fmt_image_formatter(
         sandboxed=_sandboxed.get(),
     )
 
-    def fmt_image_fn(x: Any, context: str) -> str | FormatterSkipElement:
+    def fmt_image_fn(x: str | None, context: str) -> str | FormatterSkipElement | None:
         return formatter.to_latex(x) if context == "latex" else formatter.to_html(x)
 
     return fmt_image_fn
@@ -10348,12 +10350,12 @@ class FmtImage:
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
 
-    def to_html(self, val: Any):
+    def to_html(self, val: str | None) -> str | None:
         # TODO: are we assuming val is a string? (or coercing?)
 
         # otherwise...
 
-        if is_na(self.dispatch_on, val):
+        if val is None or is_na(self.dispatch_on, val):
             return val
 
         # A URL can have commas in it, so after one only a comma before a space or another URL (or at
@@ -10401,7 +10403,7 @@ class FmtImage:
 
         return span
 
-    def to_latex(self, val: Any):
+    def to_latex(self, val: object) -> FormatterSkipElement:
         from warnings import warn
 
         from ._gt_data import FormatterSkipElement
@@ -10723,8 +10725,15 @@ class FmtIcon:
         "none": "none",
     }
 
-    def to_html(self, val: Any):
-        if is_na(self.dispatch_on, val):
+    # (Overloads, since a `FormatFn` can't return `None`: only a missing value gives it)
+    @overload
+    def to_html(self, val: str) -> str: ...
+
+    @overload
+    def to_html(self, val: None) -> None: ...
+
+    def to_html(self, val: str | None) -> str | None:
+        if val is None or is_na(self.dispatch_on, val):
             return val
 
         icon_list = re.split(r",\s*", val) if "," in val else [val]
@@ -10769,7 +10778,7 @@ class FmtIcon:
 
         return span
 
-    def to_latex(self, val: Any):
+    def to_latex(self, val: object) -> FormatterSkipElement:
         from warnings import warn
 
         from ._gt_data import FormatterSkipElement
@@ -10940,19 +10949,24 @@ class FmtFlag:
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
 
-    def to_html(self, val: Any):
-        if is_na(self.dispatch_on, val):
+    @overload
+    def to_html(self, val: str) -> str: ...
+
+    @overload
+    def to_html(self, val: None) -> None: ...
+
+    def to_html(self, val: str | None) -> str | None:
+        if val is None or is_na(self.dispatch_on, val):
             return val
 
         flag_list = re.split(r",\s*", val) if "," in val else [val]
 
         if self.height is None:
             height = "1em"
+        elif isinstance(self.height, (int, float)):
+            height = f"{self.height}px"
         else:
             height = self.height
-
-            if isinstance(height, (int, float)):
-                height = f"{height}px"
 
         out: list[str] = []
 
@@ -10983,7 +10997,7 @@ class FmtFlag:
 
         return span
 
-    def to_latex(self, val: Any):
+    def to_latex(self, val: object) -> FormatterSkipElement:
         from warnings import warn
 
         from ._gt_data import FormatterSkipElement
@@ -10996,6 +11010,7 @@ class FmtFlag:
     def _lookup_flag(flags_data: list[FlagsDataDict], code: str) -> FlagsDataDict | None:
         # Since we allow 2- or 3- character country codes, create the name of the lookup
         # column based on the length of the country code
+        lookup_column: Literal["country_code_2", "country_code_3"]
         if len(code) == 2:
             lookup_column = "country_code_2"
         elif len(code) == 3:
@@ -11851,12 +11866,12 @@ def fmt_passthrough(
 
 
 def fmt_passthrough_context(
-    x: Any,
+    x: T,
     data: GTData,
     escape: bool,
     pattern: str,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
