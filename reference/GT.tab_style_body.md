@@ -4,7 +4,7 @@ Apply styles to body cells based on their data values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L167-L447)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L167-L448)
 
 ```python
 GT.tab_style_body(
