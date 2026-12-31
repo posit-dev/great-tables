@@ -4726,15 +4726,20 @@ def test_fmt_nanoplot_invalid_plot_type_raises():
 def test_process_time_stream():
     from great_tables._formats import _process_time_stream
 
-    result = _process_time_stream("1.0; 2.0; 3.0")
-    assert result == [1.0, 2.0, 3.0]
+    day_us = 86_400 * 1_000_000
+    result = _process_time_stream("2024-01-01; 2024-01-02T06:00; 2024-01-03 12:00")
+    assert [(val - result[0]) / day_us for val in result] == [0.0, 1.25, 2.5]
 
 
 def test_process_time_stream_comma_sep():
     from great_tables._formats import _process_time_stream
 
-    result = _process_time_stream("10, 20, 30")
-    assert result == [10.0, 20.0, 30.0]
+    day_us = 86_400 * 1_000_000
+    # (an `NA` is a missing value, and an empty value isn't one)
+    result = _process_time_stream("2024-01-01, NA,2024-01-03,")
+    assert len(result) == 3
+    assert math.isnan(result[1])
+    assert result[2] - result[0] == 2 * day_us
 
 
 def test_fmt_number_si_latex_pattern():
