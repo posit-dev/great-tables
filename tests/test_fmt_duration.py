@@ -755,6 +755,68 @@ class TestFmtDurationLocale:
         assert "&lt;1" in result[0]
         assert "Minute" in result[0]
 
+    def test_locale_patterns_cached_across_cells(self, monkeypatch):
+        import great_tables._formats as formats_mod
+
+        original_get_durations_data = formats_mod._get_durations_data
+        calls = 0
+
+        def counting_get_durations_data():
+            nonlocal calls
+            calls += 1
+            return original_get_durations_data()
+
+        formats_mod._get_duration_patterns.cache_clear()
+        monkeypatch.setattr(formats_mod, "_get_durations_data", counting_get_durations_data)
+
+        try:
+            res_wide = vals.fmt_duration(
+                [1, 2, 60, 61, 125],
+                input_units="minutes",
+                duration_style="wide",
+                locale="pt-BR",
+            )
+            assert res_wide == [
+                "1 minuto",
+                "2 minutos",
+                "1 hora",
+                "1 hora 1 minuto",
+                "2 horas 5 minutos",
+            ]
+            # Exact locale match ("pt-BR") misses, then base locale ("pt") hits on first cell only
+            calls_after_wide = calls
+            assert calls_after_wide <= 2
+
+            # Formatting more cells with the same locale and style reuses the cached patterns
+            vals.fmt_duration(
+                [10, 20, 30, 40],
+                input_units="minutes",
+                duration_style="wide",
+                locale="pt-BR",
+            )
+            assert calls == calls_after_wide
+
+            # A different style computes and caches its own entry
+            res_narrow = vals.fmt_duration(
+                [61, 125],
+                input_units="minutes",
+                duration_style="narrow",
+                locale="pt-BR",
+            )
+            assert len(res_narrow) == 2
+            calls_after_narrow = calls
+            assert calls_after_narrow > calls_after_wide
+
+            vals.fmt_duration(
+                [90, 180],
+                input_units="minutes",
+                duration_style="narrow",
+                locale="pt-BR",
+            )
+            assert calls == calls_after_narrow
+        finally:
+            formats_mod._get_duration_patterns.cache_clear()
+
 
 class TestFmtDurationPolars:
     """Tests for fmt_duration with Polars Duration dtype columns."""
