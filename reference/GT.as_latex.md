@@ -4,7 +4,7 @@ Output a GT object as LaTeX
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L462-L612)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_export.py#L462-L613)
 
 ```python
 GT.as_latex(
@@ -81,6 +81,7 @@ document's preamble:
 * `caption`, if the table has a title (without it, a `table` float's `\caption*{}` is set as
   "Table 1: \*" above the title, and with `label=`, a subtitle runs onto the title's line)
 * `longtable`, with `use_longtable=True`
+* `array`, if a column has a width set with [`cols_width()`](GT.cols_width.md#great_tables.GT.cols_width)
 * `hyperref`, if the table has links from [`fmt_url()`](GT.fmt_url.md#great_tables.GT.fmt_url) or
   [`fmt_email()`](GT.fmt_email.md#great_tables.GT.fmt_email)
 * `anyfontsize` (optional), so that a `table_font_size=` set with [tab\_options()](GT.tab_options.md#great_tables.GT.tab_options) is used at
