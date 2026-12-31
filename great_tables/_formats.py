@@ -7760,15 +7760,16 @@ def fmt_tf_context(
         raise ValueError("The `colors=` argument is not currently supported for LaTeX tables.")
 
     # Obtain the list of `True`/`False` text values with overrides
-    tf_vals_list = _get_tf_vals(tf_style=tf_style, true_val=true_val, false_val=false_val)
+    true_text, false_text = _get_tf_vals(tf_style=tf_style, true_val=true_val, false_val=false_val)
 
-    tf_vals = TfMap(*tf_vals_list, na_color=na_val)
+    tf_vals = TfMap(true_text, false_text, na_color=na_val)
 
     x_formatted = tf_vals.get_color(x, data, strict=True)
 
     # The `true_val=`, `false_val=` and `na_val=` text may hold characters LaTeX treats as special
-    if context == "latex" and isinstance(x_formatted, str):
-        x_formatted = _latex_escape(x_formatted)
+    # (`str()` since `true_val=` and `false_val=` may be given as numbers)
+    if context == "latex":
+        x_formatted = _latex_escape(str(x_formatted))
 
     # Apply colors to the formatted value
     if context == "html" and colors is not None:
@@ -7811,7 +7812,7 @@ TF_FORMATS: dict[str, list[str]] = {
 }
 
 
-def _check_colors(colors: list[str]):
+def _check_colors(colors: list[str]) -> None:
     """
     Check if the provided colors are valid.
 
@@ -8259,8 +8260,7 @@ def _apply_value_pattern(
     `\\,`, as with `_latex_escape()`, unless the value is already LaTeX (`raw_latex=True`).
     """
 
-    # (`fmt_tf()` can also pass on a value that isn't a string)
-    if context == "latex" and not raw_latex and isinstance(x_formatted, str):
+    if context == "latex" and not raw_latex:
         x_formatted = x_formatted.replace("\u202f", "\\,")
 
     if pattern == "{x}":

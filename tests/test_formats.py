@@ -5272,6 +5272,12 @@ def test_fmt_tf_latex_escapes_custom_text():
     assert result == [r"Q\&A", r"50\%", r"\#N/A"]
 
 
+def test_fmt_tf_latex_number_as_text(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"flag": [True, False]})
+    gt = GT(df).fmt_tf(columns="flag", true_val=1, false_val=0)
+    assert _get_column_of_values(gt, column_name="flag", context="latex") == ["1", "0"]
+
+
 def test_fmt_image_polars_expr_raises():
     # NotImplementedError when polars expr passed to non-column params
     import polars as pl
