@@ -46,6 +46,11 @@ def make_gti(frame=pl.DataFrame, data=None) -> GTI:
 def make_engine(gti: GTI) -> KernelEngine:
     with warnings.catch_warnings():
         warnings.simplefilter("error")
+        warnings.filterwarnings(
+            "ignore",
+            message="Specifying null_placement in SortOptions is deprecated",
+            category=FutureWarning,
+        )
         return KernelEngine(gti)
 
 
@@ -222,9 +227,6 @@ def test_page_html_has_the_rows_styles_and_footnotes(frame):
         assert body_trs(page) == [full[row] for row in rows]
 
 
-@pytest.mark.filterwarnings(
-    "ignore:Specifying null_placement in SortOptions is deprecated:FutureWarning"
-)
 @pytest.mark.parametrize("frame", FRAMES)
 @pytest.mark.parametrize("sort", [None, "-num"])
 def test_every_page_has_the_footers_footnote_marks(frame, sort: str | None):
