@@ -1027,7 +1027,7 @@ def _parsed(html: str) -> _Element:
 
 def match_text(html: str) -> str:
     """The text a cell's HTML would be matched by, as `cell_text()` has it, but not folded."""
-    if not any(c in html for c in "<&\r"):
+    if "<" not in html and "&" not in html and "\r" not in html:
         return html
     return _text_of(_parsed(html))[0]
 
@@ -1035,7 +1035,7 @@ def match_text(html: str) -> str:
 def label_text(html: str) -> str:
     """The text of a label's (or a cell's) HTML, as the runtime shows it (`labelText()`): without
     footnote marks, its whitespace collapsed."""
-    text = html if not any(c in html for c in "<&") else _text_of(_parsed(html))[1]
+    text = html if "<" not in html and "&" not in html else _text_of(_parsed(html))[1]
     return " ".join(text.split())
 
 
@@ -1313,6 +1313,27 @@ def _view_sort(view: Mapping[str, Any]) -> list[tuple[str, bool]]:
     return [(group, descending), *(key for key in sort if key[0] != group)]
 
 
+def _spec_for_query(gt: GT, *, needs_body: bool) -> tuple[Any, Spec]:
+    """Prepare `gt` and build its spec without rendering HTML or row details.
+
+    Skips formatting body cells unless `needs_body`, `cols_merge()`, or query-only columns
+    require them.
+    """
+    from .._theme import resolve_options
+    from ._details import leave_out_details_column
+    from ._render import _build, _leave_out
+    from ._settings import settings_of
+    from ._spec import build_spec
+
+    settings = settings_of(gt)
+    if needs_body or gt._col_merge or settings.query_only:
+        built = _build(gt)
+    else:
+        prepared = leave_out_details_column(_leave_out(gt, settings.query_only))
+        built = prepared._replace(_options=resolve_options(prepared, "light"))
+    return built, build_spec(built, details=[])
+
+
 def view_rows(gt: GT) -> list[int]:
     """The data rows a table's view shows (on every page), in order, as `<gt-table>` shows them.
 
@@ -1324,21 +1345,39 @@ def view_rows(gt: GT) -> list[int]:
     """
     import narwhals.stable.v2 as nw
 
-    from .._tbl_data import _get_column_levels
+    from .._locations import LocBody, LocStub
+    from .._tbl_data import _get_cells, _get_column_levels, null_to_none
     from ._lazy import eager
-    from ._render import render_parts
+    from ._settings import settings_of
 
     # (A table of a LazyFrame, with all of its rows)
     gt = eager(gt)
-    table_html, spec = render_parts(gt)
-    trs = _body_trs(table_html)
+    settings = settings_of(gt)
+    raw_query = settings.view_filter
+    text_clauses = [
+        clause
+        for clause in _leaves(raw_query["and"] if raw_query is not None else [])
+        if clause["op"] in ("contains", "matches")
+    ]
+    multi_stub = len(gt._boxhead._get_stub_columns()) > 1
+    built, spec = _spec_for_query(gt, needs_body=bool(text_clauses) or multi_stub)
+
     body = spec["body"]
     shown = [entry for entry in body if isinstance(entry, int)]
-    if len(trs) != len(body):
-        raise ValueError(f"The table body has {len(trs)} rows but the spec has {len(body)}.")
-    data_trs = {entry: tr for entry, tr in zip(body, trs) if isinstance(entry, int)}
-    if any(_is_merged(tr) for tr in data_trs.values()):
-        return shown
+    query_texts = {c["id"]: c["texts"] for c in spec["query_columns"]}
+    needs_displayed_text = any(clause["col"] not in query_texts for clause in text_clauses)
+    has_body_footnotes = needs_displayed_text and any(
+        isinstance(fn.locname, (LocBody, LocStub)) for fn in built._footnotes
+    )
+
+    data_trs: dict[int, _Element] | None = None
+    if multi_stub or has_body_footnotes:
+        trs = _body_trs(built._render_as_html())
+        if len(trs) != len(body):
+            raise ValueError(f"The table body has {len(trs)} rows but the spec has {len(body)}.")
+        data_trs = {entry: tr for entry, tr in zip(body, trs) if isinstance(entry, int)}
+        if multi_stub and any(_is_merged(tr) for tr in data_trs.values()):
+            return shown
 
     view = spec["view"]
     query = view["filter"]
@@ -1374,20 +1413,48 @@ def view_rows(gt: GT) -> list[int]:
 
     # The text of the cells of each column a "contains" or "matches" clause is on (unfolded)
     indices = {column["id"]: i for i, column in enumerate(spec["columns"])}
-    # (A column only for querying has its texts in the spec)
-    query_texts = {c["id"]: c["texts"] for c in spec["query_columns"]}
+    body_cells = None
+    shown_set = set(shown) if len(shown) < spec["nrows"] else None
     unfolded: dict[str, list[str | None]] = {}
 
     def text_of(col: str) -> list[str | None]:
+        nonlocal body_cells
         if col not in unfolded:
             values: list[str | None] = []
             if col in query_texts:
                 values = list(query_texts[col] or [])
-            else:
+            elif data_trs is not None:
                 index = indices[col]
                 for row in range(spec["nrows"]):
                     cells = _data_cells(data_trs[row]) if row in data_trs else []
                     values.append(_text_of(cells[index])[0] if index < len(cells) else None)
+            else:
+                if body_cells is None:
+                    body_cells = null_to_none(built._body.body)
+                from .._utils_render_html import _IdRegistry, _make_svg_ids_unique
+
+                svg_prefix = _IdRegistry(built._options.table_id.value).prefix
+
+                def cell_match_text(row_idx: int, cell: Any) -> str:
+                    cell_str = cell if isinstance(cell, str) else str(cell)
+                    if "<svg" in cell_str and " id=" in cell_str:
+                        cell_str = _make_svg_ids_unique(
+                            cell_str, prefix=f"{svg_prefix}{col}-{row_idx}"
+                        )
+                    return match_text(cell_str)
+
+                if shown_set is None:
+                    values = [
+                        cell_match_text(row, cell)
+                        for row, cell in enumerate(
+                            _get_cells(body_cells, col, range(spec["nrows"]))
+                        )
+                    ]
+                else:
+                    values = [None] * spec["nrows"]
+                    ordered = sorted(shown_set)
+                    for row, cell in zip(ordered, _get_cells(body_cells, col, ordered)):
+                        values[row] = cell_match_text(row, cell)
             unfolded[col] = values
         return unfolded[col]
 
@@ -1464,14 +1531,13 @@ def query_code(gt: GT, backend: Backend = "polars") -> str:
     `re`, whose `$` also matches before a line break at the end of the text.)
     """
     from ._lazy import eager
-    from ._render import render_parts
 
     gt = eager(gt)
     if backend not in ("polars", "pandas", "narwhals"):
         raise ValueError(f'`backend=` must be "polars", "pandas", or "narwhals", not {backend!r}.')
     import narwhals.stable.v2 as nw
 
-    _, spec = render_parts(gt)
+    _, spec = _spec_for_query(gt, needs_body=False)
     frame = nw.from_native(gt._tbl_data, eager_only=True)
     schema = frame.schema
     # (As the runtime has the query, so that its code is the runtime's, character for character)
