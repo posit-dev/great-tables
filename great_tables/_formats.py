@@ -8224,6 +8224,14 @@ def fmt_units(
     ```
     """
 
+    # A column often repeats a few units many times, so each one is only converted once
+    @cache
+    def convert_units(x: str, context: str) -> str:
+        from great_tables._helpers import define_units
+
+        units = define_units(x)
+        return units.to_latex() if context == "latex" else units.to_html()
+
     def fmt_units_fn(
         x: str,
         pattern: str = pattern,
@@ -8233,10 +8241,8 @@ def fmt_units(
         if is_na(self._tbl_data, x):
             return x
 
-        from great_tables._helpers import define_units
-
-        units = define_units(x)
-        x_formatted = units.to_latex() if context == "latex" else units.to_html()
+        # (`str.__str__()` gives the text of a `str` subclass, which may not be hashable)
+        x_formatted = convert_units(str.__str__(x), context)
 
         # Use a supplied pattern specification to decorate the formatted value
         x_formatted = _apply_value_pattern(
