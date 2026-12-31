@@ -38,7 +38,9 @@ class FromColumn:
     from). The column can be hidden with [`cols_hide()`](`great_tables.GT.cols_hide`) and still be
     used, so the data can carry styling that isn't shown. The column's values are used as they are,
     unless `fn=` is given to turn each value into a style value (as with `fn=px` for sizes), which
-    is how a missing value (given to `fn=` as `None`) can be given a style of its own.
+    is how a missing value (given to `fn=` as `None`) can be given a style of its own. Without
+    `fn=`, a missing value leaves that part of the style out of the cell (a missing color in
+    [`style.borders()`](`great_tables.style.borders`) leaves the cell without a border).
 
     A Narwhals expression (like `nw.col("color")`, or one that works out the values) can be given
     instead, with any DataFrame, and so can a Polars expression with a Polars DataFrame. The images
@@ -155,13 +157,13 @@ class CellStyle:
             if isinstance(attr, FromColumn):
                 # TODO: could validate that the value fetched from data is allowed.
                 # e.g. that color is a string, etc..
-                val = _get_cell(data, row, attr.column)
+                raw = _get_cell(data, row, attr.column)
+                val = None if is_na(data, raw) else raw
 
-                new_fields[field.name] = (
-                    val if attr.fn is None else attr.fn(None if is_na(data, val) else val)
-                )
+                new_fields[field.name] = val if attr.fn is None else attr.fn(val)
             elif isinstance(attr, FromValues):
-                new_fields[field.name] = attr.values[row]
+                raw = attr.values[row]
+                new_fields[field.name] = None if is_na(data, raw) else raw
 
         if not new_fields:
             return self
@@ -506,6 +508,8 @@ class CellStyleFill(CellStyle):
     # alpha: float | None = None
 
     def _to_html_style(self) -> str:
+        if self.color in (None, ""):
+            return ""
         return f"background-color: {self.color};"
 
 
@@ -615,6 +619,8 @@ class CellStyleBorders(CellStyle):
 
         color = self.color
         style = self.style
+        if color in (None, "") or style in (None, "") or weight in (None, ""):
+            return ""
 
         border_css_list: list[str] = []
         for side in sides:
