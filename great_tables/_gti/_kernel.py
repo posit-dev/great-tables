@@ -191,14 +191,12 @@ class KernelEngine:
         self._stub_components = built._stub._get_stub_components()
         self._styles = _by_row(built._styles)
         self._footnotes = _by_row(built._footnotes)
-        # (Numbered as they were added, footnotes have the same numbers on every page; else, their
-        # numbers are in the order of the rows shown, so each page has its own)
-        self._mark_numbers = (
-            _get_footnote_mark_numbers(built)
-            if built._options.footnotes_order.value == "preserve_order"
-            else None
-        )
         self._found: dict[str, list[int]] = {}
+        # (The numbers of the footnotes' marks, on every page: those the footer lists the footnotes
+        # by, which is made once, with the first page of the table's own view, see `render()`)
+        query = self._first_query()
+        first = self.find(query)[: query["size"]] if built._footnotes else []
+        self._mark_numbers = _get_footnote_mark_numbers(self.page_data(first))
 
     # -----
     # Columns of the frame, added as they're needed
@@ -435,8 +433,7 @@ class KernelEngine:
         return self._built._replace(_stub=stub)
 
     def _page_trs(self, rows: list[int]) -> list[str]:
-        # The rows' `<tr>`s, made with only the styles and footnotes on them. (The footnotes on
-        # other rows are numbered after the page's, so leaving them out doesn't change its marks)
+        # The rows' `<tr>`s, made with only the styles and footnotes on them
         def on_page(by_row: dict[int | None, list[Any]]) -> list[Any]:
             return [entry for row in (None, *dict.fromkeys(rows)) for entry in by_row.get(row, [])]
 
@@ -485,22 +482,23 @@ class KernelEngine:
     # -----
     # The table, as the browser starts with it
 
+    def _first_query(self) -> dict[str, Any]:
+        # The `PageQuery` for the first page of the table's own view
+        view = self.spec["view"]
+        return {
+            "filter": view["filter"],
+            "search": "",
+            "hidden": view["hidden"],
+            "links": [],
+            "sort": view["sort"],
+            "start": 0,
+            "size": self.spec["pagination"]["page_size"],
+        }
+
     def render(self, all_important: bool = False, attrs: str = "") -> tuple[str, Spec]:
         """The table's `<gt-table>` element, with the first page of its view (and `attrs`), and
         its spec."""
-        spec = self.spec
-        view = spec["view"]
-        first = self.page(
-            {
-                "filter": view["filter"],
-                "search": "",
-                "hidden": view["hidden"],
-                "links": [],
-                "sort": view["sort"],
-                "start": 0,
-                "size": spec["pagination"]["page_size"],
-            }
-        )
+        first = self.page(self._first_query())
         data = self.page_data(first["rows"])
         remote = self._remote_spec(first)
         table_html = data._render_as_html(all_important=all_important)
