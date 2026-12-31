@@ -75,7 +75,7 @@ from ._text import (
     _split_latex_breaks,
     escape_pattern_str_latex,
 )
-from ._utils import _str_detect, _str_replace, is_valid_http_schema
+from ._utils import _str_detect, _str_replace, is_list, is_valid_http_schema
 from ._utils_nanoplots import (
     _check_ref_area,
     _check_ref_value,
@@ -11494,10 +11494,10 @@ def fmt_nanoplot(
 
     # Generate a function that turns the nanoplot data in a cell into an SVG nanoplot (with the
     # given alternative text)
-    def make_fmt_nanoplot_fn(alt_text: str | None) -> Callable[[Any, str], str]:
+    def make_fmt_nanoplot_fn(alt_text: str | None) -> Callable[[Any, str], str | None]:
         return lambda x, context: fmt_nanoplot_fn(x, context, alt_text)
 
-    def fmt_nanoplot_fn(x: Any, context: str, alt_text: str | None = None) -> str:
+    def fmt_nanoplot_fn(x: T, context: str, alt_text: str | None = None) -> str | T | None:
         if context == "latex":
             raise NotImplementedError("fmt_nanoplot() is not supported in LaTeX.")
 
@@ -11513,15 +11513,17 @@ def fmt_nanoplot(
 
         # A cell with both `x` and `y` values (a dictionary with "x" and "y" keys) gives a tuple of
         # two lists of the same length
+        x_vals: list[float] | None = None
+        y_vals: float | list[float]
         if isinstance(data_vals, tuple):
             x_vals, y_vals = data_vals
 
             # Missing `x` values are allowed; they are removed later, along with their `y` values
-            if not all(val is None or isinstance(val, (int, float)) for val in x_vals):
+            if not all(isinstance(val, (int, float, type(None))) for val in x_vals):
                 raise ValueError("The 'x' values must be numeric.")
 
         else:
-            x_vals, y_vals = None, data_vals
+            y_vals = data_vals
 
         return _generate_nanoplot(
             y_vals=y_vals,
@@ -11582,15 +11584,16 @@ def _to_python_number(val: Any) -> Any:
 
 def _generate_data_vals(
     data_vals: Any, is_x_axis: bool = False
-) -> list[float] | tuple[list[float], list[float]]:
+) -> float | list[float] | tuple[list[float], list[float]]:
     """
-    Generate a list of data values from the input data.
+    Generate data values from the input data.
 
     Args:
         data_vals (Any): The input data values.
 
     Returns:
-        list[Any]: A list of data values.
+        A number for a single value, a list of numbers (with `None` for a missing one), or a tuple
+        of the lists of `x` and `y` values.
     """
 
     if is_series(data_vals):
@@ -11599,7 +11602,7 @@ def _generate_data_vals(
         # pandas has a list column of a Parquet file or of a Polars DataFrame as NumPy arrays
         data_vals = data_vals.tolist()
 
-    if isinstance(data_vals, list):
+    if is_list(data_vals):
         # If the list contains string values, determine whether they are date values (dates on the
         # x-axis can have missing values among them)
         present_vals = [val for val in data_vals if val is not None] if is_x_axis else data_vals
@@ -11622,7 +11625,7 @@ def _generate_data_vals(
         return [_to_python_number(val) for val in data_vals]
 
     elif isinstance(data_vals, numbers.Real):
-        return _to_python_number(data_vals)
+        return cast("float", _to_python_number(data_vals))
 
     elif isinstance(data_vals, Decimal):
         return float(data_vals)
@@ -11632,48 +11635,40 @@ def _generate_data_vals(
 
         # Detect whether there are time values or numeric values in the string
         if re.search(r"\d{1,4}-\d{2}-\d{2}", data_vals) and is_x_axis:
-            data_vals = _process_time_stream(data_vals)
-        else:
-            data_vals = _process_number_stream(data_vals)
+            return _process_time_stream(data_vals)
+        return _process_number_stream(data_vals)
 
     elif isinstance(data_vals, dict):
         # If the cell value is a dictionary, assume it contains data values
         # This is possibly for x and for y
 
-        # Determine the number of keys in the dictionary
-        num_keys = len(data_vals.keys())
+        cell = cast("Mapping[Any, Any]", data_vals)
+
+        if not cell:
+            return []
 
         # If the dictionary contains only one key, then assume that the values are for y
-        if num_keys == 1:
-            data_vals = next(iter(data_vals.values()))
-
+        if len(cell) == 1:
             # The data values can be anything, so recursively call this function to process them
-            data_vals = _generate_data_vals(data_vals=data_vals)
+            return _generate_data_vals(data_vals=next(iter(cell.values())))
 
-        if num_keys >= 2:
-            # For two or more keys, we need to see if the 'x' and 'y' keys are present
-            if "x" in data_vals and "y" in data_vals:
-                x_vals: Any = data_vals["x"]
-                y_vals: Any = data_vals["y"]
+        # For two or more keys, we need to see if the 'x' and 'y' keys are present
+        if "x" not in cell or "y" not in cell:
+            raise ValueError("The dictionary must contain 'x' and 'y' keys.")
 
-                # The data values can be anything, so recursively call this function to process them
-                x_vals = _generate_data_vals(data_vals=x_vals, is_x_axis=True)
-                y_vals = _generate_data_vals(data_vals=y_vals)
+        x_vals = _generate_data_vals(data_vals=cell["x"], is_x_axis=True)
+        y_vals = _generate_data_vals(data_vals=cell["y"])
 
-                # Ensure that the lengths of the x and y values are the same
-                if len(x_vals) != len(y_vals):
-                    raise ValueError("The lengths of the 'x' and 'y' values must be the same.")
+        if not isinstance(x_vals, list) or not isinstance(y_vals, list):
+            raise ValueError("The 'x' and 'y' values must each be a list of values.")
 
-                return x_vals, y_vals
+        # Ensure that the lengths of the x and y values are the same
+        if len(x_vals) != len(y_vals):
+            raise ValueError("The lengths of the 'x' and 'y' values must be the same.")
 
-            else:
-                raise ValueError("The dictionary must contain 'x' and 'y' keys.")
+        return x_vals, y_vals
 
-    else:
-        # Raise not implemented
-        raise NotImplementedError("The input data values must be a string.")
-
-    return data_vals
+    raise NotImplementedError("The input data values must be a string.")
 
 
 def _process_number_stream(data_vals: str) -> list[float]:

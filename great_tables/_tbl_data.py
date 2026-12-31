@@ -60,7 +60,7 @@ if TYPE_CHECKING:
 
     PlNull = pl.Null
 
-    NpArray = np.ndarray[Any, Any]
+    NpArray = np.ndarray
     NpInteger = np.integer
     NpBool = np.bool_
 
