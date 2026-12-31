@@ -1,5 +1,6 @@
 import pytest
 import re
+from enum import Enum
 from unittest import mock
 import pandas as pd
 import polars as pl
@@ -605,6 +606,36 @@ def test_snap_render_as_latex_floating_table(snapshot):
     )
 
     assert snapshot == latex_str
+
+
+class _Separator(str, Enum):
+    PIPE = " | "
+
+
+@pytest.mark.parametrize(
+    "sep, footer",
+    [
+        (None, "One \\& two. {}[3]\\\\"),
+        (" | ", "One \\& two. \\textbar{} {}[3]\\\\"),
+        ("&nbsp;&middot; ", "One \\& two.\xa0\u00b7 {}[3]\\\\"),
+        (" |<br>", "One \\& two. \\textbar{}\\\\\n{}[3]\\\\"),
+        ("<br>[x] ", "One \\& two.\\\\\n{}[x] {}[3]\\\\"),
+        (" <b>&lt;i&gt;</b> ", "One \\& two. \\textless{}i\\textgreater{} {}[3]\\\\"),
+        (" <-> ", "One \\& two. \\textless{}-\\textgreater{} {}[3]\\\\"),
+        ('<span title="A > B">|</span>', "One \\& two.\\textbar{}{}[3]\\\\"),
+        ("<!-- <br> --> | ", "One \\& two. \\textbar{} {}[3]\\\\"),
+        (_Separator.PIPE, "One \\& two. \\textbar{} {}[3]\\\\"),
+    ],
+)
+def test_source_notes_on_one_line(sep: str | None, footer: str):
+    gt_tbl = (
+        GT(exibble[["num"]].head(1))
+        .tab_source_note("One & two.")
+        .tab_source_note("[3]")
+        .tab_options(source_notes_multiline=False, source_notes_sep=sep)
+    )
+    start, end = "\\begin{minipage}{\\linewidth}\n", "\n\\end{minipage}"
+    assert f"{start}{footer}{end}" in gt_tbl.as_latex()
 
 
 def test_render_as_latex_with_stub():
