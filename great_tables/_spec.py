@@ -938,9 +938,9 @@ def _where(
     return found
 
 
-def _same(x: Any, target: Any) -> bool:
+def _same(x: object, target: object) -> bool:
     # (So that `True` isn't the same as `1`)
-    return bool(x == target) and isinstance(x, bool) == isinstance(target, bool)
+    return x == target and isinstance(x, bool) == isinstance(target, bool)
 
 
 def _comparable(target: Any, kind: str, column: str, at: str, ctx: _Context) -> Any:
