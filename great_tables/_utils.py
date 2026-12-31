@@ -212,6 +212,11 @@ def is_list(x: Any) -> TypeGuard[list[Any]]:
     return isinstance(x, list)
 
 
+def is_dict(x: Any) -> TypeGuard[dict[Any, Any]]:
+    # (As for `is_list()`)
+    return isinstance(x, dict)
+
+
 def is_equal(x: Any, y: Any) -> bool:
     return x is not None and bool(x == y)
 

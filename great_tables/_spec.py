@@ -42,7 +42,7 @@ from ._tbl_data import (
     is_na,
 )
 from ._text import Html, Md, SandboxedMd, Text, _sandboxed
-from ._utils import is_list
+from ._utils import is_dict, is_list
 
 if TYPE_CHECKING:
     from .gt import GT
@@ -288,11 +288,10 @@ def from_spec(
     return gt
 
 
-def read_body(found: Any, keys: tuple[str, ...], ctx: _Context) -> dict[str, Any]:
+def read_body(body: Any, keys: tuple[str, ...], ctx: _Context) -> dict[str, Any]:
     """The spec (or directive), with its keys and its version checked."""
-    if not isinstance(found, dict):
+    if not is_dict(body):
         raise ValueError(f"{ctx.whole} must be a JSON object (`{{...}}`).")
-    body = cast(dict[str, Any], found)
     for key in body:
         if key not in keys:
             raise _unknown("key", key, keys, "", ctx)
@@ -309,17 +308,16 @@ def read_body(found: Any, keys: tuple[str, ...], ctx: _Context) -> dict[str, Any
 
 def check_gt_args(cls: type[GT], args: Any, ctx: _Context) -> dict[str, Any]:
     """The arguments for `GT()` (or for `cls()`), with their names checked."""
-    if not isinstance(args, dict):
+    if not is_dict(args):
         raise ValueError(f"{ctx.at('gt')} must be an object of arguments for `GT()`.")
-    found = cast(dict[str, Any], args)
     names = [name for name in inspect.signature(cls.__init__).parameters if name != "self"][1:]
-    for key in found:
+    for key in args:
         if key not in names:
             raise _unknown("argument", key, names, "gt", ctx)
     # (The table's `id` is written in its HTML and its CSS)
-    if not ctx.unsafe and "id" in found:
-        _check_plain(found["id"], "gt.id", ctx)
-    return dict(found)
+    if not ctx.unsafe and "id" in args:
+        _check_plain(args["id"], "gt.id", ctx)
+    return dict(args)
 
 
 _FILES = (".csv", ".tsv", ".parquet", ".json", ".ndjson", ".jsonl")
@@ -331,9 +329,9 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
         '`{"columns": {name: [values]}}`, `{"records": [{name: value}]}`, `{"dataset": name}` '
         'or `{"path": file}`'
     )
-    if not isinstance(found, dict) or len(cast(dict[str, Any], found)) != 1:
+    if not is_dict(found) or len(found) != 1:
         raise ValueError(f"{ctx.at('data')} must be one of {shapes}.")
-    key, value = next(iter(cast(dict[str, Any], found).items()))
+    key, value = next(iter(found.items()))
     at = f"data.{key}"
     if key not in _DATA:
         raise _unknown("kind of data", key, _DATA, "data", ctx)
@@ -357,9 +355,7 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
         records = cast(list[dict[str, Any]], value)
         keys = dict.fromkeys(name for record in records for name in record)
         value = {name: [record.get(name) for record in records] for name in keys}
-    elif not isinstance(value, dict) or not all(
-        isinstance(values, list) for values in cast(dict[str, Any], value).values()
-    ):
+    elif not is_dict(value) or not all(isinstance(values, list) for values in value.values()):
         raise ValueError(f"{ctx.at(at)} must be an object of columns, each one `name: [values]`.")
     columns = cast(dict[str, list[Any]], value)
     if len({len(values) for values in columns.values()}) > 1:
@@ -458,9 +454,9 @@ def _call_parts(call: Any, path: str, ctx: _Context) -> tuple[str, dict[str, Any
             )
         others = "any GT method that builds a table, like `tab_header()` or `fmt_number()`"
         raise _unknown("method", name, list(_METHODS), f"{path}[0]", ctx, others)
-    if not isinstance(found, dict):
+    if not is_dict(found):
         raise ValueError(f"{ctx.at(f'{path}[1]')} must be an object of arguments.")
-    return name, cast(dict[str, Any], found)
+    return name, found
 
 
 # The arguments of a call ----
@@ -586,15 +582,14 @@ def _check_plain(value: Any, at: str, ctx: _Context, nested: bool = False) -> No
     elif is_list(value):
         for i, item in enumerate(value):
             _check_plain(item, f"{at}[{i}]", ctx, nested=True)
-    elif isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        if not _is_tag(found):
-            for k, item in found.items():
+    elif is_dict(value):
+        if not _is_tag(value):
+            for k, item in value.items():
                 _check_plain(k, at, ctx, nested=True)
                 _check_plain(item, f"{at}.{k}", ctx, nested=True)
         else:
             # (Markdown given where text isn't taken is written as Python writes it, too)
-            tag, arg = next(iter(found.items()))
+            tag, arg = next(iter(value.items()))
             if tag in ("md", "google_font"):
                 _check_plain(arg, f"{at}.{tag}", ctx, nested=True)
 
@@ -650,28 +645,25 @@ def _convert(
         return _columns(value, at, ctx)
     if not ctx.unsafe and not _TEXT_ANNOTATION.search(annotation):
         _check_plain(value, at, ctx)
-    if kind == "mapping" and isinstance(value, dict) and not _is_tag(value):
-        found = cast(dict[str, Any], value)
-        return {_stub_ref(k): _value(v, f"{at}.{k}", ctx) for k, v in found.items()}
+    if kind == "mapping" and is_dict(value) and not _is_tag(value):
+        return {_stub_ref(k): _value(v, f"{at}.{k}", ctx) for k, v in value.items()}
     return _value(value, at, ctx)
 
 
 def _value(value: Any, at: str, ctx: _Context) -> Any:
-    if isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        if _is_tag(found):
-            tag, arg = next(iter(found.items()))
+    if is_dict(value):
+        if _is_tag(value):
+            tag, arg = next(iter(value.items()))
             return _tag(tag, arg, at, ctx)
-        return {k: _value(v, f"{at}.{k}", ctx) for k, v in found.items()}
+        return {k: _value(v, f"{at}.{k}", ctx) for k, v in value.items()}
     if is_list(value):
         return [_value(v, f"{at}[{k}]", ctx) for k, v in enumerate(value)]
     return value
 
 
-def _is_tag(value: Any) -> bool:
+def _is_tag(value: dict[str, Any]) -> bool:
     """Whether a value is `{"md": ...}` or one of the other tags."""
-    found = cast(dict[str, Any], value)
-    return len(found) == 1 and next(iter(found)) in _TAGS
+    return len(value) == 1 and next(iter(value)) in _TAGS
 
 
 def _tag(tag: str, arg: Any, at: str, ctx: _Context) -> Any:
@@ -693,18 +685,17 @@ def _tag(tag: str, arg: Any, at: str, ctx: _Context) -> Any:
         if isinstance(arg, bool) or not isinstance(arg, (int, float)):
             raise ValueError(f'{ctx.at(at)} must be `{{"{tag}": number}}`.')
         return px(arg) if tag == "px" else pct(arg)
-    args = {"column": arg} if isinstance(arg, str) else arg
+    args: Any = {"column": arg} if isinstance(arg, str) else arg
     if (
-        not isinstance(args, dict)
-        or not isinstance(cast(dict[str, Any], args).get("column"), str)
-        or set(cast(dict[str, Any], args)) - {"column", "na_value"}
+        not is_dict(args)
+        or not isinstance(args.get("column"), str)
+        or set(args) - {"column", "na_value"}
     ):
         raise ValueError(
             f'{ctx.at(at)} must be `{{"from_column": column}}`, or `{{"from_column": {{"column": '
             'column, "na_value": value}}`.'
         )
-    found = cast(dict[str, Any], args)
-    return FromColumn(column=found["column"], na_value=found.get("na_value"))
+    return FromColumn(column=args["column"], na_value=args.get("na_value"))
 
 
 def _stub_ref(value: Any) -> Any:
@@ -742,20 +733,20 @@ def _named_parts(
     names = list((loc if module == "loc" else style).__all__)
     if isinstance(value, str):
         value = {value: dict[str, Any]()}
-    if not isinstance(value, dict) or len(cast(dict[str, Any], value)) != 1:
+    if not is_dict(value) or len(value) != 1:
         example = (
             '{"body": {"columns": ["x"]}}' if what == "location" else '{"fill": {"color": "gray"}}'
         )
         raise ValueError(
             f"{ctx.at(at)} must be a {what} given as `{{name: arguments}}`, like `{example}`."
         )
-    name, found = next(iter(cast(dict[str, Any], value).items()))
+    name, found = next(iter(value.items()))
     if name not in names:
         raise _unknown(what, name, names, at, ctx)
-    if not isinstance(found, dict):
+    if not is_dict(found):
         raise ValueError(f"{ctx.at(f'{at}.{name}')} must be an object of arguments.")
     make = getattr(loc if module == "loc" else style, name)
-    return name, make, cast(dict[str, Any], found)
+    return name, make, found
 
 
 def _named(gt: GT, module: str, value: Any, at: str, ctx: _Context) -> Any:
@@ -797,7 +788,7 @@ def _selector(value: dict[str, Any], at: str, ctx: _Context) -> _Selector:
             '`{"matches": regex}`.'
         )
     arg = value[key]
-    texts = cast(list[Any], [arg] if isinstance(arg, str) else arg)
+    texts: Any = [arg] if isinstance(arg, str) else arg
     if key == "matches":
         if not isinstance(arg, str):
             raise ValueError(f"{ctx.at(f'{at}.{key}')} must be a regular expression, as text.")
@@ -805,14 +796,14 @@ def _selector(value: dict[str, Any], at: str, ctx: _Context) -> _Selector:
             re.compile(arg)
         except re.error as e:
             raise ValueError(f"{ctx.at(f'{at}.{key}')} isn't a regular expression: {e}.") from e
-    elif not isinstance(texts, list) or not texts or not all(isinstance(t, str) for t in texts):
+    elif not is_list(texts) or not texts or not all(isinstance(t, str) for t in texts):
         raise ValueError(f"{ctx.at(f'{at}.{key}')} must be text, or a list of texts.")
     return _Selector(key, tuple(cast(list[str], texts)))
 
 
 def _columns(value: Any, at: str, ctx: _Context) -> Any:
-    if isinstance(value, dict):
-        return _selector(cast(dict[str, Any], value), at, ctx)
+    if is_dict(value):
+        return _selector(value, at, ctx)
     if is_list(value):
         return [_stub_ref(v) for v in value]
     return _stub_ref(value)
@@ -873,9 +864,9 @@ def _is_count(n: Any) -> bool:
 
 
 def _rows(gt: GT, owner: str, value: Any, at: str, ctx: _Context) -> Any:
-    if not isinstance(value, dict):
+    if not is_dict(value):
         return _value(value, at, ctx)
-    key, conditions = _rule(cast(dict[str, Any], value), owner, at, ctx)
+    key, conditions = _rule(value, owner, at, ctx)
     data = gt._tbl_data
     names = get_column_names(data)
     chosen: set[int] | None = None
@@ -1198,12 +1189,11 @@ def _json(value: Any, at: str) -> Any:
         return {named.split(".")[1]: args}
     if isinstance(value, (list, tuple)):
         return [_json(v, at) for v in cast(list[Any], value)]
-    if isinstance(value, dict):
-        found = cast(dict[object, Any], value)
-        keys = [_json(k, at) for k in found]
+    if is_dict(value):
+        keys = [_json(k, at) for k in value]
         if not all(isinstance(k, str) for k in keys):
             raise ValueError(f"{at} has keys that aren't strings, which a spec can't hold.")
-        return {k: _json(v, at) for k, v in zip(keys, found.values())}
+        return {k: _json(v, at) for k, v in zip(keys, value.values())}
     if isinstance(value, (datetime.date, datetime.time)):
         return value.isoformat()
     raise ValueError(f"{at} is {_described(value)}, which a spec can't hold.")
@@ -1426,20 +1416,19 @@ class _Python:
                     for k, v in enumerate(value)
                 )
             return self.named(module, value, at, kinds)
-        if kind == "rows" and isinstance(value, dict):
-            return self.rows(owner, cast(dict[str, Any], value), at)
+        if kind == "rows" and is_dict(value):
+            return self.rows(owner, value, at)
         if kind == "columns":
-            if isinstance(value, dict):
-                selector = _selector(cast(dict[str, Any], value), at, self.ctx)
+            if is_dict(value):
+                selector = _selector(value, at, self.ctx)
                 self.selectors = True
                 return f"cs.{selector.kind}({', '.join(map(_text, selector.texts))})"
             if is_list(value):
                 return _list(self.column(v, f"{at}[{k}]") for k, v in enumerate(value))
             return self.column(value, at)
-        if kind == "mapping" and isinstance(value, dict) and not _is_tag(value):
-            found = cast(dict[str, Any], value)
+        if kind == "mapping" and is_dict(value) and not _is_tag(value):
             items = (
-                f"{self.column(k, at)}: {self.value(v, f'{at}.{k}')}" for k, v in found.items()
+                f"{self.column(k, at)}: {self.value(v, f'{at}.{k}')}" for k, v in value.items()
             )
             return "{" + ", ".join(items) + "}"
         return self.value(value, at)
@@ -1511,10 +1500,9 @@ class _Python:
         return self.value(value, at)
 
     def value(self, value: Any, at: str) -> str:
-        if isinstance(value, dict):
-            found = cast(dict[str, Any], value)
-            if _is_tag(found):
-                tag, arg = next(iter(found.items()))
+        if is_dict(value):
+            if _is_tag(value):
+                tag, arg = next(iter(value.items()))
                 made = _tag(tag, arg, at, self.ctx)
                 self.names.add(tag)
                 if isinstance(made, FromColumn):
@@ -1523,7 +1511,7 @@ class _Python:
                         na_value = f", na_value={self.value(made.na_value, at)}"
                     return f"from_column({_text(made.column)}{na_value})"
                 return f"{tag}({_literal(arg)})"
-            items = (f"{_text(k)}: {self.value(v, f'{at}.{k}')}" for k, v in found.items())
+            items = (f"{_text(k)}: {self.value(v, f'{at}.{k}')}" for k, v in value.items())
             return "{" + ", ".join(items) + "}"
         if is_list(value):
             return _list(self.value(v, f"{at}[{k}]") for k, v in enumerate(value))
@@ -1546,7 +1534,6 @@ def _literal(value: Any) -> str:
         return f'float("{value}")'
     if is_list(value):
         return _list(_literal(v) for v in value)
-    if isinstance(value, dict):
-        found = cast(dict[str, Any], value)
-        return "{" + ", ".join(f"{_text(k)}: {_literal(v)}" for k, v in found.items()) + "}"
+    if is_dict(value):
+        return "{" + ", ".join(f"{_text(k)}: {_literal(v)}" for k, v in value.items()) + "}"
     return repr(value)
