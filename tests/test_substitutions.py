@@ -8,7 +8,7 @@ import polars as pl
 import pyarrow as pa
 import polars.testing
 import pytest
-from great_tables import GT, md
+from great_tables import GT, html, md
 from great_tables._gt_data import FormatterSkipElement
 from great_tables._substitution import SubMissing, SubZero, SubSmallVals, SubLargeVals, SubValues
 from great_tables._tbl_data import DataFrameLike, to_list
@@ -644,6 +644,33 @@ class TestSubValues:
         result = gt._render_formats("html")
         body = [x for x in to_list(result._body.body["col"])]
         assert body == ["10", "20", "big", "big", "big"]
+
+    @pytest.mark.parametrize(
+        "replacement, in_html, in_latex",
+        [
+            (md("**n/a**"), "<strong>n/a</strong>", r"\textbf{n/a}"),
+            (html("<em>n/a</em>"), "<em>n/a</em>", None),
+            ("**n/a**", "**n/a**", "**n/a**"),
+        ],
+    )
+    def test_method_replacement_text(self, replacement: Any, in_html: str, in_latex: "str | None"):
+        """`md()` and `html()` text is rendered as it is by the other `sub_*()` methods."""
+        gt = GT(pl.DataFrame({"col": [1, 2]})).sub_values(values=1, replacement=replacement)
+
+        cells = body_cells(gt)
+        assert in_html in cells[0]
+        assert "text=" not in cells[0]
+        assert cells[1] == "2"
+
+        if in_latex is not None:
+            assert f"{in_latex} \\\\" in gt.as_latex()
+
+    def test_method_replacement_text_from_spec(self):
+        """A `replacement` of Markdown is kept when a table is made from its spec."""
+        df = pl.DataFrame({"col": [1, 2]})
+        gt = GT(df).sub_values(values=1, replacement=md("**n/a**"))
+
+        assert body_cells(GT.from_spec(gt.to_spec(), data=df)) == body_cells(gt)
 
     def test_method_requires_matching_arg(self):
         """Must supply one of values, pattern, or fn."""
