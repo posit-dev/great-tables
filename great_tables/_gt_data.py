@@ -688,7 +688,7 @@ class Boxhead(_Sequence[ColInfo]):
 
     def _get_default_alignments(self) -> list[str]:
         # Extract alignment strings to only include 'default'-type columns
-        alignments = [str(x.column_align) for x in self._d if x.type == ColInfoTypeEnum.default]
+        alignments = [x.defaulted_align for x in self._d if x.type == ColInfoTypeEnum.default]
         return alignments
 
     # Get the alignment for a specific var value
@@ -697,14 +697,13 @@ class Boxhead(_Sequence[ColInfo]):
         boxh = self._d
 
         # Filter boxh to only include visible columns
-        alignment = [x.column_align for x in boxh if x.visible if x.var == var]
+        alignment = [x.defaulted_align for x in boxh if x.visible if x.var == var]
 
         # Check for length of alignment and raise error if not 1
         if len(alignment) != 1:  # pragma: no cover
             raise ValueError("Alignment must be length 1.")
 
-        # Convert the single alignment value in the list to a string
-        return str(alignment[0])
+        return alignment[0]
 
     # Get the number of columns for the visible (not hidden) data; this
     # excludes the number of columns required for the table stub
