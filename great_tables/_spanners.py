@@ -360,6 +360,9 @@ def tab_spanner_delim(
     piece becomes the column label. With `limit=1` and `split="first"`, for example, `a.b.c` is
     split once, into a spanner `"a"` above the column label `"b.c"`.
 
+    A column that was already given a label (with [`cols_label()`](`great_tables.GT.cols_label`),
+    for example) keeps that label, and only its spanners are taken from its name.
+
     Columns aren't moved here, so a group of columns is best kept side by side beforehand (a
     spanner over columns that aren't adjacent is drawn in pieces). Each spanner gets its label as
     its ID, with a numeric suffix (`"sales-1"`) when that ID is already taken, so it can be targeted
@@ -471,8 +474,12 @@ def tab_spanner_delim(
 
     new_obj = copy.copy(self)
 
-    # for `first_col`, call `.cols_label()`
-    new_obj = cols_label(new_obj, {k: v for k, v in rect[0].items() if v is not None})
+    # for `first_col`, call `.cols_label()`; a column that already has a label of its own (one
+    # that isn't the column name) keeps it, as in R gt
+    names_as_labels = {col.var for col in self._boxhead if col.column_label == col.var}
+    new_obj = cols_label(
+        new_obj, {k: v for k, v in rect[0].items() if v is not None and k in names_as_labels}
+    )
 
     # for `other_cols`, call `.tab_spanner()`
 
