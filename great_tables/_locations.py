@@ -3,7 +3,7 @@ from __future__ import annotations
 import itertools
 import operator
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 from datetime import date
 from functools import singledispatch
 from numbers import Number
@@ -21,7 +21,7 @@ from ._gt_data import (
 # note that CellStyle is only used in annotations, but we need to import it at runtime, since
 # singledispatch looks up the annotations of functions registered with a bare `@set_style.register`
 # (not of those registered with their class, like the concretes of the resolve generic)
-from ._styles import CellStyle
+from ._styles import CellStyle, FromColumn
 from ._tbl_data import (
     NpBool,
     NwExpr,
@@ -2231,11 +2231,24 @@ def _(
     all_info: list[StyleInfo] = []
     updated_footnotes: list[FootnoteInfo] = []
 
+    # The cells of a row all get the same styles, so these are made once for each row (unless a
+    # `from_column(fn=)` function makes them, which is called for each cell)
+    has_fn = any(
+        isinstance(value := getattr(entry, f.name), FromColumn) and value.fn is not None
+        for entry in style_ready
+        for f in fields(entry)
+    )
+    styles_by_row: dict[int, list[CellStyle]] = {}
+
     for col_pos in positions:
         # Handle styles
-        row_styles = [entry._from_row(data._tbl_data, col_pos.row) for entry in style_ready]
+        row_styles = None if has_fn else styles_by_row.get(col_pos.row)
+        if row_styles is None:
+            row_styles = [entry._from_row(data._tbl_data, col_pos.row) for entry in style_ready]
+            if not has_fn:
+                styles_by_row[col_pos.row] = row_styles
         crnt_info = StyleInfo(
-            locname=loc, colname=col_pos.colname, rownum=col_pos.row, styles=row_styles
+            locname=loc, colname=col_pos.colname, rownum=col_pos.row, styles=[*row_styles]
         )
         all_info.append(crnt_info)
 
