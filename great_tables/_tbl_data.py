@@ -369,11 +369,14 @@ def _(data: Any, column: str, rows: Iterable[int]) -> Iterator[Any]:
 # pyarrow: finds a row's chunk by bisection, as a column's own lookup is slow if it has many
 @_get_cells.register(PyArrowTable)
 def _(data: PyArrowTable, column: str, rows: Iterable[int]) -> Iterator[Any]:
-    chunks = data.column(column).chunks
+    col = data.column(column)
+    if col.num_chunks <= 1 or (isinstance(rows, Sequence) and len(rows) * 16 < col.num_chunks):
+        return (col[row].as_py() for row in rows)
+    chunks = col.chunks
     ends = list(accumulate(map(len, chunks)))
-    for row in rows:
-        i = bisect_right(ends, row)
-        yield chunks[i][row - ends[i]].as_py()
+    return (
+        chunks[bisect_right(ends, row)][row - ends[bisect_right(ends, row)]].as_py() for row in rows
+    )
 
 
 # _set_cell ----
