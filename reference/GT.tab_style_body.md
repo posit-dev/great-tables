@@ -4,7 +4,7 @@ Apply styles to body cells based on their data values.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L167-L452)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_tab_create_modify.py#L167-L448)
 
 ```python
 GT.tab_style_body(
@@ -26,7 +26,7 @@ the data does. The [tab\_style\_body()](GT.tab_style_body.md#great_tables.GT.tab
 them.
 
 There are three ways to match a cell. With `values=`, a cell matches if its value equals one of
-those given (`values=0`, or `values=[None]` for missing cells). With `pattern=`, it matches if
+those given (`values=[0]`, or `values=[None]` for missing cells). With `pattern=`, it matches if
 the regular expression is found in the value converted to a string. With `fn=`, it matches if
 the function returns `True` for its value, and a function that raises an error (like
 `lambda x: x > 10` on a text cell) counts as no match. Only one is used, in the order `fn=`,
@@ -59,10 +59,11 @@ Styling](../user-guide/styling-the-table-body.md#value-driven-styling-with-tab_s
 * `rows: RowSelectExpr = None`
   - The rows to consider for matching. Can be a single row index or name, a list of row
     indices or names, or a row selection expression. By default, all rows are considered.
-* `values: list[Any] | Any | None = None`
-  - The value, or list of values, to match against. A body cell whose value equals any of them
-    will be styled. Include `None` in a list to match missing cells. Booleans aren't taken to be
-    numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is supplied.
+* `values: list[Any] | None = None`
+  - A list of specific values to match against. A body cell whose value equals any element
+    in this list will be styled. Include `None` in the list to match missing cells. Booleans
+    aren't taken to be numbers, so `1` doesn't match `True`. Ignored when `pattern` or `fn` is
+    supplied.
 * `pattern: str | None = None`
   - A regex pattern string. Body cells whose *string representation* matches this pattern
     will be styled. Missing cells are never matched. Takes precedence over `values`; ignored
