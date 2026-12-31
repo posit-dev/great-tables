@@ -1157,12 +1157,12 @@ class GroupRows(_Sequence[GroupRowInfo]):
 
     def reorder(self, group_ids: Sequence[str | MISSING_GROUP]) -> Self:
         # TODO: validate all group_ids are in data
-        matched_ids = self.match_ids(group_ids)
+        # (A group given more than once is only placed once, as its rows would be repeated)
+        matched_ids = dict.fromkeys(self.match_ids(group_ids))
         non_missing = (g for g in matched_ids if not isinstance(g, MISSING_GROUP))
         crnt_order = {grp.group_id: ii for ii, grp in enumerate(self)}
 
-        set_gids = set(matched_ids)
-        missing_groups = (grp.group_id for grp in self if grp.group_id not in set_gids)
+        missing_groups = (grp.group_id for grp in self if grp.group_id not in matched_ids)
         reordered = [self[crnt_order[g]] for g in chain(non_missing, missing_groups)]
 
         return self.__class__(reordered)

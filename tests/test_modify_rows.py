@@ -14,7 +14,13 @@ import pytest
 from great_tables import GT, html, loc, style, vals
 from great_tables._gti._render import render_parts
 from great_tables._utils_render_html import create_body_component_h
-from tests.utils import DataFrameConstructor, assert_parity, assert_rendered_body, by_backend
+from tests.utils import (
+    DataFrameConstructor,
+    assert_parity,
+    assert_rendered_body,
+    body_cells,
+    by_backend,
+)
 
 
 def render_only_body(gt) -> str:
@@ -47,6 +53,31 @@ def test_row_group_order(snapshot):
     gt = GT(pd.DataFrame({"g": ["a", "b"], "x": [1, 2], "y": [3, 4]}), groupname_col="g")
 
     assert_rendered_body(snapshot, gt.row_group_order(["b", "a"]))
+
+
+@pytest.mark.parametrize(
+    "groups, order",
+    [
+        (["b", "b"], ["b", "a", "c"]),
+        # (Such as the values of the group column itself)
+        (["c", "a", "a", "c", "b"], ["c", "a", "b"]),
+    ],
+)
+def test_row_group_order_repeated_groups(groups: list[str], order: list[str]):
+    df = pl.DataFrame({"g": ["a", "a", "b", "c"], "x": [1, 2, 3, 4]})
+    gt = GT(df, groupname_col="g").row_group_order(groups)
+
+    # Each group, and so each row, is only shown once
+    assert gt._stub.group_ids == order
+    rows = {"a": ["1", "2"], "b": ["3"], "c": ["4"]}
+    assert body_cells(gt) == [cell for group in order for cell in rows[group]]
+
+
+def test_row_group_order_repeated_group_as_text():
+    df = pl.DataFrame({"year": [2021, 2022], "x": [1, 2]})
+    gt = GT(df, groupname_col="year").row_group_order(["2022", 2022])  # type: ignore[list-item]
+
+    assert gt._stub.group_ids == [2022, 2021]
 
 
 def test_with_groupname_col(frame_constructor: DataFrameConstructor):
