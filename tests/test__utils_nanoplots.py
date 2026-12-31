@@ -2153,8 +2153,9 @@ def test_fmt_nanoplot_checks_for_intlike_vals_once(plot_type: str, monkeypatch: 
         (3.00, "3"),
         (Decimal(4), "4"),
         ("-5.0", "-5"),
-        ("−5.0", "-5"),  # not regular `-`
-        ("-7.04K", "-7.04K"),  # not regular `-`
+        ("−5.0", "−5"),  # not regular `-`
+        ("-7.04K", "-7.04K"),
+        ("−7.04K", "−7.04K"),  # not regular `-`
     ],
 )
 def test_remove_exponent(n: "int | float | str", result: int):

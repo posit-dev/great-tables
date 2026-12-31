@@ -550,9 +550,8 @@ def _remove_exponent(n: str | float) -> str:
     """
     https://docs.python.org/3/library/decimal.html#decimal-faq
     """
-    if isinstance(n, str):
-        # Replacement of minus sign (U+2212) with hyphen (necessary in some locales)
-        n = n.replace("−", "-")
+    # `Decimal` only reads a hyphen, so a minus sign (U+2212) is replaced for it and then put back
+    has_minus_sign = isinstance(n, str) and "−" in n
 
     # TODO: note that in the nanoplot code, this function only runs when
     # GT believes everything is an integer. However, _format_number_compactly
@@ -561,9 +560,10 @@ def _remove_exponent(n: str | float) -> str:
     # hacky patch. We need to consolidate the processing steps run for value
     # formatting.
     try:
-        d = Decimal(n)
+        d = Decimal(n.replace("−", "-") if isinstance(n, str) else n)
         x = d.quantize(Decimal(1)) if d == d.to_integral() else d.normalize()
-        return str(int(x))
+        res = str(int(x))
+        return res.replace("-", "−") if has_minus_sign else res
     except InvalidOperation:
         return str(n)
 

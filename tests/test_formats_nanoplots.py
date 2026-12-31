@@ -794,7 +794,7 @@ def test_fmt_nanoplot_pandas_object_column_of_numbers(kind: str, plot_type: str)
 
 @pytest.mark.parametrize(
     "vals,dst",
-    [([20, 23, 6, 37], ["37", "0"]), ([-5, -9, -3], ["0", "-9"]), ([-4, 8], ["8", "-4"])],
+    [([20, 23, 6, 37], ["37", "0"]), ([-5, -9, -3], ["0", "−9"]), ([-4, 8], ["8", "−4"])],
 )
 @pytest.mark.parametrize(
     "refs",
@@ -829,6 +829,29 @@ def test_fmt_nanoplot_y_val_fmt_fn_missing_values(plot_type: str, missing: float
     )
 
     assert re.findall(r">([^<>]+)</text>", html)[-3:] == ["1.0 kg", "NA", "3.0 kg"]
+
+
+@pytest.mark.parametrize("plot_type", ["line", "bar"])
+@pytest.mark.parametrize(
+    "vals, currency, dst",
+    [
+        ([-1, -2, 3], None, ["3", "−2", "−1", "−2", "3"]),
+        ([-1.5, -2, 3], None, ["3.00", "−2.00", "−1.50", "−2.00", "3.00"]),
+        ([-1000, -2500, 3], None, ["3", "−2.50K", "−1.00K", "−2.50K", "3"]),
+        ([-1, -2, 3], "USD", ["$3.00", "−$2.00", "−$1.00", "−$2.00", "$3.00"]),
+    ],
+)
+def test_fmt_nanoplot_negative_labels_have_minus_sign(
+    plot_type: str, vals: list[float], currency: "str | None", dst: list[str]
+):
+    # Whole numbers get the same minus sign (U+2212) as other numbers
+    html = (
+        GT(pl.DataFrame({"v": [vals]}))
+        .fmt_nanoplot("v", plot_type=plot_type, options=nanoplot_options(currency=currency))
+        .as_raw_html()
+    )
+
+    assert re.findall(r"<text[^>]*>([^<]*)</text>", html) == dst
 
 
 @pytest.mark.parametrize("plot_type", ["line", "bar"])
