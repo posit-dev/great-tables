@@ -912,6 +912,45 @@ def test_sub_small_large_vals_decimal_values(frame_constructor: DataFrameConstru
     assert [x[0], x[2], x[3]] == ["&lt;0.01", "≥1000", "&gt;-0.01"]
 
 
+@pytest.mark.parametrize(
+    "to_frame",
+    [
+        pytest.param(lambda d: pd.DataFrame(d, dtype="float32"), id="pandas"),
+        pytest.param(lambda d: pd.DataFrame(d, dtype="Float32"), id="pandas-nullable"),
+        pytest.param(lambda d: pd.DataFrame(d, dtype="float32[pyarrow]"), id="pandas-pyarrow"),
+        pytest.param(lambda d: pl.DataFrame(d, schema={"x": pl.Float32}), id="polars"),
+        pytest.param(lambda d: pa.table({"x": pa.array(d["x"], pa.float32())}), id="pyarrow"),
+    ],
+)
+@pytest.mark.parametrize(
+    "values",
+    [
+        [0.1, -99.9, 0.5],
+        [np.float64(0.1), Decimal("-99.9"), 0.5],
+        # (the numbers that the column holds, as read from it)
+        [0.10000000149011612, -99.9000015258789, 0.5],
+    ],
+)
+def test_sub_values_float32(to_frame: Any, values: list[Any]):
+    from great_tables.gt import _get_column_of_values
+
+    df = to_frame({"x": [0.1, -99.9, 0.5, 2.5, None]})
+    gt = GT(df).sub_values(columns="x", values=values, replacement="found")
+    x = _get_column_of_values(gt, column_name="x", context="html")
+
+    assert [text == "found" for text in x] == [True, True, True, False, False]
+
+
+def test_sub_values_float32_keeps_float64_columns():
+    # 0.10000000149011612 is what a `float32` holds for 0.1, but a `float64` shows it as it is
+    df = pl.DataFrame(
+        {"f32": [0.1], "f64": [0.10000000149011612]}, schema_overrides={"f32": pl.Float32}
+    )
+    gt = GT(df).sub_values(values=0.1, replacement="found")
+
+    assert body_cells(gt) == ["found", "0.10000000149011612"]
+
+
 @pytest.mark.parametrize("values", [1.1, [1.1], [np.float64(1.1)], [Decimal("1.1")]])
 @pytest.mark.parametrize("to_cell", [Decimal, float])
 def test_sub_values_decimals_and_floats(

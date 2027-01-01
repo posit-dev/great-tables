@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING, Any, Literal
 from ._formats import fmt
 from ._gt_data import FormatFns, FormatterSkipElement
 from ._helpers import html
+from ._locations import resolve_cols_c
 from ._tbl_data import DataFrameLike, SelectExpr, is_na
 from ._text import Text, _process_text
-from ._utils import _is_bool, _with_other_types
+from ._utils import _held_as_float32, _is_bool, _is_float32, _with_other_types
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -665,7 +666,16 @@ def sub_values(
     subber = SubValues(
         self._tbl_data, values=values, pattern=pattern, fn=fn, replacement=replacement
     )
-    return fmt(self, fns=subber.format_fns(), columns=columns, rows=rows, is_substitution=True)
+    result = fmt(self, fns=subber.format_fns(), columns=columns, rows=rows, is_substitution=True)
+
+    # `float32` columns are also searched for the numbers they hold for `values=`
+    if fn is None and pattern is None and (held := _held_as_float32(subber.values or [])):
+        cols = resolve_cols_c(self, columns, excl_stub=False, excl_group=False)
+        if float32_cols := [col for col in cols if _is_float32(self._tbl_data, col)]:
+            fns = SubValues(self._tbl_data, held, None, None, replacement).format_fns()
+            result = fmt(result, fns=fns, columns=float32_cols, rows=rows, is_substitution=True)
+
+    return result
 
 
 def _as_number(x: Any) -> float | None:
