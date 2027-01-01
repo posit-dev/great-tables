@@ -1587,6 +1587,11 @@ infinity_types = pytest.mark.parametrize(
         ("fmt_fraction", dict(pattern="[{x}]"), ["[inf]", "[−inf]"]),
         ("fmt_index", dict(pattern="[{x}]"), ["[inf]", "[−inf]"]),
         ("fmt_number", dict(compact=True), ["inf", "−inf"]),
+        # Infinity has no decimal part, so it takes no trailing decimal mark either
+        ("fmt_number", dict(decimals=0, drop_trailing_dec_mark=False), ["inf", "−inf"]),
+        ("fmt_percent", dict(decimals=0, drop_trailing_dec_mark=False), ["inf%", "−inf%"]),
+        ("fmt_currency", dict(decimals=0, drop_trailing_dec_mark=False), ["$inf", "−$inf"]),
+        ("fmt_scientific", dict(decimals=0, drop_trailing_dec_mark=False), ["inf", "−inf"]),
         ("fmt_number", dict(compact=True, accounting=True), ["inf", "(inf)"]),
         ("fmt_integer", dict(compact=True, force_sign=True), ["+inf", "−inf"]),
         ("fmt_currency", dict(compact=True), ["$inf", "−$inf"]),
