@@ -9,6 +9,7 @@ from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color
 from ._gt_data import Options, OptionsInfo, _ThemeOptionsInfo, default_fonts_list, is_user_set
 from ._options import validate_option_values
+from ._utils import is_list
 from .quarto import is_quarto_render, quarto_format_is_html
 
 if TYPE_CHECKING:
@@ -397,7 +398,7 @@ def _is_color(value: Any, keywords: bool) -> bool:
 def _check_tokens(tokens: dict[str, Any]) -> None:
     """Raise if a token's value can't be used, or could break out of the CSS it is written into."""
     for token, value in tokens.items():
-        items: list[Any] = value if isinstance(value, list) else [value]
+        items = value if is_list(value) else [value]
         for item in items:
             if isinstance(item, str) and UNSAFE.search(item):
                 raise ValueError(
