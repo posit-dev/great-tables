@@ -24,6 +24,7 @@ import copy
 import datetime as dt
 import html
 import json
+import math
 import numbers
 import re
 import unicodedata
@@ -1110,6 +1111,14 @@ _NUMBER = re.compile(
     r"(?P<after>[^0-9]*)"
 )
 _SIGNS = "-\u2212+"
+# The most common displays, which can be read in only one way: digits with no marks (`1234`), or with
+# a decimal point that isn't before three digits (`1234.5`, as `1.234` can be a thousand and more)
+# or that is after a thousands separator (`1,234.50`)
+_PLAIN_NUMBER = re.compile(
+    r"(?P<minus>[-\u2212]?)"
+    r"(?:(?P<whole>0|[1-9][0-9]*)(?:\.(?P<frac>(?![0-9]{3}\Z)[0-9]+))?"
+    r"|(?P<grouped>[1-9][0-9]{0,2}(?:,[0-9]{3})+)\.(?P<grouped_frac>[0-9]+))"
+)
 # What a mark after the number scales it by (a power of ten).
 _PER = {"%": -2, "\u2030": -3, "\u2031": -4}
 _COMPACT = {"K": 3, "M": 6, "B": 9, "T": 12, "Q": 15, " Lac": 5, " Cr": 7}
@@ -1203,6 +1212,17 @@ def _shown_number(text: str, raw: Any, scale_by: ScaleBy = 1) -> tuple[str, int,
     isn't.
     """
     shown = text.strip()
+    plain = _PLAIN_NUMBER.fullmatch(shown)
+    if plain is not None:
+        whole = plain["whole"] or plain["grouped"].replace(",", "")
+        # (Numbers that aren't finite floats, shown or in the data, are left to the reading below)
+        try:
+            finite = math.isfinite(float(whole)) and math.isfinite(float(raw) * float(scale_by))
+        except (TypeError, ValueError, OverflowError):
+            finite = False
+        if finite:
+            frac = plain["frac"] or plain["grouped_frac"] or ""
+            return ("-" if plain["minus"] else "") + whole + frac, -len(frac), not frac
     parens = shown.startswith("(") and shown.endswith(")")
     if parens:
         shown = shown[1:-1]

@@ -1036,6 +1036,45 @@ def test_typed_values_are_json_values_as_displayed():
     ]
 
 
+def test_plain_numbers_are_read_without_comparing_readings(monkeypatch: pytest.MonkeyPatch):
+    # (Most cells have a number like these, which can be read in only one way)
+    compared: list[str] = []
+    readings = _gridwell._readings
+
+    def counted(core: str) -> list[tuple[str, int]]:
+        compared.append(core)
+        return readings(core)
+
+    monkeypatch.setattr(_gridwell, "_readings", counted)
+    for text, raw, expected in [
+        ("1234", 1234, ("1234", 0, True)),
+        ("-0.5", -0.5, ("-05", -1, False)),
+        ("\u22121,234,567.50", -1234567.5, ("-123456750", -2, False)),
+        # These could have more than one reading, or none
+        ("12345.678", 12345.678, ("12345678", -3, False)),
+        ("1.234", 1234.0, ("1234", 0, True)),
+        ("1.234", 1.234, ("1234", -3, False)),
+        ("1,234", 1234, ("1234", 0, True)),
+        ("007", 7, None),
+    ]:
+        assert _gridwell._shown_number(text, raw) == expected
+    assert compared == ["12345.678", "1.234", "1.234", "1,234", "007"]
+
+
+def test_number_too_large_for_a_float_is_an_error():
+    # (As a typed value, it would be `Infinity`, which isn't JSON)
+    gt = GT(pd.DataFrame({"x": [1.5]})).fmt(lambda _: "1" + "0" * 309, columns="x")
+    with pytest.raises(OverflowError):
+        gt.as_gridwell()
+
+    # So is one in the data, or a scale, when the number shown is small
+    large = GT(pd.DataFrame({"x": pd.Series([10**309], dtype="object")}))
+    with pytest.raises(OverflowError):
+        large.fmt(lambda _: "1", columns="x").as_gridwell()
+    with pytest.raises(OverflowError):
+        _gridwell._shown_number("0", 0, scale_by=10**309)
+
+
 def test_typed_values_are_the_numbers_any_display_shows():
     rows = ir_of(make_shown_numbers_gt())["table"]["tbody"][0]["rows"]
     shown = [[text_of(c) for c in r["cells"]] for r in rows]
