@@ -74,7 +74,7 @@ class Html(Text):
         # html() is an HTML-only construct; for LaTeX, strip tags, decode entities and escape
         # (and write units notation, in `{{ }}`, as LaTeX, as `to_html()` writes it as HTML). A `<br>`
         # is a line break in LaTeX too, as it is in `md()`
-        stripped = re.sub(r"<[^>]+>", "", _HTML_BR.sub(_BR_PLACEHOLDER, self.text))
+        stripped = _html_text(self.text)
         if "{{" in stripped and "}}" in stripped:
             from great_tables._helpers import UnitStr
 
@@ -427,8 +427,38 @@ _LATEX_BREAK = "\\\\\n"
 _BR_TAG = re.compile(r"<br\s*/?>", re.IGNORECASE)
 _BR_PLACEHOLDER = "\u2038\ue002\u2038"
 
-# A `<br>` in HTML text, with the whitespace around it (which HTML doesn't show)
-_HTML_BR = re.compile(r"\s*<br\b[^>]*>\s*", re.IGNORECASE)
+# A `<br>` in HTML text (as a placeholder), with the whitespace around it that HTML doesn't show
+# (only ASCII whitespace: others, such as a no-break space, are shown)
+_HTML_BR = re.compile(rf"[ \t\r\n\f]*{_BR_PLACEHOLDER}[ \t\r\n\f]*")
+
+
+class _HtmlText(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=False)
+        self.text = ""
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "br":
+            self.text += _BR_PLACEHOLDER
+
+    def handle_data(self, data: str) -> None:
+        # (An entity isn't read as one in some elements, as `<style>`)
+        self.text += data.replace("&amp;", "&")
+
+    def handle_entityref(self, name: str) -> None:
+        # (`_html_text()` writes each `&` as `&amp;`, so there's no other entity)
+        self.text += "&"
+
+
+def _html_text(x: str) -> str:
+    """The text of some HTML, without its tags and comments, and with each `<br>` in the place of a
+    placeholder (its entities aren't decoded)."""
+    parser = _HtmlText()
+    # (Each `&` is read as text, so that the entities are kept as they're written)
+    parser.feed(x.replace("&", "&amp;"))
+    parser.close()
+    return _HTML_BR.sub(_BR_PLACEHOLDER, parser.text)
+
 
 # The parts of multimark's LaTeX that matter for a line break: math and verbatim text (kept as they
 # are), a break, an escaped character, and the start and end of a group (with its command)
