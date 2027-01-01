@@ -3,7 +3,7 @@ from __future__ import annotations
 import copy
 import re
 from dataclasses import fields
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal
 
 from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color
@@ -450,8 +450,7 @@ def _check_dark(dark: Theme) -> None:
 def is_color_option(name: str, default_options: Options) -> bool:
     """Whether an option is a color written to the table's stylesheet (which can vary by mode, as
     `light-dark()` takes colors only)."""
-    info = cast("OptionsInfo", getattr(default_options, name))
-    return info.scss and name.endswith(("_color", "_color_light"))
+    return bool(getattr(default_options, name).scss) and name.endswith(("_color", "_color_light"))
 
 
 def is_border_color_option(name: str, default_options: Options) -> bool:
@@ -584,13 +583,14 @@ def fills_foreground(data: GTData, mode: Literal["light", "dark"]) -> bool:
     so the text color is chosen for contrast with the background.
     """
     theme = data._theme
-    base = DARK if mode == "dark" else LIGHT
     if mode == "dark":
+        base = DARK
         given = theme.dark.tokens if theme is not None and theme.dark is not None else {}
     else:
+        base = LIGHT
         given = theme.tokens if theme is not None else {}
 
-    background = cast("str", given.get("background", base["background"]))
+    background = mode_tokens(data, mode)["background"]
     return "foreground" in given or background.upper() == base["background"]
 
 
