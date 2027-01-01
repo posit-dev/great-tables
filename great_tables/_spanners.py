@@ -735,7 +735,7 @@ def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
     ----------
     columns
         The columns to move. Can either be a single column name, a list of column names, or a
-        column selector.
+        column selector. A column that's listed more than once is moved once.
     after
         The name of the column after which the `columns` should be placed. Only a single column
         name can be given here.
@@ -791,7 +791,8 @@ def cols_move(self: GTSelf, columns: SelectExpr, after: str) -> GTSelf:
 
     _validate_sel_cols(columns, sel_cols, col_vars)
 
-    moving_columns = [col for col in sel_cols if col not in sel_after]
+    # (A column can be selected more than once, by its name and its position or in a longer list)
+    moving_columns = [col for col in dict.fromkeys(sel_cols) if col not in sel_after]
     other_columns = [col for col in col_vars if col not in moving_columns]
 
     indx = other_columns.index(after)
@@ -883,7 +884,7 @@ def cols_move_to_start(
     ----------
     columns
         The columns to move to the start. Can either be a single column name, a list of column
-        names, or a column selector.
+        names, or a column selector. A column that's listed more than once is moved once.
 
     by_spanners_id
         A spanner ID or a list of spanner IDs to move to the start.
@@ -945,7 +946,7 @@ def cols_move_to_start(
 
     _validate_sel_cols(columns, sel_cols, col_vars)
 
-    moving_columns = list(sel_cols)
+    moving_columns = list(dict.fromkeys(sel_cols))
     other_columns = [col for col in col_vars if col not in moving_columns]
 
     final_vars = [*moving_columns, *other_columns]
@@ -989,7 +990,7 @@ def cols_move_to_end(
     ----------
     columns
         The columns to move to the end. Can either be a single column name, a list of column names,
-        or a column selector.
+        or a column selector. A column that's listed more than once is moved once.
 
     by_spanners_id
         A spanner ID or a list of spanner IDs to move to the end.
@@ -1051,7 +1052,7 @@ def cols_move_to_end(
 
     _validate_sel_cols(columns, sel_cols, col_vars)
 
-    moving_columns = list(sel_cols)
+    moving_columns = list(dict.fromkeys(sel_cols))
     other_columns = [col for col in col_vars if col not in moving_columns]
 
     final_vars = [*other_columns, *moving_columns]
