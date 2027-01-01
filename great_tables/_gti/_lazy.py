@@ -25,9 +25,10 @@ shown as one of its rows (`collected()`).
 from __future__ import annotations
 
 import inspect
+import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import narwhals.stable.v2 as nw
 
@@ -315,15 +316,16 @@ def _ibis_folds(table: Any) -> bool:
 
 
 def refolder(frame: nw.LazyFrame[Any]) -> Callable[[str], str]:
-    """How text folded by `fold()` is folded as a LazyFrame's backend folds its columns' text (see
-    `_with_texts()`): DuckDB's `strip_accents()` composes what it leaves, as NFC does."""
-    import unicodedata
-
+    """How text is folded as a LazyFrame's backend folds its columns' text (see `_with_texts()`):
+    DuckDB's `strip_accents()` composes what it leaves, as NFC does; SQLite lowercases only ASCII."""
     if frame.implementation.is_polars():
-        return lambda text: text
-    if frame.implementation.is_ibis() and not _ibis_folds(frame.to_native()):
-        return lambda text: text
-    return lambda text: unicodedata.normalize("NFC", text)
+        return fold
+    if frame.implementation.is_ibis() and not _ibis_folds(table := frame.to_native()):
+        import ibis
+
+        backend, literal = table._find_backend(use_default=True), cast("Any", ibis.literal)
+        return lambda t: t.lower() if t.isascii() else backend.execute(literal(t).lower())
+    return lambda text: unicodedata.normalize("NFC", fold(text))
 
 
 def _with_texts(
@@ -512,7 +514,7 @@ class LazyEngine(KernelEngine):
                 patterns[name] = (text(col, False), pattern_code(clause["value"]))
 
         # (Every term is in the value of a column searched, as text)
-        terms = [self._refold(t) for t in _TERM_SPLIT.split(fold(search)) if t != ""]
+        terms = [self._refold(t) for t in _TERM_SPLIT.split(search) if fold(t) != ""]
         searched = []
         if terms:
             searched = [

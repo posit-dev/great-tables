@@ -1116,6 +1116,7 @@ class _Extreme:
 @dataclass(frozen=True)
 class _Contains:
     col: str
+    text: str  # (trimmed)
     needle: str  # (trimmed and folded)
     lowered: str  # (trimmed and lowercased, with its accents: what the code matches)
 
@@ -1162,7 +1163,7 @@ def _plan(query: Query | None, spec: Spec, schema: Mapping[str, Any]) -> list[_P
             return _IsNull(col, dtype.is_float())
         if op == "contains":
             text = js_trim(value)
-            return _Contains(col, fold(text), text.lower())
+            return _Contains(col, text, fold(text), text.lower())
         if op == "matches":
             return _Matches(col, value)
         if op == "in":
@@ -1257,7 +1258,7 @@ def _expr(
             joined = joined | expr if predicate.kind == "or" else joined & expr
         return joined
     if isinstance(predicate, _Contains):
-        needle = predicate.needle if refold is None else refold(predicate.needle)
+        needle = predicate.needle if refold is None else refold(predicate.text)
         return nw.col(texts[predicate.col]).str.contains(needle, literal=True)
     if isinstance(predicate, _Matches):
         return nw.col(matched[predicate.col, predicate.pattern])
@@ -1293,8 +1294,7 @@ def filter_exprs(
     column of its own: `texts` names them (by the data column). Blank text keeps every row, so has
     no expression. A "matches" clause's matches are a column of bools: `matched` names them (by
     the data column and the pattern, as the query has it). `refold` folds a "contains" clause's
-    text (folded as `fold()` folds it) as the columns of cell text are folded, if they're folded
-    otherwise.
+    text as the columns of cell text are folded, if they're folded otherwise than by `fold()`.
     """
     predicates = _plan(query, spec, schema)
     clauses = list(_clauses(predicates))
