@@ -332,8 +332,9 @@ def test_touching_text_shares_its_emphasis(label: str):
     written = GT(DF[["plan"]]).cols_label(plan=md(label)).as_markdown()
     # (A table cell's `\|` is read as `|`)
     label_written = written.splitlines()[0].strip("| ").replace("\\|", "|")
-    options = {"extensions": ["strikethrough"]}
-    assert markdown_to_html(label_written, **options) == markdown_to_html(label, **options)
+    assert markdown_to_html(label_written, extensions=["strikethrough"]) == markdown_to_html(
+        label, extensions=["strikethrough"]
+    )
 
 
 def test_text_with_a_space_between_has_emphasis_of_its_own():
