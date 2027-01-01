@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from decimal import ROUND_HALF_EVEN, Context, Decimal, localcontext
 from fractions import Fraction
-from functools import cache, partial
+from functools import cache, lru_cache, partial
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
@@ -8046,6 +8046,13 @@ def _fmt_markdown_formatter(data: PFrameData) -> Callable[..., Any]:
     return pf_format
 
 
+# A column often repeats a few texts many times, so each one is only converted once
+@lru_cache(maxsize=1024)
+def _convert_markdown(x: str, context: str, safe: bool) -> str:
+    # (A spec read without `unsafe=True` can't put HTML in the table, even through its data)
+    return _md_latex(x) if context == "latex" else _md_html(x, safe=safe)
+
+
 def fmt_markdown_context(
     x: Any,
     data: PFrameData,
@@ -8055,15 +8062,11 @@ def fmt_markdown_context(
     if is_na(data._tbl_data, x):
         return x
 
-    if context == "latex":
-        return _md_latex(str(x))
+    text = str(x)
 
-    x_str: str = str(x)
-
-    # (A spec read without `unsafe=True` can't put HTML in the table, even through its data)
-    x_formatted = _md_html(x_str, safe=safe)
-
-    return x_formatted
+    # (A `str` subclass may not be hashable, or may not give the same text each time)
+    convert = _convert_markdown if type(text) is str else _convert_markdown.__wrapped__
+    return convert(text, context, safe)
 
 
 def fmt_units(
