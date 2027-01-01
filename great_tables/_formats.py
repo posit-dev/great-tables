@@ -76,7 +76,7 @@ from ._text import (
     _split_latex_breaks,
     escape_pattern_str_latex,
 )
-from ._utils import _str_detect, _str_replace, is_valid_http_schema
+from ._utils import _str_detect, _str_replace, is_list, is_valid_http_schema
 from ._utils_nanoplots import (
     _check_ref_area,
     _check_ref_value,
@@ -91,7 +91,7 @@ if TYPE_CHECKING:
 T = TypeVar("T")
 
 # What the number formatters return for a missing value: the value itself, so `None` or a NaN
-# (or `pd.NA`, which can't be named without pandas)
+# (or `pd.NA`, which can't be named without pandas). Text formatters declare only `None`
 _MissingNumber: TypeAlias = float | Decimal | None
 
 DateStyle: TypeAlias = Literal[
@@ -4202,8 +4202,8 @@ def _fmt_chem_formatter(data: PFrameData) -> Callable[..., Any]:
     the value and the output context).
     """
 
-    def fmt_chem_fn(x: str, context: str = "html"):
-        if is_na(data._tbl_data, x):
+    def fmt_chem_fn(x: str | None, context: str = "html") -> str | None:
+        if x is None or is_na(data._tbl_data, x):
             return x
 
         return _chem_to_latex(x) if context == "latex" else _chem_to_html(x)
@@ -4388,7 +4388,7 @@ def _chem_token(token: str, markup: _ChemMarkup) -> str:
     if stoich_m:
         coeff = stoich_m.group(1)
         rest = stoich_m.group(2)
-        return coeff + markup.thin_space + _chem_simple_formula(rest, markup)
+        return f"{coeff}{markup.thin_space}{_chem_simple_formula(rest, markup)}"
 
     bond_m = re.match(r"^([^-=]+)([-=])([^-=]+)$", token)
     if bond_m and re.search(r"[A-Z]", bond_m.group(1)) and re.search(r"[A-Z]", bond_m.group(3)):
@@ -4404,7 +4404,7 @@ def _chem_token(token: str, markup: _ChemMarkup) -> str:
         result = markup.em(letter)
         if rest:
             if rest.startswith(("-", "=")):
-                result += rest[0]
+                result = f"{result}{rest[0]}"
                 rest = rest[1:]
             if rest:
                 result += _chem_simple_formula(rest, markup)
@@ -4418,23 +4418,23 @@ def _chem_token(token: str, markup: _ChemMarkup) -> str:
 
 def _chem_simple_formula(token: str, markup: _ChemMarkup) -> str:
     charge_m = re.match(r"^(.*?)(?:\^(?:\{([^}]+)\}|([0-9]*[+-]|n[+-]?)))$", token)
-    charge = None
+    formula, charge = token, None
     if charge_m:
-        token = charge_m.group(1)
+        formula = charge_m.group(1)
         charge = charge_m.group(2) or charge_m.group(3)
 
-    if not charge:
-        single_charge_m = re.match(r"^(.*[A-Za-z\])][0-9]*)([+-])$", token)
+    if charge is None:
+        single_charge_m = re.match(r"^(.*[A-Za-z\])][0-9]*)([+-])$", formula)
         if single_charge_m:
-            token = single_charge_m.group(1)
+            formula = single_charge_m.group(1)
             charge = single_charge_m.group(2)
 
-    italic_sub_m = re.match(r"^(.+)_([a-z])$", token)
+    italic_sub_m = re.match(r"^(.+)_([a-z])$", formula)
     if italic_sub_m:
         base = _chem_subscript_numbers(italic_sub_m.group(1), markup)
         result = base + markup.sub(markup.em(italic_sub_m.group(2)))
     else:
-        result = _chem_subscript_numbers(token, markup)
+        result = _chem_subscript_numbers(formula, markup)
 
     if charge is not None:
         charge_text = markup.escape(charge).replace("-", markup.minus)
@@ -4763,7 +4763,7 @@ def _build_link_html(
 
     style_str = ";".join(styles)
 
-    target_attr = f' target="{html.escape(target)}"' if target else ""
+    target_attr = f' target="{html.escape(target)}"' if target is not None and target != "" else ""
 
     # A page opened in a new tab can't reach back to this one through `window.opener`
     if target == "_blank":
@@ -5027,22 +5027,23 @@ def _fmt_url_formatter(
 
     sandboxed = _sandboxed.get()
 
-    def fmt_url_fn(x: str, context: str):
-        if is_na(data._tbl_data, x):
+    def fmt_url_fn(x: str | None, context: str) -> str | None:
+        if x is None or is_na(data._tbl_data, x):
             return x
 
         url = str(x).strip()
 
         # Handle Markdown-style links: [label](url)
+        display: str | BaseText
         md_match = re.match(r"^\[(.+?)\]\((.+?)\)$", url)
         if md_match:
-            display = md_match.group(1)
+            display = cast("str", md_match.group(1))
             href = md_match.group(2)
         else:
             href = url
             if label is None:
                 display = url
-            elif callable(label):
+            elif callable(label) and not isinstance(label, (str, BaseText)):
                 display = label(url)
             else:
                 display = label
@@ -5306,15 +5307,16 @@ def _fmt_email_formatter(
 
                 resolved_color = _ideal_fgnd_color(bgnd_color=resolved_fill)
 
-    def fmt_email_fn(x: str, context: str):
-        if is_na(data._tbl_data, x):
+    def fmt_email_fn(x: str | None, context: str) -> str | None:
+        if x is None or is_na(data._tbl_data, x):
             return x
 
         email = str(x).strip()
 
+        display: str | BaseText
         if display_name is None:
             display = email
-        elif callable(display_name):
+        elif callable(display_name) and not isinstance(display_name, (str, BaseText)):
             display = display_name(email)
         else:
             display = display_name
@@ -5779,7 +5781,7 @@ def _get_duration_patterns(locale: str | None, style: str) -> dict[str, dict[str
                     unit_patterns: dict[str, str] = {}
                     for plural in ("zero", "one", "two", "few", "many", "other"):
                         col = f"{cldr_unit}_{plural}"
-                        val = row.get(col, "")
+                        val = cast("str", row.get(col, ""))
                         if val:
                             unit_patterns[plural] = val
                     if unit_patterns:
@@ -6192,6 +6194,7 @@ def _fmt_duration_formatter(
         raise ValueError("`max_output_units` must be an integer >= 1 or None.")
 
     # Resolve trim_zero_units to a list of keywords (also before the style overrides)
+    resolved_trim: list[str]
     if isinstance(trim_zero_units, str):
         trim_zero_units = [trim_zero_units]
     if isinstance(trim_zero_units, bool):
@@ -6211,7 +6214,7 @@ def _fmt_duration_formatter(
         )
 
     # Sort output_units from largest to smallest
-    unit_order = list(_DURATION_OUTPUT_UNITS)
+    unit_order: list[str] = list(_DURATION_OUTPUT_UNITS)
     resolved_output_units = sorted(resolved_output_units, key=lambda u: unit_order.index(u))
 
     # Handle colon-sep params
@@ -6271,7 +6274,7 @@ def _fmt_duration_formatter(
 
 
 def fmt_duration_context(
-    x: float | None,
+    x: T,
     data: PFrameData,
     input_units: str | None,
     output_units: list[str],
@@ -6286,7 +6289,7 @@ def fmt_duration_context(
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     """Format a single value as a duration string."""
 
     if is_na(data._tbl_data, x):
@@ -6455,7 +6458,7 @@ def _format_number_for_duration(value: int, sep_mark: str, min_sep_threshold: in
     if sep_mark and value >= 10 ** (min_sep_threshold + 2):
         # Apply thousands separator
         s = str(value)
-        groups = []
+        groups: list[str] = []
         while s:
             groups.append(s[-3:])
             s = s[:-3]
@@ -6473,10 +6476,10 @@ def _format_duration_narrow(
     """Format duration in narrow style (e.g., '1d 8h 24m')."""
     locale_patterns = _get_duration_patterns(locale, "narrow")
 
-    parts = []
+    parts: list[str] = []
     for unit, value in time_parts:
         formatted_value = _format_number_for_duration(value, sep_mark, min_sep_threshold)
-        if locale_patterns and unit in locale_patterns:
+        if locale_patterns is not None and unit in locale_patterns:
             parts.append(
                 _apply_duration_pattern(locale_patterns[unit], value, formatted_value, locale)
             )
@@ -6489,7 +6492,7 @@ def _format_duration_narrow(
     if has_sub_unit_remainder and len(time_parts) == 1 and time_parts[0][1] == 0:
         # Value is smaller than the smallest output unit
         unit_key = time_parts[0][0]
-        if locale_patterns and unit_key in locale_patterns:
+        if locale_patterns is not None and unit_key in locale_patterns:
             result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1", locale)
         else:
             abbrev = _NARROW_UNITS[unit_key]
@@ -6508,10 +6511,10 @@ def _format_duration_wide(
     """Format duration in wide style (e.g., '1 day 8 hours 24 minutes')."""
     locale_patterns = _get_duration_patterns(locale, "wide")
 
-    parts = []
+    parts: list[str] = []
     for unit, value in time_parts:
         formatted_value = _format_number_for_duration(value, sep_mark, min_sep_threshold)
-        if locale_patterns and unit in locale_patterns:
+        if locale_patterns is not None and unit in locale_patterns:
             parts.append(
                 _apply_duration_pattern(locale_patterns[unit], value, formatted_value, locale)
             )
@@ -6525,7 +6528,7 @@ def _format_duration_wide(
     if has_sub_unit_remainder and len(time_parts) == 1 and time_parts[0][1] == 0:
         # Value is smaller than the smallest output unit
         unit_key = time_parts[0][0]
-        if locale_patterns and unit_key in locale_patterns:
+        if locale_patterns is not None and unit_key in locale_patterns:
             result = _apply_duration_pattern(locale_patterns[unit_key], 1, "<1", locale)
         else:
             singular, plural = _WIDE_UNITS[unit_key]
@@ -6536,8 +6539,8 @@ def _format_duration_wide(
 
 def _format_duration_iso(time_parts: list[tuple[str, int]]) -> str:
     """Format duration in ISO 8601 style (e.g., 'P1DT8H24M')."""
-    date_parts = []
-    time_parts_iso = []
+    date_parts: list[str] = []
+    time_parts_iso: list[str] = []
 
     for unit, value in time_parts:
         letter = _ISO_UNITS[unit]
@@ -6601,7 +6604,7 @@ def _format_duration_colon_sep(
 
     # Format: days get slash separator, rest get colon with zero-padding
     day_part = ""
-    hms_parts = []
+    hms_parts: list[str] = []
 
     for unit, value in filtered_parts:
         if unit == "days":
@@ -6848,28 +6851,30 @@ def _fmt_date_formatter(
 
 
 def fmt_date_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     date_format_str: str,
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
     # If `x` is a string, we assume it is an ISO date string and convert it to a date object
     if isinstance(x, str):
         # Convert the ISO date string to a date object
-        x = _iso_str_to_date(x)
+        value = _iso_str_to_date(x)
 
     else:
         # Stop if `x` is not a valid date object
-        _validate_date_obj(x=x)
+        value = _validate_date_obj(x=x)
 
     # Format the date object to a string using Babel's `format_date()` function
     x_formatted = format_date(
-        x, format=_resolve_iso_week(date_format_str, x), locale=_get_babel_locale(locale)
+        value,
+        format=_resolve_iso_week(date_format_str, value),
+        locale=_get_babel_locale(locale),
     )
 
     # Use a supplied pattern specification to decorate the formatted value
@@ -7096,49 +7101,54 @@ def _fmt_time_formatter(
         time_pattern=time_pattern,
         pattern=pattern,
         locale=locale,
-        context=None,  # Ensure the 'context' parameter is explicitly handled
     )
 
     return pf_format
 
 
 def fmt_time_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     time_pattern: _DatetimePattern,
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
     # If `x` is a string, assume it is an ISO time (or datetime) string and convert it
+    value: time | datetime
     if isinstance(x, str):
-        x = _iso_str_to_time(x)
+        value = _iso_str_to_time(x)
 
-    elif not isinstance(x, datetime):
+    elif isinstance(x, datetime):
+        value = x
+
+    else:
         # Stop if `x` is not a valid time object
-        _validate_time_obj(x=x)
+        value = _validate_time_obj(x=x)
 
     babel_locale = _get_babel_locale(locale)
 
-    if isinstance(x, datetime):
+    if isinstance(value, datetime):
         # Babel's `format_time()` would drop the date, which a style showing the weekday needs
         x_formatted = format_datetime(
-            x, format=time_pattern.for_value(x, locale), locale=babel_locale
+            value, format=time_pattern.for_value(value, locale), locale=babel_locale
         )
 
     elif time_pattern.has_date_fields:
         # Babel would take the date as today
         raise ValueError(
-            f"Invalid time: '{x}' has no date, so it can't be formatted with a time style that "
+            f"Invalid time: '{value}' has no date, so it can't be formatted with a time style that "
             "shows the weekday. Use datetime values or a time style without the weekday."
         )
 
     else:
         # Format the time object to a string using Babel's `format_time()` function
-        x_formatted = format_time(x, format=time_pattern.for_value(x, locale), locale=babel_locale)
+        x_formatted = format_time(
+            value, format=time_pattern.for_value(value, locale), locale=babel_locale
+        )
 
     # The name of a time zone can hold characters LaTeX treats as special (e.g., "St. Pierre &
     # Miquelon Time")
@@ -7512,7 +7522,7 @@ def _fmt_datetime_formatter(
 
 
 def fmt_datetime_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     date_format_str: str,
     time_pattern: _DatetimePattern,
@@ -7522,34 +7532,38 @@ def fmt_datetime_context(
     pattern: str,
     locale: str | None,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
     # If `x` is a string, assume it is an ISO datetime string and convert it to a datetime object
     if isinstance(x, str):
         # Convert the ISO datetime string to a datetime object
-        x = _iso_str_to_datetime(x)
+        value = _iso_str_to_datetime(x)
 
     else:
         # Stop if `x` is not a valid datetime object
-        _validate_datetime_obj(x=x)
+        value = _validate_datetime_obj(x=x)
 
     babel_locale = _get_babel_locale(locale)
 
     if strftime_str is not None:
-        x_formatted = x.strftime(strftime_str)
+        x_formatted = value.strftime(strftime_str)
 
     elif format_pattern is not None:
         x_formatted = format_datetime(
-            x, format=format_pattern.for_value(x, locale), locale=babel_locale
+            value, format=format_pattern.for_value(value, locale), locale=babel_locale
         )
 
     else:
         # Format the date and the time separately and join them with `sep` (which, as literal
         # text, can't safely be put into one CLDR pattern with them)
-        date_str = format_date(x, format=_resolve_iso_week(date_format_str, x), locale=babel_locale)
-        time_str = format_datetime(x, format=time_pattern.for_value(x, locale), locale=babel_locale)
+        date_str = format_date(
+            value, format=_resolve_iso_week(date_format_str, value), locale=babel_locale
+        )
+        time_str = format_datetime(
+            value, format=time_pattern.for_value(value, locale), locale=babel_locale
+        )
 
         x_formatted = f"{date_str}{sep}{time_str}"
 
@@ -7769,15 +7783,16 @@ def fmt_tf_context(
         raise ValueError("The `colors=` argument is not currently supported for LaTeX tables.")
 
     # Obtain the list of `True`/`False` text values with overrides
-    tf_vals_list = _get_tf_vals(tf_style=tf_style, true_val=true_val, false_val=false_val)
+    true_text, false_text = _get_tf_vals(tf_style=tf_style, true_val=true_val, false_val=false_val)
 
-    tf_vals = TfMap(*tf_vals_list, na_color=na_val)
+    tf_vals = TfMap(true_text, false_text, na_color=na_val)
 
     x_formatted = tf_vals.get_color(x, data, strict=True)
 
     # The `true_val=`, `false_val=` and `na_val=` text may hold characters LaTeX treats as special
-    if context == "latex" and isinstance(x_formatted, str):
-        x_formatted = _latex_escape(x_formatted)
+    # (`str()` since `true_val=` and `false_val=` may be given as numbers)
+    if context == "latex":
+        x_formatted = _latex_escape(str(x_formatted))
 
     # Apply colors to the formatted value
     if context == "html" and colors is not None:
@@ -7820,7 +7835,7 @@ TF_FORMATS: dict[str, list[str]] = {
 }
 
 
-def _check_colors(colors: list[str]):
+def _check_colors(colors: list[str]) -> None:
     """
     Check if the provided colors are valid.
 
@@ -8047,11 +8062,11 @@ def _fmt_markdown_formatter(data: PFrameData) -> Callable[..., Any]:
 
 
 def fmt_markdown_context(
-    x: Any,
+    x: T,
     data: PFrameData,
     context: str,
     safe: bool = False,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 
@@ -8242,12 +8257,12 @@ def fmt_units(
         return units.to_latex() if context == "latex" else units.to_html()
 
     def fmt_units_fn(
-        x: str,
+        x: str | None,
         pattern: str = pattern,
         context: str = "html",
-    ):
+    ) -> str | None:
         # If the `x` value is a missing value, then return the same value
-        if is_na(self._tbl_data, x):
+        if x is None or is_na(self._tbl_data, x):
             return x
 
         # (`str.__str__()` gives the text of a `str` subclass, which may not be hashable)
@@ -8274,8 +8289,7 @@ def _apply_value_pattern(
     `\\,`, as with `_latex_escape()`, unless the value is already LaTeX (`raw_latex=True`).
     """
 
-    # (`fmt_tf()` can also pass on a value that isn't a string)
-    if context == "latex" and not raw_latex and isinstance(x_formatted, str):
+    if context == "latex" and not raw_latex:
         x_formatted = x_formatted.replace("\u202f", "\\,")
 
     if pattern == "{x}":
@@ -8794,7 +8808,7 @@ def _listify(
     elif not isinstance(x, list):
         return [x]
     else:
-        return cast("Any", x)
+        return cast("list[T]", x)
 
 
 def _scale_value(value: float | Decimal, scale_by: ScaleBy) -> float | Decimal:
@@ -9648,7 +9662,7 @@ def _get_date_format(date_style: str, locale: str | None) -> str:
     _validate_date_style(date_style=date_style)
 
     if date_style in _FLEXIBLE_DATE_STYLES:
-        return _get_babel_locale(locale).datetime_skeletons[date_style].pattern
+        return cast("str", _get_babel_locale(locale).datetime_skeletons[date_style].pattern)
 
     return _get_date_formats_dict()[date_style]
 
@@ -9672,7 +9686,7 @@ def _get_time_format(time_style: str, locale: str | None) -> str:
     _validate_time_style(time_style=time_style)
 
     if time_style in _FLEXIBLE_TIME_STYLES:
-        return _get_babel_locale(locale).datetime_skeletons[time_style].pattern
+        return cast("str", _get_babel_locale(locale).datetime_skeletons[time_style].pattern)
 
     return _get_time_formats_dict()[time_style]
 
@@ -9700,7 +9714,8 @@ _CLDR_DATE_FIELDS = frozenset("GyYuQqMLwWdDFgEec")
 
 def _unquoted_cldr_text(pattern: str) -> str:
     """Get the unquoted text of a CLDR pattern (i.e., its fields and any punctuation)."""
-    return "".join(part for part in _CLDR_PATTERN_PARTS.findall(pattern) if part[0] != "'")
+    parts = cast("list[str]", _CLDR_PATTERN_PARTS.findall(pattern))
+    return "".join(part for part in parts if part[0] != "'")
 
 
 def _validate_cldr_pattern(pattern: str) -> None:
@@ -9746,7 +9761,7 @@ def _split_cldr_pattern(pattern: str) -> list[tuple[str, bool]]:
     `[("h ", False), ("o'clock", True), (" a", False)]`).
     """
 
-    parts = []
+    parts: list[tuple[str, bool]] = []
     i = 0
 
     while i < len(pattern):
@@ -9763,7 +9778,7 @@ def _split_cldr_pattern(pattern: str) -> list[tuple[str, bool]]:
 
         else:
             # Quoted text, where `''` is a quote; it ends at the next lone quote
-            text = []
+            text: list[str] = []
             i += 1
             while i < len(pattern):
                 if pattern.startswith("''", i):
@@ -9783,13 +9798,13 @@ def _split_cldr_pattern(pattern: str) -> list[tuple[str, bool]]:
 def _join_cldr_pattern(parts: list[tuple[str, bool]]) -> str:
     """Join the parts from `_split_cldr_pattern()` into a CLDR pattern, quoting the literal text."""
 
-    pattern = []
-    literal = []
+    pattern: list[str] = []
+    literal: list[str] = []
 
     # Adjacent literal parts are quoted together (`'a''b'` would be the text `a'b`); Babel reads
     # each `''` as a quote before it looks for the quoted text, so text made only of quotes can't
     # be quoted (`''''` would be two quotes) and is written as one `''` per quote
-    def append_literal():
+    def append_literal() -> None:
         literal_text = "".join(literal)
         literal.clear()
 
@@ -9821,7 +9836,7 @@ _MJD_EPOCH_ORDINAL = date(1858, 11, 17).toordinal()
 def _fill_in_cldr_fields(pattern: str, x: datetime | time, locale: str | None) -> str:
     """Replace the fields of a CLDR pattern that Babel can't format with their values for `x`."""
 
-    parts = []
+    parts: list[tuple[str, bool]] = []
 
     for text, is_literal in _split_cldr_pattern(pattern):
         if is_literal:
@@ -9845,7 +9860,7 @@ def _format_cldr_field(field: str, x: datetime | time, locale: str | None) -> st
         # The short localized GMT format: the hours without a leading zero, and the minutes (and
         # seconds) only when they aren't zero; a naive value is in UTC, as elsewhere in Babel
         offset = x.utcoffset() or timedelta(0)
-        gmt_format = _get_babel_locale(locale).zone_formats["gmt"]
+        gmt_format = cast("str", _get_babel_locale(locale).zone_formats["gmt"])
 
         if not offset:
             # CLDR's `gmtZeroFormat` (e.g., `"GMT"`, `"UTC"` in `fr`), which Babel doesn't have; it
@@ -9866,7 +9881,7 @@ def _format_cldr_field(field: str, x: datetime | time, locale: str | None) -> st
 
     # The modified Julian day of the date (days since 1858-11-17), zero-padded to the field's length
     # (a time without a date is rejected before formatting, as for the other date fields)
-    days = x.toordinal() - _MJD_EPOCH_ORDINAL
+    days = cast("datetime", x).toordinal() - _MJD_EPOCH_ORDINAL
     sign = "-" if days < 0 else ""
 
     return f"{sign}{abs(days):0{len(field)}d}"
@@ -9879,10 +9894,10 @@ def _has_generic_zone_name(x: datetime | time) -> bool:
     The zones without one include those of naive values (formatted as UTC), fixed offsets, and the
     `Etc/*` zones; Babel names them as "Unknown Region (UTC) Time" and the like.
     """
-    zone = getattr(x.tzinfo, "zone", None) or getattr(x.tzinfo, "key", None)
+    zone = getattr(x.tzinfo, "zone", None) or getattr(x.tzinfo, "key", None) or ""
     zone = get_global("zone_aliases").get(zone, zone)
 
-    return get_global("zone_territories").get(zone, "ZZ") != "ZZ"
+    return bool(get_global("zone_territories").get(zone, "ZZ") != "ZZ")
 
 
 # The generic zone names (`v`, `vvvv`) and the generic location format (`V`, `VVVV`; Babel gives
@@ -10061,55 +10076,58 @@ def _iso_str_to_date(x: str) -> date:
     return datetime.fromisoformat(x).date()
 
 
-def _validate_date_obj(x: Any) -> None:
+def _validate_date_obj(x: object) -> date:
     """
     Validate if the given object is a valid date object.
 
     Args:
-        x (Any): The object to be validated.
+        x (object): The object to be validated.
 
     Raises:
         ValueError: If the object is not a valid date object.
 
     Returns:
-        None
+        date: The given object.
     """
     if not isinstance(x, date):
         raise ValueError(f"Invalid date object: '{x}'. The object must be a date object.")
+    return x
 
 
-def _validate_time_obj(x: Any) -> None:
+def _validate_time_obj(x: object) -> time:
     """
     Validate if the given object is a valid time object.
 
     Args:
-        x (Any): The object to be validated.
+        x (object): The object to be validated.
 
     Raises:
         ValueError: If the object is not a valid time object.
 
     Returns:
-        None
+        time: The given object.
     """
     if not isinstance(x, time):
         raise ValueError(f"Invalid time object: '{x}'. The object must be a time object.")
+    return x
 
 
-def _validate_datetime_obj(x: Any) -> None:
+def _validate_datetime_obj(x: object) -> datetime:
     """
     Validate if the given object is a valid datetime object.
 
     Args:
-        x (Any): The object to be validated.
+        x (object): The object to be validated.
 
     Raises:
         ValueError: If the object is not a valid datetime object.
 
     Returns:
-        None
+        datetime: The given object.
     """
     if not isinstance(x, datetime):
         raise ValueError(f"Invalid datetime object: '{x}'. The object must be a datetime object.")
+    return x
 
 
 def _check_alt(alt: object, method: str) -> None:
@@ -10342,7 +10360,7 @@ def _fmt_image_formatter(
         sandboxed=_sandboxed.get(),
     )
 
-    def fmt_image_fn(x: Any, context: str) -> str | FormatterSkipElement:
+    def fmt_image_fn(x: str | None, context: str) -> str | FormatterSkipElement | None:
         return formatter.to_latex(x) if context == "latex" else formatter.to_html(x)
 
     return fmt_image_fn
@@ -10370,12 +10388,12 @@ class FmtImage:
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
 
-    def to_html(self, val: Any):
+    def to_html(self, val: str | None) -> str | None:
         # TODO: are we assuming val is a string? (or coercing?)
 
         # otherwise...
 
-        if is_na(self.dispatch_on, val):
+        if val is None or is_na(self.dispatch_on, val):
             return val
 
         # A URL can have commas in it, so after one only a comma before a space or another URL (or at
@@ -10423,7 +10441,7 @@ class FmtImage:
 
         return span
 
-    def to_latex(self, val: Any):
+    def to_latex(self, val: object) -> FormatterSkipElement:
         from warnings import warn
 
         from ._gt_data import FormatterSkipElement
@@ -10750,8 +10768,15 @@ class FmtIcon:
         "none": "none",
     }
 
-    def to_html(self, val: Any):
-        if is_na(self.dispatch_on, val):
+    # (Overloads, since a `FormatFn` can't return `None`: only a missing value gives it)
+    @overload
+    def to_html(self, val: str) -> str: ...
+
+    @overload
+    def to_html(self, val: None) -> None: ...
+
+    def to_html(self, val: str | None) -> str | None:
+        if val is None or is_na(self.dispatch_on, val):
             return val
 
         icon_list = re.split(r",\s*", val) if "," in val else [val]
@@ -10824,7 +10849,7 @@ class FmtIcon:
 
         return span
 
-    def to_latex(self, val: Any):
+    def to_latex(self, val: object) -> FormatterSkipElement:
         from warnings import warn
 
         from ._gt_data import FormatterSkipElement
@@ -10995,19 +11020,24 @@ class FmtFlag:
 
     SPAN_TEMPLATE: ClassVar = '<span style="white-space:nowrap;">{}</span>'
 
-    def to_html(self, val: Any):
-        if is_na(self.dispatch_on, val):
+    @overload
+    def to_html(self, val: str) -> str: ...
+
+    @overload
+    def to_html(self, val: None) -> None: ...
+
+    def to_html(self, val: str | None) -> str | None:
+        if val is None or is_na(self.dispatch_on, val):
             return val
 
         flag_list = re.split(r",\s*", val) if "," in val else [val]
 
         if self.height is None:
             height = "1em"
+        elif isinstance(self.height, (int, float)):
+            height = f"{self.height}px"
         else:
             height = self.height
-
-            if isinstance(height, (int, float)):
-                height = f"{height}px"
 
         out: list[str] = []
 
@@ -11038,7 +11068,7 @@ class FmtFlag:
 
         return span
 
-    def to_latex(self, val: Any):
+    def to_latex(self, val: object) -> FormatterSkipElement:
         from warnings import warn
 
         from ._gt_data import FormatterSkipElement
@@ -11051,6 +11081,7 @@ class FmtFlag:
     def _lookup_flag(flags_data: list[FlagsDataDict], code: str) -> FlagsDataDict | None:
         # Since we allow 2- or 3- character country codes, create the name of the lookup
         # column based on the length of the country code
+        lookup_column: Literal["country_code_2", "country_code_3"]
         if len(code) == 2:
             lookup_column = "country_code_2"
         elif len(code) == 3:
@@ -11549,10 +11580,10 @@ def fmt_nanoplot(
 
     # Generate a function that turns the nanoplot data in a cell into an SVG nanoplot (with the
     # given alternative text)
-    def make_fmt_nanoplot_fn(alt_text: str | None) -> Callable[[Any, str], str]:
+    def make_fmt_nanoplot_fn(alt_text: str | None) -> Callable[[Any, str], str | None]:
         return lambda x, context: fmt_nanoplot_fn(x, context, alt_text)
 
-    def fmt_nanoplot_fn(x: Any, context: str, alt_text: str | None = None) -> str:
+    def fmt_nanoplot_fn(x: T, context: str, alt_text: str | None = None) -> str | T | None:
         if context == "latex":
             raise NotImplementedError("fmt_nanoplot() is not supported in LaTeX.")
 
@@ -11568,15 +11599,17 @@ def fmt_nanoplot(
 
         # A cell with both `x` and `y` values (a dictionary with "x" and "y" keys) gives a tuple of
         # two lists of the same length
+        x_vals: list[float] | None = None
+        y_vals: float | list[float]
         if isinstance(data_vals, tuple):
             x_vals, y_vals = data_vals
 
             # Missing `x` values are allowed; they are removed later, along with their `y` values
-            if not all(val is None or isinstance(val, (int, float)) for val in x_vals):
+            if not all(isinstance(val, (int, float, type(None))) for val in x_vals):
                 raise ValueError("The 'x' values must be numeric.")
 
         else:
-            x_vals, y_vals = None, data_vals
+            y_vals = data_vals
 
         return _generate_nanoplot(
             y_vals=y_vals,
@@ -11637,15 +11670,16 @@ def _to_python_number(val: Any) -> Any:
 
 def _generate_data_vals(
     data_vals: Any, is_x_axis: bool = False
-) -> list[float] | tuple[list[float], list[float]]:
+) -> float | list[float] | tuple[list[float], list[float]]:
     """
-    Generate a list of data values from the input data.
+    Generate data values from the input data.
 
     Args:
         data_vals (Any): The input data values.
 
     Returns:
-        list[Any]: A list of data values.
+        A number for a single value, a list of numbers (with `None` for a missing one), or a tuple
+        of the lists of `x` and `y` values.
     """
 
     if is_series(data_vals):
@@ -11654,7 +11688,7 @@ def _generate_data_vals(
         # pandas has a list column of a Parquet file or of a Polars DataFrame as NumPy arrays
         data_vals = data_vals.tolist()
 
-    if isinstance(data_vals, list):
+    if is_list(data_vals):
         # If the list contains string values, determine whether they are date values (dates on the
         # x-axis can have missing values among them)
         present_vals = [val for val in data_vals if val is not None] if is_x_axis else data_vals
@@ -11675,7 +11709,7 @@ def _generate_data_vals(
         return [_to_python_number(val) for val in data_vals]
 
     elif isinstance(data_vals, numbers.Real):
-        return _to_python_number(data_vals)
+        return cast("float", _to_python_number(data_vals))
 
     elif isinstance(data_vals, Decimal):
         return float(data_vals)
@@ -11685,48 +11719,40 @@ def _generate_data_vals(
 
         # Detect whether there are time values or numeric values in the string
         if re.search(r"\d{1,4}-\d{2}-\d{2}", data_vals) and is_x_axis:
-            data_vals = _process_time_stream(data_vals)
-        else:
-            data_vals = _process_number_stream(data_vals)
+            return _process_time_stream(data_vals)
+        return _process_number_stream(data_vals)
 
     elif isinstance(data_vals, dict):
         # If the cell value is a dictionary, assume it contains data values
         # This is possibly for x and for y
 
-        # Determine the number of keys in the dictionary
-        num_keys = len(data_vals.keys())
+        cell = cast("Mapping[Any, Any]", data_vals)
+
+        if not cell:
+            return []
 
         # If the dictionary contains only one key, then assume that the values are for y
-        if num_keys == 1:
-            data_vals = next(iter(data_vals.values()))
-
+        if len(cell) == 1:
             # The data values can be anything, so recursively call this function to process them
-            data_vals = _generate_data_vals(data_vals=data_vals)
+            return _generate_data_vals(data_vals=next(iter(cell.values())))
 
-        if num_keys >= 2:
-            # For two or more keys, we need to see if the 'x' and 'y' keys are present
-            if "x" in data_vals and "y" in data_vals:
-                x_vals: Any = data_vals["x"]
-                y_vals: Any = data_vals["y"]
+        # For two or more keys, we need to see if the 'x' and 'y' keys are present
+        if "x" not in cell or "y" not in cell:
+            raise ValueError("The dictionary must contain 'x' and 'y' keys.")
 
-                # The data values can be anything, so recursively call this function to process them
-                x_vals = _generate_data_vals(data_vals=x_vals, is_x_axis=True)
-                y_vals = _generate_data_vals(data_vals=y_vals)
+        x_vals = _generate_data_vals(data_vals=cell["x"], is_x_axis=True)
+        y_vals = _generate_data_vals(data_vals=cell["y"])
 
-                # Ensure that the lengths of the x and y values are the same
-                if len(x_vals) != len(y_vals):
-                    raise ValueError("The lengths of the 'x' and 'y' values must be the same.")
+        if not isinstance(x_vals, list) or not isinstance(y_vals, list):
+            raise ValueError("The 'x' and 'y' values must each be a list of values.")
 
-                return x_vals, y_vals
+        # Ensure that the lengths of the x and y values are the same
+        if len(x_vals) != len(y_vals):
+            raise ValueError("The lengths of the 'x' and 'y' values must be the same.")
 
-            else:
-                raise ValueError("The dictionary must contain 'x' and 'y' keys.")
+        return x_vals, y_vals
 
-    else:
-        # Raise not implemented
-        raise NotImplementedError("The input data values must be a string.")
-
-    return data_vals
+    raise NotImplementedError("The input data values must be a string.")
 
 
 def _process_number_stream(data_vals: str) -> list[float]:
@@ -11928,12 +11954,12 @@ def fmt_passthrough(
 
 
 def fmt_passthrough_context(
-    x: Any,
+    x: T,
     data: GTData,
     escape: bool,
     pattern: str,
     context: str,
-) -> str:
+) -> str | T:
     if is_na(data._tbl_data, x):
         return x
 

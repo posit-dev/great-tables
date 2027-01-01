@@ -5491,6 +5491,12 @@ def test_fmt_tf_latex_escapes_custom_text():
     assert result == [r"Q\&A", r"50\%", r"\#N/A"]
 
 
+def test_fmt_tf_latex_number_as_text(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"flag": [True, False]})
+    gt = GT(df).fmt_tf(columns="flag", true_val=1, false_val=0)
+    assert _get_column_of_values(gt, column_name="flag", context="latex") == ["1", "0"]
+
+
 def test_fmt_image_polars_expr_raises():
     # NotImplementedError when polars expr passed to non-column params
     import polars as pl
@@ -6412,9 +6418,10 @@ def test_fmt_url_markdown_link():
     assert ">My Site</a>" in x[0]
 
 
-def test_fmt_url_target_none():
+@pytest.mark.parametrize("target", [None, ""])
+def test_fmt_url_no_target(target: str | None):
     df = pd.DataFrame({"x": ["https://example.com"]})
-    gt = GT(df).fmt_url(columns="x", target=None)
+    gt = GT(df).fmt_url(columns="x", target=target)
     x = _get_column_of_values(gt, column_name="x", context="html")
 
     assert "target=" not in x[0]

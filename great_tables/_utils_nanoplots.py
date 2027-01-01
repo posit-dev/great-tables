@@ -21,6 +21,9 @@ RefValue: TypeAlias = "int | float | str | PlExpr | Callable[[list[float]], floa
 # Numbers for code that treats only a `list` as several values (a tuple would count as one)
 NumberList: TypeAlias = "list[int] | list[float] | list[int | float]"
 
+# The same, where a missing value is `None`
+NullableNumberList: TypeAlias = "NumberList | list[float | None]"
+
 
 def _is_na(x: Any) -> bool:
     if is_na(Agnostic(), x):
@@ -459,7 +462,7 @@ def _normalize_vals(x: Sequence[int | float]) -> list[float | None]:
 
 
 def _normalize_to_dict(
-    **kwargs: float | NumberList | None,
+    **kwargs: float | NullableNumberList | None,
 ) -> dict[str, list[float | None]]:
     """
     Normalize a collection of numeric values to be between 0 and 1. Account for missing values.
@@ -1559,7 +1562,7 @@ def _render_layers(spec: _NanoplotSpec) -> list[str]:
 
 def _single_value_proportions(
     y_val: float,
-    all_vals: NumberList,
+    all_vals: NullableNumberList,
     ref_line: float | None = None,
 ) -> tuple[float, float, float | None]:
     """Scale a single `y` value, the zero line and an optional reference line to the common
@@ -1604,7 +1607,7 @@ def _single_value_ref_line_tags(
 
 
 def _single_value_label_tag(
-    y_val: float, label: str, zero_x: float, all_vals: Sequence[int | float], zero_offset: int
+    y_val: float, label: str, zero_x: float, all_vals: Sequence[float | None], zero_offset: int
 ) -> str:
     """The value label of a single-value plot, beside the zero line on the side of the bar or line.
 
@@ -1619,7 +1622,7 @@ def _single_value_label_tag(
 
     if all(val == 0 for val in all_vals):
         x, anchor = zero_x + 10, "start"
-    elif all(val < 0 for val in all_vals if not _is_na(val)):
+    elif all(val < 0 for val in all_vals if val is not None and not _is_na(val)):
         x, anchor = zero_x - 10, "end"
     else:
         x, anchor = zero_x + zero_offset, "start"
@@ -1711,7 +1714,7 @@ def _single_value_guide_tag(label_tag: str, thickness: float, opts: _NanoplotOpt
 
 def _single_value_layers(
     y_val: float,
-    all_vals: NumberList,
+    all_vals: NullableNumberList,
     y_ref_line: RefValue | None,
     plot_type: str,
     opts: _NanoplotOptions,
@@ -1722,7 +1725,9 @@ def _single_value_layers(
 
     ref_value = None
     if opts.show_reference_line and y_ref_line is not None and not _is_na(y_ref_line):
-        ref_value = calc_ref_value(y_ref_line, [val for val in all_vals if not _is_na(val)])
+        ref_value = calc_ref_value(
+            y_ref_line, [val for val in all_vals if val is not None and not _is_na(val)]
+        )
 
     y_vals_integerlike = _is_integerlike(val_list=[y_val])
     opts = opts.per_point(1)
@@ -2106,7 +2111,7 @@ def _generate_nanoplot(
     expand_x: NumberList | None = None,
     expand_y: NumberList | None = None,
     missing_vals: str = "marker",
-    all_single_y_vals: NumberList | None = None,
+    all_single_y_vals: NullableNumberList | None = None,
     all_y_vals: NumberList | None = None,
     plot_type: str = "line",
     data_line_type: str = "curved",

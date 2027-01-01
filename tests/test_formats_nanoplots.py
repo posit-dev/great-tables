@@ -158,6 +158,16 @@ def test_generate_data_vals_dict_xy_mismatched_lengths():
         _generate_data_vals({"x": [1, 2], "y": [1, 2, 3]})
 
 
+@pytest.mark.parametrize("cell", [{"x": 1, "y": 2}, {"x": [1], "y": 2}, {"x": 1, "y": [2]}])
+def test_generate_data_vals_dict_single_numbers(cell: dict[str, Any]):
+    with pytest.raises(ValueError, match="must each be a list of values"):
+        _generate_data_vals(cell)
+
+
+def test_generate_data_vals_empty_dict():
+    assert _generate_data_vals({}) == []
+
+
 def test_generate_data_vals_dict_wrong_keys():
     # Dict without 'x' and 'y' keys raises ValueError
     with pytest.raises(ValueError, match="'x' and 'y' keys"):
@@ -912,3 +922,11 @@ def test_fmt_nanoplot_fmt_fn_output_kept_as_is(plot_type: str, vals: str):
     y_vals = [float(val) for val in vals.split()]
 
     assert labels == ["1200.0", "-7.0", *(f"{val:.2f}" for val in y_vals)]
+
+
+def test_fmt_nanoplot_zero_beside_negative_and_missing_values():
+    # The label of the `0` is placed by the sign of the other values, which include the missing one
+    df = pl.DataFrame({"x": [-1, None, 0]})
+    gt = GT(df).fmt_nanoplot("x")
+
+    assert gt.as_raw_html().count("<svg") == 2
