@@ -1148,6 +1148,66 @@ def test_cell_given_none_condenses_its_float(frame_constructor: DataFrameConstru
     assert [_get_cell(body, row, "x") for row in range(2)] == ["0.3", "1.5"]
 
 
+def test_fmt_converts_returned_values_to_strings(frame_constructor: DataFrameConstructor):
+    returned: dict[Any, Any] = {1: 14, 2: 2.5, 3: True, 4: Decimal("1.50"), 5: [1]}
+    returned |= {6: "<b>6</b>", 7: None, "bcd": 3}
+    df = frame_constructor({"row": ["a", "bcd"] * 4, "x": [1, 2, 3, 4, 5, 6, 7, 8]})
+
+    gt = (
+        GT(df, rowname_col="row")
+        .fmt(lambda x: returned[x], columns="x", rows=[0, 1, 2, 3, 4, 5, 6])
+        .fmt(lambda x: returned[x], columns="row", rows=[1])
+    )
+
+    # None leaves a cell unformatted, like a cell that isn't targeted
+    assert body_cells(gt) == ["14", "2.5", "True", "1.50", "[1]", "<b>6</b>", "7", "8"]
+    assert re.findall(r'<th scope="row"[^>]*>(.*?)</th>', gt.as_raw_html())[:3] == ["a", "3", "a"]
+    assert "\n3 & 2.5 \\\\\n" in gt.as_latex()
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        None,
+        math.nan,
+        Decimal("NaN"),
+        pd.NA,
+        pd.NaT,
+        np.float32("nan"),
+        np.datetime64("NaT", "ns"),
+        np.timedelta64("NaT", "ns"),
+    ],
+    ids=repr,
+)
+def test_fmt_returning_missing_value_leaves_cell_unformatted(
+    frame_constructor: DataFrameConstructor, missing: Any
+):
+    gt = GT(frame_constructor({"x": [1234, 5678]})).fmt_integer(columns="x")
+
+    # The cell shows its value in the data, not the text an earlier formatter gave it
+    gt = gt.fmt(lambda x: missing, columns="x", rows=[0])
+
+    assert body_cells(gt) == ["1234", "5,678"]
+    assert "\n1234 \\\\\n5,678 \\\\\n" in gt.as_latex()
+
+
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        (np.array([(42, math.nan)], dtype=[("a", "i4"), ("b", "f8")])[0], "(42, nan)"),
+        (type("NAType", (str,), {})("OK"), "OK"),
+        (type("NAType", (), {"__str__": lambda self: "OK"})(), "OK"),
+    ],
+    ids=["structured record", "str named NAType", "object named NAType"],
+)
+def test_fmt_returning_value_that_resembles_missing(
+    frame_constructor: DataFrameConstructor, value: Any, text: str
+):
+    gt = GT(frame_constructor({"x": [1234, 5678]})).fmt(lambda x: value, columns="x", rows=[0])
+
+    assert body_cells(gt) == [text, "5678"]
+
+
 @pytest.mark.parametrize("scale_by", [1000, np.int64(1000)])
 def test_large_integers_scale_by_doesnt_overflow(
     frame_constructor: DataFrameConstructor, scale_by: Union[int, np.int64]
