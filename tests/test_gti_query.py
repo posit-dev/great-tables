@@ -1085,7 +1085,9 @@ def parsed_cell(html: str) -> Any:
         ('<img src="a.png" alt=" Árbol "> tree<img alt="">', " tree\narbol"),
         ("<svg><title> Up </title><g><title>no</title></g></svg>!", "!\nup"),
         ('<img alt="a"><svg><title>B</title></svg>', "\na\nb"),
-        ("a<br>b", "ab"),
+        # (Blocks' text is kept apart, as in the runtime's own test of it)
+        ("one<br>two<p>three</p>four", "one two three four"),
+        ('<ul><li>a</li><li><b>b</b>c</li></ul><img alt="d">', "a bc\nd"),
     ],
 )
 def test_cell_text(html: str, expected: str):
@@ -1113,6 +1115,32 @@ def test_label_text():
     assert (
         label_text('<b>A</b>&nbsp;b<span class="gt_footnote_marks">1</span><img alt="x">') == "A b"
     )
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame, pa.table])
+def test_text_of_lines_is_kept_apart(frame):
+    from great_tables._gti._kernel import KernelEngine
+
+    data = {"first": ["New", "Newark", "Los"], "last": ["York", "Yorkville", "Angeles"]}
+    gti = (
+        GTI(frame(data))
+        .cols_merge(["first", "last"], pattern="{0}<br>{1}")
+        .i_cols_filter("first", type="text")
+    )
+    engine = KernelEngine(gti)
+
+    def rows(op: str, value: str) -> list[int]:
+        shown = gti.i_view(filter=query(("first", op, value)))
+        found = view_rows(shown)
+        assert engine.find({"filter": query(("first", op, value))}) == found
+        return found
+
+    assert rows("contains", "new york") == [0]
+    assert rows("contains", "newyork") == []
+    assert rows("matches", "^New York$") == [0]
+    assert engine.find({"search": "newyork"}) == []
+    # (A label has its text run together, as the runtime has it)
+    assert label_text("New<br>York") == "NewYork"
 
 
 # view_rows() ----

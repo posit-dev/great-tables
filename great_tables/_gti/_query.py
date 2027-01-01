@@ -1002,19 +1002,21 @@ def _is_merged(tr: _Element) -> bool:
 def cell_text(cell: _Element) -> str:
     """A cell's text, folded, as the runtime matches it (`CellText.folded`).
 
-    The text it shows, then (after a newline) what isn't shown: an image's `alt` text, and an
-    SVG's `<title>`.
+    The text it shows (that of its blocks, e.g. lines, kept apart by a space), then (after a
+    newline) what isn't shown: an image's `alt` text, and an SVG's `<title>`.
     """
     return fold(_text_of(cell)[0])
 
 
 def _text_of(element: _Element) -> tuple[str, str]:
-    # (The text matched, as `cell_text()` has it, unfolded; and the text shown)
+    # (The text matched, as `cell_text()` has it, unfolded; and the text of its nodes, run together,
+    # as the runtime's `labelText()` has it)
     shown: list[str] = []
     extra: list[str] = []
-    _collect(element, shown, extra)
-    text = "".join(shown)
-    return (text + "\n" + "\n".join(extra) if extra else text), text
+    gaps: set[int] = set()
+    _collect(element, shown, extra, gaps)
+    text = "".join(f" {node}" if i > 0 and i in gaps else node for i, node in enumerate(shown))
+    return (text + "\n" + "\n".join(extra) if extra else text), "".join(shown)
 
 
 def _parsed(html: str) -> _Element:
@@ -1039,7 +1041,18 @@ def label_text(html: str) -> str:
     return " ".join(text.split())
 
 
-def _collect(element: _Element, shown: list[str], extra: list[str]) -> None:
+# The elements shown as blocks (or a line break), whose text isn't run into the text beside them
+# (`BLOCK` in packages/gti/src/search.ts)
+_BLOCKS = {
+    "address", "article", "aside", "blockquote", "br", "caption", "dd", "details", "div", "dl",
+    "dt", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header",
+    "hr", "li", "main", "nav", "ol", "p", "pre", "section", "summary", "table", "tbody", "td",
+    "tfoot", "th", "thead", "tr", "ul",
+}  # fmt: skip
+
+
+def _collect(element: _Element, shown: list[str], extra: list[str], gaps: set[int]) -> None:
+    # (`gaps` are the places in `shown` of the text that a block parts from the text before)
     for child in element.children:
         if isinstance(child, str):
             shown.append(child)
@@ -1057,7 +1070,11 @@ def _collect(element: _Element, shown: list[str], extra: list[str]) -> None:
         elif child.tag not in ("script", "style", "template") and (
             "gt_footnote_marks" not in child.classes
         ):
-            _collect(child, shown, extra)
+            if child.tag in _BLOCKS:
+                gaps.add(len(shown))
+            _collect(child, shown, extra, gaps)
+            if child.tag in _BLOCKS:
+                gaps.add(len(shown))
 
 
 # Compiling ----
