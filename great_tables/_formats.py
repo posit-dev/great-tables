@@ -41,6 +41,7 @@ from ._gt_data import (
 from ._helpers import px
 from ._locale import (
     FlagsDataDict,
+    LocalesDict,
     _get_currencies_data,
     _get_currency_symbols_data,
     _get_default_locales_data,
@@ -9003,6 +9004,20 @@ def _filter_pd_df_to_row(pd_df: list[T_dict], column: str, filter_expr: str) -> 
     return filtered_pd_df[0]
 
 
+@cache
+def _find_locale_row(locale: str) -> LocalesDict:
+    # Callers share the row, so treat it as read-only
+    return _filter_pd_df_to_row(pd_df=_get_locales_data(), column="locale", filter_expr=locale)
+
+
+def _get_locale_row(locale: str) -> LocalesDict:
+    # Only a plain string is cached (see `_resolve_locale()`)
+    if type(locale) is str:
+        return _find_locale_row(locale)
+
+    return _filter_pd_df_to_row(pd_df=_get_locales_data(), column="locale", filter_expr=locale)
+
+
 def _get_locale_sep_mark(default: str, use_seps: bool, locale: str | None = None) -> str:
     # If `use_seps` is False, then force `sep_mark` to be an empty string
     # TODO: what does an empty string signify? Where is this used? Is it the right choice here?
@@ -9014,7 +9029,7 @@ def _get_locale_sep_mark(default: str, use_seps: bool, locale: str | None = None
         return default
 
     # Get the correct `group` value from the locales lookup table
-    pd_df_row = _filter_pd_df_to_row(pd_df=_get_locales_data(), column="locale", filter_expr=locale)
+    pd_df_row = _get_locale_row(locale)
 
     # Obtain a single cell value from the single row in `pd_df_row` that is below
     # the column named 'group'; this could potentially be of any type but we expect
@@ -9036,7 +9051,7 @@ def _get_locale_dec_mark(default: str, locale: str | None = None) -> str:
         return default
 
     # Get the correct `decimal` value row from the locales lookup table
-    pd_df_row = _filter_pd_df_to_row(pd_df=_get_locales_data(), column="locale", filter_expr=locale)
+    pd_df_row = _get_locale_row(locale)
 
     # Obtain a single cell value from the single row in `pd_df_row` that is below
     # the column named 'decimal'; this could potentially be of any type but we expect
@@ -9063,7 +9078,7 @@ def _get_locale_min_sep_threshold(default: int, locale: str | None = None) -> in
 
     # As in gt, a locale's own minimum grouping digits value takes precedence (e.g., it is `2` for
     # the "es" and "pl" locales, so that four-digit numbers are written without a separator)
-    pd_df_row = _filter_pd_df_to_row(pd_df=_get_locales_data(), column="locale", filter_expr=locale)
+    pd_df_row = _get_locale_row(locale)
 
     return int(pd_df_row["minimum_grouping_digits"])
 
@@ -9071,9 +9086,7 @@ def _get_locale_min_sep_threshold(default: int, locale: str | None = None) -> in
 def _get_locale_range_sep(locale: str | None = None) -> str:
     # The separator is what remains of the locale's range pattern (e.g., `"{0}～{1}"` for the "ja"
     # locale) once its placeholders are removed; the "en" locale is used if `locale` is None
-    pd_df_row = _filter_pd_df_to_row(
-        pd_df=_get_locales_data(), column="locale", filter_expr=locale or "en"
-    )
+    pd_df_row = _get_locale_row(locale or "en")
 
     return pd_df_row["range_pattern"].replace("{0}", "").replace("{1}", "")
 
@@ -9205,12 +9218,23 @@ def _resolve_locale(x: GTData | PFrameData | None, locale: str | None = None) ->
     if locale == "und":
         locale = "en"
 
+    # Only a plain string is cached, since a `str` subclass can have its own methods or no hash
+    if type(locale) is str:
+        return _find_locale(locale)
+
     # TODO: why do both the normalize and validate functions convert
     # underscores to hyphens? Should we remove from validate locale?
     _validate_locale(locale=locale)
     locale = _normalize_locale(locale=locale)
 
     return locale
+
+
+@cache
+def _find_locale(locale: str) -> str | None:
+    # An invalid locale raises each time, since only results are cached
+    _validate_locale(locale=locale)
+    return _normalize_locale(locale=locale)
 
 
 def _get_locale_currency_code(locale: str | None = None) -> str:
@@ -9235,7 +9259,7 @@ def _get_locale_currency_code(locale: str | None = None) -> str:
         return "USD"
 
     # Get the correct 'locale' value row from the `__x_locales` lookup table
-    pd_df_row = _filter_pd_df_to_row(pd_df=_get_locales_data(), column="locale", filter_expr=locale)
+    pd_df_row = _get_locale_row(locale)
 
     # Extract the 'currency_code' cell value from this 1-row DataFrame
     currency_code = pd_df_row["currency_code"]

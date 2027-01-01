@@ -1,6 +1,7 @@
 import html
 import math
 import re
+from collections import UserString
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
@@ -4249,6 +4250,55 @@ def test_normalize_locale_babel_validation():
 
     assert "de-CH" not in default_names
     assert _normalize_locale("de-CH") == "de-CH"
+
+
+def test_known_locale_is_not_looked_up_again(monkeypatch: pytest.MonkeyPatch):
+    from great_tables import _formats
+
+    assert vals.fmt_currency(1234.5, locale="de-DE") == ["&#8364;1.234,50"]
+
+    # From here on, count the reads of the locale tables
+    reads: list[str] = []
+
+    def count_reads(name: str) -> None:
+        load = getattr(_formats, name)
+
+        def counted() -> Any:
+            reads.append(name)
+            return load()
+
+        monkeypatch.setattr(_formats, name, counted)
+
+    count_reads("_get_locales_data")
+    count_reads("_get_default_locales_data")
+
+    assert vals.fmt_currency(1234.5, locale="de-DE") == ["&#8364;1.234,50"]
+    assert reads == []
+
+    # An invalid locale isn't remembered as a known one
+    for _ in range(2):
+        with pytest.raises(ValueError, match="`NOT-A-LOCALE` is not in the list of locales"):
+            vals.fmt_number(1234.5, locale="NOT_A_LOCALE")
+
+    # Non-exact strings (subclasses and UserString) bypass the cache
+    class Switching(str):
+        current = "de-DE"
+        __hash__ = None  # pyright: ignore[reportAssignmentType]
+
+        def replace(self, *args: Any) -> str:
+            return self.current
+
+    locale = Switching("de-DE")
+    assert vals.fmt_currency(1234.5, locale=locale) == ["&#8364;1.234,50"]
+
+    locale.current = "en-US"
+    assert vals.fmt_currency(1234.5, locale=locale) == ["$1,234.50"]
+
+    # The lookup of a locale's marks doesn't need a hash either
+    assert _get_locale_sep_mark("zzz", use_seps=True, locale=Switching("de")) == "."
+    # (A `UserString` isn't a `str`, though it's read as one)
+    user_string: Any = UserString("de-DE")
+    assert vals.fmt_currency(1234.5, locale=user_string) == ["&#8364;1.234,50"]
 
 
 def test_get_locale_sep_mark_lookup():
