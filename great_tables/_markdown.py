@@ -715,7 +715,7 @@ def _read(drawn: str) -> list[tuple[str, frozenset[str]]]:
     shown = markdown_to_html(drawn.replace("\\|", "|"), extensions=["strikethrough"])
     return _by_character(
         # (Anything else, such as a link, is kept as it is, which no run's emphasis is equal to)
-        (text, frozenset(_STYLES.get(value, value) for value in style.values()))
+        (text, frozenset(_STYLES.get(value) or value for value in style.values()))
         for line in _lower_html(shown)
         for text, style in line
     )
