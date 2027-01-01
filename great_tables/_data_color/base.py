@@ -142,9 +142,12 @@ def data_color(
     palette
         The color palette to use. This should be a list of colors (e.g., `["#FF0000", "#00FF00",
         "#0000FF"]`). A ColorBrewer palette could also be used, just supply the name (reference
-        available in the *Color palette access from ColorBrewer* section). If `None`, then a default
-        palette will be used. Colors for values between those of the palette are interpolated in
-        the CIELAB color space, giving the same colors as R's gt.
+        available in the *Color palette access from ColorBrewer* section). A single color (e.g.,
+        `"lightgreen"`) is given to every value, other than those that take the `na_color=` color
+        (missing values and values outside of the `domain=`, except numeric and temporal values with
+        `truncate=True`). If `None`, then a default palette will be used. Colors for values between
+        those of the palette are interpolated in the CIELAB color space, giving the same colors as
+        R's gt.
     domain
         The domain of values to use for the color scheme. This can be a list of floats, integers, or
         strings, or of two dates, datetimes, times or durations for a column of these (where all but
@@ -535,6 +538,11 @@ def data_color(
     # Resolve the palette to a list of hexadecimal color values
     palette = _resolve_palette(palette=palette, reverse=reverse, alpha=alpha)
 
+    # A single color is used for every value: a gradient needs two, so it goes from it to itself
+    one_color = len(palette) == 1
+    if one_color:
+        palette = palette * 2
+
     if midpoint is not None and fn is None:
         # (a string is a date, datetime or time in ISO 8601 form, and so are those of its domain)
         midpoint = cast("float | date | time | timedelta", _read_temporal(midpoint))
@@ -613,8 +621,15 @@ def data_color(
     gt_obj = self._replace(_styles=[*self._styles, *color_styles])
 
     # Keep how the columns were colored where their colors depend on the rows colored, so that an
-    # interactive table can color them again from the rows it shows
-    if direction == "column" and domain is None and fn is None and columns_resolved and row_pos:
+    # interactive table can color them again from the rows it shows (a single color doesn't)
+    if (
+        direction == "column"
+        and domain is None
+        and fn is None
+        and not one_color
+        and columns_resolved
+        and row_pos
+    ):
         info = DataColorInfo(
             columns=list(columns_resolved),
             rows=row_pos,
