@@ -26,6 +26,7 @@ from ._tbl_data import (
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from ._text import Text
     from ._types import GTSelf
 
 
@@ -349,7 +350,7 @@ def summary_rows(
     columns: SelectExpr = None,
     groups: str | list[str] | None = None,
     side: Literal["bottom", "top"] = "bottom",
-    missing_text: str = "---",
+    missing_text: str | Text = "---",
 ) -> GTSelf:
     """Add group-wise summary rows to the table.
 
@@ -414,7 +415,9 @@ def summary_rows(
         group?
     missing_text
         The text to be used in the summary cells of columns that the aggregation doesn't produce,
-        and in place of missing results.
+        and in place of missing results. We can optionally use the [`md()`](`great_tables.md`) or
+        [`html()`](`great_tables.html`) helper functions to style the text as Markdown or to retain
+        HTML elements in the text.
 
     Returns
     -------
@@ -656,7 +659,7 @@ def _calculate_summary_row_from_subset(
     fn: PlExpr | NwExpr | Callable[[TblData], Any],
     fmt: SummaryFormatFn | None,
     original_columns: list[str],
-    missing_text: str,
+    missing_text: str | Text,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Calculate a summary row from a subset of data (for group summaries).
 
@@ -673,11 +676,11 @@ def _format_summary_values(
     aggregates: dict[str, Any],
     fmt: SummaryFormatFn | None,
     columns: list[str],
-    missing_text: str,
+    missing_text: str | Text,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Format the aggregated values of a summary row for HTML and for LaTeX output."""
 
-    from ._text import _html_escape, _latex_escape
+    from ._text import _html_escape, _process_text
 
     summary_row: dict[str, Any] = {}
     summary_row_latex: dict[str, str] = {}
@@ -694,10 +697,12 @@ def _format_summary_values(
                 summary_row[col] = _html_escape(str(res)) if isinstance(res, str) else res
             summary_row_latex[col] = _summary_value_latex(res, fmt)
         else:
-            summary_row[col] = SummaryMissingText(missing_text)
+            summary_row[col] = SummaryMissingText(_process_text(missing_text))
             # (`--` and `---` are the dashes they print as in LaTeX, as in `cols_merge_range()`)
             is_dash = missing_text in ("--", "---")
-            summary_row_latex[col] = missing_text if is_dash else _latex_escape(missing_text)
+            summary_row_latex[col] = (
+                str(missing_text) if is_dash else _process_text(missing_text, context="latex")
+            )
 
     return summary_row, summary_row_latex
 
@@ -732,7 +737,7 @@ def grand_summary_rows(
     fmt: SummaryFormatFn | None = None,
     columns: SelectExpr = None,
     side: Literal["bottom", "top"] = "bottom",
-    missing_text: str = "---",
+    missing_text: str | Text = "---",
 ) -> GTSelf:
     """Add grand summary rows to the table.
 
@@ -790,7 +795,9 @@ def grand_summary_rows(
         the table?
     missing_text
         The text to be used in the summary cells of columns that the aggregation doesn't produce,
-        and in place of missing results.
+        and in place of missing results. We can optionally use the [`md()`](`great_tables.md`) or
+        [`html()`](`great_tables.html`) helper functions to style the text as Markdown or to retain
+        HTML elements in the text.
 
     Returns
     -------
@@ -917,7 +924,7 @@ def _calculate_summary_row(
     data: GTData,
     fn: PlExpr | NwExpr | Callable[[TblData], Any],
     fmt: SummaryFormatFn | None,
-    missing_text: str,
+    missing_text: str | Text,
 ) -> tuple[dict[str, Any], dict[str, str]]:
     """Calculate a summary row over the whole table (for grand summaries).
 

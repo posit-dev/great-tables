@@ -11,7 +11,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pytest
 
-from great_tables import GT, html, loc, style, vals
+from great_tables import GT, html, loc, md, style, vals
 from great_tables._gti._render import render_parts
 from great_tables._utils_render_html import create_body_component_h
 from tests.utils import (
@@ -823,6 +823,27 @@ def test_summary_rows_unformatted_text_latex(method: str):
 
     # Once in the body and once in the summary row
     assert latex.count(r"\textless{}Ann\textgreater{} \& co \&lt; & 3") == 2
+
+
+@pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
+@pytest.mark.parametrize(
+    "missing_text, in_html, in_latex",
+    [
+        ("<NA>", "&lt;NA&gt;", r"\textless{}NA\textgreater{}"),
+        (md("**none**"), "<strong>none</strong>", r"\textbf{none}"),
+        (html("&mdash;"), "&mdash;", "—"),
+    ],
+    ids=["text", "md", "html"],
+)
+def test_summary_rows_missing_text_markup(
+    method: str, missing_text: Any, in_html: str, in_latex: str
+):
+    gt = GT(pl.DataFrame({"g": ["a"], "who": ["Ann"], "n": [3]}), groupname_col="g")
+    gt = getattr(gt, method)(fns={"Max": pl.col("n").max()}, missing_text=missing_text)
+
+    _, summary = _body_and_summary_cells(gt.as_raw_html())
+    assert summary == [in_html, "3"]
+    assert f"Max & {in_latex} & 3" in gt.as_latex()
 
 
 @pytest.mark.parametrize("method", ["summary_rows", "grand_summary_rows"])
