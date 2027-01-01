@@ -1,3 +1,4 @@
+from datetime import date, datetime
 from decimal import Decimal
 from math import nan
 from typing import Any
@@ -883,6 +884,26 @@ def test_sub_values_decimals_and_floats(
 
     df = frame_constructor({"x": [to_cell("1.10"), to_cell("1.11"), None]})
     gt = GT(df).sub_values(columns="x", values=values, replacement="found")
+    x = _get_column_of_values(gt, column_name="x", context="html")
+
+    assert [text == "found" for text in x] == [True, False, False]
+
+
+@pytest.mark.parametrize("value", [date(1900, 1, 1), datetime(1900, 1, 1)])
+@pytest.mark.parametrize(
+    "cells",
+    [
+        [datetime(1900, 1, 1), datetime(1900, 1, 1, 12), None],
+        [date(1900, 1, 1), date(1900, 1, 2), None],
+    ],
+)
+def test_sub_values_dates_and_datetimes(
+    frame_constructor: DataFrameConstructor, cells: list[Any], value: date
+):
+    from great_tables.gt import _get_column_of_values
+
+    df = frame_constructor({"x": cells})
+    gt = GT(df).sub_values(columns="x", values=[value, pd.NaT], replacement="found")
     x = _get_column_of_values(gt, column_name="x", context="html")
 
     assert [text == "found" for text in x] == [True, False, False]

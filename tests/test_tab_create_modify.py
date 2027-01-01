@@ -1,7 +1,7 @@
 import functools
 import math
 import re
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 
@@ -213,6 +213,21 @@ def test_tab_style_body_values_decimals_and_floats(
     frame_constructor: DataFrameConstructor, value: float | Decimal
 ):
     df = frame_constructor({"x": [Decimal("1.10"), Decimal("1.11")], "y": [2.2, 1.1]})
+    new_gt = GT(df).tab_style_body(style=style.fill(color="orange"), values=[value])
+    styled_cells = {(s.colname, s.rownum) for s in new_gt._styles}
+    assert styled_cells == {("x", 0), ("y", 1)}
+
+
+@pytest.mark.parametrize("value", [date(1900, 1, 1), datetime(1900, 1, 1)])
+def test_tab_style_body_values_dates_and_datetimes(
+    frame_constructor: DataFrameConstructor, value: date
+):
+    df = frame_constructor(
+        {
+            "x": [datetime(1900, 1, 1), datetime(1900, 1, 1, 12), None],
+            "y": [date(2027, 1, 1), date(1900, 1, 1), None],
+        }
+    )
     new_gt = GT(df).tab_style_body(style=style.fill(color="orange"), values=[value])
     styled_cells = {(s.colname, s.rownum) for s in new_gt._styles}
     assert styled_cells == {("x", 0), ("y", 1)}
