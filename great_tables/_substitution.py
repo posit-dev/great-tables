@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import numbers
 import re
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import Flag
 from typing import TYPE_CHECKING, Any, Literal
 
 from ._formats import fmt
@@ -801,8 +803,17 @@ class SubValues(Substitution):
 
     def __post_init__(self):
         if self.values is not None:
-            values = self.values if isinstance(self.values, list) else [self.values]
-            self.values = _with_decimals(values)
+            values = self.values
+            # As in `tab_style_body()`, the values can be in any iterable. A string is one value,
+            # and so are a combined `enum.Flag`, a dict (a struct cell) and an array that isn't
+            # one-dimensional (like a 0-d NumPy array)
+            if (
+                isinstance(values, (str, bytes, bytearray, Mapping, Flag))
+                or not isinstance(values, Iterable)
+                or getattr(values, "ndim", 1) != 1
+            ):
+                values = [values]
+            self.values = _with_decimals(list(values))
 
     def substitute(self, x: Any, context: str) -> str | FormatterSkipElement:
         if self._is_match(x):

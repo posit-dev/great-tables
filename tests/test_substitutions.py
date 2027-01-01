@@ -1,4 +1,5 @@
 from decimal import Decimal
+from enum import Flag
 from math import nan
 from typing import Any
 
@@ -852,6 +853,42 @@ def test_sub_values_booleans(frame_constructor: DataFrameConstructor):
     booleans = gt.sub_values(values=[True, False], replacement="x")
     assert _get_column_of_values(booleans, column_name="b", context="html") == ["x", "x"]
     assert _get_column_of_values(booleans, column_name="n", context="html") == ["1", "0"]
+
+
+@pytest.mark.parametrize("make_values", [tuple, set, iter, np.array, pd.Series, pl.Series])
+def test_sub_values_any_iterable(frame_constructor: DataFrameConstructor, make_values: Any):
+    # As in `tab_style_body()`, the values can be in any iterable, not only in a list
+    from great_tables.gt import _get_column_of_values
+
+    gt = GT(frame_constructor({"x": ["NR", "A", "n/a", None]}))
+    new_gt = gt.sub_values(values=make_values(["NR", "n/a"]), replacement="found")
+    x = _get_column_of_values(new_gt, column_name="x", context="html")
+
+    assert [text == "found" for text in x] == [True, False, True, False]
+
+
+class Access(Flag):
+    READ = 4
+    WRITE = 2
+
+
+@pytest.mark.parametrize(
+    ("cells", "value"),
+    [
+        (["ab", "a"], "ab"),
+        ([{"a": 1}, {"a": 2}], {"a": 1}),
+        ([1, 2], np.array(1)),
+        ([Access.READ | Access.WRITE, Access.READ], Access.READ | Access.WRITE),
+    ],
+)
+def test_sub_values_one_iterable_value(cells: list[Any], value: Any):
+    # These can be gone through, but each is one value, not a collection of values
+    from great_tables.gt import _get_column_of_values
+
+    gt = GT(pd.DataFrame({"x": cells})).sub_values(values=value, replacement="found")
+    x = _get_column_of_values(gt, column_name="x", context="html")
+
+    assert [text == "found" for text in x] == [True, False]
 
 
 def test_sub_small_large_vals_decimal_values(frame_constructor: DataFrameConstructor):
