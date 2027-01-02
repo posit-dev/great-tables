@@ -1,10 +1,11 @@
 import math
+from typing import Any
 
 import pandas as pd
 import polars as pl
 import pytest
-from great_tables import GT
-from great_tables._cols_merge import ColMergeInfo, merge_pattern
+from great_tables import GT, _cols_merge
+from great_tables._cols_merge import ColMergeInfo, merge_pattern, perform_col_merge
 from tests.utils import DataFrameConstructor, body_cells
 
 SIMPLE_DATA = {"a": [1, 2, 3], "b": [4, 5, 6], "c": [7, 8, 9]}
@@ -1233,3 +1234,74 @@ def test_cols_merge_n_pct_invalid_col_pct():
         GT(df).cols_merge_n_pct(col_n="n", col_pct=[])
     with pytest.raises(ValueError, match="no column named 'nonexistent'"):
         GT(df).cols_merge_n_pct(col_n="n", col_pct="nonexistent")
+
+
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+def test_cols_merge_looks_up_columns_once(
+    monkeypatch: pytest.MonkeyPatch, make_df: DataFrameConstructor
+):
+    """The number of times a merge looks up a column doesn't grow with the number of rows."""
+    owner, name = (
+        (pd.Index, "get_loc") if make_df is pd.DataFrame else (pl.DataFrame, "__getitem__")
+    )
+    look_up = getattr(owner, name)
+    n_lookups = 0
+
+    def counted(self: Any, *args: Any, **kwargs: Any) -> Any:
+        nonlocal n_lookups
+        n_lookups += 1
+        return look_up(self, *args, **kwargs)
+
+    counts: list[int] = []
+    for n in (5, 50):
+        x = list(range(n))
+        gt = (
+            GT(make_df({"a": x, "b": x, "c": x, "d": x, "e": x, "f": x, "g": x, "h": x, "i": x}))
+            .cols_merge(columns=["a", "b"])
+            .cols_merge_uncert(col_val="c", col_uncert=["d", "e"])
+            .cols_merge_range(col_begin="f", col_end="g")
+            .cols_merge_n_pct(col_n="h", col_pct="i")
+        )
+        built = gt._render_formats("html")
+
+        n_lookups = 0
+        with monkeypatch.context() as m:
+            m.setattr(owner, name, counted)
+            perform_col_merge(built, context="html")
+        counts.append(n_lookups)
+
+    assert counts[0] == counts[1] > 0
+
+
+@pytest.mark.parametrize(
+    ("unset", "expected_reads", "middle"),
+    [([], [], "2.0/5.0"), ([2, 5], [("a", [1]), ("b", [1])], "2/5")],
+)
+@pytest.mark.parametrize("make_df", [pd.DataFrame, pl.DataFrame])
+def test_cols_merge_only_reads_original_values_it_needs(
+    monkeypatch: pytest.MonkeyPatch,
+    make_df: DataFrameConstructor,
+    unset: list[int],
+    expected_reads: list[tuple[str, list[int]]],
+    middle: str,
+):
+    """Original values can be slow to read, so only cells without a formatted value need them."""
+    gt = (
+        GT(make_df({"a": [1, 2, 3], "b": [4, 5, 6]}))
+        .fmt(lambda x: None if x in unset else f"{x}.0", columns=["a", "b"])
+        .cols_merge(columns=["a", "b"], pattern="{0}/{1}")
+    )
+    built = gt._render_formats("html")
+    get_cells = _cols_merge._get_cells
+    reads: list[tuple[str, list[int]]] = []
+
+    def recorded(data: Any, column: str, rows: Any) -> Any:
+        if data is built._tbl_data:
+            reads.append((column, list(rows)))
+        return get_cells(data, column, rows)
+
+    monkeypatch.setattr(_cols_merge, "_get_cells", recorded)
+    merged = perform_col_merge(built, context="html")
+
+    assert reads == expected_reads
+    assert list(get_cells(merged._body.body, "a", [0, 1, 2])) == ["1.0/4.0", middle, "3.0/6.0"]
