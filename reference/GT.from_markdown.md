@@ -4,7 +4,7 @@ Make a table from a Markdown table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L29-L169)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_from_markdown.py#L30-L170)
 
 ```python
 GT.from_markdown(
