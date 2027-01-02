@@ -2081,6 +2081,25 @@ def test_data_color_recompute():
     assert colors["m"]["palette"][0] == "#67001F"
 
 
+@pytest.mark.parametrize("palette", ["#00ff0080", ["#00ff0080"]])
+def test_data_color_recompute_leaves_cells_of_one_color(palette):
+    # (The color is the same whatever the rows, and making it again would lose its alpha)
+    gti = (
+        GTI(COLOR_DF)
+        .data_color(columns=["n", "m"])
+        .data_color(columns="m", palette=palette)
+        .i_cols_controls(data_color="recompute")
+    )
+    fills = [x.color for info in gti._styles[-4:] for x in info.styles if isinstance(x, style.fill)]
+    assert fills == ["#00ff0080"] * 4
+    # (Only the first call's colors are made again, and not where the single color covers them)
+    colors = spec_of(gti)["colors"]
+    assert [(color["column"], color["fixed"]) for color in colors] == [
+        ("n", []),
+        ("m", [0, 1, 2, 3]),
+    ]
+
+
 def test_data_color_recompute_dates():
     # (As the numbers they're colored as, in seconds)
     df = pl.DataFrame({"d": [dt.date(1970, 1, 2), None, dt.date(1970, 1, 3)]})

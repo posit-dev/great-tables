@@ -1139,3 +1139,21 @@ def test_col_bin_large_integer_boundaries():
     big = 2**53 + 3
     assert col_bin(["#FF0000", "#0000FF"], bins=[0, big], right=True)([big]) == ["#FF0000"]
     assert col_bin(["#FF0000", "#0000FF"], bins=[big, big + 10], right=False)([big]) == ["#FF0000"]
+
+
+@pytest.mark.parametrize("palette", ["red", ["#FF0000"]])
+@pytest.mark.parametrize(
+    ("vals", "kwargs", "expected"),
+    [
+        ([1, 2, None, 4], {}, ["#ff0000", "#ff0000", "#808080", "#ff0000"]),
+        ([1, 2, None, 4], {"domain": [2, 5]}, ["#808080", "#ff0000", "#808080", "#ff0000"]),
+        ([1, 2, None, 4], {"midpoint": 2}, ["#ff0000", "#ff0000", "#808080", "#ff0000"]),
+        ([1, 2, None, 4], {"alpha": 0.5}, ["#ff00007F", "#ff00007F", "#808080", "#ff00007F"]),
+        (["a", "b", None, "c"], {}, ["#ff0000", "#ff0000", "#808080", "#ff0000"]),
+        (["a", "b", None, "c"], {"domain": ["b"]}, ["#808080", "#ff0000", "#808080", "#808080"]),
+    ],
+)
+def test_data_color_one_color_palette(palette, vals, kwargs, expected):
+    gt = GT(pl.DataFrame({"x": vals})).data_color(palette=palette, **kwargs)
+
+    assert [get_first_style(info, style.fill).color for info in gt._styles] == expected
