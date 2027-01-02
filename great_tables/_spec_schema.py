@@ -483,6 +483,12 @@ def _shared(unsafe: bool) -> dict[str, Any]:
                     "type": "object",
                     "additionalProperties": {"type": "array"},
                 },
+                "typed_columns": {
+                    "description": "The data as columns, with each decimal as "
+                    '`{"$decimal": "2.675"}`.',
+                    "type": "object",
+                    "additionalProperties": {"type": "array"},
+                },
                 "records": {
                     "description": "The data as rows, each one `{name: value}`.",
                     "type": "array",

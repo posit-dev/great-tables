@@ -206,11 +206,14 @@ def test_decimals_stay_decimals(where: list):
     values = [Decimal("1.005"), Decimal("2.675"), None]
     df = pl.DataFrame({"x": values})
     found = GT(df).to_spec(data=True)
-    assert found["data"] == {"columns": {"x": [{"$decimal": "1.005"}, {"$decimal": "2.675"}, None]}}
+    tagged = [{"$decimal": "1.005"}, {"$decimal": "2.675"}, None]
+    assert found["data"] == {"typed_columns": {"x": tagged}}
     found["calls"] = [["fmt_number", {"columns": "x", "rows": {"where": where}}]]
     found = json.loads(json.dumps(found))
     names: dict = {}
-    exec(spec_to_python(found), names)
+    code = spec_to_python(found)
+    assert "rows=[1]" in code
+    exec(code, names)
     expected = html_of(GT(df).fmt_number("x", rows=[1]))
     for gt in (GT.from_spec(found), names["gt_tbl"]):
         # (`repr()`, since a float can be equal to a decimal)
@@ -238,7 +241,7 @@ def test_decimal_column_needs_room_for_the_shared_scale():
     found = GT(pd.DataFrame({"x": values})).to_spec(data=True)
     assert found["data"]["columns"]["x"] == list(map(float, values))
     with pytest.raises(ValueError, match="more than 38"):
-        GT.from_spec(spec(data={"columns": {"x": [{"$decimal": str(x)} for x in values]}}))
+        GT.from_spec(spec(data={"typed_columns": {"x": [{"$decimal": str(x)} for x in values]}}))
 
 
 @pytest.mark.parametrize(
@@ -253,8 +256,24 @@ def test_decimals_that_polars_cant_hold_are_written_as_floats(values: list):
 
 @pytest.mark.parametrize("value", [{"$decimal": "abc"}, {"$decimal": "NaN"}, {"$decimal": 1.5}])
 def test_a_decimal_that_cant_be_read_says_why(value: dict):
-    with pytest.raises(ValueError, match=r"`data.columns.x\[0\]` must be a decimal"):
-        GT.from_spec(spec(data={"columns": {"x": [value]}}))
+    with pytest.raises(ValueError, match=r"`data.typed_columns.x\[0\]` must be a decimal"):
+        GT.from_spec(spec(data={"typed_columns": {"x": [value]}}))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"columns": {"x": [{"$decimal": "2.675"}]}},
+        {"records": [{"x": {"$decimal": "2.675"}}]},
+    ],
+)
+def test_untyped_data_keeps_objects_that_look_like_decimals(data: dict):
+    found = spec(data=data)
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    for gt in (GT.from_spec(found), names["gt_tbl"]):
+        assert gt._tbl_data["x"].to_list() == [{"$decimal": "2.675"}]
+    assert GT.from_spec(found).to_spec(data=True)["data"] == data
 
 
 def test_data_color_dates():

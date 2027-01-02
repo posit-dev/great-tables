@@ -58,7 +58,7 @@ _ParamKind: TypeAlias = Literal[
 ]
 
 _KEYS = ("spec", "data", "gt", "calls")
-_DATA = ("columns", "records", "dataset", "path")
+_DATA = ("columns", "typed_columns", "records", "dataset", "path")
 _TAGS = ("md", "html", "px", "pct", "google_font", "from_column")
 _SELECTORS: tuple[_SelectorKind, ...] = ("starts_with", "ends_with", "contains", "matches")
 _RULES: tuple[_RuleKind, ...] = ("where", "top_n", "bottom_n")
@@ -174,8 +174,9 @@ def from_spec(
     - `"data"`: the table's data, as `{"columns": {name: [values]}}`, as `{"records": [{name:
       value}]}`, as `{"dataset": name}` for one of the datasets in `great_tables.data`, or as
       `{"path": file}` for a CSV, TSV, Parquet, JSON or NDJSON file (read only with `paths=True`).
-      It can be left out when `data=` gives the data. In a column of decimals, each value is
-      written as `{"$decimal": "2.675"}`. This single-key object is reserved for decimals.
+      It can be left out when `data=` gives the data. Columns with decimals are given as
+      `{"typed_columns": {name: [values]}}`, where `{"$decimal": "2.675"}` is a decimal. (In
+      `"columns"` and `"records"`, that object is a value like any other.)
     - `"gt"`: the arguments for `GT()`, like `"rowname_col"` and `"groupname_col"`
     - `"calls"`: the GT methods to call, each one as `[method, arguments]`
 
@@ -378,9 +379,9 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
     columns = cast(dict[str, list[Any]], value)
     if len({len(values) for values in columns.values()}) > 1:
         raise ValueError(f"{ctx.at(at)} has columns of different lengths.")
-    return "columns", {
-        name: _alike(_read_decimals(name, values, at, ctx)) for name, values in columns.items()
-    }
+    if key == "typed_columns":
+        columns = {name: _read_decimals(name, x, at, ctx) for name, x in columns.items()}
+    return "columns", {name: _alike(values) for name, values in columns.items()}
 
 
 # The key of a decimal in a spec's data, as `{"$decimal": "2.675"}` (JSON only has floats)
@@ -1158,8 +1159,9 @@ def to_spec(self: GT, data: bool = False) -> dict[str, Any]:
         Whether to put the table's data in the spec. By default, this is `False`, so that the spec
         says how the table is made from its data (and `GT.from_spec(spec, data=df)` makes it
         again). With `True`, the data are written as `{"columns": ...}`, with dates and times in
-        ISO 8601 form and decimals as `{"$decimal": "2.675"}` (a table made by `GT.from_spec()`
-        has its data written as the spec gave them).
+        ISO 8601 form, or as `{"typed_columns": ...}` if there are decimals to keep, each one
+        written as `{"$decimal": "2.675"}` (a table made by `GT.from_spec()` has its data written
+        as the spec gave them).
 
     Returns
     -------
@@ -1201,10 +1203,13 @@ def to_spec(self: GT, data: bool = False) -> dict[str, Any]:
         raise ValueError("The table has no record of how it was made, so it has no spec.")
     spec: dict[str, Any] = {"spec": SPEC}
     if data:
-        found = recipe.data
-        spec["data"] = (
-            copy.deepcopy(found) if found is not None else {"columns": _frame(self._tbl_data)}
-        )
+        if recipe.data is not None:
+            spec["data"] = copy.deepcopy(recipe.data)
+        else:
+            columns = _frame(self._tbl_data)
+            # (`_frame()` writes an object only for a decimal)
+            typed = any(isinstance(x, dict) for values in columns.values() for x in values)
+            spec["data"] = {"typed_columns" if typed else "columns": columns}
     if recipe.gt_args:
         spec["gt"] = {key: _json(v, f"The `{key}` of `GT()`") for key, v in recipe.gt_args.items()}
     calls: list[list[Any]] = []
@@ -1327,6 +1332,10 @@ def spec_to_python(spec: dict[str, Any] | str) -> str:
     is for Polars: the spec's data are a `pl.DataFrame()`, and rows chosen by their values (with
     `{"where": ...}`) are a Polars expression. A spec without data gets the code for its table,
     for a `data` that has to be filled in.
+
+    If a `{"where": ...}` rule uses a column of decimals in the spec's data, its rows are written
+    as fixed row indices (like `rows=[1]`) instead. They are worked out from the data in the spec,
+    so they have to be worked out again if the data in the code are changed.
 
     The spec is checked as [`GT.from_spec()`](`great_tables.GT.from_spec`) checks it, and one that
     can't be followed raises the same errors. (The columns of rows chosen by their values are

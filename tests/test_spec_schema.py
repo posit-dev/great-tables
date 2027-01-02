@@ -279,3 +279,8 @@ def test_the_schema_of_a_call():
     # (`**kwargs` are any other arguments)
     label = spec_schema(descriptions=False)["$defs"]["call.cols_label"]["prefixItems"][1]
     assert label["additionalProperties"] != False  # noqa: E712
+
+
+def test_typed_columns_follow_the_schema():
+    data = {"typed_columns": {"x": [{"$decimal": "2.675"}, None]}}
+    assert errors_of(spec(data=data)) == []
