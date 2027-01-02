@@ -3,14 +3,17 @@
 Skipped when gridwell isn't installed.
 """
 
+import json
 import sys
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
+import pandas as pd
 import pytest
 
 from great_tables import GT, exibble
+from great_tables._export import _gridwell_capture
 
 gridwell = pytest.importorskip("gridwell")
 
@@ -35,6 +38,11 @@ def gt_tbl():
     )
 
 
+class RedactedGT(GT):
+    def as_gridwell(self) -> str:
+        return super().as_gridwell().replace("PRIVATE", "HIDDEN")
+
+
 def rendered(gt: GT, format: str, binary: bool) -> bytes:
     """What gridwell makes of the table's IR in a format."""
     table = gridwell.Table(gt.as_gridwell())
@@ -50,6 +58,55 @@ def test_gtsave_writes_what_gridwell_renders(
 
     assert result is gt_tbl
     assert out.read_bytes() == rendered(gt_tbl, format, binary)
+
+
+def test_files_are_made_from_compact_json(
+    gt_tbl: GT, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # (Indenting the JSON took about as long as making the IR, and only gridwell reads it)
+    given: list[str] = []
+
+    class Table:
+        def __init__(self, ir: str):
+            given.append(ir)
+
+        def save(self, path: Path, format: str) -> None:
+            pass
+
+        def render_png(self, zoom: float, margin: int) -> bytes:
+            return bytes(24)
+
+        def warnings(self, format: str) -> list[str]:
+            return []
+
+    monkeypatch.setattr(gridwell, "Table", Table)
+    compact = json.dumps(json.loads(gt_tbl.as_gridwell()))
+    gt_tbl.gtsave(tmp_path / "table.docx")
+    assert given == [compact]
+
+    # (An image's capture is nokap's)
+    pytest.importorskip("nokap")
+    _gridwell_capture(gt_tbl)
+    assert given == [compact] * 2
+
+    # An overridden `as_gridwell()` is used as it is
+    redacted = RedactedGT(pd.DataFrame({"x": ["PRIVATE"]}))
+    _gridwell_capture(redacted)
+    assert given[2:] == [redacted.as_gridwell()]
+
+
+def test_an_overridden_as_gridwell_is_used(tmp_path: Path):
+    data = pd.DataFrame({"x": ["PRIVATE"]})
+    of_subclass = RedactedGT(data)
+    of_object = GT(data)
+    of_object.as_gridwell = of_subclass.as_gridwell
+
+    for gt in (of_subclass, of_object):
+        gt.gtsave(tmp_path / "table.docx")
+        with zipfile.ZipFile(tmp_path / "table.docx") as docx:
+            document = docx.read("word/document.xml").decode()
+        assert "HIDDEN" in document
+        assert "PRIVATE" not in document
 
 
 @pytest.mark.parametrize("extension, format, binary", FORMATS)
