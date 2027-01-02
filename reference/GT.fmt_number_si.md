@@ -4,7 +4,7 @@ Format values with SI (metric) prefixes.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1759-L2045)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L1770-L2056)
 
 ```python
 GT.fmt_number_si(
