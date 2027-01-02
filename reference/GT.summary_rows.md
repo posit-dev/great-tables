@@ -4,7 +4,7 @@ Add group-wise summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L345-L654)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L344-L651)
 
 ```python
 GT.summary_rows(
@@ -79,11 +79,9 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.md#group-level-summary-
 * `side: Literal["bottom", "top"] = "bottom"`
   - Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
     group?
-* `missing_text: str | Text = "--"`
+* `missing_text: str = "--"`
   - The text to be used in the summary cells of columns that the aggregation doesn't produce,
-    and in place of missing results. We can optionally use the [`md()`](md.md#great_tables.md) or
-    [`html()`](html.md#great_tables.md) helper functions to style the text as Markdown or to retain
-    HTML elements in the text.
+    and in place of missing results.
 
 :::
 
