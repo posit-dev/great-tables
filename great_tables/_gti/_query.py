@@ -717,7 +717,7 @@ def _format_op(clause: Mapping[str, Any]) -> str:
     if op == "matches":
         return f"matches {format_pattern(value)}"
     if op == "in":
-        return f"in ({', '.join(_format_value(item) for item in value)})"
+        return f"in ({', '.join(str(item) if type(item) is int else _format_value(item) for item in value)})"
     if op in _EXTREMES:
         return f"{_EXTREMES[op]} {_format_value(value)}"
     return f"{_SYMBOLS[op]} {_format_value(value)}"
@@ -890,7 +890,7 @@ def _exact_item(
     col = item["col"]
     if item["op"] != "in" or col not in filters or kinds.get(col) != "number":
         return dict(item)
-    values = filters[col]["values"] or []
+    values = set(filters[col]["values"] or [])
 
     def exact(value: Any) -> Any:
         whole = int(value) if isinstance(value, float) and value.is_integer() else value

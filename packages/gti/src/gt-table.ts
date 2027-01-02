@@ -2238,6 +2238,7 @@ export class GtTable extends HTMLElement {
       params,
       base,
       {
+        spec,
         ranks: spec.controls.sorting ? spec.ranks : null,
         search: spec.controls.search,
         sizes: !spec.pagination.enabled ? [] : size_select ? [...page_sizes, page_size] : [page_size],
@@ -8600,7 +8601,7 @@ export class GtTable extends HTMLElement {
     let query: FilterQuery | null;
     let problem: { message: string; mark: [number, number] | null } | null = null;
     try {
-      query = parseQuery(text);
+      query = parseQuery(text, this.spec);
       const found = queryProblem(filters, query, labels);
       if (found !== null) {
         problem = { message: found.message, mark: readQuery(text).clauses[found.clause] ?? null };

@@ -21,7 +21,7 @@ from great_tables import GT, GTI, _utils_render_html, loc, style
 from great_tables._gt_data import Stub
 from great_tables._gti import _kernel, _query, _render
 from great_tables._gti._kernel import KernelEngine, kernel_reasons
-from great_tables._gti._query import query_code, view_rows
+from great_tables._gti._query import format_query, query_code, view_rows
 from great_tables._gti._render import GTIEngineWarning, GTISizeWarning, _build
 
 DATA = {
@@ -439,7 +439,7 @@ def test_facet_integers_survive_javascript(frame):
     # (An exact integer is found too, from a query or its text, and is an integer in code)
     for query in [
         {"and": [{"col": "id", "op": "in", "value": [ids[1]]}]},
-        f"id in ({ids[1]})",
+        format_query({"and": [{"col": "id", "op": "in", "value": [ids[1]]}]}),
         f'id in ("{ids[1]}")',
     ]:
         assert engine.find({**QUERY, "filter": query}) == [1]

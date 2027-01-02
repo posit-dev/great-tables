@@ -23,6 +23,17 @@ const error = (text: string) => {
   throw new Error(`${JSON.stringify(text)} parsed`);
 };
 
+it("preserves large integer facet tokens only for numeric columns", () => {
+  const id = "1750000000000000001";
+  const spec = {
+    columns: [{ id: "id", kind: "number" }, { id: "text", kind: "string" }],
+    filters: [{ column: "id", values: [id] }, { column: "text", values: [id] }],
+  } as import("../src/spec").Spec;
+  expect(parseQuery(`id in (${id}) and text in (${id})`, spec)).toEqual({
+    and: [{ col: "id", op: "in", value: [id] }, { col: "text", op: "in", value: [Number(id)] }],
+  });
+});
+
 describe("parseQuery", () => {
   it("reads every kind of clause, joined by and", () => {
     expect(
