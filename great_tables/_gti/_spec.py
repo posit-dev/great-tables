@@ -63,7 +63,8 @@ producers (R gt) can emit it too. Version 1 holds the table's structure and sort
   `kind`), or one of their booleans (`"bool"`). A facet, range, date or bool filter column has its
   distinct values (`values`), in the order of its `ranks`, so that a data row's value is
   `values[rank]`: as JSON values (numbers, strings, booleans; dates and times as ISO 8601
-  strings), with `null` for values JSON can't hold (NaN). Each filter has the data rows whose
+  strings; a numeric facet's integers past 2**53 - 1, which JavaScript would round, as strings of
+  their digits), with `null` for values JSON can't hold (NaN). Each filter has the data rows whose
   value is missing (`missing`, in order: `null`, or NaN in a column of floats), which an `is_null`
   clause keeps; without it, the runtime has them as the rows without a rank. Producers that leave
   `filters` out have none.
@@ -178,6 +179,9 @@ SPEC_VERSION = 1
 # An "auto" filter on a column of text is a facet when the column has at most this many distinct
 # values (and each is in two rows, on average)
 FACET_MAX_VALUES = 20
+
+# The largest integer that JavaScript tells from its neighbors (`Number.MAX_SAFE_INTEGER`)
+_MAX_SAFE_INTEGER = 2**53 - 1
 
 
 class ColumnSpec(TypedDict):
@@ -587,6 +591,7 @@ def build_spec(
         filter_types[var] = _filter_type(chosen[var], kind, column_ranks, nrows, zoned, distinct)
 
     found = None if rows is None else rows.found(filter_types)
+    all_kinds = {**{c["id"]: c["kind"] for c in columns}, **kinds}
     filters: list[FilterSpec] = []
     for var, filter_type in filter_types.items():
         if found is not None:
@@ -595,6 +600,8 @@ def build_spec(
             text = filter_type == "text"
             values = None if text else _filter_values(tbl_data, var, ranks.get(var) or [])
             missing = _get_column_missing(tbl_data, var)
+        if filter_type == "facet" and all_kinds[var] == "number" and values is not None:
+            values = [_facet_json(value) for value in values]
         filters.append(FilterSpec(column=var, type=filter_type, values=values, missing=missing))
 
     plots = dict(settings.profiles)
@@ -641,7 +648,6 @@ def build_spec(
 
     hideable = [column["id"] for column in columns if column["hideable"] and column["id"]]
     groupable = [column["id"] for column in columns if column["groupable"] and column["id"]]
-    all_kinds = {**{c["id"]: c["kind"] for c in columns}, **kinds}
     view = check_view(
         settings.view_filter,
         settings.view_sort,
@@ -925,6 +931,14 @@ def _json_value(value: Any) -> Any:
     if isinstance(value, (dt.date, dt.time)):
         return value.isoformat()
     return str(value)
+
+
+def _facet_json(value: Any) -> Any:
+    """A data value as JSON can hold it, an integer that JavaScript would round as its digits."""
+    value = _json_value(value)
+    if isinstance(value, int) and not isinstance(value, bool) and abs(value) > _MAX_SAFE_INTEGER:
+        return str(value)
+    return value
 
 
 def _body_rows(data: GTData, groups_as_column: bool) -> list[BodyRow]:

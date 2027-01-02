@@ -7,6 +7,7 @@ tested with Vitest.
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import warnings
@@ -20,7 +21,7 @@ from great_tables import GT, GTI, _utils_render_html, loc, style
 from great_tables._gt_data import Stub
 from great_tables._gti import _kernel, _query, _render
 from great_tables._gti._kernel import KernelEngine, kernel_reasons
-from great_tables._gti._query import view_rows
+from great_tables._gti._query import query_code, view_rows
 from great_tables._gti._render import GTIEngineWarning, GTISizeWarning, _build
 
 DATA = {
@@ -413,6 +414,39 @@ def test_labels_are_the_cells_text():
     _, spec = make_engine(gti).render()
     fctr = next(f for f in spec["filters"] if f["column"] == "fctr")
     assert fctr["labels"] == ["ONE", "THREE", "TWO"]
+
+
+@pytest.mark.parametrize("frame", FRAMES)
+def test_facet_integers_survive_javascript(frame):
+    # (The first is the double that JavaScript rounds the second to)
+    ids = [1750000000000000000, 1750000000000000001, -(2**53) - 1, 1234]
+    texts = [str(value) for value in ids]
+    gti = GTI(frame({"id": ids, "text": texts})).i_cols_filter(["id", "text"], type="facet")
+    engine = make_engine(gti)
+    _, spec = engine.render()
+    # (As JavaScript reads the spec: an integer as a double)
+    filters = json.loads(json.dumps(spec["filters"]), parse_int=lambda text: int(float(text)))
+    values = {f["column"]: f["values"] for f in filters}
+    assert values["id"] == [texts[2], 1234, texts[0], texts[1]]
+
+    for column, rows in [("id", [2, 3, 0, 1]), ("text", None)]:
+        for rank, value in enumerate(values[column]):
+            row = texts.index(value) if rows is None else rows[rank]
+            query = {"and": [{"col": column, "op": "in", "value": [value]}]}
+            assert engine.find({**QUERY, "filter": query}) == [row]
+            assert view_rows(gti.i_view(filter=query)) == [row]
+
+    # (An exact integer is found too, from a query or its text, and is an integer in code)
+    for query in [
+        {"and": [{"col": "id", "op": "in", "value": [ids[1]]}]},
+        f"id in ({ids[1]})",
+        f'id in ("{ids[1]}")',
+    ]:
+        assert engine.find({**QUERY, "filter": query}) == [1]
+        code = query_code(gti.i_view(filter=query))
+        assert texts[1] in code and f'"{texts[1]}"' not in code
+    with pytest.raises(ValueError, match="isn't a value"):
+        engine.find({**QUERY, "filter": f"text in ({ids[1]})"})
 
 
 def test_dropped_features_are_warned_about():

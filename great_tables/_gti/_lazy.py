@@ -45,7 +45,7 @@ from ._kernel import _TERM_SPLIT, KernelEngine, _js_string, _warn_dropped
 from ._pattern import pattern_code
 from ._query import _free_name, _leaves, _plan, _value_key, filter_exprs, fold, label_text
 from ._render import MAX_ROWS, _build, gti_element
-from ._spec import FACET_MAX_VALUES, Spec, _json_value, build_spec
+from ._spec import FACET_MAX_VALUES, Spec, _facet_json, _json_value, build_spec
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Mapping
@@ -601,7 +601,7 @@ class LazyEngine(KernelEngine):
         )
         counts: Counter[int] = Counter()
         for value, n in grouped.rows():
-            key = -1 if value is None else indices.get(_value_key(_json_value(value)), -1)
+            key = -1 if value is None else indices.get(_value_key(_facet_json(value)), -1)
             counts[key] += n
         return [[key, n] for key, n in counts.items()]
 
@@ -714,7 +714,7 @@ class LazyEngine(KernelEngine):
                 for row, val in enumerate(nw_page.get_column(column).to_list()):
                     if (
                         val is not None
-                        and (k := indices.get(_value_key(_json_value(val)))) is not None
+                        and (k := indices.get(_value_key(_facet_json(val)))) is not None
                     ):
                         first.setdefault(k, row)
             resolved[column] = first
@@ -744,7 +744,7 @@ class LazyEngine(KernelEngine):
             for val, row in (
                 self._frame.group_by(column).agg(nw.col(self._row).min()).collect().rows()
             ):
-                if val is not None and (k := indices.get(_value_key(_json_value(val)))) is not None:
+                if val is not None and (k := indices.get(_value_key(_facet_json(val)))) is not None:
                     first[k] = min(int(row), first.get(k, int(row)))
         self._first_rows = {**self._first_rows, **resolved}
 

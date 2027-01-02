@@ -74,6 +74,20 @@ def pair(backend: str, make, data: pl.DataFrame = FRAME, order_by: str = "char")
 QUERY = {"search": "", "hidden": [], "filter": None, "links": [], "sort": []}
 
 
+def test_facet_integers_past_javascripts():
+    ids = [1750000000000000000, 1750000000000000001, 1234]
+    frame = pl.LazyFrame({"id": ids})
+    engine = LazyEngine(GTI(frame, id="t").i_cols_filter("id", type="facet").i_pagination(1))
+    _, spec = engine.render()
+    [f] = spec["filters"]
+    assert f["values"] == [1234, str(ids[0]), str(ids[1])]
+    assert f["labels"] == [str(value) for value in sorted(ids)]
+    assert sorted(engine.facet(QUERY, "id")) == [[0, 1], [1, 1], [2, 1]]
+    for value, row in zip(f["values"], [2, 0, 1]):
+        query = {"and": [{"col": "id", "op": "in", "value": [value]}]}
+        assert engine.find({**QUERY, "filter": query}) == [row]
+
+
 def make_gti(data, order=None) -> GTI:
     return (
         GTI(data, id="t", **(order or {}))
