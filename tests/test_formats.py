@@ -5,6 +5,7 @@ from collections import UserString
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
+from pathlib import Path
 from typing import Any, Union
 from zoneinfo import ZoneInfo
 
@@ -4982,6 +4983,17 @@ def test_fmt_image_get_mime_type_svg():
     from great_tables._formats import FmtImage
 
     assert FmtImage._get_mime_type("image.svg") == "image/svg+xml"
+
+
+def test_fmt_image_uppercase_extension(tmp_path: Path):
+    files = ["logo.SVG", "photo.JPG", "plot.PNG"]
+    for file in files:
+        (tmp_path / file).write_bytes(b"image")
+
+    gt = GT(pl.DataFrame({"x": files})).fmt_image("x", path=tmp_path)
+
+    mime_types = [re.findall(r'src="data:(.*?);base64,', cell) for cell in body_cells(gt)]
+    assert mime_types == [["image/svg+xml"], ["image/jpeg"], ["image/png"]]
 
 
 def test_fmt_image_get_mime_type_jpg():

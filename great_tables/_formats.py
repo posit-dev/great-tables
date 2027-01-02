@@ -10449,8 +10449,8 @@ class FmtImage:
 
     @staticmethod
     def _get_mime_type(filename: str) -> str:
-        # note that we strip off the leading "."
-        suffix = Path(filename).suffix[1:]
+        # note that we strip off the leading "." (and a browser doesn't draw an `image/SVG`)
+        suffix = Path(filename).suffix[1:].lower()
 
         if suffix == "svg":
             return "image/svg+xml"
