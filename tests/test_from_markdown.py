@@ -321,6 +321,9 @@ def test_the_read_back_table_has_the_parts():
         ('{"spec": "great_tables/1", "gt": []}', "`gt` must be an object"),
         ('{"spec": "great_tables/1", "columns": ["a"]}', "has 1 id, but the Markdown table has 2"),
         ('{"spec": "great_tables/1", "columns": ["a", "a"]}', "list of different column ids"),
+        ('{"spec": "great_tables/1", "columns": "ab"}', "list of different column ids"),
+        ('{"spec": "great_tables/1", "columns": ["a", ""]}', "list of different column ids"),
+        ('{"spec": "great_tables/1", "columns": ["a", ["b"]]}', "list of different column ids"),
         ('{"spec": "great_tables/1", "groups": [5]}', r"`groups\[0\]` \(5\) isn't the position"),
         ('{"spec": "great_tables/1", "groups": "bold"}', "must be a list of row positions"),
         (
