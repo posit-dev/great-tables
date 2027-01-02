@@ -316,12 +316,32 @@ def _unformatted_text(value: Any, context: str, condense_floats: bool) -> str:
 def _unformatted_cells(data_tbl: TblData, col: str, rows: list[int]) -> Iterable[Any]:
     """The values of a column's cells at `rows`, as their unformatted text shows them."""
     cells = _get_cells(data_tbl, col, rows)
-    if _dtype_name(_to_nw(data_tbl).get_column(col).dtype) != "float32":
+    if not _is_float32(data_tbl, col):
         return cells
 
     # polars and pyarrow give a `float32` cell as a Python float, whose text has the digits of a
     # 64-bit one (`0.1` reads `0.10000000149011612`). pandas gives a NumPy `float32`, kept as is
     return (_shortest_float32(x) if isinstance(x, float) else x for x in cells)
+
+
+def _is_float32(data_tbl: TblData, col: str) -> bool:
+    return _dtype_name(_to_nw(data_tbl).get_column(col).dtype) == "float32"
+
+
+def _held_as_float32(values: list[Any]) -> list[float]:
+    """The numbers that a `float32` column holds for those of `values` that it shows as given.
+
+    It shows `0.1` for the number `0.10000000149011612`, which `0.1` doesn't equal, so the column
+    is searched for both.
+    """
+    from array import array
+
+    floats = [x for x in values if isinstance(x, float)]
+    return [
+        held
+        for x, held in zip(floats, array("f", floats))
+        if held != x and _shortest_float32(held) == x
+    ]
 
 
 def _shortest_float32(value: float) -> float:

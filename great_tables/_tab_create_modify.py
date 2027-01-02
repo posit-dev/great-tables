@@ -326,7 +326,7 @@ def tab_style_body(
     from ._gt_data import ColInfoTypeEnum
     from ._locations import LocBody, LocStub, resolve_cols_i, resolve_rows_i
     from ._tbl_data import _get_cells, is_na
-    from ._utils import _with_other_types
+    from ._utils import _held_as_float32, _is_float32, _with_other_types
 
     if fn is None and pattern is None and values is None:
         raise ValueError(
@@ -346,6 +346,9 @@ def tab_style_body(
     def _none_if_missing(val: Any) -> Any:
         # Every backend's missing value (NaN, NaT, `pd.NA`) becomes None, so `x is None` finds it
         return None if is_na(data, val) else val
+
+    # The numbers that a `float32` column holds for `values=`
+    held: set[float] = set()
 
     # Determine the matching function (precedence: fn > pattern > values)
     if fn is not None:
@@ -367,19 +370,25 @@ def tab_style_body(
             values = [values]
         # Normalized like the cells, so `pd.NA` or NaN in `values` matches a missing cell
         # (`True == 1` in Python, but a boolean only matches a boolean)
-        values_set = {(_is_bool(v), _none_if_missing(v)) for v in _with_other_types(list(values))}
+        values = _with_other_types(list(values))
+        values_set = {(_is_bool(v), _none_if_missing(v)) for v in values}
+        held = set(_held_as_float32(values))
 
         def match_fn(x: Any, /) -> bool:
             return (_is_bool(x), x) in values_set
+
+    def match_float32(x: Any, /) -> bool:
+        return x in held or match_fn(x)
 
     # Find all matching (column_name, row_index) pairs
     matched_cells: list[tuple[str, int]] = []
     row_positions = [row_idx for _row_name, row_idx in resolved_rows]
     for col_name, _col_idx in cols:
+        match_cell = match_float32 if held and _is_float32(data, col_name) else match_fn
         for row_idx, cell in zip(row_positions, _get_cells(data, col_name, row_positions)):
             cell_value = _none_if_missing(cell)
             try:
-                is_match = match_fn(cell_value)
+                is_match = match_cell(cell_value)
             except Exception:  # noqa: BLE001
                 is_match = False
             if is_match:

@@ -208,6 +208,41 @@ def test_tab_style_body_values(frame_constructor: DataFrameConstructor):
     assert styled_cells == {("x", 1), ("y", 1)}
 
 
+@pytest.mark.parametrize(
+    "to_frame",
+    [
+        pytest.param(lambda d: pd.DataFrame(d, dtype="float32"), id="pandas"),
+        pytest.param(lambda d: pd.DataFrame(d, dtype="Float32"), id="pandas-nullable"),
+        pytest.param(lambda d: pd.DataFrame(d, dtype="float32[pyarrow]"), id="pandas-pyarrow"),
+        pytest.param(lambda d: pl.DataFrame(d, schema={"x": pl.Float32}), id="polars"),
+        pytest.param(lambda d: pa.table({"x": pa.array(d["x"], pa.float32())}), id="pyarrow"),
+    ],
+)
+@pytest.mark.parametrize(
+    "values",
+    [
+        [0.1, -99.9],
+        # (the numbers that the column holds, as read from it)
+        [0.10000000149011612, -99.9000015258789],
+    ],
+)
+def test_tab_style_body_values_float32(to_frame: Any, values: list[float]):
+    df = to_frame({"x": [0.1, -99.9, 2.5, None]})
+    new_gt = GT(df).tab_style_body(style=style.fill(color="orange"), values=values)
+
+    assert {(s.colname, s.rownum) for s in new_gt._styles} == {("x", 0), ("x", 1)}
+
+
+def test_tab_style_body_values_float32_keeps_float64_columns():
+    # 0.10000000149011612 is what a `float32` holds for 0.1, but a `float64` shows it as it is
+    df = pl.DataFrame(
+        {"f32": [0.1], "f64": [0.10000000149011612]}, schema_overrides={"f32": pl.Float32}
+    )
+    new_gt = GT(df).tab_style_body(style=style.fill(color="orange"), values=0.1)
+
+    assert {(s.colname, s.rownum) for s in new_gt._styles} == {("f32", 0)}
+
+
 @pytest.mark.parametrize("value", [1.1, Decimal("1.1")])
 def test_tab_style_body_values_decimals_and_floats(
     frame_constructor: DataFrameConstructor, value: float | Decimal
