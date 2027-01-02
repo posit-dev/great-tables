@@ -4,7 +4,7 @@ Output a table as Markdown.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_markdown.py#L33-L264)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_markdown.py#L37-L268)
 
 ```python
 GT.as_markdown(
