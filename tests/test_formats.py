@@ -5563,6 +5563,65 @@ def test_fmt_markdown_latex_context():
     assert len(result[0]) > 0
 
 
+def test_fmt_markdown_converts_each_text_once(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+):
+    from great_tables import _formats
+
+    # (The converted texts are kept between tables, and so between tests)
+    _formats._convert_markdown.cache_clear()
+    request.addfinalizer(_formats._convert_markdown.cache_clear)
+
+    class Unhashable(str):
+        __hash__ = None  # pyright: ignore
+
+    class Versioned(str):
+        version = 0
+
+        def __str__(self) -> str:
+            return self
+
+        def encode(self, *args: Any, **kwargs: Any) -> bytes:
+            self.version += 1
+            return f"**v{self.version}**".encode(*args, **kwargs)
+
+    converted: list[tuple[str, str]] = []
+    md_html, md_latex = _formats._md_html, _formats._md_latex
+
+    def counting_md_html(x: str, safe: bool = False) -> str:
+        converted.append((x, "safe html" if safe else "html"))
+        return md_html(x, safe=safe)
+
+    def counting_md_latex(x: str) -> str:
+        converted.append((x, "latex"))
+        return md_latex(x)
+
+    monkeypatch.setattr(_formats, "_md_html", counting_md_html)
+    monkeypatch.setattr(_formats, "_md_latex", counting_md_latex)
+
+    text = "**once** <u>only</u>"
+    df = pd.DataFrame({"x": pd.Series([text, Unhashable(text), None] * 5, dtype=object)})
+    gt = GT(df).fmt_markdown(columns="x")
+
+    html = _get_column_of_values(gt, column_name="x", context="html")
+    assert html[:2] == ["<strong>once</strong> <u>only</u>"] * 2
+    assert html[3:] == html[:3] * 4
+    assert converted == [(text, "html")]
+
+    # LaTeX output, and a spec that can't have HTML in it, each have their own text
+    latex = _get_column_of_values(gt, column_name="x", context="latex")
+    assert latex[:2] == ["\\textbf{once} only"] * 2
+    data = {"columns": {"x": [text] * 5}}
+    spec = {"spec": "great_tables/1", "data": data, "calls": [["fmt_markdown", {"columns": "x"}]]}
+    assert body_cells(GT.from_spec(spec)) == ["<strong>once</strong> only"] * 5
+    assert converted[1:] == [(text, "latex"), (text, "safe html")]
+
+    # A `str` subclass that gives another text each time is converted each time
+    df = pd.DataFrame({"x": pd.Series([Versioned("**v**")] * 2, dtype=object)})
+    html = _get_column_of_values(GT(df).fmt_markdown(columns="x"), column_name="x", context="html")
+    assert html == ["<strong>v1</strong>", "<strong>v2</strong>"]
+
+
 def test_fmt_markdown_link_with_space_in_url(frame_constructor: DataFrameConstructor):
     # A link whose URL has a space is still a link (#788)
     df = frame_constructor({"text": ["[map](http://x.com/?q=1&spaced attr=True)"]})
