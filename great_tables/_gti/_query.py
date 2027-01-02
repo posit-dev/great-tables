@@ -879,11 +879,27 @@ def _value_key(value: Any) -> tuple[str, Any]:
 # Folding text, as the runtime does (`fold()` in packages/gti/src/search.ts) ----
 
 
+class _Folded(dict[int, str]):
+    """Characters (by their code points) folded, each found once, for `str.translate()`."""
+
+    def __missing__(self, code: int) -> str:
+        decomposed = unicodedata.normalize("NFD", chr(code))
+        folded = "".join(c for c in decomposed if unicodedata.category(c)[0] != "M").lower()
+        self[code] = folded
+        return folded
+
+
+_FOLDED = _Folded()
+
+
 def fold(text: str) -> str:
     """Text folded for matching: each character decomposed, without combining marks, lowercased."""
     if text.isascii():
         return text.lower()
     # (A character at a time, as the runtime does: so a final sigma is a sigma)
+    if type(text) is str:
+        return text.translate(_FOLDED)
+    # (A subclass of `str` can have its own `translate()` and `__iter__()`)
     return "".join(
         "".join(
             c for c in unicodedata.normalize("NFD", char) if unicodedata.category(c)[0] != "M"

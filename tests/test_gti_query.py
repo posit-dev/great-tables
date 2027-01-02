@@ -15,6 +15,7 @@ import json
 import math
 import shutil
 import subprocess
+import unicodedata
 from collections.abc import Callable
 from decimal import Decimal
 from pathlib import Path
@@ -1062,6 +1063,40 @@ def test_a_view_can_sort_without_sorting():
 )
 def test_fold(text: str, expected: str):
     assert fold(text) == expected
+
+
+def test_fold_looks_up_each_character_once(monkeypatch: pytest.MonkeyPatch):
+    # (Marks on their own, Hangul, sigmas, a character past U+FFFF, and a lone surrogate)
+    text = "Élan \u0301\u0327 서울 ΟΔΟΣ ΣΑΣ İ ﬁ ß 𝒜 𑂚 \ud800 東京 Ǆ"
+    expected = "".join(
+        "".join(
+            c for c in unicodedata.normalize("NFD", char) if unicodedata.category(c)[0] != "M"
+        ).lower()
+        for char in text
+    )
+    decomposed: list[str] = []
+    normalize = unicodedata.normalize
+
+    def counted(form: Any, char: str) -> str:
+        decomposed.append(char)
+        return normalize(form, char)
+
+    monkeypatch.setattr(unicodedata, "normalize", counted)
+    assert [fold(text) for _ in range(5)] == [expected] * 5
+    assert len(decomposed) <= len(set(text))
+
+
+def test_fold_goes_through_a_str_subclass():
+    class Translates(str):
+        def translate(self, table: Any) -> str:
+            return "zoe"
+
+    class Iterates(str):
+        def __iter__(self):
+            return iter("Zoé")
+
+    assert fold(Translates("José")) == "jose"
+    assert fold(Iterates("José")) == "zoe"
 
 
 def test_js_trim():
