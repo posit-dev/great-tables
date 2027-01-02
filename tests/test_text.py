@@ -396,6 +396,10 @@ def test_html_to_latex_strips_tags():
         ("<style>a &lt; b</style> &amp; c", "a \\textless{} b \\& c"),
         # Any character is kept as it is
         ("\ufdd0 &amp; &amp;lt;", "\ufdd0 \\& \\&lt;"),
+        # A tag or comment that isn't finished at the end is text, whatever the Python version
+        ("x<y &amp; z", "x\\textless{}y \\& z"),
+        ("<b>a</b> <!-- b", "a \\textless{}!-{}- b"),
+        ("a </ b", "a \\textless{}/ b"),
     ],
 )
 def test_html_to_latex_keeps_all_of_the_text(src: str, dst: str):
