@@ -380,6 +380,32 @@ def test_html_to_latex_strips_tags():
     assert Html("<b><em>nested</em></b>").to_latex() == "nested"
 
 
+@pytest.mark.parametrize(
+    "src,dst",
+    [
+        # Only a `<` that starts a tag does in HTML
+        (
+            "<i>Note:</i> p < 0.05 and n > 30",
+            "Note: p \\textless{} 0.05 and n \\textgreater{} 30",
+        ),
+        ("a < b<br>c > d", "a \\textless{} b\\\\\nc \\textgreater{} d"),
+        ("x < {{m^2}} &amp; <b>y</b>", "x \\textless{} m\\textsuperscript{2} \\& y"),
+        # A `>` in a comment or an attribute doesn't end it
+        ("a<!-- x > <br> -->b", "ab"),
+        ('<span title="a > b">x</span> &lt; &#123;&#123;y}}', "x \\textless{} \\{\\{y\\}\\}"),
+        ("<style>a &lt; b</style> &amp; c", "a \\textless{} b \\& c"),
+        # Any character is kept as it is
+        ("\ufdd0 &amp; &amp;lt;", "\ufdd0 \\& \\&lt;"),
+        # A tag or comment that isn't finished at the end is text, whatever the Python version
+        ("x<y &amp; z", "x\\textless{}y \\& z"),
+        ("<b>a</b> <!-- b", "a \\textless{}!-{}- b"),
+        ("a </ b", "a \\textless{}/ b"),
+    ],
+)
+def test_html_to_latex_keeps_all_of_the_text(src: str, dst: str):
+    assert Html(src).to_latex() == dst
+
+
 def test_html_to_latex_escapes_special_chars():
     # Special LaTeX chars in content are escaped after tag stripping
     assert Html("<b>a & b</b>").to_latex() == "a \\& b"
@@ -402,6 +428,8 @@ def test_html_to_latex_decodes_entities():
         ('a<br class="x">b', "a\\\\\nb"),
         # HTML doesn't show the whitespace around a break
         ("a\n<br>\n\nb", "a\\\\\nb"),
+        # (but it shows a no-break space)
+        ("a<br><b>\u202fb</b>", "a\\\\\n\\,b"),
         ("<b>a<br>b</b> &amp; c", "a\\\\\nb \\& c"),
         ("{{m^2}}<br>b", "m\\textsuperscript{2}\\\\\nb"),
         # There's no line to end at the start or the end
