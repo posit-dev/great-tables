@@ -219,6 +219,28 @@ def test_decimals_stay_decimals(where: list):
     assert GT.from_spec(found).to_spec(data=True) == found
 
 
+def test_decimal_membership_keeps_neighboring_integers_distinct():
+    n = 2**53
+    df = pl.DataFrame({"x": [Decimal(n), Decimal(n + 1)]})
+    found = GT(df).to_spec(data=True)
+    found["calls"] = [["fmt_number", {"columns": "x", "rows": {"where": ["x", "in", [n + 1]]}}]]
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    assert (
+        html_of(names["gt_tbl"])
+        == html_of(GT.from_spec(found))
+        == html_of(GT(df).fmt_number("x", rows=[1]))
+    )
+
+
+def test_decimal_column_needs_room_for_the_shared_scale():
+    values = [Decimal("9" * 38), Decimal("0.1")]
+    found = GT(pd.DataFrame({"x": values})).to_spec(data=True)
+    assert found["data"]["columns"]["x"] == list(map(float, values))
+    with pytest.raises(ValueError, match="more than 38"):
+        GT.from_spec(spec(data={"columns": {"x": [{"$decimal": str(x)} for x in values]}}))
+
+
 @pytest.mark.parametrize(
     "values", [[Decimal("1.5"), 2.25], [Decimal("Infinity")], [Decimal("1E+50")]]
 )

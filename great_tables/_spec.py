@@ -175,7 +175,7 @@ def from_spec(
       value}]}`, as `{"dataset": name}` for one of the datasets in `great_tables.data`, or as
       `{"path": file}` for a CSV, TSV, Parquet, JSON or NDJSON file (read only with `paths=True`).
       It can be left out when `data=` gives the data. In a column of decimals, each value is
-      written as `{"$decimal": "2.675"}`.
+      written as `{"$decimal": "2.675"}`. This single-key object is reserved for decimals.
     - `"gt"`: the arguments for `GT()`, like `"rowname_col"` and `"groupname_col"`
     - `"calls"`: the GT methods to call, each one as `[method, arguments]`
 
@@ -387,17 +387,24 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
 _DECIMAL = "$decimal"
 
 
-def _fits_decimal(x: decimal.Decimal) -> bool:
-    """Whether a decimal is finite and has at most the 38 digits that Polars can hold."""
-    if not x.is_finite():
-        return False
-    scale = max(0, -cast(int, x.as_tuple().exponent))
-    return scale + max(0, x.adjusted() + 1) <= 38
+def _fits_decimal(values: list[Any]) -> bool:
+    """Polars uses a single scale for the whole column, with up to 38 digits."""
+    whole = scale = 0
+    for x in values:
+        if x is None:
+            continue
+        if not isinstance(x, decimal.Decimal) or not x.is_finite():
+            return False
+        scale = max(scale, -cast(int, x.as_tuple().exponent))
+        whole = max(whole, x.adjusted() + 1)
+    return whole + scale <= 38
 
 
 def _write_decimals(values: list[Any]) -> list[Any]:
-    """The values, with the decimals tagged (or as floats, if Polars can't make a column of them)."""
-    if all(x is None or (isinstance(x, decimal.Decimal) and _fits_decimal(x)) for x in values):
+    """Tag decimal columns, retaining the float fallback for unsupported columns."""
+    if not any(isinstance(x, decimal.Decimal) for x in values):
+        return values
+    if _fits_decimal(values):
         return [None if x is None else {_DECIMAL: str(x)} for x in values]
     return [float(x) if isinstance(x, decimal.Decimal) else x for x in values]
 
@@ -416,12 +423,14 @@ def _read_decimals(name: str, values: list[Any], at: str, ctx: _Context) -> list
             number = decimal.Decimal(text) if isinstance(text, str) else None
         except decimal.InvalidOperation:
             number = None
-        if number is None or not _fits_decimal(number):
+        if number is None or not number.is_finite():
             raise ValueError(
                 f"{ctx.at(f'{at}.{name}[{i}]')} must be a decimal of at most 38 digits, like "
                 f'`{{"{_DECIMAL}": "2.675"}}`, as the column has other decimals.'
             )
         found.append(number)
+    if not _fits_decimal(found):
+        raise ValueError(f"{ctx.at(at)} column {name!r} needs more than 38 decimal digits.")
     return found
 
 
@@ -1530,6 +1539,14 @@ class _Python:
             column, _, n, _ = conditions[0]
             descending = ", descending=True" if key == "top_n" else ""
             return f'pl.col({_text(column)}).rank("ordinal"{descending}) <= {n}'
+        if self.decimals and any(
+            any(isinstance(x, decimal.Decimal) for x in _get_column_values(self.frame, column))
+            for column in kinds
+        ):
+            # Older Polars cannot compare Decimal literals. Resolve against the embedded data.
+            from .gt import GT
+
+            return _literal(_rows(GT(self.frame), owner, value, at, self.ctx))
         parts: list[str] = []
         for column, op, target, where in conditions:
             col = f"pl.col({_text(column)})"
@@ -1540,11 +1557,7 @@ class _Python:
                     # (`is_in()` takes only floats for a column of floats, and only whole numbers
                     # for a column of them, which no fraction can match)
                     values = _get_column_values(self.frame, column)
-                    exact = any(isinstance(x, decimal.Decimal) for x in values)
-                    if exact:
-                        # (nor does it take floats for a column of decimals)
-                        col += ".cast(pl.Float64)"
-                    if exact or any(isinstance(x, float) for x in values):
+                    if any(isinstance(x, float) for x in values):
                         items = [(k, float(t) if type(t) is int else t) for k, t in items]
                     elif any(type(t) is float for _, t in items):
                         items = [
