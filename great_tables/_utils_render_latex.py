@@ -7,7 +7,7 @@ from itertools import chain
 from typing import TYPE_CHECKING, cast
 
 from ._spanners import spanners_print_matrix
-from ._tbl_data import _get_cell, null_to_none
+from ._tbl_data import _get_cell, _get_cells, null_to_none
 from ._text import _has_latex_break, _latex_escape, _process_text
 from ._utils import heading_has_subtitle, heading_has_title, seq_groups
 from ._utils_render_html import (
@@ -678,6 +678,10 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
             body_rows.append(summary_str)
         body_rows.append("\\midrule\\addlinespace[2.5pt]")
 
+    # Each column's cells, read in the order the rows are shown
+    rows = [i for i, _ in ordered_index]
+    column_cells = [_get_cells(tbl_data, col.var, rows) for col in column_vars]
+
     for j, (i, group_info) in enumerate(ordered_index):
         # Handle row group labels
         if (has_groups and group_info is not None) and (group_info is not prev_group_info):
@@ -768,9 +772,8 @@ def create_body_component_l(data: GTData, stub_layout: list[str] | None = None) 
                 body_cells.append("")
 
         # Add data cells
-        for colinfo, align in zip(column_vars, column_aligns):
-            cell_content = _get_cell(tbl_data, i, colinfo.var)
-            cell_str: str = str(cell_content)
+        for cells, align in zip(column_cells, column_aligns):
+            cell_str: str = str(next(cells))
 
             body_cells.append(_latex_cell(cell_str, align=align[0]))
 
