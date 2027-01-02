@@ -11546,8 +11546,15 @@ def fmt_nanoplot(
             if not is_missing(val)
         ]
 
+        # Any values given to `expand_y=` still extend this common scale
         if all_y_vals:
-            expand_y = [min(all_y_vals), max(all_y_vals)]
+            if expand_y is None:
+                expand_vals: list[Any] = []
+            elif isinstance(expand_y, (list, tuple)):
+                expand_vals = list(expand_y)
+            else:
+                expand_vals = [expand_y]
+            expand_y = [*expand_vals, min(all_y_vals), max(all_y_vals)]
 
     # Box plots always share a scale, spanning the values of all targeted cells (with missing
     # values left out, or counted as zero with `missing_vals="zero"`)
