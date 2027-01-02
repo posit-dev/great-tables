@@ -205,6 +205,21 @@ def test_fmt_nanoplot_autoscale_ignores_missing_values(vals: list[Any]):
     assert set(_y_axis_bounds(gt.as_raw_html())) == {(40, 1)}
 
 
+@pytest.mark.parametrize("plot_type", ["line", "bar", "boxplot"])
+@pytest.mark.parametrize("expand_y", [[0, 100], [50], (-20, 5), 50])
+def test_fmt_nanoplot_autoscale_keeps_expand_y(plot_type: str, expand_y: Any):
+    df = pl.DataFrame({"v": [[1, 5, 9], [2, 3, 4]]})
+
+    def body(**kwargs: Any) -> str:
+        gt = GT(df, id="tbl").fmt_nanoplot(columns="v", plot_type=plot_type, **kwargs)
+        return gt.as_raw_html()
+
+    # The common scale spans the values of all cells and the values given to `expand_y=`
+    expand_vals = [expand_y] if isinstance(expand_y, int) else expand_y
+    assert body(autoscale=True, expand_y=expand_y) == body(expand_y=[1, 9, *expand_vals])
+    assert body(autoscale=True) == body(expand_y=[1, 9])
+
+
 def test_fmt_nanoplot_autoscale_all_missing():
     gt = GT(pl.DataFrame({"v": [[None, None], None]})).fmt_nanoplot(columns="v", autoscale=True)
 
