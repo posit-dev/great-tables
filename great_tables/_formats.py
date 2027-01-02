@@ -4910,8 +4910,9 @@ def fmt_url(
     but there will be no attempt to format them, so a number like `12` is left as it is.
 
     An ignored cell keeps the output of any formatter applied to it earlier, which means that a
-    column with mixed types can be formatted by several formatters in turn. Missing values are left
-    unformatted as well, and they can be replaced with
+    column with mixed types can be formatted by several formatters in turn. Empty or whitespace-only
+    strings are left blank. Missing values are left unformatted as well, and they can be replaced
+    with
     [`sub_missing()`](`great_tables.GT.sub_missing`).
 
     Examples
@@ -5043,6 +5044,8 @@ def _fmt_url_formatter(
             return x
 
         url = str(x).strip()
+        if not url:
+            return ""
 
         # Handle Markdown-style links: [label](url)
         md_match = re.match(r"^\[(.+?)\]\((.+?)\)$", url)
@@ -5175,8 +5178,8 @@ def fmt_email(
     found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
     ignored during formatting. This is to say that cells of incompatible data types may be targeted,
     but there will be no attempt to format them, so a number like `12` is left as it is. The strings
-    aren't checked to be valid email addresses, so every string in the targeted cells becomes a
-    link.
+    aren't checked to be valid email addresses, so every non-empty string in the targeted cells
+    becomes a link (empty or whitespace-only strings are left blank).
 
     An ignored cell keeps the output of any formatter applied to it earlier, which means that a
     column with mixed types can be formatted by several formatters in turn. Missing values are left
@@ -5322,6 +5325,8 @@ def _fmt_email_formatter(
             return x
 
         email = str(x).strip()
+        if not email:
+            return ""
 
         if display_name is None:
             display = email

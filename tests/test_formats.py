@@ -6605,6 +6605,18 @@ def test_fmt_url_na(frame_constructor: DataFrameConstructor):
     assert cells[1] == "None"
 
 
+def test_fmt_url_empty_strings(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"x": ["https://example.com", "", "   "]})
+    gt = GT(df).fmt_url(columns="x", as_button=True)
+    html_vals = _get_column_of_values(gt, column_name="x", context="html")
+    latex_vals = _get_column_of_values(gt, column_name="x", context="latex")
+
+    assert 'href="https://example.com"' in html_vals[0]
+    assert html_vals[1:] == ["", ""]
+    assert "\\href{https://example.com}" in latex_vals[0]
+    assert latex_vals[1:] == ["", ""]
+
+
 def test_fmt_url_rows_subset():
     df = pd.DataFrame({"x": ["https://a.com", "https://b.com", "https://c.com"]})
     gt = GT(df).fmt_url(columns="x", rows=[0, 2])
@@ -6737,6 +6749,18 @@ def test_fmt_email_na(frame_constructor: DataFrameConstructor):
 
     assert 'href="mailto:test@test.com"' in cells[0]
     assert cells[1] == "None"
+
+
+def test_fmt_email_empty_strings(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"x": ["test@test.com", "", "   "]})
+    gt = GT(df).fmt_email(columns="x", as_button=True)
+    html_vals = _get_column_of_values(gt, column_name="x", context="html")
+    latex_vals = _get_column_of_values(gt, column_name="x", context="latex")
+
+    assert 'href="mailto:test@test.com"' in html_vals[0]
+    assert html_vals[1:] == ["", ""]
+    assert "\\href{mailto:test@test.com}" in latex_vals[0]
+    assert latex_vals[1:] == ["", ""]
 
 
 def test_fmt_email_rows_subset():
