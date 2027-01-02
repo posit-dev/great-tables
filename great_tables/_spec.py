@@ -58,7 +58,7 @@ _ParamKind: TypeAlias = Literal[
 ]
 
 _KEYS = ("spec", "data", "gt", "calls")
-_DATA = ("columns", "records", "dataset", "path")
+_DATA = ("columns", "typed_columns", "records", "dataset", "path")
 _TAGS = ("md", "html", "px", "pct", "google_font", "from_column")
 _SELECTORS: tuple[_SelectorKind, ...] = ("starts_with", "ends_with", "contains", "matches")
 _RULES: tuple[_RuleKind, ...] = ("where", "top_n", "bottom_n")
@@ -174,7 +174,9 @@ def from_spec(
     - `"data"`: the table's data, as `{"columns": {name: [values]}}`, as `{"records": [{name:
       value}]}`, as `{"dataset": name}` for one of the datasets in `great_tables.data`, or as
       `{"path": file}` for a CSV, TSV, Parquet, JSON or NDJSON file (read only with `paths=True`).
-      It can be left out when `data=` gives the data.
+      It can be left out when `data=` gives the data. Columns with decimals are given as
+      `{"typed_columns": {name: [values]}}`, where `{"$decimal": "2.675"}` is a decimal. (In
+      `"columns"` and `"records"`, that object is a value like any other.)
     - `"gt"`: the arguments for `GT()`, like `"rowname_col"` and `"groupname_col"`
     - `"calls"`: the GT methods to call, each one as `[method, arguments]`
 
@@ -377,7 +379,60 @@ def _data_parts(found: Any, ctx: _Context) -> tuple[str, Any]:
     columns = cast(dict[str, list[Any]], value)
     if len({len(values) for values in columns.values()}) > 1:
         raise ValueError(f"{ctx.at(at)} has columns of different lengths.")
+    if key == "typed_columns":
+        columns = {name: _read_decimals(name, x, at, ctx) for name, x in columns.items()}
     return "columns", {name: _alike(values) for name, values in columns.items()}
+
+
+# The key of a decimal in a spec's data, as `{"$decimal": "2.675"}` (JSON only has floats)
+_DECIMAL = "$decimal"
+
+
+def _fits_decimal(values: list[Any]) -> bool:
+    """Polars uses a single scale for the whole column, with up to 38 digits."""
+    whole = scale = 0
+    for x in values:
+        if x is None:
+            continue
+        if not isinstance(x, decimal.Decimal) or not x.is_finite():
+            return False
+        scale = max(scale, -cast(int, x.as_tuple().exponent))
+        whole = max(whole, x.adjusted() + 1)
+    return whole + scale <= 38
+
+
+def _write_decimals(values: list[Any]) -> list[Any]:
+    """Tag decimal columns, retaining the float fallback for unsupported columns."""
+    if not any(isinstance(x, decimal.Decimal) for x in values):
+        return values
+    if _fits_decimal(values):
+        return [None if x is None else {_DECIMAL: str(x)} for x in values]
+    return [float(x) if isinstance(x, decimal.Decimal) else x for x in values]
+
+
+def _read_decimals(name: str, values: list[Any], at: str, ctx: _Context) -> list[Any]:
+    """The values, with decimals for the tagged ones."""
+    if not any(isinstance(x, dict) and list(x) == [_DECIMAL] for x in values):
+        return values
+    found: list[decimal.Decimal | None] = []
+    for i, x in enumerate(values):
+        if x is None:
+            found.append(None)
+            continue
+        text = x[_DECIMAL] if isinstance(x, dict) and list(x) == [_DECIMAL] else None
+        try:
+            number = decimal.Decimal(text) if isinstance(text, str) else None
+        except decimal.InvalidOperation:
+            number = None
+        if number is None or not number.is_finite():
+            raise ValueError(
+                f"{ctx.at(f'{at}.{name}[{i}]')} must be a decimal of at most 38 digits, like "
+                f'`{{"{_DECIMAL}": "2.675"}}`, as the column has other decimals.'
+            )
+        found.append(number)
+    if not _fits_decimal(found):
+        raise ValueError(f"{ctx.at(at)} column {name!r} needs more than 38 decimal digits.")
+    return found
 
 
 def _alike(values: list[Any]) -> list[Any]:
@@ -1104,8 +1159,9 @@ def to_spec(self: GT, data: bool = False) -> dict[str, Any]:
         Whether to put the table's data in the spec. By default, this is `False`, so that the spec
         says how the table is made from its data (and `GT.from_spec(spec, data=df)` makes it
         again). With `True`, the data are written as `{"columns": ...}`, with dates and times in
-        ISO 8601 form (a table made by `GT.from_spec()` has its data written as the spec gave
-        them).
+        ISO 8601 form, or as `{"typed_columns": ...}` if there are decimals to keep, each one
+        written as `{"$decimal": "2.675"}` (a table made by `GT.from_spec()` has its data written
+        as the spec gave them).
 
     Returns
     -------
@@ -1147,10 +1203,13 @@ def to_spec(self: GT, data: bool = False) -> dict[str, Any]:
         raise ValueError("The table has no record of how it was made, so it has no spec.")
     spec: dict[str, Any] = {"spec": SPEC}
     if data:
-        found = recipe.data
-        spec["data"] = (
-            copy.deepcopy(found) if found is not None else {"columns": _frame(self._tbl_data)}
-        )
+        if recipe.data is not None:
+            spec["data"] = copy.deepcopy(recipe.data)
+        else:
+            columns = _frame(self._tbl_data)
+            # (`_frame()` writes an object only for a decimal)
+            typed = any(isinstance(x, dict) for values in columns.values() for x in values)
+            spec["data"] = {"typed_columns" if typed else "columns": columns}
     if recipe.gt_args:
         spec["gt"] = {key: _json(v, f"The `{key}` of `GT()`") for key, v in recipe.gt_args.items()}
     calls: list[list[Any]] = []
@@ -1248,17 +1307,15 @@ def _frame(data: Any) -> dict[str, list[Any]]:
                 values.append(None)
             elif type(x).__module__ == "numpy" and hasattr(x, "item"):
                 values.append(x.item())
-            elif isinstance(x, (bool, int, float, str)):
+            elif isinstance(x, (bool, int, float, str, decimal.Decimal)):
                 values.append(x)
-            elif isinstance(x, decimal.Decimal):
-                values.append(float(x))
             elif isinstance(x, (datetime.date, datetime.time)):
                 values.append(x.isoformat())
             else:
                 raise ValueError(
                     f"The data's `{column}` column has values that a spec can't hold, like {x!r}."
                 )
-        columns[column] = values
+        columns[column] = _write_decimals(values)
     return columns
 
 
@@ -1275,6 +1332,10 @@ def spec_to_python(spec: dict[str, Any] | str) -> str:
     is for Polars: the spec's data are a `pl.DataFrame()`, and rows chosen by their values (with
     `{"where": ...}`) are a Polars expression. A spec without data gets the code for its table,
     for a `data` that has to be filled in.
+
+    If a `{"where": ...}` rule uses a column of decimals in the spec's data, its rows are written
+    as fixed row indices (like `rows=[1]`) instead. They are worked out from the data in the spec,
+    so they have to be worked out again if the data in the code are changed.
 
     The spec is checked as [`GT.from_spec()`](`great_tables.GT.from_spec`) checks it, and one that
     can't be followed raises the same errors. (The columns of rows chosen by their values are
@@ -1331,7 +1392,11 @@ def spec_to_python(spec: dict[str, Any] | str) -> str:
         table = f"gt_tbl = {head}"
     imports: list[str] = []
     if code.dates:
-        imports.append("import datetime\n")
+        imports.append("import datetime")
+    if code.decimals:
+        imports.append("from decimal import Decimal")
+    if imports:
+        imports.append("")
     if code.polars:
         imports.append("import polars as pl")
     if code.selectors:
@@ -1352,6 +1417,7 @@ class _Python:
         self.selectors = False
         self.datasets = False
         self.dates = False
+        self.decimals = False
         # (The spec's data, if they're in it or are a dataset, for checking its rows)
         self.frame: Any = None
 
@@ -1372,6 +1438,9 @@ class _Python:
             )
             tab = ', separator="\\t"' if suffix == ".tsv" else ""
             return f"data = pl.{read}({_text(value)}{tab})"
+        self.decimals = any(
+            isinstance(x, decimal.Decimal) for values in value.values() for x in values
+        )
         lines = "".join(
             f"        {_text(name)}: {_literal(values)},\n" for name, values in value.items()
         )
@@ -1479,6 +1548,14 @@ class _Python:
             column, _, n, _ = conditions[0]
             descending = ", descending=True" if key == "top_n" else ""
             return f'pl.col({_text(column)}).rank("ordinal"{descending}) <= {n}'
+        if self.decimals and any(
+            any(isinstance(x, decimal.Decimal) for x in _get_column_values(self.frame, column))
+            for column in kinds
+        ):
+            # Older Polars cannot compare Decimal literals. Resolve against the embedded data.
+            from .gt import GT
+
+            return _literal(_rows(GT(self.frame), owner, value, at, self.ctx))
         parts: list[str] = []
         for column, op, target, where in conditions:
             col = f"pl.col({_text(column)})"
@@ -1546,6 +1623,8 @@ def _literal(value: Any) -> str:
     """A JSON value, as Python."""
     if isinstance(value, str):
         return _text(value)
+    if isinstance(value, decimal.Decimal):
+        return f'Decimal("{value}")'
     if isinstance(value, float) and not math.isfinite(value):
         return f'float("{value}")'
     if is_list(value):

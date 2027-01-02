@@ -28,7 +28,7 @@ from great_tables import (
     stub,
     style,
 )
-from great_tables._spec import _METHODS, _Context, _described, _Python
+from great_tables._spec import _METHODS, _described
 from tests.utils import DataFrameConstructor
 
 SALES = {
@@ -199,6 +199,82 @@ def test_to_spec_writes_the_data_as_json():
     # (a table made from a spec has its data written as the spec gave them)
     found = spec(data={"dataset": "exibble"})
     assert GT.from_spec(found).to_spec(data=True)["data"] == {"dataset": "exibble"}
+
+
+@pytest.mark.parametrize("where", [["x", "in", [2.675]], ["x", "==", 2.675]])
+def test_decimals_stay_decimals(where: list):
+    values = [Decimal("1.005"), Decimal("2.675"), None]
+    labels = ["A", "B", "C"]
+    df = pl.DataFrame({"item": labels, "x": values})
+    found = GT(df).to_spec(data=True)
+    tagged = [{"$decimal": "1.005"}, {"$decimal": "2.675"}, None]
+    assert found["data"] == {"typed_columns": {"item": labels, "x": tagged}}
+    found["calls"] = [["fmt_number", {"columns": "x", "rows": {"where": where}}]]
+    found = json.loads(json.dumps(found))
+    names: dict = {}
+    code = spec_to_python(found)
+    assert "rows=[1]" in code
+    exec(code, names)
+    expected = html_of(GT(df).fmt_number("x", rows=[1]))
+    for gt in (GT.from_spec(found), names["gt_tbl"]):
+        # (`repr()`, since a float can be equal to a decimal)
+        assert repr(gt._tbl_data["x"].to_list()) == repr(values)
+        assert html_of(gt) == expected
+    assert GT.from_spec(found).to_spec(data=True) == found
+
+
+def test_decimal_membership_keeps_neighboring_integers_distinct():
+    n = 2**53
+    df = pl.DataFrame({"x": [Decimal(n), Decimal(n + 1)]})
+    found = GT(df).to_spec(data=True)
+    found["calls"] = [["fmt_number", {"columns": "x", "rows": {"where": ["x", "in", [n + 1]]}}]]
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    assert (
+        html_of(names["gt_tbl"])
+        == html_of(GT.from_spec(found))
+        == html_of(GT(df).fmt_number("x", rows=[1]))
+    )
+
+
+def test_decimal_column_needs_room_for_the_shared_scale():
+    values = [Decimal("9" * 38), Decimal("0.1")]
+    found = GT(pd.DataFrame({"x": values})).to_spec(data=True)
+    assert found["data"]["columns"]["x"] == list(map(float, values))
+    with pytest.raises(ValueError, match="more than 38"):
+        GT.from_spec(spec(data={"typed_columns": {"x": [{"$decimal": str(x)} for x in values]}}))
+
+
+@pytest.mark.parametrize(
+    "values", [[Decimal("1.5"), 2.25], [Decimal("Infinity")], [Decimal("1E+50")]]
+)
+def test_decimals_that_polars_cant_hold_are_written_as_floats(values: list):
+    df = pd.DataFrame({"x": pd.Series(values, dtype="object")})
+    found = GT(df).to_spec(data=True)
+    assert repr(found["data"]["columns"]["x"]) == repr([float(x) for x in values])
+    GT.from_spec(found)
+
+
+@pytest.mark.parametrize("value", [{"$decimal": "abc"}, {"$decimal": "NaN"}, {"$decimal": 1.5}])
+def test_a_decimal_that_cant_be_read_says_why(value: dict):
+    with pytest.raises(ValueError, match=r"`data.typed_columns.x\[0\]` must be a decimal"):
+        GT.from_spec(spec(data={"typed_columns": {"x": [value]}}))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"columns": {"x": [{"$decimal": "2.675"}]}},
+        {"records": [{"x": {"$decimal": "2.675"}}]},
+    ],
+)
+def test_untyped_data_keeps_objects_that_look_like_decimals(data: dict):
+    found = spec(data=data)
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    for gt in (GT.from_spec(found), names["gt_tbl"]):
+        assert gt._tbl_data["x"].to_list() == [{"$decimal": "2.675"}]
+    assert GT.from_spec(found).to_spec(data=True)["data"] == data
 
 
 def test_data_color_dates():
@@ -427,7 +503,7 @@ def test_where_compares_decimals_with_numbers_as_written(
     assert GT.from_spec(found, data=df)._formats[0].cells.rows == rows
 
 
-def test_dates_are_compared_as_dates():
+def test_dates_are_compared_as_dates(monkeypatch):
     data = pl.DataFrame(
         {
             "d": [datetime.date(2024, m, 1) for m in (1, 5, 9)],
@@ -436,16 +512,18 @@ def test_dates_are_compared_as_dates():
     )
     found = spec(["fmt_date", {"columns": "d", "rows": {"where": ["d", ">=", "2024-05-01"]}}])
     assert GT.from_spec(found, data=data)._formats[0].cells.rows == [1, 2]
+
+    # Supply a dataset with typed dates so the generated code needs the datetime import.
+    monkeypatch.setattr("great_tables.data.load_dataset", lambda name, tbl_type: data)
+    names: dict = {}
+    exec(spec_to_python({**found, "data": {"dataset": "exibble"}}), names)
+    assert names["gt_tbl"]._formats[0].cells.rows == [1, 2]
+
     found = spec(["fmt_date", {"columns": "d", "rows": {"where": ["t", "<", "2024-05-01T09"]}}])
     assert GT.from_spec(found, data=data)._formats[0].cells.rows == [0]
     with pytest.raises(ValueError, match=r"where\[2\]` must be a date \(like"):
         found = spec(["fmt_date", {"columns": "d", "rows": {"where": ["d", ">", "May"]}}])
         GT.from_spec(found, data=data)
-
-    # (the Python for the spec has the dates as `datetime` values)
-    code = _Python(_Context("spec", "The spec"))
-    assert code.target("2024-05-01", "date", "d", "x") == "datetime.date(2024, 5, 1)"
-    assert code.dates
 
 
 def test_columns_chosen_by_their_names():
