@@ -18,7 +18,7 @@ import pytest
 
 from great_tables import GT, GTI, _utils_render_html, loc, style
 from great_tables._gt_data import Stub
-from great_tables._gti import _kernel, _render
+from great_tables._gti import _kernel, _query, _render
 from great_tables._gti._kernel import KernelEngine, kernel_reasons
 from great_tables._gti._query import view_rows
 from great_tables._gti._render import GTIEngineWarning, GTISizeWarning, _build
@@ -146,6 +146,45 @@ def test_search_matches_formatted_text():
     gti = make_gti().fmt_number("num", decimals=2)
     engine = make_engine(gti)
     assert engine.rows({**QUERY, "search": "5.00"}) == [3]
+
+
+def test_search_parses_repeated_html_once(monkeypatch: pytest.MonkeyPatch):
+    class Unhashable(str):
+        def __hash__(self) -> int:
+            raise TypeError("unhashable")
+
+    values = ["<b>A</b> &amp; x", "<i>B</i>", "3"] * 20 + [Unhashable("<u>A</u>")]
+    engine = make_engine(GTI(pd.DataFrame({"a": range(len(values))})))
+    # (As a formatter could make the cells: an object column keeps a `str` subclass)
+    engine._cells = pd.DataFrame({"a": pd.Series(values, dtype=object)})
+    parsed: list[str] = []
+    parse = _query._parsed
+
+    def counted(html: str) -> _query._Element:
+        parsed.append(html)
+        return parse(html)
+
+    monkeypatch.setattr(_query, "_parsed", counted)
+    assert engine.rows({**QUERY, "search": "a & x"}) == list(range(0, 60, 3))
+    assert engine._text("a") == ["A & x", "B", "3"] * 20 + ["A"]
+    assert parsed == ["<b>A</b> &amp; x", "<i>B</i>", "<u>A</u>"]
+
+
+def test_search_keeps_only_html_while_parsing(monkeypatch: pytest.MonkeyPatch):
+    kept: list[str] = []
+
+    def counted(html: str) -> str:
+        kept.append(html)
+        return _query.match_text(html)
+
+    monkeypatch.setattr(_kernel, "match_text", counted)
+    values = ["Row 1", "", "a > b", "x\ty\nz", "<b>A</b>", "B &amp; C", "D\r\nE", "Row 1"]
+    engine = make_engine(GTI(pd.DataFrame({"a": range(len(values))})))
+    engine._cells = pd.DataFrame({"a": values})
+    assert engine.rows({**QUERY, "search": "row 1"}) == [0, 7]
+    assert engine._text("a") == ["Row 1", "", "a > b", "x\ty\nz", "A", "B & C", "D\nE", "Row 1"]
+    # (Plain text is its own match text, so a column of it isn't copied into the parsed HTML)
+    assert kept == ["<b>A</b>", "B &amp; C", "D\r\nE"]
 
 
 def test_facet_counts_ranks():
