@@ -717,10 +717,19 @@ def _format_op(clause: Mapping[str, Any]) -> str:
     if op == "matches":
         return f"matches {format_pattern(value)}"
     if op == "in":
-        return f"in ({', '.join(str(item) if type(item) is int else _format_value(item) for item in value)})"
+        return f"in ({', '.join(_format_member(item) for item in value)})"
     if op in _EXTREMES:
         return f"{_EXTREMES[op]} {_format_value(value)}"
     return f"{_SYMBOLS[op]} {_format_value(value)}"
+
+
+def _format_member(value: Any) -> str:
+    # An integer token is read exactly. Write all its digits, as toFixed(0) does.
+    if type(value) is int:
+        return str(value)
+    if isinstance(value, float) and value.is_integer() and abs(value) < 1e21:
+        return str(int(value))
+    return _format_value(value)
 
 
 def _format_value(value: Any) -> str:

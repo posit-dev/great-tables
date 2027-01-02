@@ -449,6 +449,10 @@ export function queryAliases(
 export const formatValue = (value: FilterValue) =>
   typeof value === "number" ? String(value) : JSON.stringify(value);
 
+// An integer token is read exactly. String() can shorten its last digits.
+const formatMember = (v: FilterValue) =>
+  typeof v === "number" && Number.isInteger(v) ? v.toFixed(0) : formatValue(v);
+
 // A clause's op and what's after it, as text
 function formatOp(clause: FilterClause): string {
   switch (clause.op) {
@@ -457,7 +461,7 @@ function formatOp(clause: FilterClause): string {
     case "matches":
       return `matches ${formatPattern(clause.value)}`;
     case "in":
-      return `in (${clause.value.map(formatValue).join(", ")})`;
+      return `in (${clause.value.map(formatMember).join(", ")})`;
     case "is_null":
       return "is null";
     case "top_n":

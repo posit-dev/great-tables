@@ -25,6 +25,8 @@ const error = (text: string) => {
 
 it("preserves large integer facet tokens only for numeric columns", () => {
   const id = "1750000000000000001";
+  expect(formatQuery({ and: [{ col: "x", op: "in", value: [1.0000000000000001e18] }] }))
+    .toBe("x in (1000000000000000128)");
   const spec = {
     columns: [{ id: "id", kind: "number" }, { id: "text", kind: "string" }],
     filters: [{ column: "id", values: [id] }, { column: "text", values: [id] }],
