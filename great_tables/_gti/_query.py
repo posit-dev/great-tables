@@ -78,6 +78,7 @@ from ._spec import (
     FilterSpec,
     Spec,
     ViewSpec,
+    _facet_json,
     _json_value,
 )
 
@@ -526,6 +527,11 @@ class _QueryParser:
         return self.token.kind == "symbol" and self.token.value == symbol
 
     def value(self) -> Any:
+        if self.token.kind == "number" and isinstance(self.token.value, int):
+            # (A facet's integer, exactly, rather than as a double)
+            number = int(self.text[self.token.at : self.at])
+            self.advance()
+            return number
         if self.token.kind in ("string", "number"):
             return self.advance().value
         for word, value in _WORDS.items():
@@ -711,10 +717,19 @@ def _format_op(clause: Mapping[str, Any]) -> str:
     if op == "matches":
         return f"matches {format_pattern(value)}"
     if op == "in":
-        return f"in ({', '.join(_format_value(item) for item in value)})"
+        return f"in ({', '.join(_format_member(item) for item in value)})"
     if op in _EXTREMES:
         return f"{_EXTREMES[op]} {_format_value(value)}"
     return f"{_SYMBOLS[op]} {_format_value(value)}"
+
+
+def _format_member(value: Any) -> str:
+    # An integer token is read exactly. Write all its digits, as toFixed(0) does.
+    if type(value) is int:
+        return str(value)
+    if isinstance(value, float) and value.is_integer() and abs(value) < 1e21:
+        return str(int(value))
+    return _format_value(value)
 
 
 def _format_value(value: Any) -> str:
@@ -789,6 +804,8 @@ def check_view(
     column of dates takes dates, without times.)
     """
     by_column = {f["column"]: f for f in filters}
+    if query is not None:
+        query = {"and": [_exact_item(item, by_column, kinds or {}) for item in query["and"]]}
     for clause in _leaves(query["and"] if query is not None else []):
         col, op, value = clause["col"], clause["op"], clause.get("value")
         found = by_column.get(col)
@@ -865,6 +882,31 @@ def check_view(
         hidden=[column for column in hideable if column in hidden],
         group_by=group_by,
     )
+
+
+def _exact_item(
+    item: Mapping[str, Any],
+    filters: Mapping[str, FilterSpec],
+    kinds: Mapping[str | None, ColumnKind],
+) -> dict[str, Any]:
+    """A part of a query, with a facet's integers as its `values` have them (see
+    `_facet_json()`)."""
+    if "not" in item:
+        return {"not": _exact_item(item["not"], filters, kinds)}
+    if not _is_clause(item):
+        kind = "or" if "or" in item else "and"
+        return {kind: [_exact_item(part, filters, kinds) for part in item[kind]]}
+    col = item["col"]
+    if item["op"] != "in" or col not in filters or kinds.get(col) != "number":
+        return dict(item)
+    values = set(filters[col]["values"] or [])
+
+    def exact(value: Any) -> Any:
+        whole = int(value) if isinstance(value, float) and value.is_integer() else value
+        text = _facet_json(whole)
+        return text if isinstance(text, str) and text in values else value
+
+    return {**item, "value": [exact(value) for value in item["value"]]}
 
 
 def _value_key(value: Any) -> tuple[str, Any]:
@@ -1243,6 +1285,9 @@ def _from_json(value: Any, kind: str | None, dtype: Any, col: str) -> Any:
             return float(value)
         return value
     if isinstance(value, str):
+        if kind == "number":
+            # (An integer that JavaScript can't hold: see `_facet_json()`)
+            return int(value)
         if kind == "date" or isinstance(dtype, nw.Date):
             return dt.date.fromisoformat(value)
         if kind == "datetime" or isinstance(dtype, nw.Datetime):

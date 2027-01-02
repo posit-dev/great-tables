@@ -415,6 +415,11 @@ def test_check_query_takes_a_range_with_both_bounds():
 # queries as text (as packages/gti/test/query.test.ts has them) ----
 
 
+def test_integer_valued_float_in_a_facet_round_trips():
+    q = query(("x", "in", [float(1000000000000000128)]))
+    assert parse_query(format_query(q)) == q
+
+
 def test_parse_query_reads_every_kind_of_clause():
     text = (
         'population_2021 >= 10000 and status in ("single-tier", "city") and name contains "cote" '

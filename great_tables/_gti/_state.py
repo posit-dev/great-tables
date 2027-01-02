@@ -108,8 +108,7 @@ def check_query_value(spec: Spec | None, value: Any, name: str) -> dict[str, Any
         **{column["id"]: column["kind"] for column in spec["columns"]},
         **{column["id"]: column["kind"] for column in spec["query_columns"]},
     }
-    check_view(query, (), spec["filters"], spec["ranks"], kinds=kinds)
-    return query
+    return check_view(query, (), spec["filters"], spec["ranks"], kinds=kinds)["filter"]
 
 
 def check_search(value: Any, name: str) -> str:

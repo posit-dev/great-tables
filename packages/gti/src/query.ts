@@ -32,7 +32,7 @@
 import { type ColumnFilter, type FilterClause, type FilterItem, type FilterQuery, isClause } from "./filter";
 import { formatPattern, type PatternError, readPattern } from "./pattern";
 import { fold } from "./search";
-import type { FilterValue } from "./spec";
+import type { FilterValue, Spec } from "./spec";
 
 /** A query's text that isn't a query: what's wrong, and where (in UTF-16 code units, to mark it). */
 export interface QuerySyntaxError extends SyntaxError {
@@ -117,7 +117,7 @@ function scan(text: string, at: number): Pick<QueryPart, "kind" | "text" | "from
 }
 
 /** Read a query's text into a query, or `null` for empty text. @throws {SyntaxError} */
-export function parseQuery(text: string): FilterQuery | null {
+export function parseQuery(text: string, spec?: Spec | null): FilterQuery | null {
   let at = 0;
   let token: Token;
   function fail(message: string, where: Token = token): never {
@@ -180,8 +180,16 @@ export function parseQuery(text: string): FilterQuery | null {
   const isWord = (word: string) => token.kind === "name" && token.text.toLowerCase() === word;
   const isSymbol = (symbol: string) => token.kind === "symbol" && token.text === symbol;
 
-  function value(): FilterValue {
+  function value(exact: boolean): FilterValue {
     const t = token;
+    // Keep the digits of integer facets that the spec carries as strings.
+    if (exact && t.kind === "number" && !Number.isSafeInteger(t.value)) {
+      const digits = text.slice(t.at, at);
+      if (/^-?\d+$/.test(digits)) {
+        token = next();
+        return digits;
+      }
+    }
     if (t.kind === "string" || t.kind === "number") {
       token = next();
       return t.value;
@@ -255,13 +263,16 @@ export function parseQuery(text: string): FilterQuery | null {
         fail('expected "("');
       }
       token = next();
-      const values = [value()];
+      const exact = spec != null &&
+        [...spec.columns, ...(spec.query_columns ?? [])].some((c) => c.id === col && c.kind === "number") &&
+        (spec.filters ?? []).some((f) => f.column === col && f.values?.some((v) => typeof v === "string"));
+      const values = [value(exact)];
       while (!isSymbol(")")) {
         if (!isSymbol(",")) {
           fail('expected "," or ")"');
         }
         token = next();
-        values.push(value());
+        values.push(value(exact));
       }
       token = next();
       return { col, op: "in", value: values };
@@ -438,6 +449,10 @@ export function queryAliases(
 export const formatValue = (value: FilterValue) =>
   typeof value === "number" ? String(value) : JSON.stringify(value);
 
+// An integer token is read exactly. String() can shorten its last digits.
+const formatMember = (v: FilterValue) =>
+  typeof v === "number" && Number.isInteger(v) ? v.toFixed(0) : formatValue(v);
+
 // A clause's op and what's after it, as text
 function formatOp(clause: FilterClause): string {
   switch (clause.op) {
@@ -446,7 +461,7 @@ function formatOp(clause: FilterClause): string {
     case "matches":
       return `matches ${formatPattern(clause.value)}`;
     case "in":
-      return `in (${clause.value.map(formatValue).join(", ")})`;
+      return `in (${clause.value.map(formatMember).join(", ")})`;
     case "is_null":
       return "is null";
     case "top_n":

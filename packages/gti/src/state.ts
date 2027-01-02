@@ -51,6 +51,7 @@ export type ViewParams = [ViewPart, string][];
 
 /** What a table can have of a view kept for it. */
 export interface ViewLimits {
+  spec?: Spec;
   /** Per column the reader can sort by, its ranks; `null` if the reader can't sort the table. */
   ranks: Spec["ranks"] | null;
   search: boolean;
@@ -178,7 +179,7 @@ export function readView(params: ViewParams, base: View, limits: ViewLimits, war
   for (const [part, text] of params) {
     if (part === "filter") {
       try {
-        view.filter = parseQuery(text);
+        view.filter = parseQuery(text, limits.spec);
       } catch (err) {
         if (!(err instanceof SyntaxError)) {
           throw err;
