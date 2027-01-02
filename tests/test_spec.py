@@ -28,7 +28,7 @@ from great_tables import (
     stub,
     style,
 )
-from great_tables._spec import _METHODS, _Context, _described, _Python
+from great_tables._spec import _METHODS, _described
 from tests.utils import DataFrameConstructor
 
 SALES = {
@@ -204,10 +204,11 @@ def test_to_spec_writes_the_data_as_json():
 @pytest.mark.parametrize("where", [["x", "in", [2.675]], ["x", "==", 2.675]])
 def test_decimals_stay_decimals(where: list):
     values = [Decimal("1.005"), Decimal("2.675"), None]
-    df = pl.DataFrame({"x": values})
+    labels = ["A", "B", "C"]
+    df = pl.DataFrame({"item": labels, "x": values})
     found = GT(df).to_spec(data=True)
     tagged = [{"$decimal": "1.005"}, {"$decimal": "2.675"}, None]
-    assert found["data"] == {"typed_columns": {"x": tagged}}
+    assert found["data"] == {"typed_columns": {"item": labels, "x": tagged}}
     found["calls"] = [["fmt_number", {"columns": "x", "rows": {"where": where}}]]
     found = json.loads(json.dumps(found))
     names: dict = {}
@@ -502,7 +503,7 @@ def test_where_compares_decimals_with_numbers_as_written(
     assert GT.from_spec(found, data=df)._formats[0].cells.rows == rows
 
 
-def test_dates_are_compared_as_dates():
+def test_dates_are_compared_as_dates(monkeypatch):
     data = pl.DataFrame(
         {
             "d": [datetime.date(2024, m, 1) for m in (1, 5, 9)],
@@ -511,16 +512,18 @@ def test_dates_are_compared_as_dates():
     )
     found = spec(["fmt_date", {"columns": "d", "rows": {"where": ["d", ">=", "2024-05-01"]}}])
     assert GT.from_spec(found, data=data)._formats[0].cells.rows == [1, 2]
+
+    # Supply a dataset with typed dates so the generated code needs the datetime import.
+    monkeypatch.setattr("great_tables.data.load_dataset", lambda name, tbl_type: data)
+    names: dict = {}
+    exec(spec_to_python({**found, "data": {"dataset": "exibble"}}), names)
+    assert names["gt_tbl"]._formats[0].cells.rows == [1, 2]
+
     found = spec(["fmt_date", {"columns": "d", "rows": {"where": ["t", "<", "2024-05-01T09"]}}])
     assert GT.from_spec(found, data=data)._formats[0].cells.rows == [0]
     with pytest.raises(ValueError, match=r"where\[2\]` must be a date \(like"):
         found = spec(["fmt_date", {"columns": "d", "rows": {"where": ["d", ">", "May"]}}])
         GT.from_spec(found, data=data)
-
-    # (the Python for the spec has the dates as `datetime` values)
-    code = _Python(_Context("spec", "The spec"))
-    assert code.target("2024-05-01", "date", "d", "x") == "datetime.date(2024, 5, 1)"
-    assert code.dates
 
 
 def test_columns_chosen_by_their_names():
