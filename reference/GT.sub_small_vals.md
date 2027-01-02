@@ -4,7 +4,7 @@ Substitute small values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L271-L395)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L273-L397)
 
 ```python
 GT.sub_small_vals(

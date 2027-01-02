@@ -4,7 +4,7 @@ Substitute targeted values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L522-L666)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L524-L668)
 
 ```python
 GT.sub_values(

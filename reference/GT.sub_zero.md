@@ -4,7 +4,7 @@ Substitute zero values in the table body.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L132-L216)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_substitution.py#L134-L218)
 
 ```python
 GT.sub_zero(
