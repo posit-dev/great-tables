@@ -456,8 +456,11 @@ def _html_text(x: str) -> str:
     parser = _HtmlText()
     # (Each `&` is read as text, so that the entities are kept as they're written)
     parser.feed(x.replace("&", "&amp;"))
+    # (A tag or comment that isn't finished at the end, as in `x<y`, is kept as text: newer Python
+    # versions would drop it, and older ones keep it)
+    rest, parser.rawdata = parser.rawdata, ""
     parser.close()
-    return _HTML_BR.sub(_BR_PLACEHOLDER, parser.text)
+    return _HTML_BR.sub(_BR_PLACEHOLDER, parser.text + rest.replace("&amp;", "&"))
 
 
 # The parts of multimark's LaTeX that matter for a line break: math and verbatim text (kept as they
