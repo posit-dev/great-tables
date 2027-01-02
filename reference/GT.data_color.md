@@ -4,7 +4,7 @@ Perform data cell colorization.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L69-L630)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_data_color/base.py#L69-L645)
 
 ```python
 GT.data_color(
@@ -73,9 +73,12 @@ shows every palette and goes through each of these options.
     DataFrames) a Polars expression such as `pl.col("x") > 0`.
 * `palette: str | list[str] | None = None`
   - The color palette to use. This should be a list of colors (e.g., `["#FF0000", "#00FF00", "#0000FF"]`). A ColorBrewer palette could also be used, just supply the name (reference
-    available in the *Color palette access from ColorBrewer* section). If `None`, then a default
-    palette will be used. Colors for values between those of the palette are interpolated in
-    the CIELAB color space, giving the same colors as R's gt.
+    available in the *Color palette access from ColorBrewer* section). A single color (e.g.,
+    `"lightgreen"`) is given to every value, other than those that take the `na_color=` color
+    (missing values and values outside of the `domain=`, except numeric and temporal values with
+    `truncate=True`). If `None`, then a default palette will be used. Colors for values between
+    those of the palette are interpolated in the CIELAB color space, giving the same colors as
+    R's gt.
 * `domain: (     list[str]     | list[int]     | list[float]     | list[date]     | list[datetime]     | list[time]     | list[timedelta]     | None ) = None`
   - The domain of values to use for the color scheme. This can be a list of floats, integers, or
     strings, or of two dates, datetimes, times or durations for a column of these (where all but

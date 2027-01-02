@@ -9435,9 +9435,12 @@ shows every palette and goes through each of these options.
 
 :   The color palette to use. This should be a list of colors (e.g., `["#FF0000", "#00FF00",
     "#0000FF"]`). A ColorBrewer palette could also be used, just supply the name (reference
-    available in the *Color palette access from ColorBrewer* section). If `None`, then a default
-    palette will be used. Colors for values between those of the palette are interpolated in
-    the CIELAB color space, giving the same colors as R's gt.
+    available in the *Color palette access from ColorBrewer* section). A single color (e.g.,
+    `"lightgreen"`) is given to every value, other than those that take the `na_color=` color
+    (missing values and values outside of the `domain=`, except numeric and temporal values with
+    `truncate=True`). If `None`, then a default palette will be used. Colors for values between
+    those of the palette are interpolated in the CIELAB color space, giving the same colors as
+    R's gt.
 
 `<code>`{=html}[domain]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [(`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;list\[str\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| list\[int\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| list\[float\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| list\[date\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| list\[datetime\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| list\[time\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| list\[timedelta\]`<br>`{=html}&nbsp;&nbsp;&nbsp;&nbsp;| None`<br>`{=html})]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
