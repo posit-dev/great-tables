@@ -5,6 +5,7 @@ from collections import UserString
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from fractions import Fraction
+from pathlib import Path
 from typing import Any, Union
 from zoneinfo import ZoneInfo
 
@@ -1148,6 +1149,66 @@ def test_cell_given_none_condenses_its_float(frame_constructor: DataFrameConstru
     assert [_get_cell(body, row, "x") for row in range(2)] == ["0.3", "1.5"]
 
 
+def test_fmt_converts_returned_values_to_strings(frame_constructor: DataFrameConstructor):
+    returned: dict[Any, Any] = {1: 14, 2: 2.5, 3: True, 4: Decimal("1.50"), 5: [1]}
+    returned |= {6: "<b>6</b>", 7: None, "bcd": 3}
+    df = frame_constructor({"row": ["a", "bcd"] * 4, "x": [1, 2, 3, 4, 5, 6, 7, 8]})
+
+    gt = (
+        GT(df, rowname_col="row")
+        .fmt(lambda x: returned[x], columns="x", rows=[0, 1, 2, 3, 4, 5, 6])
+        .fmt(lambda x: returned[x], columns="row", rows=[1])
+    )
+
+    # None leaves a cell unformatted, like a cell that isn't targeted
+    assert body_cells(gt) == ["14", "2.5", "True", "1.50", "[1]", "<b>6</b>", "7", "8"]
+    assert re.findall(r'<th scope="row"[^>]*>(.*?)</th>', gt.as_raw_html())[:3] == ["a", "3", "a"]
+    assert "\n3 & 2.5 \\\\\n" in gt.as_latex()
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        None,
+        math.nan,
+        Decimal("NaN"),
+        pd.NA,
+        pd.NaT,
+        np.float32("nan"),
+        np.datetime64("NaT", "ns"),
+        np.timedelta64("NaT", "ns"),
+    ],
+    ids=repr,
+)
+def test_fmt_returning_missing_value_leaves_cell_unformatted(
+    frame_constructor: DataFrameConstructor, missing: Any
+):
+    gt = GT(frame_constructor({"x": [1234, 5678]})).fmt_integer(columns="x")
+
+    # The cell shows its value in the data, not the text an earlier formatter gave it
+    gt = gt.fmt(lambda x: missing, columns="x", rows=[0])
+
+    assert body_cells(gt) == ["1234", "5,678"]
+    assert "\n1234 \\\\\n5,678 \\\\\n" in gt.as_latex()
+
+
+@pytest.mark.parametrize(
+    "value, text",
+    [
+        (np.array([(42, math.nan)], dtype=[("a", "i4"), ("b", "f8")])[0], "(42, nan)"),
+        (type("NAType", (str,), {})("OK"), "OK"),
+        (type("NAType", (), {"__str__": lambda self: "OK"})(), "OK"),
+    ],
+    ids=["structured record", "str named NAType", "object named NAType"],
+)
+def test_fmt_returning_value_that_resembles_missing(
+    frame_constructor: DataFrameConstructor, value: Any, text: str
+):
+    gt = GT(frame_constructor({"x": [1234, 5678]})).fmt(lambda x: value, columns="x", rows=[0])
+
+    assert body_cells(gt) == [text, "5678"]
+
+
 @pytest.mark.parametrize("scale_by", [1000, np.int64(1000)])
 def test_large_integers_scale_by_doesnt_overflow(
     frame_constructor: DataFrameConstructor, scale_by: Union[int, np.int64]
@@ -1587,6 +1648,11 @@ infinity_types = pytest.mark.parametrize(
         ("fmt_fraction", dict(pattern="[{x}]"), ["[inf]", "[−inf]"]),
         ("fmt_index", dict(pattern="[{x}]"), ["[inf]", "[−inf]"]),
         ("fmt_number", dict(compact=True), ["inf", "−inf"]),
+        # Infinity has no decimal part, so it takes no trailing decimal mark either
+        ("fmt_number", dict(decimals=0, drop_trailing_dec_mark=False), ["inf", "−inf"]),
+        ("fmt_percent", dict(decimals=0, drop_trailing_dec_mark=False), ["inf%", "−inf%"]),
+        ("fmt_currency", dict(decimals=0, drop_trailing_dec_mark=False), ["$inf", "−$inf"]),
+        ("fmt_scientific", dict(decimals=0, drop_trailing_dec_mark=False), ["inf", "−inf"]),
         ("fmt_number", dict(compact=True, accounting=True), ["inf", "(inf)"]),
         ("fmt_integer", dict(compact=True, force_sign=True), ["+inf", "−inf"]),
         ("fmt_currency", dict(compact=True), ["$inf", "−$inf"]),
@@ -4984,6 +5050,17 @@ def test_fmt_image_get_mime_type_svg():
     assert FmtImage._get_mime_type("image.svg") == "image/svg+xml"
 
 
+def test_fmt_image_uppercase_extension(tmp_path: Path):
+    files = ["logo.SVG", "photo.JPG", "plot.PNG"]
+    for file in files:
+        (tmp_path / file).write_bytes(b"image")
+
+    gt = GT(pl.DataFrame({"x": files})).fmt_image("x", path=tmp_path)
+
+    mime_types = [re.findall(r'src="data:(.*?);base64,', cell) for cell in body_cells(gt)]
+    assert mime_types == [["image/svg+xml"], ["image/jpeg"], ["image/png"]]
+
+
 def test_fmt_image_get_mime_type_jpg():
     from great_tables._formats import FmtImage
 
@@ -5549,6 +5626,65 @@ def test_fmt_markdown_latex_context():
     result = _get_column_of_values(gt, column_name="text", context="latex")
     assert isinstance(result[0], str)
     assert len(result[0]) > 0
+
+
+def test_fmt_markdown_converts_each_text_once(
+    monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest
+):
+    from great_tables import _formats
+
+    # (The converted texts are kept between tables, and so between tests)
+    _formats._convert_markdown.cache_clear()
+    request.addfinalizer(_formats._convert_markdown.cache_clear)
+
+    class Unhashable(str):
+        __hash__ = None  # pyright: ignore
+
+    class Versioned(str):
+        version = 0
+
+        def __str__(self) -> str:
+            return self
+
+        def encode(self, *args: Any, **kwargs: Any) -> bytes:
+            self.version += 1
+            return f"**v{self.version}**".encode(*args, **kwargs)
+
+    converted: list[tuple[str, str]] = []
+    md_html, md_latex = _formats._md_html, _formats._md_latex
+
+    def counting_md_html(x: str, safe: bool = False) -> str:
+        converted.append((x, "safe html" if safe else "html"))
+        return md_html(x, safe=safe)
+
+    def counting_md_latex(x: str) -> str:
+        converted.append((x, "latex"))
+        return md_latex(x)
+
+    monkeypatch.setattr(_formats, "_md_html", counting_md_html)
+    monkeypatch.setattr(_formats, "_md_latex", counting_md_latex)
+
+    text = "**once** <u>only</u>"
+    df = pd.DataFrame({"x": pd.Series([text, Unhashable(text), None] * 5, dtype=object)})
+    gt = GT(df).fmt_markdown(columns="x")
+
+    html = _get_column_of_values(gt, column_name="x", context="html")
+    assert html[:2] == ["<strong>once</strong> <u>only</u>"] * 2
+    assert html[3:] == html[:3] * 4
+    assert converted == [(text, "html")]
+
+    # LaTeX output, and a spec that can't have HTML in it, each have their own text
+    latex = _get_column_of_values(gt, column_name="x", context="latex")
+    assert latex[:2] == ["\\textbf{once} only"] * 2
+    data = {"columns": {"x": [text] * 5}}
+    spec = {"spec": "great_tables/1", "data": data, "calls": [["fmt_markdown", {"columns": "x"}]]}
+    assert body_cells(GT.from_spec(spec)) == ["<strong>once</strong> only"] * 5
+    assert converted[1:] == [(text, "latex"), (text, "safe html")]
+
+    # A `str` subclass that gives another text each time is converted each time
+    df = pd.DataFrame({"x": pd.Series([Versioned("**v**")] * 2, dtype=object)})
+    html = _get_column_of_values(GT(df).fmt_markdown(columns="x"), column_name="x", context="html")
+    assert html == ["<strong>v1</strong>", "<strong>v2</strong>"]
 
 
 def test_fmt_markdown_link_with_space_in_url(frame_constructor: DataFrameConstructor):
@@ -6469,6 +6605,18 @@ def test_fmt_url_na(frame_constructor: DataFrameConstructor):
     assert cells[1] == "None"
 
 
+def test_fmt_url_empty_strings(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"x": ["https://example.com", "", "   "]})
+    gt = GT(df).fmt_url(columns="x", as_button=True)
+    html_vals = _get_column_of_values(gt, column_name="x", context="html")
+    latex_vals = _get_column_of_values(gt, column_name="x", context="latex")
+
+    assert 'href="https://example.com"' in html_vals[0]
+    assert html_vals[1:] == ["", ""]
+    assert "\\href{https://example.com}" in latex_vals[0]
+    assert latex_vals[1:] == ["", ""]
+
+
 def test_fmt_url_rows_subset():
     df = pd.DataFrame({"x": ["https://a.com", "https://b.com", "https://c.com"]})
     gt = GT(df).fmt_url(columns="x", rows=[0, 2])
@@ -6601,6 +6749,18 @@ def test_fmt_email_na(frame_constructor: DataFrameConstructor):
 
     assert 'href="mailto:test@test.com"' in cells[0]
     assert cells[1] == "None"
+
+
+def test_fmt_email_empty_strings(frame_constructor: DataFrameConstructor):
+    df = frame_constructor({"x": ["test@test.com", "", "   "]})
+    gt = GT(df).fmt_email(columns="x", as_button=True)
+    html_vals = _get_column_of_values(gt, column_name="x", context="html")
+    latex_vals = _get_column_of_values(gt, column_name="x", context="latex")
+
+    assert 'href="mailto:test@test.com"' in html_vals[0]
+    assert html_vals[1:] == ["", ""]
+    assert "\\href{mailto:test@test.com}" in latex_vals[0]
+    assert latex_vals[1:] == ["", ""]
 
 
 def test_fmt_email_rows_subset():

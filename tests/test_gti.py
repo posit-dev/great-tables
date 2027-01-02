@@ -15,7 +15,7 @@ import polars as pl
 import pyarrow as pa
 import pytest
 
-from great_tables import GT, GTI, exibble, loc, style
+from great_tables import GT, GTI, exibble, google_font, loc, style
 from great_tables._gti import SPEC_VERSION, build_spec, render_gti_html, spec_to_script_json
 from great_tables._gti import _render
 from great_tables._gti._render import render_gti_asset
@@ -1435,6 +1435,158 @@ def _render_with_row_count(gti: GTI, monkeypatch: pytest.MonkeyPatch) -> tuple[s
         html = gti.as_raw_html(runtime="none")
     monkeypatch.setattr(_utils_render_html, "_create_row_component_h", orig_create_row)
     return html, len(rendered_rows)
+
+
+def _assert_same_as_full_render(gti: GTI, html: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    with monkeypatch.context() as m:
+        m.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+        full, _ = _render_with_row_count(gti, m)
+    assert html == full
+
+
+@pytest.mark.parametrize("frame", [pd.DataFrame, pl.DataFrame, pa.Table.from_pydict])
+@pytest.mark.parametrize("rowname_col", [None, "id"])
+def test_off_page_rows_with_styles_are_not_rendered(
+    frame, rowname_col: str | None, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    data = frame(
+        {
+            "id": [f"r{i}" for i in range(12)],
+            "x": [float(i % 5) for i in range(12)],
+            "g": [f"g{i % 3}" for i in range(12)],
+            "hidden": list(range(12)),
+        }
+    )
+    gti = (
+        GTI(data, id="t", rowname_col=rowname_col)
+        .opt_row_striping()
+        .cols_hide("hidden")
+        .data_color(columns="x", palette=["white", "red"])
+        .tab_style(style.text(weight="bold"), locations=loc.body(["x", "g"], rows=[1, 3, 8]))
+        .tab_style(style.css('--note: "a&b"'), locations=loc.body(["g", "hidden"], rows=[7]))
+        .i_pagination(page_size=3)
+    )
+    if rowname_col is not None:
+        gti = gti.tab_style(style.fill("blue"), locations=loc.stub(rows=[0, 4])).tab_style(
+            style.fill("gray"), locations=loc.stub(rows=[5], columns="id")
+        )
+    html, n_rows = _render_with_row_count(gti, monkeypatch)
+
+    # (The first page, and two rows that the others' tags are made from)
+    assert n_rows == 3 + 2
+    _assert_same_as_full_render(gti, html, monkeypatch)
+    payload = payload_of(html)
+    assert payload is not None
+    assert payload["rows"] == [3, 9]
+
+
+def test_off_page_rows_leave_out_the_styles_of_a_former_stub(monkeypatch: pytest.MonkeyPatch):
+    # (A style of the stub isn't its column's, once that's not the stub)
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    data = pd.DataFrame({"a": list("abcdef"), "b": list("uvwxyz")})
+    gti = (
+        GTI(data, id="t", rowname_col="a")
+        .tab_style(style.fill("red"), locations=loc.stub(rows=[4], columns="a"))
+        .tab_stub(rowname_col="b")
+        .i_pagination(page_size=2)
+    )
+    html, n_rows = _render_with_row_count(gti, monkeypatch)
+    assert n_rows == 2 + 2
+    assert "background-color: red" not in html
+    _assert_same_as_full_render(gti, html, monkeypatch)
+
+
+def test_off_page_rows_fall_back_only_for_a_style_unsafe_in_a_tag(monkeypatch: pytest.MonkeyPatch):
+    # (A `>` in a style ends its tag, as the payload's rows are read)
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    for css, expected in (("--a: 1", 2 + 2), ("--a: 1>0", 6)):
+        gti = (
+            GTI(pd.DataFrame({"x": list(range(6))}), id="t")
+            .tab_style(style.css(css), locations=loc.body("x", rows=[4]))
+            .i_pagination(page_size=2)
+        )
+        html, n_rows = _render_with_row_count(gti, monkeypatch)
+        assert n_rows == expected
+        _assert_same_as_full_render(gti, html, monkeypatch)
+
+
+@pytest.mark.parametrize("rule", ["--a: 1", "--a: 1>0"])
+def test_off_page_rows_make_a_stateful_style_value_once_per_cell_in_row_order(rule: str):
+    class CountedFont(str):
+        calls = 0
+
+        def __format__(self, spec: str) -> str:
+            self.calls += 1
+            return f"Font{self.calls}"
+
+    font = CountedFont("Font")
+    gti = (
+        GTI(pd.DataFrame({"x": list(range(3001))}), id="t")
+        .tab_style(style.text(font=font), locations=loc.body("x"))
+        .tab_style(style.css(rule), locations=loc.body("x", rows=[3000]))
+        .i_pagination(page_size=2)
+    )
+    html = gti.as_raw_html(runtime="none")
+    page = html[html.index("<tbody") : html.index("</tbody>")]
+    assert re.findall(r"font-family: (\w+);", page)[:2] == ["Font1", "Font2"]
+    assert font.calls == 3001
+
+
+def test_off_page_rows_make_a_custom_style_once_per_cell_in_row_order(
+    monkeypatch: pytest.MonkeyPatch,
+):
+    # (A class can't be assumed to be hashable)
+    class Unhashable(type):
+        __hash__ = None  # type: ignore[assignment]
+
+    class CountedCss(style.css, metaclass=Unhashable):
+        calls = 0
+
+        def _to_html_style(self) -> str:
+            self.calls += 1
+            return f"--n: {self.calls};"
+
+    def render() -> tuple[str, int]:
+        css = CountedCss("")
+        gti = (
+            GTI(pd.DataFrame({"x": list(range(6)), "y": list(range(6))}), id="t")
+            .tab_style(css, locations=loc.body(["x", "y"]))
+            .i_pagination(page_size=2)
+        )
+        return gti.as_raw_html(runtime="none"), css.calls
+
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    html, calls = render()
+    assert calls == 12
+    monkeypatch.setattr(_render, "_direct_off_page_rows", lambda *a, **kw: None)
+    assert (html, calls) == render()
+
+
+@pytest.mark.parametrize(
+    ("cell_style", "is_direct"),
+    [
+        (style.text(font=google_font("Fira Sans"), size="10px"), True),
+        (style.text(font=["Fira Sans", google_font("Lato")], weight="bold"), True),
+        (style.borders(sides=["top", "left"], color="red", weight=2), True),
+        (style.borders(sides="all"), True),
+        (style.fill(np.str_("red")), False),
+        (style.text(font=google_font("a>b")), False),
+        (style.borders(sides=np.str_("top")), False),
+    ],
+)
+def test_off_page_rows_are_direct_only_for_plain_style_values(
+    cell_style, is_direct: bool, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(_render, "MAX_ROWS", 2)
+    gti = (
+        GTI(pd.DataFrame({"x": list(range(6))}), id="t")
+        .tab_style(cell_style, locations=loc.body("x", rows=[1, 4]))
+        .i_pagination(page_size=2)
+    )
+    html, n_rows = _render_with_row_count(gti, monkeypatch)
+    assert n_rows == (2 + 2 if is_direct else 6)
+    _assert_same_as_full_render(gti, html, monkeypatch)
 
 
 def test_off_page_rows_falls_back_for_svg_ids_and_stub_id_collisions(

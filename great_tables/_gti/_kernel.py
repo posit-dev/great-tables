@@ -98,6 +98,14 @@ class _PageStub(Stub):
         return [(row, None) for row in self._page]
 
 
+class _MatchTexts(dict[str, str]):
+    """The text that cells' HTML is matched by (see `match_text()`), each HTML's found once."""
+
+    def __missing__(self, html: str) -> str:
+        self[html] = text = match_text(html)
+        return text
+
+
 def _by_row(entries: list[Any]) -> dict[int | None, list[Any]]:
     """A table's styles or footnotes, by the data row they're on (`None`, for those that aren't on
     a cell of the body or the stub), each row's in their order."""
@@ -240,9 +248,20 @@ class KernelEngine:
         # so the cells of rows with marks are read as they're rendered)
         cells = self._body_cells()
         values = _get_column_values(cells, column)
-        texts = [
-            match_text(value if isinstance(value, str) else str(_get_cell(cells, i, column)))
+        # (HTML that repeats down the column, as a flag's or an icon's, is parsed once, and text
+        # that `match_text()` would give back as it is isn't kept)
+        parsed = _MatchTexts()
+        htmls = (
+            value if isinstance(value, str) else str(_get_cell(cells, i, column))
             for i, value in enumerate(values)
+        )
+        texts = [
+            match_text(html)
+            if type(html) is not str
+            else parsed[html]
+            if "<" in html or "&" in html or "\r" in html
+            else html
+            for html in htmls
         ]
         marked = self._marked_cells()
         if marked:

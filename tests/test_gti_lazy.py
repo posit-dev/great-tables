@@ -486,6 +486,29 @@ def test_ibis_table_of_another_backend_is_queried_there():
     assert engine.page(page_query(start=1, size=2))["rows"] == [1, 2]
 
 
+def test_ibis_table_of_another_backend_finds_accented_text():
+    ibis = pytest.importorskip("ibis")
+    data = pl.DataFrame({"n": range(5), "w": ["Paris", "Orléans", "Québec", "Évian", "ΟΔΟΣ"]})
+    table = ibis.sqlite.connect().create_table("w", ibis.memtable(data.to_arrow()))
+    engine = LazyEngine(GTI(table, order_by="n").i_cols_filter("w", type="text"))
+    sort = [{"column": "n", "descending": False}]
+    expected = {
+        # (As typed: SQLite lowercases only ASCII letters, in the text and in what's typed)
+        "Québec": [2],
+        "QUéBEC": [2],
+        "Évian": [3],
+        "ΟΔΟΣ": [4],
+        "é": [1, 2],
+        "paris": [0],
+        # (A mark on its own is blank, as in any other table)
+        "\u0301": [0, 1, 2, 3, 4],
+    }
+    for text, rows in expected.items():
+        filter = {"and": [{"col": "w", "op": "contains", "value": f" {text} "}]}
+        assert engine.find({**QUERY, "search": text, "sort": sort}) == rows
+        assert engine.rows({**QUERY, "filter": filter}) == rows
+
+
 def test_order_by_is_checked():
     with pytest.raises(ValueError, match="doesn't have"):
         GTI(FRAME.lazy(), order_by="nope")

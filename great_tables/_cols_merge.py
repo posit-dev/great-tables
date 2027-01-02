@@ -4,7 +4,7 @@ import re
 from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
-from ._tbl_data import Agnostic, _get_cell, _set_cells, is_na
+from ._tbl_data import Agnostic, _get_cells, _set_cells, is_na
 from ._text import _latex_escape, process_string
 
 if TYPE_CHECKING:
@@ -365,21 +365,21 @@ def _apply_single_col_merge(
     # for the literal parts of a formatter's `pattern=`)
     sep = _latex_escape(col_merge.sep) if context == "latex" else col_merge.sep
 
+    # Each column is looked up once, and not for every cell
+    rows = col_merge.rows
+    columns = [_get_column_values(body, tbl_data, col_merge, name) for name in col_merge.vars]
+    display_columns, original_columns = zip(*columns)
+
     # The merged values, set in one go once every row is merged (each row only reads its own cells)
     merged_values: dict[int, str] = {}
 
-    for row_idx in col_merge.rows:
-        values = [
-            _get_display_value(body, tbl_data, row_idx, col_name) for col_name in col_merge.vars
-        ]
+    for row_idx, texts, originals in zip(rows, zip(*display_columns), zip(*original_columns)):
+        values = list(texts)
 
         if col_merge.type in ("merge_uncert", "merge_range", "merge_n_pct"):
             # These merges look for missing values in the original data, so text from
             # sub_missing() is never merged in as a value
-            is_missing = [
-                is_na(tbl_data, _get_cell(tbl_data, row_idx, col_name))
-                for col_name in col_merge.vars
-            ]
+            is_missing = [is_na(tbl_data, original_value) for original_value in originals]
 
             # A missing base value (or both ends of a range missing) leaves the cell as it is
             # (empty, or the sub_missing() text)
@@ -394,11 +394,11 @@ def _apply_single_col_merge(
         if col_merge.type == "merge":
             merged_value = col_merge.merge(*values)
         elif col_merge.type == "merge_uncert":
-            merged_value = _merge_uncert(values, sep, context, tbl_data, col_merge.vars, row_idx)
+            merged_value = _merge_uncert(values, sep, context, originals)
         elif col_merge.type == "merge_range":
             merged_value = _merge_range(values, sep)
         else:  # "merge_n_pct"
-            merged_value = _merge_n_pct(values, tbl_data, col_merge.vars, row_idx)
+            merged_value = _merge_n_pct(values, originals[0])
 
         merged_values[row_idx] = merged_value
 
@@ -407,32 +407,44 @@ def _apply_single_col_merge(
     return body
 
 
-def _get_display_value(body: Body, tbl_data: TblData, row_idx: int, col_name: str) -> str | None:
-    """Get the value of a cell to use in a merge, or None if the cell is truly missing.
+def _get_column_values(
+    body: Body, tbl_data: TblData, col_merge: ColMergeInfo, col_name: str
+) -> tuple[list[str | None], list[Any]]:
+    """Get the text of a column's cells to use in a merge, and the original values that were read.
 
-    The formatted (body) value is preferred, falling back to the original value. A cell
-    is only considered missing if BOTH are NA, so cols_merge() keeps sub_missing()
-    replacements (e.g., "--") as values. The uncertainty, range and n/pct merges check
-    the original data for missing values before calling this.
+    The formatted (body) value is preferred, falling back to the original value. A cell's text is
+    only None (missing) if BOTH are NA, so cols_merge() keeps sub_missing() replacements (e.g.,
+    "--") as values. The uncertainty, range and n/pct merges check the original data for missing
+    values as well, so they need all the original values. Reading those can be slow (e.g., PyArrow
+    timestamps with a time zone), so cols_merge() only reads the ones it falls back to, and the
+    others are given as None.
     """
-    formatted_value = _get_cell(body.body, row_idx, col_name)
-    if not is_na(body.body, formatted_value):
-        return str(formatted_value)
+    rows = col_merge.rows
+    texts = [
+        None if is_na(body.body, value) else str(value)
+        for value in _get_cells(body.body, col_name, rows)
+    ]
+    originals: list[Any] = [None] * len(rows)
 
-    original_value = _get_cell(tbl_data, row_idx, col_name)
-    if not is_na(tbl_data, original_value):
-        return str(original_value)
+    missing = [i for i, text in enumerate(texts) if text is None]
+    to_read = missing if col_merge.type == "merge" else range(len(rows))
+    if to_read:
+        cells = _get_cells(tbl_data, col_name, [rows[i] for i in to_read])
+        for i, value in zip(to_read, cells):
+            originals[i] = value
 
-    return None
+    for i in missing:
+        if not is_na(tbl_data, originals[i]):
+            texts[i] = str(originals[i])
+
+    return texts, originals
 
 
 def _merge_uncert(
     values: list[Any],
     sep: str,
     context: str,
-    tbl_data: TblData,
-    vars: list[str],
-    row_idx: int,
+    originals: tuple[Any, ...],
 ) -> str:
     """Apply uncertainty merge semantics.
 
@@ -462,7 +474,7 @@ def _merge_uncert(
             return f"{col_val} (+{col_upper})"
         elif col_upper is None:
             return f"{col_val} ({minus_mark}{col_lower})"
-        elif _get_cell(tbl_data, row_idx, vars[1]) == _get_cell(tbl_data, row_idx, vars[2]):
+        elif originals[1] == originals[2]:
             # When lower == upper, use symmetric format (comparing the original values, as gt
             # does, rather than the formatted ones)
             return f"{col_val}{sep}{col_lower}"
@@ -488,7 +500,7 @@ def _merge_range(values: list[Any], sep: str) -> str:
         return f"{col_begin}{sep}{col_end}"
 
 
-def _merge_n_pct(values: list[Any], tbl_data: TblData, vars: list[str], row_idx: int) -> str:
+def _merge_n_pct(values: list[Any], original_n: Any) -> str:
     """Apply count-and-percentage merge semantics.
 
     NA handling (an NA in col_n is handled before this is called):
@@ -499,7 +511,6 @@ def _merge_n_pct(values: list[Any], tbl_data: TblData, vars: list[str], row_idx:
     col_pct = values[1]
 
     # Check if the original value of col_n is zero
-    original_n = _get_cell(tbl_data, row_idx, vars[0])
     try:
         if float(original_n) == 0:
             return str(col_n)

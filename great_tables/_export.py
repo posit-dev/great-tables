@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import sys
@@ -12,6 +13,7 @@ from http.server import HTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeAlias, TypeVar
 
+from ._gridwell import as_gridwell, build_ir
 from ._helpers import random_id
 from ._scss import compile_scss
 from ._terminal import _stdout_is_terminal
@@ -1084,6 +1086,14 @@ def _draw(
         raise
 
 
+def _ir_json(self: GT) -> str:
+    """The table's gridwell IR for gridwell to read: compact JSON, which is much quicker to write
+    than the indented JSON of `as_gridwell()`, unless that method is overridden."""
+    if type(self).as_gridwell is as_gridwell and "as_gridwell" not in vars(self):
+        return json.dumps(build_ir(self))
+    return self.as_gridwell()
+
+
 def _gridwell_capture(
     self: GT,
     reason: str | None = None,
@@ -1105,7 +1115,7 @@ def _gridwell_capture(
 
     started = time.perf_counter()
     # (Typed loosely, as `render_png()` is newer than gridwell's first release)
-    table: Any = gridwell.Table(self.as_gridwell())
+    table: Any = gridwell.Table(_ir_json(self))
     margin = max(expand) if isinstance(expand, tuple) else expand
     if max_size is not None:
         # The table's size at a zoom of 1, from its SVG (much quicker to make than a PNG)
@@ -1345,7 +1355,7 @@ def gtsave(
         gridwell = _try_import(
             name="gridwell", pip_install_line='pip install "great_tables[gridwell]"'
         )
-        gridwell.Table(self.as_gridwell()).save(out_path, format=_GRIDWELL_FORMATS[suffix])
+        gridwell.Table(_ir_json(self)).save(out_path, format=_GRIDWELL_FORMATS[suffix])
         return self
 
     # Validate file extension

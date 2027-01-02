@@ -15,7 +15,7 @@ import json
 import re
 import typing
 from collections.abc import Callable
-from typing import Any
+from typing import Any, cast
 
 from . import loc, style
 from ._spec import (
@@ -250,7 +250,7 @@ class _Schema:
                 found = {"type": "array", "items": found}
             elif param.default is inspect.Parameter.empty:
                 required.append(key)
-            properties[key] = self.described(found, docs.get(key))
+            properties[key] = self.described(found, docs.get(key, ""))
         args: dict[str, Any] = {"type": "object", "properties": properties}
         if required:
             args["required"] = required
@@ -335,7 +335,7 @@ class _Schema:
             {"type": "string", "enum": names},
         )
 
-    def described(self, found: dict[str, Any], text: str | None) -> dict[str, Any]:
+    def described(self, found: dict[str, Any], text: str) -> dict[str, Any]:
         if self.descriptions and text:
             return {"description": text, **found}
         return found
@@ -458,7 +458,7 @@ def _shared(unsafe: bool) -> dict[str, Any]:
         "".join(f"[{c.lower()}{c.upper()}]" if c.isalpha() else c for c in suffix[1:])
         for suffix in _FILES
     )
-    condition = {
+    condition: dict[str, Any] = {
         "type": "array",
         "prefixItems": [text, {"enum": list(_OPERATORS)}, {}],
         "minItems": 3,
@@ -623,4 +623,4 @@ def _sentence(text: str) -> str:
     text = re.sub(r"\[(`[^`]+`)\]\(`[^`]+`\)", r"\1", text)
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
     found = re.match(r"(.+?(?<!e\.g)(?<!i\.e)\.)(?:\s|$)", text)
-    return found[1] if found else text
+    return cast("str", found[1]) if found else text

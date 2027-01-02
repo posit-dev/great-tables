@@ -1,5 +1,6 @@
 import pandas as pd
 import polars as pl
+import pyarrow as pa
 import pytest
 
 from great_tables import GT
@@ -93,3 +94,25 @@ def test_cols_move_overlapping_spanners():
 
     with pytest.raises(ValueError, match="Selected spanners must not overlap"):
         gt.cols_move_to_start(by_spanners_id=["parent", "child"])
+
+
+@pytest.mark.parametrize("make_frame", [pd.DataFrame, pa.table])
+@pytest.mark.parametrize("columns", [["c", "b", "c"], ["c", "b", 2], ["c", "b", -2]])
+def test_cols_move_repeated_column_moves_once(make_frame, columns):
+    data = {"a": [1], "b": [2], "c": [3], "d": [4]}
+
+    # (Polars takes a repeated column once by itself)
+    for frame in (make_frame(data), pl.DataFrame(data)):
+        gt = GT(frame)
+        moved = {
+            "after": gt.cols_move(columns, after="d"),
+            "start": gt.cols_move_to_start(columns),
+            "end": gt.cols_move_to_end(columns),
+        }
+
+        assert {key: [col.var for col in res._boxhead] for key, res in moved.items()} == {
+            "after": ["a", "d", "c", "b"],
+            "start": ["c", "b", "a", "d"],
+            "end": ["a", "d", "c", "b"],
+        }
+        assert moved["start"].as_raw_html().count(">3</td>") == 1

@@ -879,11 +879,27 @@ def _value_key(value: Any) -> tuple[str, Any]:
 # Folding text, as the runtime does (`fold()` in packages/gti/src/search.ts) ----
 
 
+class _Folded(dict[int, str]):
+    """Characters (by their code points) folded, each found once, for `str.translate()`."""
+
+    def __missing__(self, code: int) -> str:
+        decomposed = unicodedata.normalize("NFD", chr(code))
+        folded = "".join(c for c in decomposed if unicodedata.category(c)[0] != "M").lower()
+        self[code] = folded
+        return folded
+
+
+_FOLDED = _Folded()
+
+
 def fold(text: str) -> str:
     """Text folded for matching: each character decomposed, without combining marks, lowercased."""
     if text.isascii():
         return text.lower()
     # (A character at a time, as the runtime does: so a final sigma is a sigma)
+    if type(text) is str:
+        return text.translate(_FOLDED)
+    # (A subclass of `str` can have its own `translate()` and `__iter__()`)
     return "".join(
         "".join(
             c for c in unicodedata.normalize("NFD", char) if unicodedata.category(c)[0] != "M"
@@ -1116,6 +1132,7 @@ class _Extreme:
 @dataclass(frozen=True)
 class _Contains:
     col: str
+    text: str  # (trimmed)
     needle: str  # (trimmed and folded)
     lowered: str  # (trimmed and lowercased, with its accents: what the code matches)
 
@@ -1162,7 +1179,7 @@ def _plan(query: Query | None, spec: Spec, schema: Mapping[str, Any]) -> list[_P
             return _IsNull(col, dtype.is_float())
         if op == "contains":
             text = js_trim(value)
-            return _Contains(col, fold(text), text.lower())
+            return _Contains(col, text, fold(text), text.lower())
         if op == "matches":
             return _Matches(col, value)
         if op == "in":
@@ -1257,7 +1274,7 @@ def _expr(
             joined = joined | expr if predicate.kind == "or" else joined & expr
         return joined
     if isinstance(predicate, _Contains):
-        needle = predicate.needle if refold is None else refold(predicate.needle)
+        needle = predicate.needle if refold is None else refold(predicate.text)
         return nw.col(texts[predicate.col]).str.contains(needle, literal=True)
     if isinstance(predicate, _Matches):
         return nw.col(matched[predicate.col, predicate.pattern])
@@ -1293,8 +1310,7 @@ def filter_exprs(
     column of its own: `texts` names them (by the data column). Blank text keeps every row, so has
     no expression. A "matches" clause's matches are a column of bools: `matched` names them (by
     the data column and the pattern, as the query has it). `refold` folds a "contains" clause's
-    text (folded as `fold()` folds it) as the columns of cell text are folded, if they're folded
-    otherwise.
+    text as the columns of cell text are folded, if they're folded otherwise than by `fold()`.
     """
     predicates = _plan(query, spec, schema)
     clauses = list(_clauses(predicates))

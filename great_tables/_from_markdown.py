@@ -12,11 +12,12 @@ from __future__ import annotations
 import dataclasses
 import json
 import re
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeGuard, cast
 
 from multimark import Table, extract_tables, parse
 
 from ._spec import _Context, apply_call, check_gt_args, read_body
+from ._utils import is_list
 
 if TYPE_CHECKING:
     from .gt import GT
@@ -178,6 +179,10 @@ def _read(text: str) -> dict[str, Any]:
     return read_body(found, _KEYS, _DIRECTIVE)
 
 
+def _are_column_ids(x: Any) -> TypeGuard[list[str]]:
+    return is_list(x) and all(isinstance(i, str) and i for i in x) and len(set(x)) == len(x)
+
+
 def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -> Table:
     """The Markdown table as the directive has it: with its column ids as its header, with its
     group rows made a column of labels, and with the labels of a group column filled in."""
@@ -190,16 +195,10 @@ def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -
     head_line = lines[0]
     align = table.align
 
-    found = directive.get("columns")
-    if found is not None:
-        columns = cast(list[Any], found) if isinstance(found, list) else []
-        if (
-            not isinstance(found, list)
-            or not all(isinstance(column, str) and column for column in columns)
-            or len(set(columns)) != len(columns)
-        ):
+    columns = directive.get("columns")
+    if columns is not None:
+        if not _are_column_ids(columns):
             raise ValueError("The directive's `columns` must be a list of different column ids.")
-        columns = cast(list[str], columns)
         if len(columns) != n:
             raise ValueError(
                 f"The directive's `columns` has {_count(len(columns), 'id')}, but the Markdown "
@@ -208,7 +207,7 @@ def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -
         head = list(columns)
         head_line = _line([_escape(column) for column in columns])
 
-    group_col: str | None = gt_args.get("groupname_col")
+    group_col = cast("str | None", gt_args.get("groupname_col"))
     groups = directive.get("groups")
     if groups is not None:
         starts = _group_rows(table, groups)
@@ -247,8 +246,8 @@ def _derived(table: Table, directive: dict[str, Any], gt_args: dict[str, Any]) -
                 row[j], row_cells[j] = above
 
     stub: Any = gt_args.get("rowname_col")
-    if isinstance(stub, list):
-        outer = [head.index(name) for name in cast(list[Any], stub)[:-1] if name in head]
+    if is_list(stub):
+        outer = [head.index(name) for name in stub[:-1] if name in head]
         _fill_stub(rows, cells, outer, None if group_col not in head else head.index(group_col))
 
     markdown = "\n".join([head_line, lines[1], *map(_line, cells)]) + "\n"
@@ -297,18 +296,19 @@ def _group_rows(table: Table, groups: Any) -> set[int]:
             ):
                 found.add(i)
         return found
-    if not isinstance(groups, list):
+    if not is_list(groups):
         raise ValueError(
             'The directive\'s `groups` must be a list of row positions, or `"bold-rows"`.'
         )
-    starts = cast(list[Any], groups)
-    for k, i in enumerate(starts):
+    starts: set[int] = set()
+    for k, i in enumerate(groups):
         if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < len(table.rows):
             raise ValueError(
                 f"The directive's `groups[{k}]` ({i!r}) isn't the position of a row: the "
                 f"Markdown table has {_count(len(table.rows), 'row')}, counted from 0."
             )
-    return set(cast(list[int], starts))
+        starts.add(i)
+    return starts
 
 
 # A cell in a row of a table as cmark writes it, up to its closing pipe (an escaped pipe, `\\|`,

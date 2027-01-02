@@ -4,6 +4,7 @@ import importlib
 import re
 from collections.abc import Generator, Iterable, Iterator
 from collections.abc import Set as AbstractSet
+from datetime import date, datetime, time
 from decimal import Decimal
 from numbers import Real
 from typing import TYPE_CHECKING, Any, TypeGuard
@@ -221,10 +222,12 @@ def is_equal(x: Any, y: Any) -> bool:
     return x is not None and bool(x == y)
 
 
-def _with_decimals(values: list[Any]) -> list[Any]:
-    """The values to find in the data, with each float as a `Decimal` too, and the other way round.
+def _with_other_types(values: list[Any]) -> list[Any]:
+    """The values to find in the data, with those that the data may have as another type.
 
-    A float isn't exactly the number it's written as, so `Decimal("1.10") == 1.1` is `False`.
+    A float isn't exactly the number it's written as, so `Decimal("1.10") == 1.1` is `False`, and a
+    date never equals a datetime, which is how pandas has dates. So each float is given as a
+    `Decimal` too, each date as the datetime at midnight, and the other way round.
     """
     found = list(values)
     for value in tuple(found):
@@ -233,6 +236,12 @@ def _with_decimals(values: list[Any]) -> list[Any]:
             found.append(Decimal(str(value)))
         elif isinstance(value, Decimal):
             found.append(float(value))
+        elif isinstance(value, datetime):
+            # (`NaT` is a datetime that doesn't equal itself)
+            if value == value and value == datetime.combine(value, time.min):
+                found.append(value.date())
+        elif isinstance(value, date):
+            found.append(datetime.combine(value, time.min))
     return found
 
 

@@ -9,9 +9,11 @@ from ._data_color.base import _ideal_fgnd_color
 from ._data_color.utils import _html_color
 from ._gt_data import Options, OptionsInfo, _ThemeOptionsInfo, default_fonts_list, is_user_set
 from ._options import validate_option_values
+from ._utils import is_list
 from .quarto import is_quarto_render, quarto_format_is_html
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
     from pathlib import Path
 
     from brand_yml import Brand
@@ -335,7 +337,10 @@ class Theme:
         def load(source: str | Path | Brand | None) -> Brand:
             if isinstance(source, BrandCls):
                 return source
-            return BrandCls.from_yaml(source)
+            loaded = BrandCls.from_yaml(source)
+            # (For ty and mypy, which can't tell what `from_yaml()` returns)
+            assert isinstance(loaded, BrandCls)
+            return loaded
 
         def checked(tokens: dict[str, Any], which: str) -> dict[str, Any]:
             # (A value the theme can't use raises with the brand field it came from)
@@ -393,7 +398,8 @@ def _is_color(value: Any, keywords: bool) -> bool:
 def _check_tokens(tokens: dict[str, Any]) -> None:
     """Raise if a token's value can't be used, or could break out of the CSS it is written into."""
     for token, value in tokens.items():
-        for item in value if isinstance(value, list) else [value]:
+        items = value if is_list(value) else [value]
+        for item in items:
             if isinstance(item, str) and UNSAFE.search(item):
                 raise ValueError(
                     f"`{token}` can't contain any of the characters < > {{ }} ; \", "
@@ -445,7 +451,7 @@ def _check_dark(dark: Theme) -> None:
 def is_color_option(name: str, default_options: Options) -> bool:
     """Whether an option is a color written to the table's stylesheet (which can vary by mode, as
     `light-dark()` takes colors only)."""
-    return getattr(default_options, name).scss and name.endswith(("_color", "_color_light"))
+    return bool(getattr(default_options, name).scss) and name.endswith(("_color", "_color_light"))
 
 
 def is_border_color_option(name: str, default_options: Options) -> bool:
@@ -578,13 +584,14 @@ def fills_foreground(data: GTData, mode: Literal["light", "dark"]) -> bool:
     so the text color is chosen for contrast with the background.
     """
     theme = data._theme
-    base = DARK if mode == "dark" else LIGHT
     if mode == "dark":
+        base = DARK
         given = theme.dark.tokens if theme is not None and theme.dark is not None else {}
     else:
+        base = LIGHT
         given = theme.tokens if theme is not None else {}
 
-    background = given.get("background", base["background"])
+    background = mode_tokens(data, mode)["background"]
     return "foreground" in given or background.upper() == base["background"]
 
 
@@ -626,7 +633,7 @@ def resolve_options(data: GTData, mode: Literal["light", "dark"]) -> Options:
         if "font" in theme.tokens:
             derived["table_font_names"] = [*theme.tokens["font"], *default_fonts_list]
 
-    sources = []
+    sources: list[Mapping[str, Any]] = []
     if mode == "dark" and theme is not None and theme.dark is not None:
         sources.append(theme.dark.options)
     if theme is not None:
@@ -634,7 +641,7 @@ def resolve_options(data: GTData, mode: Literal["light", "dark"]) -> Options:
     sources.append(derived)
 
     default = Options()
-    resolved = {}
+    resolved: dict[str, OptionsInfo] = {}
     for f in fields(Options):
         current = getattr(data._options, f.name)
         base = getattr(default, f.name)

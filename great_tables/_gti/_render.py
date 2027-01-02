@@ -17,6 +17,7 @@ from .._text import _process_text
 from .._theme import color_scheme_style_attr, uses_variables
 from .._utils_render_html import _get_header_ids
 from ._details import details_template, leave_out_details_column, render_details
+from ._off_page import _column, off_page_style_attrs, split_styles, tag_column
 from ._query import js_trim, label_text
 from ._settings import settings_of
 from ._spec import Spec, build_spec
@@ -256,7 +257,7 @@ def _direct_off_page_rows(
     built: GTData, spec: Spec, *, all_important: bool
 ) -> tuple[str, dict] | None:
     """Render page 1 plus two template rows and build the off-page payload directly when off-page
-    rows have uniform tags and no per-row styles, footnotes, or indents."""
+    rows have uniform tags (but for their cells' own styles) and no per-row footnotes or indents."""
     from ._kernel import _PageStub
 
     size, nrows, ncols = spec["pagination"]["page_size"], spec["nrows"], len(spec["columns"])
@@ -272,7 +273,7 @@ def _direct_off_page_rows(
         or any(c["id"] is None for c in spec["columns"])
         or any(
             isinstance(e.locname, (LocBody, LocStub)) and (e.rownum is None or e.rownum >= size)
-            for e in (*built._styles, *built._footnotes)
+            for e in built._footnotes
         )
         or any(1 <= r.indent <= 5 for r in built._stub.rows[size:])
     ):
@@ -293,8 +294,14 @@ def _direct_off_page_rows(
             return None
         col_htmls.append(vals)
 
+    split = split_styles(built, size)
+    if split is None:
+        return None
+    # (The template rows are made without their cells' styles)
+    styles, off_page = split
     stub = _PageStub(built._stub, list(range(size + 2)), built._stub._get_stub_components())
-    slice_html = built._replace(_stub=stub)._render_as_html(all_important=all_important)
+    page = built._replace(_stub=stub, _styles=styles)
+    slice_html = page._render_as_html(all_important=all_important)
     start = slice_html.find('<tbody class="gt_table_body">')
     end = slice_html.find("</tbody>", start)
     if (
@@ -316,18 +323,11 @@ def _direct_off_page_rows(
         return None
 
     n_off = nrows - size
+    style_attrs = off_page_style_attrs(off_page, spec, size)
     cells = []
     for j, htmls in enumerate(col_htmls):
-        tag0, tag1 = row0[2][j][0], row1[2][j][0]
-        if tag0 == tag1:
-            tag_col: dict = {"v": [tag0]}
-        else:
-            raw_len = ((n_off + 1) // 2) * len(tag0) + (n_off // 2) * len(tag1) + n_off * 3
-            tag_col = (
-                {"v": [tag0, tag1], "i": [i & 1 for i in range(n_off)]}
-                if len(tag0) + len(tag1) + 6 + n_off * 2 < raw_len
-                else {"v": [tag0 if i % 2 == 0 else tag1 for i in range(n_off)]}
-            )
+        attrs = style_attrs.get(spec["columns"][j]["id"] or "", {})
+        tag_col = tag_column(row0[2][j][0], row1[2][j][0], n_off, attrs)
         cells.append({"tag": tag_col, "html": _column(htmls)})
 
     payload = {"rows": [size, n_off], "tr": {"v": [row0[0]]}, "key": key, "cells": cells}
@@ -490,23 +490,6 @@ def _key_column(data: list[int], keys: list[str]) -> dict:
         if all(key == f"{prefix}{row + offset}" for row, key in zip(data, keys)):
             return {"prefix": prefix, "offset": offset}
     return _column(keys)
-
-
-def _column(values: list[str]) -> dict:
-    """Values, one per row, as a column: only one, if every row has it, or the distinct values
-    with an index for each row, if that's shorter than each row's value."""
-    distinct: dict[str, int] = {}
-    index = [distinct.setdefault(value, len(distinct)) for value in values]
-    if len(distinct) == 1:
-        return {"v": values[:1]}
-    # (In JSON, each value quoted and followed by a comma, and each index by a comma)
-    width = len(str(len(distinct))) + 1
-    if (
-        sum(map(len, distinct)) + len(distinct) * 3 + len(values) * width
-        < sum(map(len, values)) + len(values) * 3
-    ):
-        return {"v": list(distinct), "i": index}
-    return {"v": values}
 
 
 def rows_to_script_json(payload: dict) -> str:

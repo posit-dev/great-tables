@@ -61,6 +61,7 @@ if TYPE_CHECKING:
     PlNull = pl.Null
 
     NpArray = np.ndarray[Any, Any]
+    NpNumberOrDatetime = np.number | np.datetime64
     NpInteger = np.integer
     NpBool = np.bool_
 
@@ -134,6 +135,10 @@ else:
 
     class NpArray(AbstractBackend):
         _backends: ClassVar = [("numpy", "ndarray")]
+
+    class NpNumberOrDatetime(AbstractBackend):
+        # (`timedelta64` is a `number`)
+        _backends: ClassVar = [("numpy", "number"), ("numpy", "datetime64")]
 
     class NpInteger(AbstractBackend):
         _backends: ClassVar = [("numpy", "integer")]
@@ -1286,7 +1291,11 @@ def _is_nan(x: Any) -> bool:
 def is_na(df: DataFrameLike | Agnostic, x: Any) -> bool:
     # Covers pandas-like frames with no registration (e.g. modin) without importing pandas, and
     # values with no frame at all (`Agnostic`), such as a list given to `vals.*`
-    return x is None or _is_nan(x) or type(x).__name__ in ("NAType", "NaTType")
+    if x is None or _is_nan(x):
+        return True
+    # (Another library's class can have the same name)
+    cls = type(x)
+    return cls.__name__ in ("NAType", "NaTType") and cls.__module__.startswith("pandas.")
 
 
 @is_na.register

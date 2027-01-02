@@ -13,7 +13,7 @@ from ._gt_data import FormatFns, FormatterSkipElement
 from ._helpers import html
 from ._tbl_data import DataFrameLike, SelectExpr, is_na
 from ._text import Text, _process_text
-from ._utils import _is_bool, _with_decimals
+from ._utils import _is_bool, _with_other_types
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -813,7 +813,7 @@ class SubValues(Substitution):
                 or getattr(values, "ndim", 1) != 1
             ):
                 values = [values]
-            self.values = _with_decimals(list(values))
+            self.values = _with_other_types(list(values))
 
     def substitute(self, x: Any, context: str) -> str | FormatterSkipElement:
         if self._is_match(x):
