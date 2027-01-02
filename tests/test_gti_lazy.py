@@ -77,7 +77,9 @@ QUERY = {"search": "", "hidden": [], "filter": None, "links": [], "sort": []}
 def test_facet_integers_past_javascripts():
     ids = [1750000000000000000, 1750000000000000001, 1234]
     frame = pl.LazyFrame({"id": ids})
-    engine = LazyEngine(GTI(frame, id="t").i_cols_filter("id", type="facet").i_pagination(1))
+    engine = LazyEngine(
+        GTI(frame, id="t").i_cols_filter("id", type="facet").i_pagination(page_size=1)
+    )
     _, spec = engine.render()
     [f] = spec["filters"]
     assert f["values"] == [1234, str(ids[0]), str(ids[1])]
