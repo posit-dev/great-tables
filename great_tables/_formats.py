@@ -8377,8 +8377,8 @@ def _value_to_decimal_notation(
     if drop_trailing_dec_mark:
         result = result.rstrip(dec_mark)
 
-    # Add in a trailing decimal mark under specific circumstances
-    if drop_trailing_dec_mark is False and dec_mark not in result:
+    # Add in a trailing decimal mark under specific circumstances (infinity has no decimal part)
+    if drop_trailing_dec_mark is False and dec_mark not in result and not math.isinf(value):
         result = result + dec_mark
 
     # A value that rounds to zero (e.g., `-0.001` with two decimals) is shown as zero, without a
