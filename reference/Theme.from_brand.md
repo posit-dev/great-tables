@@ -4,7 +4,7 @@ Build a [Theme](Theme.md#great_tables.Theme) from a brand.yml file.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_theme.py#L249-L376)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_theme.py#L251-L381)
 
 ```python
 Theme.from_brand(

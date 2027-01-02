@@ -5587,8 +5587,9 @@ ignored during formatting. This is to say that cells of incompatible data types 
 but there will be no attempt to format them, so a number like `12` is left as it is.
 
 An ignored cell keeps the output of any formatter applied to it earlier, which means that a
-column with mixed types can be formatted by several formatters in turn. Missing values are left
-unformatted as well, and they can be replaced with
+column with mixed types can be formatted by several formatters in turn. Empty or whitespace-only
+strings are left blank. Missing values are left unformatted as well, and they can be replaced
+with
 [`sub_missing()`](`great_tables.GT.sub_missing`).
 
 ## Examples {.doc-examples}
@@ -5768,8 +5769,8 @@ styling options.
 found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
 ignored during formatting. This is to say that cells of incompatible data types may be targeted,
 but there will be no attempt to format them, so a number like `12` is left as it is. The strings
-aren't checked to be valid email addresses, so every string in the targeted cells becomes a
-link.
+aren't checked to be valid email addresses, so every non-empty string in the targeted cells
+becomes a link (empty or whitespace-only strings are left blank).
 
 An ignored cell keeps the output of any formatter applied to it earlier, which means that a
 column with mixed types can be formatted by several formatters in turn. Missing values are left
@@ -12369,7 +12370,7 @@ The [`summary_rows()`](`great_tables.GT.summary_rows`) function adds rows to sum
 
 
 
-summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: SummaryFormatFn | None = None, columns: SelectExpr = None, groups: str | list[str] | None = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
+summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: SummaryFormatFn | None = None, columns: SelectExpr = None, groups: str | list[str] | None = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str | Text = '---') -> GTSelf
 
 Add group-wise summary rows to the table.
 
@@ -12446,10 +12447,12 @@ in [Group-Level Summary Rows](../user-guide/summary-rows.qmd#group-level-summary
 :   Should the summary rows be placed at the `"bottom"` (the default) or the `"top"` of each
     group?
 
-`<code>`{=html}[missing\_text]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;---&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[missing\_text]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [Text](`great_tables._text.Text`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;---&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The text to be used in the summary cells of columns that the aggregation doesn't produce,
-    and in place of missing results.
+    and in place of missing results. We can optionally use the [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) helper functions to style the text as Markdown or to retain
+    HTML elements in the text.
 :::
 
 ## Returns {.doc-returns}
@@ -12634,7 +12637,7 @@ gtcars_mini = (
 )
 ```
 
-grand_summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: SummaryFormatFn | None = None, columns: SelectExpr = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str = '---') -> GTSelf
+grand_summary_rows(self: GTSelf, *, fns: dict[str, PlExpr] | dict[str, NwExpr] | dict[str, Callable[[TblData], Any]], fmt: SummaryFormatFn | None = None, columns: SelectExpr = None, side: Literal['bottom', 'top'] = 'bottom', missing_text: str | Text = '---') -> GTSelf
 
 Add grand summary rows to the table.
 
@@ -12702,10 +12705,12 @@ Rows](../user-guide/summary-rows.qmd#grand-summary-rows).
 :   Should the grand summary rows be placed at the `"bottom"` (the default) or the `"top"` of
     the table?
 
-`<code>`{=html}[missing\_text]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;---&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
+`<code>`{=html}[missing\_text]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [Text](`great_tables._text.Text`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [[&quot;---&quot;]{.st}]{.doc-parameter-default}`</code>`{=html}
 
 :   The text to be used in the summary cells of columns that the aggregation doesn't produce,
-    and in place of missing results.
+    and in place of missing results. We can optionally use the [`md()`](`great_tables.md`) or
+    [`html()`](`great_tables.html`) helper functions to style the text as Markdown or to retain
+    HTML elements in the text.
 :::
 
 ## Returns {.doc-returns}

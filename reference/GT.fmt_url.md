@@ -4,7 +4,7 @@ Format values as URL links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4819-L5000)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L4819-L5001)
 
 ```python
 GT.fmt_url(
@@ -107,8 +107,9 @@ ignored during formatting. This is to say that cells of incompatible data types 
 but there will be no attempt to format them, so a number like `12` is left as it is.
 
 An ignored cell keeps the output of any formatter applied to it earlier, which means that a
-column with mixed types can be formatted by several formatters in turn. Missing values are left
-unformatted as well, and they can be replaced with
+column with mixed types can be formatted by several formatters in turn. Empty or whitespace-only
+strings are left blank. Missing values are left unformatted as well, and they can be replaced
+with
 [`sub_missing()`](GT.sub_missing.md#great_tables.GT.sub_missing).
 
 ## Examples

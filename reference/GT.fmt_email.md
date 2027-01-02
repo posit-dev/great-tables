@@ -4,7 +4,7 @@ Format values as email links.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5086-L5281)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_formats.py#L5089-L5284)
 
 ```python
 GT.fmt_email(
@@ -105,8 +105,8 @@ styling options.
 found in the string columns of Pandas and Polars DataFrames). Any other types of body cells are
 ignored during formatting. This is to say that cells of incompatible data types may be targeted,
 but there will be no attempt to format them, so a number like `12` is left as it is. The strings
-aren't checked to be valid email addresses, so every string in the targeted cells becomes a
-link.
+aren't checked to be valid email addresses, so every non-empty string in the targeted cells
+becomes a link (empty or whitespace-only strings are left blank).
 
 An ignored cell keeps the output of any formatter applied to it earlier, which means that a
 column with mixed types can be formatted by several formatters in turn. Missing values are left

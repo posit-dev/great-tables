@@ -4,7 +4,7 @@ Add grand summary rows to the table.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L728-L913)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_modify_rows.py#L733-L920)
 
 ```python
 GT.grand_summary_rows(
@@ -71,9 +71,11 @@ Rows](../user-guide/summary-rows.md#grand-summary-rows).
 * `side: Literal["bottom", "top"] = "bottom"`
   - Should the grand summary rows be placed at the `"bottom"` (the default) or the `"top"` of
     the table?
-* `missing_text: str = "--"`
+* `missing_text: str | Text = "--"`
   - The text to be used in the summary cells of columns that the aggregation doesn't produce,
-    and in place of missing results.
+    and in place of missing results. We can optionally use the [`md()`](md.md#great_tables.md) or
+    [`html()`](html.md#great_tables.md) helper functions to style the text as Markdown or to retain
+    HTML elements in the text.
 
 :::
 
