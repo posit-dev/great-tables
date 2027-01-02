@@ -56,6 +56,7 @@ from ._tbl_data import (
     DataFrameLike,
     NpArray,
     NpBool,
+    NpNumberOrDatetime,
     NwExpr,
     PlExpr,
     SelectExpr,
@@ -339,10 +340,20 @@ def fmt(
     return self._replace(_formats=[*self._formats, formatter])
 
 
-def _call_with_missing_as_none(
-    fn: FormatFn, tbl_data: DataFrameLike, x: Any
-) -> str | FormatterSkipElement:
-    return fn(None if is_na(tbl_data, x) else x)
+def _call_with_missing_as_none(fn: Callable[[Any], Any], tbl_data: DataFrameLike, x: Any) -> Any:
+    result = fn(None if is_na(tbl_data, x) else x)
+
+    # `md()` or `html()` text isn't a value to write with `str()`
+    if isinstance(result, (str, FormatterSkipElement, BaseText)):
+        return result
+
+    # A missing value leaves the cell unformatted. (`Agnostic`, as a function can return any library's
+    # missing value, such as `pd.NA` for a Polars table. A NumPy NaN or NaT isn't equal to itself, but
+    # neither is a structured record with a NaN field, which is a value)
+    if is_na(Agnostic(), result) or (isinstance(result, NpNumberOrDatetime) and result != result):
+        return None
+
+    return str(result)
 
 
 def fmt_number(
