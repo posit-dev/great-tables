@@ -4,7 +4,7 @@ Move one or more columns to the start.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L851-L954)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L852-L955)
 
 ```python
 GT.cols_move_to_start(
@@ -43,7 +43,7 @@ Columns](../user-guide/column-labels.md#moving-and-relabeling-columns).
 
 * `columns: SelectExpr = None`
   - The columns to move to the start. Can either be a single column name, a list of column
-    names, or a column selector.
+    names, or a column selector. A column that's listed more than once is moved once.
 * `by_spanners_id: str | list[str] | None = None`
   - A spanner ID or a list of spanner IDs to move to the start.
     Spanners are selected by ID, not by label. The current column order

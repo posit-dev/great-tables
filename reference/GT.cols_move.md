@@ -4,7 +4,7 @@ Move one or more columns.
 
 Usage
 
-[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L704-L805)
+[Source](https://github.com/posit-dev/great-tables/blob/main/great_tables/_spanners.py#L704-L806)
 
 ```python
 GT.cols_move(
@@ -46,7 +46,7 @@ Columns](../user-guide/column-labels.md#moving-and-relabeling-columns).
 
 * `columns: SelectExpr`
   - The columns to move. Can either be a single column name, a list of column names, or a
-    column selector.
+    column selector. A column that's listed more than once is moved once.
 * `after: str`
   - The name of the column after which the `columns` should be placed. Only a single column
     name can be given here.

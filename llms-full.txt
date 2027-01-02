@@ -11386,7 +11386,7 @@ Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
 :   The columns to move. Can either be a single column name, a list of column names, or a
-    column selector.
+    column selector. A column that's listed more than once is moved once.
 
 `<code>`{=html}[after]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link}]{.doc-parameter-annotation}`</code>`{=html}
 
@@ -11461,7 +11461,7 @@ Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The columns to move to the start. Can either be a single column name, a list of column
-    names, or a column selector.
+    names, or a column selector. A column that's listed more than once is moved once.
 
 `<code>`{=html}[by\_spanners\_id]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
@@ -11543,7 +11543,7 @@ Columns](../user-guide/column-labels.qmd#moving-and-relabeling-columns).
 `<code>`{=html}[columns]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[SelectExpr](`great_tables._tbl_data.SelectExpr`){.gd-type-link}]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
 :   The columns to move to the end. Can either be a single column name, a list of column names,
-    or a column selector.
+    or a column selector. A column that's listed more than once is moved once.
 
 `<code>`{=html}[by\_spanners\_id]{.doc-parameter-name}[:]{.doc-parameter-annotation-sep} [[str](`str`){.gd-type-link} | [list](`list`){.gd-type-link}\[[str](`str`){.gd-type-link}\] | None]{.doc-parameter-annotation} [=]{.doc-parameter-default-sep .op} [None]{.doc-parameter-default}`</code>`{=html}
 
