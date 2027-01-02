@@ -201,6 +201,40 @@ def test_to_spec_writes_the_data_as_json():
     assert GT.from_spec(found).to_spec(data=True)["data"] == {"dataset": "exibble"}
 
 
+@pytest.mark.parametrize("where", [["x", "in", [2.675]], ["x", "==", 2.675]])
+def test_decimals_stay_decimals(where: list):
+    values = [Decimal("1.005"), Decimal("2.675"), None]
+    df = pl.DataFrame({"x": values})
+    found = GT(df).to_spec(data=True)
+    assert found["data"] == {"columns": {"x": [{"$decimal": "1.005"}, {"$decimal": "2.675"}, None]}}
+    found["calls"] = [["fmt_number", {"columns": "x", "rows": {"where": where}}]]
+    found = json.loads(json.dumps(found))
+    names: dict = {}
+    exec(spec_to_python(found), names)
+    expected = html_of(GT(df).fmt_number("x", rows=[1]))
+    for gt in (GT.from_spec(found), names["gt_tbl"]):
+        # (`repr()`, since a float can be equal to a decimal)
+        assert repr(gt._tbl_data["x"].to_list()) == repr(values)
+        assert html_of(gt) == expected
+    assert GT.from_spec(found).to_spec(data=True) == found
+
+
+@pytest.mark.parametrize(
+    "values", [[Decimal("1.5"), 2.25], [Decimal("Infinity")], [Decimal("1E+50")]]
+)
+def test_decimals_that_polars_cant_hold_are_written_as_floats(values: list):
+    df = pd.DataFrame({"x": pd.Series(values, dtype="object")})
+    found = GT(df).to_spec(data=True)
+    assert repr(found["data"]["columns"]["x"]) == repr([float(x) for x in values])
+    GT.from_spec(found)
+
+
+@pytest.mark.parametrize("value", [{"$decimal": "abc"}, {"$decimal": "NaN"}, {"$decimal": 1.5}])
+def test_a_decimal_that_cant_be_read_says_why(value: dict):
+    with pytest.raises(ValueError, match=r"`data.columns.x\[0\]` must be a decimal"):
+        GT.from_spec(spec(data={"columns": {"x": [value]}}))
+
+
 def test_data_color_dates():
     # (A spec has dates as text, which `data_color()` reads)
     df = pl.DataFrame({"d": [datetime.date(2024, 1, 1), None, datetime.date(2024, 6, 1)]})
