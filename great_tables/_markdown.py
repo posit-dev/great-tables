@@ -15,11 +15,15 @@ import re
 import unicodedata
 from typing import TYPE_CHECKING, Any, Literal
 
-from ._gridwell import _SCRIPTS, build_ir
+from multimark import markdown_to_html
+
+from ._gridwell import _SCRIPTS, _lower_html, build_ir
 from ._gt_data import Options
 from ._spec import SPEC
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from .gt import GT
 
 # A run of text and how it's drawn: its text, its emphasis (bold "b", italic "i", strikethrough
@@ -668,9 +672,9 @@ def _join(runs: list[_Run]) -> str:
     while k < len(merged):
         href = merged[k][2]
         end = k + 1
-        while href is not None and end < len(merged) and merged[end][2] == href:
+        while end < len(merged) and merged[end][2] == href:
             end += 1
-        drawn = "".join(_draw(run) for run in merged[k:end])
+        drawn = _draw_runs(merged[k:end])
         if href is not None:
             inner = drawn.strip(" ")
             lead = drawn[: len(drawn) - len(drawn.lstrip(" "))]
@@ -681,12 +685,92 @@ def _join(runs: list[_Run]) -> str:
     return "".join(out).strip()
 
 
+# The markers of bold and italic text
+_MARKERS = {"b": "**", "i": "*"}
+
+# The emphasis of each style that Markdown's HTML is lowered to
+_STYLES = {"bold": "b", "italic": "i", "line-through": "s", "monospace": "c"}
+
+
+def _draw_runs(runs: list[_Run]) -> str:
+    """Runs with the same link as Markdown, without the link.
+
+    Each run has markers of its own, unless they can't all be read as emphasis: next to punctuation,
+    markers can't both close and open again within a word (`***p*****-value**`). Then, runs that
+    touch share the markers they have in common (`***p*-value**`), if each run is read with its own
+    emphasis that way.
+    """
+    drawn = "".join(_draw(run) for run in runs)
+    shared = _share_markers(runs)
+    if shared != drawn:
+        intended = _by_character((text, emphasis) for text, emphasis, _, _ in runs)
+        if _read(drawn) != intended and _read(shared) == intended:
+            return shared
+    return drawn
+
+
+def _read(drawn: str) -> list[tuple[str, frozenset[str]]]:
+    """Each character shown when Markdown is read, with its emphasis."""
+    # (A table cell's `\|` is read as `|`, even in code)
+    shown = markdown_to_html(drawn.replace("\\|", "|"), extensions=["strikethrough"])
+    return _by_character(
+        # (Anything else, such as a link, is kept as it is, which no run's emphasis is equal to)
+        (text, frozenset(_STYLES.get(value) or value for value in style.values()))
+        for line in _lower_html(shown)
+        for text, style in line
+    )
+
+
+def _by_character(
+    runs: Iterable[tuple[str, frozenset[str]]],
+) -> list[tuple[str, frozenset[str]]]:
+    # (Spaces are left out, as they can be on either side of a marker)
+    return [(c, emphasis) for text, emphasis in runs for c in text if not c.isspace()]
+
+
+def _share_markers(runs: list[_Run], within: frozenset[str] = frozenset()) -> str:
+    """Runs as Markdown, where the ones that touch share their bold or italic markers, without the
+    emphasis they're `within`."""
+    out: list[str] = []
+    k = 0
+    while k < len(runs):
+        text, emphasis, href, is_markdown = runs[k]
+        emphasis -= within
+        # The emphasis that goes on for the most runs is the outer one
+        end, outer = k + 1, None
+        for mark in _MARKERS:
+            stop = k + 1
+            while mark in emphasis and stop < len(runs) and _continues(runs, stop, mark):
+                stop += 1
+            if stop > end:
+                end, outer = stop, mark
+        if outer is None:
+            out.append(_draw((text, emphasis, href, is_markdown)))
+        else:
+            out.append(_wrap(_share_markers(runs[k:end], within | {outer}), _MARKERS[outer]))
+        k = end
+    return "".join(out)
+
+
+def _continues(runs: list[_Run], k: int, mark: str) -> bool:
+    """Whether bold or italic text goes on into the run at `k`, with no space before it."""
+    before, after = runs[k - 1][0][-1:], runs[k][0][:1]
+    return mark in runs[k][1] and before not in ("", " ") and after not in ("", " ")
+
+
+def _wrap(drawn: str, marker: str) -> str:
+    # (Emphasis can't start or end with a space, so the spaces go outside its markers)
+    core = drawn.strip(" ")
+    lead = drawn[: len(drawn) - len(drawn.lstrip(" "))]
+    trail = drawn[len(drawn.rstrip(" ")) :]
+    return f"{lead}{marker}{core}{marker}{trail}"
+
+
 def _draw(run: _Run) -> str:
     """A run as Markdown, without its link."""
     text, emphasis, _, is_markdown = run
     if is_markdown:
         return text
-    # (Emphasis can't start or end with a space, so the spaces go outside its markers)
     core = text.strip(" ")
     if not core:
         return text
